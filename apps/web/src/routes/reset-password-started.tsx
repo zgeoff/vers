@@ -6,12 +6,14 @@ import { AuthLayout } from '../components/auth-layout';
 import { requireAnonymous } from '../lib/auth/require-anonymous';
 import { ReturnSearchSchema } from '../lib/auth/return-search-schema';
 
-const requireAnonymousFn = createServerFn({ method: 'GET' }).handler(() => requireAnonymous());
+const requireAnonymousFn = createServerFn({ method: 'GET' })
+  .validator((search: unknown) => ReturnSearchSchema.parse(search))
+  .handler((ctx) => requireAnonymous(ctx.data.redirect));
 
 export const Route = createFileRoute('/reset-password-started')({
   component: ResetPasswordStarted,
   head: () => ({ meta: [{ title: 'vers | Reset Password' }] }),
-  loader: () => requireAnonymousFn(),
+  loader: (opts) => requireAnonymousFn({ data: opts.location.search }),
   validateSearch: (search) => ReturnSearchSchema.parse(search),
 });
 

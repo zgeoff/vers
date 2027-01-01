@@ -11,7 +11,7 @@ import { env } from '../../server/env';
 import { SignupFormSchema } from './signup-form-schema';
 
 export async function runSignup(formData: FormData): Promise<Response | SubmissionResult> {
-  await requireAnonymous();
+  await requireAnonymous(formData.get('redirectTo'));
 
   try {
     checkHoneypot(formData);

@@ -11,7 +11,7 @@ import { createSignedInUser } from '../../test-utils/create-signed-in-user';
 import { withRequestContext } from '../../test-utils/with-request-context';
 import { resetPasswordHandler } from './reset-password-handler';
 
-test('it redirects home for an already signed-in caller', async () => {
+test('it sends an already signed-in caller to the return address', async () => {
   const signedIn = await createSignedInUser();
 
   const promise = withRequestContext({ cookies: signedIn.cookies }, () =>
@@ -20,12 +20,13 @@ test('it redirects home for an already signed-in caller', async () => {
         confirmPassword: 'new-password123',
         email: 'reset-password@vers.test',
         password: 'new-password123',
+        redirectTo: '/play',
         resetToken: 'a-reset-token',
       }),
     ),
   );
 
-  await expect(promise).rejects.toMatchObject({ options: { href: '/' } });
+  await expect(promise).rejects.toMatchObject({ options: { href: '/play' } });
 });
 
 test('it rejects a submission with a filled-in honeypot field', async () => {

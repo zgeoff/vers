@@ -15,7 +15,7 @@ const INVALID_LINK_ERROR = 'This reset link is invalid or has expired.';
 export async function resetPasswordHandler(
   formData: FormData,
 ): Promise<Response | SubmissionResult> {
-  await requireAnonymous();
+  await requireAnonymous(formData.get('redirectTo'));
 
   try {
     checkHoneypot(formData);

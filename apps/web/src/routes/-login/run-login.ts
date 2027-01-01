@@ -14,7 +14,7 @@ import { accountsClient } from '../../lib/rpc/clients/accounts-client';
 import { LoginFormSchema } from './login-form-schema';
 
 export async function runLogin(formData: FormData): Promise<Response | SubmissionResult> {
-  await requireAnonymous();
+  await requireAnonymous(formData.get('redirectTo'));
 
   try {
     checkHoneypot(formData);

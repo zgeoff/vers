@@ -17,7 +17,7 @@ export interface RequireOnboardingSessionOptions {
 export async function requireOnboardingSession(
   options?: Readonly<RequireOnboardingSessionOptions>,
 ): Promise<OnboardingSession> {
-  await requireAnonymous();
+  await requireAnonymous(options?.redirectTo);
 
   const verifySession = await readVerifySession();
 

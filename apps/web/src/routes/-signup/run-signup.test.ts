@@ -7,14 +7,14 @@ import { createSignedInUser } from '../../test-utils/create-signed-in-user';
 import { withRequestContext } from '../../test-utils/with-request-context';
 import { runSignup } from './run-signup';
 
-test('it redirects home for an already signed-in caller', async () => {
+test('it sends an already signed-in caller to the return address', async () => {
   const signedIn = await createSignedInUser();
 
   const promise = withRequestContext({ cookies: signedIn.cookies }, () =>
-    runSignup(buildFormData({ email: 'x@vers.test' })),
+    runSignup(buildFormData({ email: 'x@vers.test', redirectTo: '/play' })),
   );
 
-  await expect(promise).rejects.toMatchObject({ options: { href: '/' } });
+  await expect(promise).rejects.toMatchObject({ options: { href: '/play' } });
 });
 
 test('it puts the return address on the emailed link and on the next page', async () => {

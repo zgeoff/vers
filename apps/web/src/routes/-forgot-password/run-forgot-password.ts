@@ -10,7 +10,7 @@ import { env } from '../../server/env';
 import { ForgotPasswordFormSchema } from './forgot-password-form-schema';
 
 export async function runForgotPassword(formData: FormData): Promise<Response | SubmissionResult> {
-  await requireAnonymous();
+  await requireAnonymous(formData.get('redirectTo'));
 
   try {
     checkHoneypot(formData);

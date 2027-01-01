@@ -1,10 +1,10 @@
 const KEY = 'vers-play-sign-out';
 
 interface SignOutRequest {
-  readonly write: () => void;
+  readonly write: (accountID: string) => void;
 
-  // whether the account page asked, which one page of the game answers
-  readonly take: () => boolean;
+  // the account that the account page asked to log out, which one page of the game answers
+  readonly take: () => string | null;
 }
 
 // How the account page asks the game to log out, in the tab that the player is in. Another site can
@@ -13,15 +13,15 @@ export function createSignOutRequest(
   storage: Pick<Storage, 'getItem' | 'removeItem' | 'setItem'>,
 ): SignOutRequest {
   return {
-    write: () => {
-      storage.setItem(KEY, 'asked');
+    write: (accountID) => {
+      storage.setItem(KEY, accountID);
     },
     take: () => {
-      const isAsked = storage.getItem(KEY) !== null;
+      const accountID = storage.getItem(KEY);
 
       storage.removeItem(KEY);
 
-      return isAsked;
+      return accountID;
     },
   };
 }

@@ -18,25 +18,25 @@ function setupTest() {
   return { openPage };
 }
 
-test('it tells the next page that a sign-out was asked for', () => {
+test('it tells the next page which account asked to sign out', () => {
   const ctx = setupTest();
 
-  ctx.openPage().write();
+  ctx.openPage().write('ada');
 
-  expect(ctx.openPage().take()).toBeTrue();
+  expect(ctx.openPage().take()).toBe('ada');
 });
 
 test('it tells only one page', () => {
   const ctx = setupTest();
 
-  ctx.openPage().write();
+  ctx.openPage().write('ada');
   ctx.openPage().take();
 
-  expect(ctx.openPage().take()).toBeFalse();
+  expect(ctx.openPage().take()).toBeNull();
 });
 
 test('it says that nobody asked when no page has', () => {
   const ctx = setupTest();
 
-  expect(ctx.openPage().take()).toBeFalse();
+  expect(ctx.openPage().take()).toBeNull();
 });

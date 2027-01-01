@@ -12,7 +12,7 @@ interface OpenGameOptions {
   readonly path: string;
   readonly avatarID?: string | null;
   readonly openSignIn?: () => void;
-  readonly takeSignOut?: () => boolean;
+  readonly takeSignOut?: GameParts['takeSignOut'];
   readonly endSession?: GameParts['endSession'];
   readonly copy?: CopyState;
   readonly update?: () => void;
@@ -70,7 +70,7 @@ export function openGame(options: OpenGameOptions) {
     },
     openSignIn: options.openSignIn ?? (() => {}),
     openAccount: () => {},
-    takeSignOut: options.takeSignOut ?? (() => false),
+    takeSignOut: options.takeSignOut ?? (() => null),
     endSession: options.endSession ?? (() => Promise.resolve(true)),
     copy: { read: () => copy, subscribe: () => () => {}, update: options.update ?? (() => {}) },
     recordFault: () => {},

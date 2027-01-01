@@ -6,13 +6,15 @@ import { requireAnonymous } from '../lib/auth/require-anonymous';
 import { ReturnSearchSchema } from '../lib/auth/return-search-schema';
 import { ForgotPasswordForm } from './-forgot-password/forgot-password-form';
 
-const requireAnonymousFn = createServerFn({ method: 'GET' }).handler(() => requireAnonymous());
+const requireAnonymousFn = createServerFn({ method: 'GET' })
+  .validator((search: unknown) => ReturnSearchSchema.parse(search))
+  .handler((ctx) => requireAnonymous(ctx.data.redirect));
 
 export const Route = createFileRoute('/forgot-password')({
   component: ForgotPasswordPage,
   head: () => ({ meta: [{ title: 'vers | Forgot Password' }] }),
-  loader: async () => {
-    await requireAnonymousFn();
+  loader: async (opts) => {
+    await requireAnonymousFn({ data: opts.location.search });
 
     return { honeypotValidFrom: await getHoneypotValidFrom() };
   },

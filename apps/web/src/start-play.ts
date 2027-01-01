@@ -45,7 +45,7 @@ const session = {
 };
 
 // every page takes it as it starts, so one that can't log out leaves nothing for the next sign-in
-let isSignOutAsked = createSignOutRequest(sessionStorage).take();
+let signOutAccountID = createSignOutRequest(sessionStorage).take();
 
 const copy = createSavedCopy({
   register:
@@ -99,11 +99,11 @@ mountGame(container, {
     location.assign('/account');
   },
   takeSignOut: () => {
-    const isAsked = isSignOutAsked;
+    const accountID = signOutAccountID;
 
-    isSignOutAsked = false;
+    signOutAccountID = null;
 
-    return isAsked;
+    return accountID;
   },
   endSession: (accountID) =>
     endSiteSession(

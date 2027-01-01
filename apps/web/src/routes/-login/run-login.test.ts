@@ -11,14 +11,14 @@ import { createSignedInUser } from '../../test-utils/create-signed-in-user';
 import { withRequestContext } from '../../test-utils/with-request-context';
 import { runLogin } from './run-login';
 
-test('it redirects home for an already signed-in caller', async () => {
+test('it sends an already signed-in caller to the return address', async () => {
   const signedIn = await createSignedInUser();
 
   const promise = withRequestContext({ cookies: signedIn.cookies }, () =>
-    runLogin(buildFormData({ email: 'x@vers.test', password: 'password123' })),
+    runLogin(buildFormData({ email: 'x@vers.test', password: 'password123', redirectTo: '/play' })),
   );
 
-  await expect(promise).rejects.toMatchObject({ options: { href: '/' } });
+  await expect(promise).rejects.toMatchObject({ options: { href: '/play' } });
 });
 
 test('it rejects a submission with a filled-in honeypot field', async () => {

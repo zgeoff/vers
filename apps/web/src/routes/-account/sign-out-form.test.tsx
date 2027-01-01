@@ -43,7 +43,7 @@ test.each([
 
 test('it leaves the log-out to the game when the game has this account', async () => {
   const action = mock(() => Promise.resolve(undefined));
-  const openGameSignOut = mock(() => {});
+  const openGameSignOut = mock((_: string) => {});
 
   await withRequestContext({}, async () => {
     renderWithRouter(
@@ -60,7 +60,7 @@ test('it leaves the log-out to the game when the game has this account', async (
     await userEvent.click(button);
 
     await waitFor(() => {
-      expect(openGameSignOut).toHaveBeenCalledOnce();
+      expect(openGameSignOut.mock.calls).toStrictEqual([['ada']]);
     });
 
     expect(action).not.toHaveBeenCalled();

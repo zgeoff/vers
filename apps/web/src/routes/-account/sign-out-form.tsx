@@ -11,7 +11,7 @@ interface SignOutFormProps {
   readonly accountID: string;
   readonly action?: () => Promise<unknown>;
   readonly readGameAccount?: () => Promise<string | null>;
-  readonly openGameSignOut?: () => void;
+  readonly openGameSignOut?: (accountID: string) => void;
 }
 
 // Logs the player out of the site and the game. When the game has this account on this device, the
@@ -33,7 +33,7 @@ export function SignOutForm(props: Readonly<SignOutFormProps>) {
       const gameAccountID = await readGameAccount();
 
       if (gameAccountID === props.accountID) {
-        openGameSignOut();
+        openGameSignOut(props.accountID);
 
         return;
       }
@@ -69,8 +69,8 @@ export function SignOutForm(props: Readonly<SignOutFormProps>) {
   );
 }
 
-function openGame() {
-  createSignOutRequest(sessionStorage).write();
+function openGame(accountID: string) {
+  createSignOutRequest(sessionStorage).write(accountID);
 
   location.assign('/play/settings');
 }

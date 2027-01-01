@@ -40,9 +40,9 @@ bun verify browser type --role textbox --name "New email address" --value wv-wre
 bun verify browser click --role button --name "Change email"
 ```
 
-Then run `bun verify action read-email --to wv-wren@qa.versidle.com`, and type the code it prints as
-the page asks. For a password, open `/account/change-password`, fill "Current password", "New
-password" and "Confirm new password", and send the form.
+Then run `bun verify action read-email --to wv-wren@qa.versidle.com`, type the code it prints into
+"pin code 1 of 6", and click "Verify". For a password, open `/account/change-password`, fill
+"Current password", "New password" and "Confirm new password", and send the form.
 
 To show a change reached the account, read its row before and after. Select it by username, which
 stays the same when the email changes:

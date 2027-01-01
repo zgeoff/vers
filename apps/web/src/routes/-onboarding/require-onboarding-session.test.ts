@@ -41,7 +41,7 @@ test('it hands the return address on to signup when the session is missing', asy
   });
 });
 
-test('it redirects home for a signed-in caller before reading the onboarding session', async () => {
+test('it sends a signed-in caller to the return address before reading the onboarding session', async () => {
   const signedIn = await createSignedInUser();
 
   const promise = withRequestContext(
@@ -51,8 +51,8 @@ test('it redirects home for a signed-in caller before reading the onboarding ses
         en_verification: { [VERIFY_SESSION_KEYS.onboarding.email]: 'pending@vers.test' },
       },
     },
-    () => requireOnboardingSession(),
+    () => requireOnboardingSession({ redirectTo: '/play' }),
   );
 
-  await expect(promise).rejects.toMatchObject({ options: { href: '/' } });
+  await expect(promise).rejects.toMatchObject({ options: { href: '/play' } });
 });

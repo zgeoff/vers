@@ -48,7 +48,7 @@ interface GameParts {
   };
   readonly openSignIn: () => void;
   readonly openAccount: () => void;
-  readonly takeSignOut: () => boolean; // whether the account page asked for a log-out. Only the first call answers true
+  readonly takeSignOut: () => string | null; // the account that the account page asked to log out, for the first call alone
   readonly endSession: (accountID: string) => Promise<boolean>; // the site's own, after a sign-out
   readonly copy: {
     // the game's own files on this device
@@ -74,12 +74,11 @@ The account page, `/account`, holds the email, password, two-factor and log-out,
 the game. `openAccount` opens it. Logging out on the site or in the game logs out both, so the game
 asks for a sign-in even with no connection. The site never runs the device. When this browser's game
 is signed in to the same account, the account page therefore opens the game's settings, and the game
-logs out as it does from its own button. The request waits in `sessionStorage` and never in the
-address, so a link from another site can't log a player out.
+logs out as it does from its own button. The log-out request waits in `sessionStorage` and never in
+the address, so a link from another site can't log a player out.
 
 Each form between the game's "Sign in" and the end of a login, a sign-up or a password reset passes
-on the address to return to, in the emailed links too. `/login` asks the accounts service whether
-the browser's session still exists, and never trusts the cookie alone.
+on the address to return to, in the emailed links too.
 
 Choosing an avatar of the other kind saves the choice and reloads the page, so the parts are picked
 once. Nothing past `start-play.ts` asks how the avatar plays.
