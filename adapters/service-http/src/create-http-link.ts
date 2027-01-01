@@ -64,7 +64,7 @@ export function createHTTPLink(boot: Boot) {
           }
 
           if (isServiceRoutes(calls)) {
-            return calls.handleServiceCall(request, caller.from, reportError);
+            return calls.handleServiceCall(request, caller, reportError);
           }
 
           return new Response(null, { status: 403 });

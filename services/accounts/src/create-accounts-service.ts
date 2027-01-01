@@ -6,6 +6,7 @@ import type { Clock } from '@zgeoff/std';
 import { systemClock } from '@zgeoff/std';
 import * as jose from 'jose';
 import { createAccountsRouter } from './create-accounts-router';
+import type { AccountsRouter } from './create-accounts-router';
 import { createEmailJobQueue } from './email/create-email-job-queue';
 import type { EmailJobPayloads } from './email/create-email-job-queue';
 import type { Mail } from './email/types';
@@ -23,7 +24,7 @@ import { accountsShape } from './tables';
 interface CreateAccountsServiceConfig {
   readonly clock?: Clock;
   readonly createServiceRoutes: (
-    router: ServicesRouter,
+    router: AccountsRouter & ServicesRouter,
     callers: typeof serviceCallers,
   ) => ServiceRoutes;
   readonly mail: Mail;
@@ -33,6 +34,7 @@ interface CreateAccountsServiceConfig {
 interface AccountsResources {
   readonly file: SQLiteFile;
   readonly queue: JobQueue<EmailJobPayloads>;
+  readonly router: AccountsRouter;
   readonly serviceCalls: ServiceCallSettings | null;
 }
 
@@ -56,29 +58,7 @@ function createOriginalService(
 ): Promise<Service<typeof envShape, AccountsResources>> {
   return createService({
     allowedIssuers: ['app-web'],
-    createRouter: async (runtime, resources) => {
-      // imported once at boot, not per request: every handler reuses this same resolved key
-      const signingKey = await jose.importPKCS8(runtime.env.JWT_SIGNING_PRIVKEY, 'RS256', {
-        extractable: true,
-      });
-
-      const retired =
-        runtime.env.JWT_SIGNING_RETIRED_PUBKEY === undefined
-          ? []
-          : [await jose.importSPKI(runtime.env.JWT_SIGNING_RETIRED_PUBKEY, 'RS256')];
-
-      const published = await exportSigningKeySet({ active: signingKey, retired });
-
-      return createAccountsRouter({
-        apiIdentifier: runtime.env.API_IDENTIFIER,
-        clock: config.clock ?? systemClock,
-        file: resources.file,
-        keyID: published.activeKeyID,
-        queue: resources.queue,
-        signingKey,
-        signingKeySet: published.keySet,
-      });
-    },
+    createRouter: (_runtime, resources) => resources.router,
     envShape,
     name: 'service-accounts',
     onBoot: (resources) => {
@@ -131,7 +111,29 @@ function createOriginalService(
         }
       });
 
-      return { file, queue, serviceCalls };
+      // imported once at boot, not per request: every handler reuses this same resolved key
+      const signingKey = await jose.importPKCS8(runtime.env.JWT_SIGNING_PRIVKEY, 'RS256', {
+        extractable: true,
+      });
+
+      const retired =
+        runtime.env.JWT_SIGNING_RETIRED_PUBKEY === undefined
+          ? []
+          : [await jose.importSPKI(runtime.env.JWT_SIGNING_RETIRED_PUBKEY, 'RS256')];
+
+      const published = await exportSigningKeySet({ active: signingKey, retired });
+
+      const router = createAccountsRouter({
+        apiIdentifier: runtime.env.API_IDENTIFIER,
+        clock: config.clock ?? systemClock,
+        file,
+        keyID: published.activeKeyID,
+        queue,
+        signingKey,
+        signingKeySet: published.keySet,
+      });
+
+      return { file, queue, router, serviceCalls };
     },
   });
 }
@@ -142,17 +144,22 @@ function openServiceCalls(
   settings: ServiceCallSettings,
 ): void {
   const clock = config.clock ?? systemClock;
+  const resources = service.resources;
 
-  const router = createServicesRouter({
-    clock,
-    file: service.resources.file,
-    keys: settings.keys,
-  });
+  const router = {
+    ...resources.router,
+    ...createServicesRouter({ clock, file: resources.file, keys: settings.keys }),
+  };
 
   const handleServiceCall = createServiceCallHandler({
     clock,
     publicKeys: settings.publicKeys,
     routes: config.createServiceRoutes(router, serviceCallers),
+    reportError: (error) => {
+      service.logger.error('unexpected service error', { error });
+
+      reportUnexpectedError(error);
+    },
     reportRefusal: (path) => {
       service.logger.warn('service call refused', { path });
     },

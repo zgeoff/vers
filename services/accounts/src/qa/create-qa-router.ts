@@ -1,6 +1,5 @@
 import { implement } from '@orpc/server';
 import { qaContract } from '@vers/accounts-contract';
-import type { ServiceContext } from '@vers/service-runtime';
 import type { SQLiteFile } from '@vers/sqlite';
 import type { Clock } from '@zgeoff/std';
 import { createQAUser } from './handlers/create-qa-user';
@@ -13,13 +12,20 @@ interface CreateQARouterDeps {
   readonly file: SQLiteFile;
 }
 
+interface QAContext {
+  // only a token of the original format carries one, or null when it names none
+  readonly scope?: string | null;
+}
+
 export function createQARouter(deps: CreateQARouterDeps) {
   // oRPC runs a middleware set on one procedure only after it validates the input, which would show
   // a refused caller the input schema's issues first
   const os = implement(qaContract)
-    .$context<ServiceContext>()
+    .$context<QAContext>()
     .use((middleware) => {
-      if (middleware.context.scope !== 'qa:seed') {
+      const scope = middleware.context.scope;
+
+      if (scope !== undefined && scope !== 'qa:seed') {
         throw middleware.errors.FORBIDDEN({ data: {} });
       }
 

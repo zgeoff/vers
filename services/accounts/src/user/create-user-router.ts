@@ -1,8 +1,8 @@
 import { implement } from '@orpc/server';
 import { userContract } from '@vers/accounts-contract';
-import type { ServiceContext } from '@vers/service-runtime';
 import type { SQLiteFile } from '@vers/sqlite';
 import type { Clock } from '@zgeoff/std';
+import type { ActingContext } from '../types';
 import { changePassword } from './handlers/change-password';
 import { createPasswordResetToken } from './handlers/create-password-reset-token';
 import { createUser } from './handlers/create-user';
@@ -19,7 +19,7 @@ interface CreateUserRouterDeps {
 }
 
 export function createUserRouter(deps: CreateUserRouterDeps) {
-  const os = implement(userContract).$context<ServiceContext>();
+  const os = implement(userContract).$context<ActingContext>();
 
   return {
     changePassword: os.changePassword.handler((opts) =>

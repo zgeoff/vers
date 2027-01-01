@@ -1,7 +1,9 @@
-import type { Caller, CallingService } from '@vers/caller';
+import type { Caller } from '@vers/caller';
 import type { ReportError } from '../types';
 
 type CallingPlayer = Omit<Extract<Caller, { kind: 'player' }>, 'kind'>;
+
+type ServiceCaller = Omit<Extract<Caller, { kind: 'service' }>, 'kind'>;
 
 export interface PlayerRoutes {
   readonly handlePlayerCall: (
@@ -14,7 +16,7 @@ export interface PlayerRoutes {
 export interface ServiceRoutes {
   readonly handleServiceCall: (
     request: Request,
-    from: CallingService,
+    caller: ServiceCaller,
     reportError?: ReportError,
   ) => Promise<Response>;
 }

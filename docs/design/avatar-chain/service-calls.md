@@ -148,7 +148,13 @@ type Caller =
       readonly use: TokenUse; // 'play', or the one call that an account token is for
     }
   | { readonly kind: 'refused' }
-  | { readonly kind: 'service'; readonly from: CallingService };
+  | { readonly kind: 'service'; readonly from: CallingService; readonly player?: ActingPlayer };
+
+// whose sign-in cookie the web service opened. Only its tokens for accounts carry one
+interface ActingPlayer {
+  readonly accountID: AccountID;
+  readonly sessionID: string | null;
+}
 
 // operator is an agent's CLI, and release checks the live content and makes a rules file live
 type CallingService = 'features' | 'game' | 'operator' | 'release' | 'web';

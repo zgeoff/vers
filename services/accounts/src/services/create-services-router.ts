@@ -1,6 +1,5 @@
-import { ORPCError, implement } from '@orpc/server';
+import { implement } from '@orpc/server';
 import { servicesContract } from '@vers/accounts-contract';
-import { reportUnexpectedError } from '@vers/service-runtime';
 import { checkSession } from './handlers/check-session';
 import { createAppCode } from './handlers/create-app-code';
 import { createPlayerToken } from './handlers/create-player-token';
@@ -11,18 +10,7 @@ import type { ServiceCallDeps } from './types';
 export function createServicesRouter(deps: ServiceCallDeps) {
   const file = deps.file;
   const now = deps.clock.now;
-
-  const os = implement(servicesContract).use(async (options) => {
-    try {
-      return await options.next();
-    } catch (error) {
-      if (!(error instanceof ORPCError)) {
-        reportUnexpectedError(error);
-      }
-
-      throw error;
-    }
-  });
+  const os = implement(servicesContract);
 
   return {
     readSession: os.readSession.handler((call) => checkSession(file, call.input, now())),

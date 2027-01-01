@@ -7,4 +7,9 @@ export const serviceCallers = {
   signYes: ['web'],
   createAppCode: ['web'],
   swapAppCode: ['web'],
+  email: ['web'],
+  qa: ['web'],
+  session: ['web'],
+  user: ['web'],
+  verification: ['web'],
 } as const;
