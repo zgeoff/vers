@@ -54,7 +54,72 @@ async function setupTest() {
     return Number(text);
   };
 
-  return { ...ctx, page, winGear, readDamage };
+  // A fight lasts about ten seconds, and a slow host can spend them before the test reads the page, so
+  // the page itself watches the fight. When a fight ended before the sword showed, it may have gone on
+  // between fights, so the test tries the next fight.
+  const wearInStartedFight = async (
+    before: number,
+    attemptsLeft: number,
+  ): Promise<{ during: Array<number>; worn: number }> => {
+    const running = page.locator('tr', { hasText: 'Damage' }).locator('td').first();
+
+    await page.getByRole('button', { name: 'Choose weapon' }).click();
+    await running.filter({ hasText: '–' }).waitFor({ timeout: 30_000 });
+    await running.filter({ hasText: String(before) }).waitFor({ timeout: 30_000 });
+
+    // wrapped, so that the handle comes back before the record does
+    const watch = await page.evaluateHandle(() => ({
+      shown: new Promise<Array<{ running: string; next: string; worn: boolean }>>((resolve) => {
+        const shown: Array<{ running: string; next: string; worn: boolean }> = [];
+
+        const observer = new MutationObserver(() => {
+          const row = [...document.querySelectorAll('tr')].find((tr) =>
+            tr.textContent.includes('Damage'),
+          );
+
+          const cells = [...(row?.querySelectorAll('td') ?? [])].map((cell) => cell.textContent);
+          const buttons = [...document.querySelectorAll('button')];
+          const worn = buttons.some((button) => button.textContent === 'Take off');
+          const last = shown.at(-1);
+          const view = { running: cells.at(0) ?? '', next: cells.at(-1) ?? '', worn };
+
+          if (JSON.stringify(view) !== JSON.stringify(last)) {
+            shown.push(view);
+          }
+
+          if (worn && shown.some((seen) => seen.running === '–')) {
+            observer.disconnect();
+
+            resolve(shown);
+          }
+        });
+
+        observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+      }),
+    }));
+
+    // a real click waits for steady frames, which takes 4 s or more where the map is drawn in software,
+    // and the fight can end before it lands
+    await page.getByRole('button', { name: 'Wear' }).first().dispatchEvent('click');
+
+    const shown = await watch.evaluate((watched) => watched.shown);
+
+    const landed = shown.findIndex((view) => view.worn);
+    const missed = shown.slice(0, landed + 1).some((view) => view.running === '–');
+    const fight = shown.slice(landed).filter((view) => view.running !== '–');
+    const during = [...new Set(fight.map((view) => Number(view.running)))];
+
+    if (!missed || attemptsLeft === 1) {
+      return { during, worn: Number(shown.at(-1)?.next) };
+    }
+
+    await page.getByRole('button', { name: 'Take off' }).dispatchEvent('click');
+    await page.getByRole('region', { name: 'Weapon' }).getByText('Nothing worn').waitFor();
+
+    return wearInStartedFight(before, attemptsLeft - 1);
+  };
+
+  return { ...ctx, page, winGear, readDamage, wearInStartedFight };
 }
 
 test('it wears a sword that it won during a fight, hits harder in the next, and keeps it on', async () => {
@@ -64,23 +129,13 @@ test('it wears a sword that it won during a fight, hits harder in the next, and 
 
   const before = await ctx.readDamage('next');
 
-  await ctx.page.getByRole('button', { name: 'Choose weapon' }).click();
-
   // a fight that has just started is still on once the sword is
+  const damage = await ctx.wearInStartedFight(before, 3);
+
   const running = ctx.page.locator('tr', { hasText: 'Damage' }).locator('td').first();
+  const worn = damage.worn;
 
-  await running.filter({ hasText: '–' }).waitFor({ timeout: 30_000 });
-  await running.filter({ hasText: String(before) }).waitFor({ timeout: 30_000 });
-
-  // a real click waits for steady frames, which takes 4 s or more where the map is drawn in software,
-  // and the fight can end before it lands
-  await ctx.page.getByRole('button', { name: 'Wear' }).first().dispatchEvent('click');
-  await ctx.page.getByRole('button', { name: 'Take off' }).waitFor();
-
-  const during = await ctx.readDamage('running');
-  const worn = await ctx.readDamage('next');
-
-  expect(during).toBe(before);
+  expect(damage.during).toStrictEqual([before]);
   expect(worn).toBeGreaterThan(before);
 
   await running.filter({ hasText: String(worn) }).waitFor({ timeout: 30_000 });
