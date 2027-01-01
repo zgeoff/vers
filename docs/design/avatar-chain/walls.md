@@ -19,13 +19,14 @@ flowchart LR
   N["every night"] --> D["each feature deleted"]
 ```
 
-| Command                         | What it does                                                                   |
-| ------------------------------- | ------------------------------------------------------------------------------ |
-| `bun run lint`                  | Runs the [import rules](#import-rules) and the rules for the fight's code      |
-| `bunx turbo boundaries`         | Refuses an import that the importer's `package.json` doesn't declare           |
-| `bun run walls`                 | Runs [vers's own checks](#the-checks-that-vers-keeps)                          |
-| `bun run walls --write`         | Writes the generated lists and `walls.json` again                              |
-| `bun run walls --delete <name>` | [Removes one feature or effect](#take-each-feature-out), in a copy of the repo |
+| Command                                 | What it does                                                                                    |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `bun run lint`                          | Runs the [import rules](#import-rules) and the rules for the fight's code                       |
+| `bunx turbo boundaries`                 | Refuses an import that the importer's `package.json` doesn't declare                            |
+| `bun run walls`                         | Runs [vers's own checks](#the-checks-that-vers-keeps)                                           |
+| `bun run walls --write`                 | Writes the generated lists, the packages that need each feature or effect, and `walls.json`     |
+| `bun run walls --delete <name>`         | [Removes one feature or effect](#take-each-feature-out) from a copy of the repo, and tests that |
+| `bun run walls --delete <name> --apply` | Removes it from your working copy, and lists the content lines still to edit                    |
 
 ## Import rules
 
@@ -112,18 +113,20 @@ snapshot of its calls, and CI fails when the snapshot is stale.
 
 ### Generated lists
 
-`bun run walls --write` writes these from the folders, and nobody edits them. It refuses a folder
-whose name doesn't match its ID. List each module that is no feature and no effect under `core` in
-`walls.json`.
+`bun run walls --write` writes these from the folders, and nobody edits them. It also writes the
+entry for each feature's and effect's package in the `package.json` of each list. It refuses a
+folder whose name doesn't match its ID. List each module that is no feature and no effect under
+`core` in `walls.json`.
 
-| List                     | In                                  | Holds                                                                |
-| ------------------------ | ----------------------------------- | -------------------------------------------------------------------- |
-| `createEffects()`        | `modules/rules`                     | Every `effect-<name>`                                                |
-| `features`               | The features service                | Every feature                                                        |
-| `soloFeatures`           | `modules/local-game`                | Every feature without the `online` tag                               |
-| `faucets`, `retired`     | The game, and the kit for `retired` | [Each feature's limit](./features.md#constraints), and removed names |
-| `FigureName`, `StatName` | `libs/report`, `modules/stats`      | Each name in a feature's `figures` or an effect's `stats`            |
-| `screens`                | `modules/game-client`               | Each feature's screen                                                |
+| List                     | In                             | Holds                                                                        |
+| ------------------------ | ------------------------------ | ---------------------------------------------------------------------------- |
+| `createEffects()`        | `modules/rules`                | Every `effect-<name>`                                                        |
+| `features`               | The features service           | Every feature                                                                |
+| `soloFeatures`           | `modules/local-game`           | Every feature without the `online` tag                                       |
+| `faucets`                | The game                       | [Each feature's limit](./features.md#constraints)                            |
+| `removals`               | `modules/feature`              | [How many times](./features.md#remove-a-feature) a feature of each name went |
+| `FigureName`, `StatName` | `libs/report`, `modules/stats` | Each name in a feature's `figures` or an effect's `stats`                    |
+| `screens`                | `modules/game-client`          | Each feature's screen                                                        |
 
 ### Play both ways
 
@@ -155,10 +158,14 @@ export const examples: ReadonlyArray<SoloExample> = [
 ## Take each feature out
 
 Every night, CI [removes each feature](./features.md#remove-a-feature) and each effect in a copy of
-the repo, one at a time. It installs from a clean lockfile, checks the generated lists, runs the
-type check and the tests, and pays for a test fight. It fails when another feature or the core needs
-an edit. When you ask for it, the command removes the feature or effect from your working copy, and
-lists the content lines still to edit.
+the repo, one at a time. It installs from a clean lockfile, records the example fights again, checks
+the generated lists, runs the type check and every `bun test` suite, and pays for a test fight. It
+fails when another feature or the core needs an edit. It runs no browser suite. When you ask for it,
+the command removes the feature or effect from your working copy, and lists the content lines still
+to edit.
+
+Before you run a removal yourself, start the database that the tests use with
+`bun run pg:test-container:start`.
 
 - Remove the shop. Fights still pay XP and drops, online and offline.
 - Remove the guild. Two players still trade.

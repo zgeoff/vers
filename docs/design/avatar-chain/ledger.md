@@ -236,8 +236,9 @@ interface LedgerPorts {
 type FeatureLimits = Readonly<Record<string, ReadonlyArray<Count>>>;
 ```
 
-For each generated `retired` name, let the kit open the feature's ledger with no faucet allowance.
-Allow only hold reads and release batches under that name. Refuse other moves as `malformed`.
+For each name that [a removal](./features.md#remove-a-feature) left with no feature, let the kit
+open the feature's ledger with no faucet allowance. Allow only hold reads and release batches under
+that name. Refuse other moves as `malformed`.
 
 ### A player's yes
 

@@ -148,7 +148,7 @@ CREATE TABLE feature_cursors (reader TEXT PRIMARY KEY, position INTEGER NOT NULL
 
 - The kit removes a report from `feature_reports` once every feature's cursor has passed it.
 - If a feature pauses `onReport`, its cursor keeps unread reports until the handler returns. Remove
-  the cursor only when the feature is off the list and its name is recorded as retired.
+  the cursor only when [the feature is removed](./features.md#remove-a-feature).
 - The game removes a report that is over 30 days old, once a call to `readReports` in the same run
   has asked for what comes after it.
 - Before [a restore](./sqlite.md#constraints), check that `game.db` covers every play report after

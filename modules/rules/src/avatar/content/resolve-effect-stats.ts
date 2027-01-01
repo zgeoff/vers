@@ -1,5 +1,8 @@
+import type { FightEffect } from '@vers/fight';
 import { createEffects } from '../../effects.generated';
 
 export function resolveEffectStats() {
-  return createEffects().flatMap((effect) => effect.stats);
+  const effects: ReadonlyArray<FightEffect> = createEffects();
+
+  return effects.flatMap((effect) => effect.stats);
 }
