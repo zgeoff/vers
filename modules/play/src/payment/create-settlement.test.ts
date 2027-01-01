@@ -370,7 +370,10 @@ test('it rolls back mint and XP on report failure, then pays once across restart
 
   const schedules = [
     ['busy', [1000, 1000]],
-    ['unknown', [10_000, 20_000, 40_000, 80_000, 160_000, 300_000, 300_000]],
+    [
+      'unknown',
+      [1000, 2000, 4000, 8000, 16_000, 32_000, 64_000, 128_000, 256_000, 300_000, 300_000],
+    ],
     ['stopped', [60_000, 120_000, 240_000, 480_000, 960_000, 1_920_000, 3_600_000, 3_600_000]],
   ] as const;
 
@@ -380,26 +383,28 @@ test('it rolls back mint and XP on report failure, then pays once across restart
 
   await admission.run(ctx.image);
 
-  for (const [, delays] of schedules) {
-    for (const delay of delays) {
-      const reply = send();
+  const expected = schedules.flatMap(([, delays]) =>
+    delays.map((retryAfterMs) => ({
+      lastStoredID: null,
+      outcome: { kind: 'wait', reason: 'version-not-known-yet', retryAfterMs },
+    })),
+  );
 
-      expect(reply.lastStoredID).toBeNull();
+  const replies: Array<unknown> = [];
 
-      expect(reply.outcome).toStrictEqual({
-        kind: 'wait',
-        reason: 'version-not-known-yet',
-        retryAfterMs: delay,
-      });
+  while (replies.length < expected.length) {
+    const reply = send();
 
-      const retry = ctx.retries.shift();
+    replies.push({ lastStoredID: reply.lastStoredID, outcome: reply.outcome });
 
-      assert.ok(retry);
+    const retry = ctx.retries.shift();
 
-      await retry();
-    }
+    assert.ok(retry);
+
+    await retry();
   }
 
+  expect(replies).toStrictEqual(expected);
   expect(send().outcome.kind).toBe('landed');
   expect(send().lastStoredID).toBe(close.id);
 

@@ -128,5 +128,6 @@ function pickRetry(kind: Retry['kind'], previous: Retry | null): Retry {
     return { kind, delayMs: Math.min(doubledMs ?? 60_000, 3_600_000) };
   }
 
-  return { kind, delayMs: Math.min(doubledMs ?? 10_000, 300_000) };
+  // the replay service may only be starting, and a new game has no version to play until it answers
+  return { kind, delayMs: Math.min(doubledMs ?? 1000, 300_000) };
 }

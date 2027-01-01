@@ -172,7 +172,7 @@ export async function checkAdmission(deadlines: boolean) {
       const db = openBunEngine(services.gameBoot.settings.file);
 
       const check = async () => {
-        const wait = deadlines ? 60_000 : 10_000;
+        const wait = deadlines ? 60_000 : 1000;
         const deadline = Date.now() + wait + 10_000;
 
         while (view.versions === 0) {

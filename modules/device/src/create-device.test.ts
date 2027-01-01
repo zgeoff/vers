@@ -748,6 +748,346 @@ test('it tells the pages when the player changes what a defeat does', async () =
   expect(change.mock.calls).toStrictEqual([['a']]);
 });
 
+test('it asks for the content of a new avatar again at once when the first call fails', async () => {
+  const ctx = setupTest();
+
+  const news = {
+    settledID: null,
+    isHeld: false,
+    askAgainMs: null,
+    marks: [],
+    versions: [
+      {
+        number: 7,
+        contentVersion: 'one',
+        fileHash: 'file',
+        lowestAppNumber: 1,
+        goodForMs: 1_000_000,
+      },
+    ],
+    timeLeftMs: null,
+  };
+
+  let asked = 0;
+
+  const device = createOneGameDevice({
+    ...ctx.ports,
+    game: {
+      ...ctx.ports.game,
+      openAvatar: () =>
+        Promise.resolve({
+          kind: 'answered',
+          value: {
+            kind: 'opened',
+            name: 'one',
+            way: 'trade',
+            mapSeed: 1,
+            historyID: 'h',
+            historyAfterID: null,
+            lastStoredID: null,
+            tipEntryID: null,
+            core: null,
+            openStage: null,
+            storedIDs: [],
+            gear: [],
+            plan: null,
+            sinceLastLinkMs: null,
+            news,
+          },
+        }),
+      readRecords: () =>
+        Promise.resolve({ kind: 'answered', value: { kind: 'page', records: [], nextID: null } }),
+      deliver: () =>
+        Promise.resolve({
+          kind: 'answered',
+          value: { lastStoredID: null, planNumber: 0, news, outcome: { kind: 'landed' } },
+        }),
+      readContent: () => {
+        asked += 1;
+
+        if (asked === 1) {
+          return Promise.resolve({ kind: 'no-answer' });
+        }
+
+        return Promise.resolve({ kind: 'answered', value: buildContent() });
+      },
+    },
+  });
+
+  const done = device.run(ctx.controller.signal);
+
+  onTestFinished(async () => {
+    ctx.controller.abort();
+
+    await done;
+  });
+
+  await waitFor(() => {
+    expect(device.readStatus().doing.kind).toBe('idle');
+  });
+
+  await device.chooseAvatar('a');
+
+  // no timer runs in this test, so nothing but the opening itself can ask again
+  await waitFor(async () => {
+    const saved = await ctx.store.readContent('one');
+
+    expect(saved).toStrictEqual(buildContent());
+  });
+});
+
+test('it asks for new content again within seconds when the call after a delivery fails', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const saved = await ctx.store.readAvatar('a');
+
+  const news = saved?.sent.news;
+  const version = news?.versions[0];
+
+  invariant(news && version);
+
+  let asked = 0;
+
+  const device = createOneGameDevice({
+    ...ctx.ports,
+    clock: {
+      ...ctx.ports.clock,
+
+      // a wait of a few seconds passes at once here, and a longer one never does
+      schedule: (run, delayMs) => {
+        const timer = delayMs <= 5000 ? setTimeout(run, 0) : undefined;
+
+        return () => {
+          clearTimeout(timer);
+        };
+      },
+    },
+    game: {
+      ...ctx.ports.game,
+      deliver: () =>
+        Promise.resolve({
+          kind: 'answered',
+          value: {
+            lastStoredID: null,
+            planNumber: 0,
+            news: { ...news, versions: [{ ...version, number: 8, contentVersion: 'two' }] },
+            outcome: { kind: 'landed' },
+          },
+        }),
+      readContent: () => {
+        asked += 1;
+
+        if (asked === 1) {
+          return Promise.resolve({ kind: 'no-answer' });
+        }
+
+        return Promise.resolve({ kind: 'answered', value: buildContent() });
+      },
+    },
+  });
+
+  const done = device.run(ctx.controller.signal);
+
+  onTestFinished(async () => {
+    ctx.controller.abort();
+
+    await done;
+  });
+
+  await waitFor(async () => {
+    const content = await ctx.store.readContent('two');
+
+    expect(content).toStrictEqual(buildContent());
+  });
+});
+
+test('it asks at once for the rules of an avatar that a game with no version yet opened', async () => {
+  const ctx = setupTest();
+
+  const news = {
+    settledID: null,
+    isHeld: false,
+    askAgainMs: null,
+    marks: [],
+    versions: [
+      {
+        number: 7,
+        contentVersion: 'one',
+        fileHash: 'file',
+        lowestAppNumber: 1,
+        goodForMs: 1_000_000,
+      },
+    ],
+    timeLeftMs: null,
+  };
+
+  const device = createOneGameDevice({
+    ...ctx.ports,
+    game: {
+      ...ctx.ports.game,
+      openAvatar: () =>
+        Promise.resolve({
+          kind: 'answered',
+          value: {
+            kind: 'opened',
+            name: 'one',
+            way: 'trade',
+            mapSeed: 1,
+            historyID: 'h',
+            historyAfterID: null,
+            lastStoredID: null,
+            tipEntryID: null,
+            core: null,
+            openStage: null,
+            storedIDs: [],
+            gear: [],
+            plan: null,
+            sinceLastLinkMs: null,
+            news: { ...news, askAgainMs: 1000, versions: [] },
+          },
+        }),
+      readRecords: () =>
+        Promise.resolve({ kind: 'answered', value: { kind: 'page', records: [], nextID: null } }),
+      deliver: () =>
+        Promise.resolve({
+          kind: 'answered',
+          value: { lastStoredID: null, planNumber: 0, news, outcome: { kind: 'landed' } },
+        }),
+      readContent: () => Promise.resolve({ kind: 'answered', value: buildContent() }),
+    },
+  });
+
+  const done = device.run(ctx.controller.signal);
+
+  onTestFinished(async () => {
+    ctx.controller.abort();
+
+    await done;
+  });
+
+  await waitFor(() => {
+    expect(device.readStatus().doing.kind).toBe('idle');
+  });
+
+  await device.chooseAvatar('a');
+
+  // no timer runs in this test, so nothing but the opening itself can ask again
+  await waitFor(async () => {
+    const saved = await ctx.store.readContent('one');
+
+    expect(saved).toStrictEqual(buildContent());
+  });
+});
+
+test('it asks again within seconds for an avatar that opened while another one sent', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const saved = await ctx.store.readAvatar('a');
+
+  const news = saved?.sent.news;
+  const version = news?.versions[0];
+
+  invariant(news && version);
+
+  const own = { ...news, versions: [{ ...version, number: 8, contentVersion: 'two' }] };
+  const other = { ...news, versions: [{ ...version, number: 9, contentVersion: 'three' }] };
+  const loading = Promise.withResolvers<void>();
+  const held = Promise.withResolvers<void>();
+  let asked = 0;
+
+  const device = createOneGameDevice({
+    ...ctx.ports,
+    clock: {
+      ...ctx.ports.clock,
+
+      // a wait of a few seconds passes at once here, and a longer one never does
+      schedule: (run, delayMs) => {
+        const timer = delayMs <= 5000 ? setTimeout(run, 0) : undefined;
+
+        return () => {
+          clearTimeout(timer);
+        };
+      },
+    },
+    game: {
+      ...ctx.ports.game,
+      openAvatar: () =>
+        Promise.resolve({
+          kind: 'answered',
+          value: {
+            kind: 'opened',
+            name: 'two',
+            way: 'trade',
+            mapSeed: 1,
+            historyID: 'h2',
+            historyAfterID: null,
+            lastStoredID: null,
+            tipEntryID: null,
+            core: null,
+            openStage: null,
+            storedIDs: [],
+            gear: [],
+            plan: null,
+            sinceLastLinkMs: null,
+            news: other,
+          },
+        }),
+      readRecords: () =>
+        Promise.resolve({ kind: 'answered', value: { kind: 'page', records: [], nextID: null } }),
+      deliver: (input) =>
+        Promise.resolve({
+          kind: 'answered',
+          value: {
+            lastStoredID: null,
+            planNumber: 0,
+            news: input.avatarID === 'a' ? own : other,
+            outcome: { kind: 'landed' },
+          },
+        }),
+      readContent: async (input) => {
+        if (input.contentVersion === 'two') {
+          loading.resolve();
+
+          await held.promise;
+        } else {
+          asked += 1;
+
+          if (asked === 1) {
+            return { kind: 'no-answer' };
+          }
+        }
+
+        return { kind: 'answered', value: buildContent() };
+      },
+    },
+  });
+
+  const done = device.run(ctx.controller.signal);
+
+  onTestFinished(async () => {
+    held.resolve();
+    ctx.controller.abort();
+
+    await done;
+  });
+
+  await loading.promise;
+
+  await device.chooseAvatar('b');
+
+  held.resolve();
+
+  await waitFor(async () => {
+    const content = await ctx.store.readContent('three');
+
+    expect(content).toStrictEqual(buildContent());
+  });
+});
+
 test('it asks around clears and caches only facts game returns', async () => {
   const ctx = setupTest();
   let settled = false;
@@ -761,10 +1101,19 @@ test('it asks around clears and caches only facts game returns', async () => {
     contentsRoll: 7,
   } as const;
 
+  const version = {
+    number: 7,
+    contentVersion: 'one',
+    fileHash: 'file',
+    lowestAppNumber: 1,
+    goodForMs: 1_000_000,
+  };
+
   const device = createOneGameDevice({
     ...ctx.ports,
     game: {
       ...ctx.ports.game,
+      readContent: () => Promise.resolve({ kind: 'answered', value: buildContent() }),
       openAvatar: () =>
         Promise.resolve({
           kind: 'answered',
@@ -788,7 +1137,7 @@ test('it asks around clears and caches only facts game returns', async () => {
               isHeld: false,
               askAgainMs: null,
               marks: [],
-              versions: [],
+              versions: [version],
               timeLeftMs: null,
             },
           },
@@ -806,7 +1155,7 @@ test('it asks around clears and caches only facts game returns', async () => {
               isHeld: false,
               askAgainMs: null,
               marks: [],
-              versions: [],
+              versions: [version],
               timeLeftMs: null,
             },
             outcome: { kind: 'landed' },
