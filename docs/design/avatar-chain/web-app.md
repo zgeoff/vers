@@ -137,10 +137,10 @@ portraits, attack bars and result panel.
 - The fight view draws the frames that the device sends, and floats a number for each hit that takes
   life. It never works out a result.
 - One line on the fight panel shows the content version, such as "Content 8".
-- `/play` opens on Respite.
+- `/play` opens on Respite, or on the avatar list when no avatar is chosen on the device.
 - A line above each screen says that there is no connection, how far a catch-up has come, or why
-  play has stopped and what the player can do. In the last hour that play can go on with no
-  delivery, it says how long is left. Only a stop that ends the run for good also opens a dialog.
+  play has stopped and what the player can do. When play can't be sent, it counts down the last hour
+  that play can go on. Only a stop that ends the run for good also opens a dialog.
 - When the app is too old for the newest rules, a screen says to update.
 - The map and the attack bars keep their own frame timers, because they only draw.
 - [A yes](./accounts.md#a-yes) is asked in one place in the client, outside each feature's screen.
