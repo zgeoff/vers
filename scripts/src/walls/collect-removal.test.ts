@@ -64,12 +64,15 @@ test.each(['flame', 'effect-flame', 'modules/effect-flame'])(
   },
 );
 
-test('it lists a registration that holds what goes outside its dependencies', () => {
+test.each([
+  ['devDependencies', 'workspace:*'],
+  ['dependencies', 'workspace:^'],
+])('it lists a registration that holds what goes in its %s at %s', (section, version) => {
   const ctx = setupTest();
 
   ctx.tree.manifests.set(
     'modules/rules/package.json',
-    '{"name":"@vers/rules","devDependencies":{"@vers/effect-flame":"workspace:*"}}',
+    JSON.stringify({ name: '@vers/rules', [section]: { '@vers/effect-flame': version } }),
   );
 
   const removal = collectRemoval('flame', ctx.tree);

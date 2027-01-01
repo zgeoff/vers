@@ -21,7 +21,10 @@ test('#dropContent leaves out the smallest listed entry that holds the name', ()
 test('#dropContent leaves out what refers to an entry that went, and keeps a mere namesake', () => {
   const content = {
     affixes: [{ name: 'jagged', line: { stat: 'flame/power' } }, { name: 'keen' }],
-    crafts: [{ name: 'smith/sharpen', change: { kind: 'add', affixes: ['jagged', 'keen'] } }],
+    crafts: [
+      { name: 'smith/sharpen', change: { kind: 'add', affixes: ['jagged', 'keen'] } },
+      { name: 'smith/jag', change: { kind: 'add', affixes: ['jagged'] } },
+    ],
     skills: [{ id: 'flame' }],
   };
 

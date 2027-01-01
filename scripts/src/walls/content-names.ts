@@ -35,7 +35,6 @@ export function dropContent(value: unknown, names: ReadonlyArray<string>): unkno
 
 type IsGone = (text: string) => boolean;
 
-// Adds the name of each entry that it leaves out to `gone`.
 function dropEntries(value: unknown, isGone: IsGone, gone: Array<string>): unknown {
   if (Array.isArray(value)) {
     const entries: Array<unknown> = value;
@@ -63,6 +62,14 @@ function dropEntries(value: unknown, isGone: IsGone, gone: Array<string>): unkno
 }
 
 function isNaming(value: unknown, isGone: IsGone): boolean {
+  // an entry goes with the last of the names that it lists, such as a craft with no affix left
+  if (Array.isArray(value)) {
+    return (
+      value.length > 0 &&
+      value.every((entry: unknown) => typeof entry === 'string' && isGone(entry))
+    );
+  }
+
   return isRecord(value)
     ? Object.values(value).some((entry) => isNaming(entry, isGone))
     : typeof value === 'string' && isGone(value);

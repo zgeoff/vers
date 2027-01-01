@@ -23,6 +23,7 @@ test('it finds a toy or an effect that the core, an app or another toy names', a
   const ctx = setupTest();
 
   ctx.write('apps/offline/src/start.ts', "import '@vers/stall-contract';");
+  ctx.write('modules/play/src/load.mts', "export const stream = 'stall';");
   ctx.write('modules/play/src/pay.ts', "if (report.stream === 'stall') pay();");
   ctx.write('modules/play/src/pay.generated.ts', "export const stream = 'stall';");
   ctx.write('modules/stall/src/index.ts', "if (report.stream === 'quests') pay();");
@@ -40,6 +41,7 @@ test('it finds a toy or an effect that the core, an app or another toy names', a
     { path: 'apps/offline/src/start.ts', name: 'stall' },
     { path: 'modules/fight/src/loop.ts', name: 'venom' },
     { path: 'modules/game-client/src/stall/index.tsx', name: 'quests' },
+    { path: 'modules/play/src/load.mts', name: 'stall' },
     { path: 'modules/play/src/pay.generated.ts', name: 'stall' },
     { path: 'modules/play/src/pay.ts', name: 'stall' },
     { path: 'modules/stall/src/index.ts', name: 'quests' },

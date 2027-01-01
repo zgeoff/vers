@@ -49,9 +49,12 @@ export async function runCopyChecks(copy: string, run: Run): Promise<Array<Fault
 
       return [{ check: 8, message }];
     }
-  }
 
-  git('add', '--force', recording);
+    // staged at once, so a later step that writes the recording again shows as a change
+    if (step.command.includes('rules:record')) {
+      git('add', '--force', recording);
+    }
+  }
 
   return [];
 }

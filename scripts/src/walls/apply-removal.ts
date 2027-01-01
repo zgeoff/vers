@@ -67,9 +67,17 @@ function readUnsaved(root: string, folders: ReadonlyArray<string>) {
     throw new Error(staged.stderr.toString());
   }
 
-  // with no exclusion, this also lists what git ignores, such as a local .env file
-  const changed = readPaths(root, ['--modified', '--others', '--', ...folders]);
-  const paths = [...staged.stdout.toString().split('\0').filter(Boolean), ...changed];
+  const standard = '--exclude-standard';
+  const changed = readPaths(root, ['--modified', '--others', standard, '--', ...folders]);
 
-  return [...new Set(paths)].filter((path) => !rebuilt.test(path));
+  // what git ignores can still be a person's own, such as a local .env file
+  const ignored = readPaths(root, ['--others', '--ignored', standard, '--', ...folders]);
+
+  return [
+    ...new Set([
+      ...staged.stdout.toString().split('\0').filter(Boolean),
+      ...changed,
+      ...ignored.filter((path) => !rebuilt.test(path)),
+    ]),
+  ];
 }

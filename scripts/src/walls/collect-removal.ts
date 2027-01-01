@@ -1,4 +1,5 @@
 import { basename, dirname } from 'node:path';
+import { match } from 'ts-pattern';
 import { z } from 'zod';
 import { getEffectPackage } from './get-effect-package';
 import type { FeatureFolder } from './types';
@@ -56,14 +57,15 @@ export function collectRemoval(asked: string, tree: Tree): Removal | null {
 
   const doomed = new Set(
     removed.flatMap((feature) =>
-      feature.kind === 'effect'
-        ? [`modules/${getLeaf(feature)}/`]
-        : [
-            `modules/${feature.name}/`,
-            `libs/${feature.name}-contract/`,
-            `modules/game-client/src/${feature.name}/`,
-            `apps/web/e2e/${feature.name}/`,
-          ],
+      match(feature.kind)
+        .with('effect', () => [`modules/${getLeaf(feature)}/`])
+        .with('online', 'solo', () => [
+          `modules/${feature.name}/`,
+          `libs/${feature.name}-contract/`,
+          `modules/game-client/src/${feature.name}/`,
+          `apps/web/e2e/${feature.name}/`,
+        ])
+        .exhaustive(),
     ),
   );
 
@@ -121,19 +123,27 @@ export function collectRemoval(asked: string, tree: Tree): Removal | null {
 }
 
 function getLeaf(feature: FeatureFolder) {
-  return feature.kind === 'effect' ? basename(getEffectPackage(feature.name)) : feature.name;
+  return match(feature.kind)
+    .with('effect', () => basename(getEffectPackage(feature.name)))
+    .with('online', 'solo', () => feature.name)
+    .exhaustive();
 }
 
 function isJoined(name: string, target: string) {
   return name.includes('-and-') && name.split('-and-').includes(target);
 }
 
-// `bun run walls --write` keeps the `dependencies` of a registration, and no other section.
+// `bun run walls --write` keeps the `workspace:*` entries in the `dependencies` of a registration,
+// and nothing else.
 function listDependencies(source: string, isRegistration = false) {
   const pkg = manifest.parse(JSON.parse(source));
 
+  const dependencies = Object.entries(pkg.dependencies).filter(
+    ([, version]) => !isRegistration || version !== 'workspace:*',
+  );
+
   return Object.keys({
-    ...(isRegistration ? {} : pkg.dependencies),
+    ...Object.fromEntries(dependencies),
     ...pkg.devDependencies,
     ...pkg.peerDependencies,
     ...pkg.optionalDependencies,
