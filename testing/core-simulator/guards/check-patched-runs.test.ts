@@ -55,16 +55,27 @@ test('it proves a guard whose test reaches its assertion after a chance failure'
 test('it fails a guard whose test never reaches its assertion in three runs', async () => {
   const guard = { patch: 'leave', file: 'a.test.ts', test: 'it leaves', assertion: 'expect(a)' };
   const whole = { exitCode: 0, output: ' 1 pass\n 0 fail\n' };
-  const chance = { run: { exitCode: 1, output: ' 0 pass\n 1 fail\n' }, stdout: '', failure: null };
+
+  const chance = {
+    run: { exitCode: 1, output: ' 0 pass\n 1 fail\n' },
+    stdout: 'log',
+    failure: null,
+  };
+
   const ctx = setupTest();
 
   ctx.runs.push(chance, chance, chance, chance);
 
   const fault = await checkPatchedRuns(guard, whole, ctx.dependencies);
 
-  expect({ fault, calls: ctx.calls() }).toStrictEqual({
+  expect({ fault, calls: ctx.calls(), logs: ctx.logs }).toStrictEqual({
     fault: 'the test failed with the guard out, but not at an assertion',
     calls: 3,
+    logs: [1, 2, 3].flatMap((attempt) => [
+      `leave: attempt ${attempt} with the guard out: the test failed with the guard out, but not at an assertion`,
+      'log',
+      ' 0 pass\n 1 fail\n',
+    ]),
   });
 });
 

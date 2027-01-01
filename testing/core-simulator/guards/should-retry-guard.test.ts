@@ -24,6 +24,17 @@ test.each([
     retry: false,
   },
   {
+    name: 'keeps a test that ran out of time with the guard out',
+    whole: { exitCode: 0, output: ' 1 pass\n 0 fail\n' },
+    patched: {
+      exitCode: 1,
+      output:
+        '(fail) it leaves [5001.13ms]\n  ^ this test timed out after 5000ms.\n\n 0 pass\n 1 fail\n',
+    },
+    failure: null,
+    retry: false,
+  },
+  {
     name: 'keeps a run that failed to build with the guard out',
     whole: { exitCode: 0, output: ' 1 pass\n 0 fail\n' },
     patched: { exitCode: 1, output: 'error: Cannot find module\n' },
