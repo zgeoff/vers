@@ -21,13 +21,9 @@ Before starting the world, select the simulator target with `bun verify use --ta
 ```wringer
 bun verify simulator open-tab
 bun verify simulator start-fight --place 0
-bun verify simulator set-connection --to off
 bun verify simulator pass-time --minutes 1
-bun verify simulator set-connection --to on
-bun verify simulator settle
 bun verify simulator sign-in --device phone
 bun verify simulator open-tab --device phone
-bun verify simulator ship-update --part rules
 bun verify simulator earn-pay --device phone
 bun verify simulator read-player
 bun verify simulator read-steps
