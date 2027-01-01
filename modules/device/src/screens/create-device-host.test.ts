@@ -165,7 +165,13 @@ test('it reads the avatar, its level, its build and its map from the save alone'
       ],
       skills: [{ id: 'weapon', leastMilli: 14_000, mostMilli: 14_000, attackMs: 1250 }],
     },
-    sent: { lastStoredID: null, newsAtMs: 1_000_000, endedBy: null, planNumber: 0 },
+    sent: {
+      lastStoredID: null,
+      settledID: 'paid',
+      newsAtMs: 1_000_000,
+      endedBy: null,
+      planNumber: 0,
+    },
     map: [
       { nodeID: '0_0', node: expect.any(Object), isCleared: false, canStart: true },
       { nodeID: '3_3', node: expect.any(Object), isCleared: false, canStart: false },

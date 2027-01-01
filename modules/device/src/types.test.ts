@@ -34,7 +34,7 @@ test('it saves the fields of an avatar that the contract carries', () => {
   expectTypeOf<SavedAvatar['summary']>().toExtend<Omit<ShownAvatar['summary'], 'levelUps'>>();
   expectTypeOf<SavedAvatar['identity']>().toExtend<ShownAvatar['identity']>();
   expectTypeOf<SavedAvatar['play']>().toExtend<ShownAvatar['play']>();
-  expectTypeOf<SavedAvatar['sent']>().toExtend<ShownAvatar['sent']>();
+  expectTypeOf<SavedAvatar['sent']>().toExtend<Omit<ShownAvatar['sent'], 'settledID'>>();
 });
 
 test('it saves no field of an avatar but its news that the contract lacks', () => {

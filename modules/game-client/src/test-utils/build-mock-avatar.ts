@@ -4,6 +4,7 @@ interface AvatarOverrides {
   readonly identity?: Partial<ShownAvatar['identity']>;
   readonly play?: Partial<ShownAvatar['play']>;
   readonly summary?: Partial<ShownAvatar['summary']>;
+  readonly sent?: Partial<ShownAvatar['sent']>;
   readonly gear?: Partial<ShownAvatar['gear']>;
   readonly build?: ShownAvatar['build'];
 }
@@ -31,7 +32,14 @@ export function buildMockAvatar(overrides: AvatarOverrides = {}): ShownAvatar {
       ...overrides.play,
     },
     summary: { absence: null, generation: 0, closes: [], levelUps: [], ...overrides.summary },
-    sent: { lastStoredID: null, planNumber: 0, newsAtMs: 0, endedBy: null },
+    sent: {
+      lastStoredID: null,
+      settledID: null,
+      planNumber: 0,
+      newsAtMs: 0,
+      endedBy: null,
+      ...overrides.sent,
+    },
     gear: {
       worn: {},
       skillID: null,

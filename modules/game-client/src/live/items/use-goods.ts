@@ -5,7 +5,6 @@ import { useEffect } from 'react';
 import { match } from 'ts-pattern';
 import { SERVER_KEY } from '../../device/constants';
 import { useGameParts } from '../../device/use-game-parts';
-import { collectUnsettledCloses } from '../rewards/collect-unsettled-closes';
 import type { Goods, OwnedRow } from './types';
 
 interface GoodsRead {
@@ -22,17 +21,16 @@ interface GoodsRead {
 const ASK_AGAIN_MS = 10_000;
 
 // Everything that the player owns where this avatar plays, and undefined until the game was asked. It
-// asks again after each fight that closes or is paid, and each time the device keeps another item or
-// gives one back.
+// asks again each time the game settles more, and each time the device keeps another item or gives one
+// back. A busy page can miss the save that still lists an unpaid fight, so that list says too little.
 export function useGoods(avatar: ShownAvatar): GoodsRead | undefined {
   const device = useGameParts().device;
   const queryClient = useQueryClient();
   const accountID = avatar.identity.accountID;
   const avatarID = avatar.identity.avatarID;
   const queryKey = [SERVER_KEY, 'readGoods', avatarID];
-  const closes = collectUnsettledCloses(avatar).map((close) => close.entryID);
   const kept = avatar.gear.ready.map((item) => item.itemID).toSorted();
-  const save = JSON.stringify([closes, kept]);
+  const save = JSON.stringify([avatar.sent.settledID, kept]);
 
   const query = useQuery({
     queryKey,

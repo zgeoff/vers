@@ -726,6 +726,9 @@
                             "lastStoredID": {
                               "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
                             },
+                            "settledID": {
+                              "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+                            },
                             "planNumber": {
                               "type": "integer",
                               "minimum": 0,
@@ -740,7 +743,13 @@
                               "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
                             }
                           },
-                          "required": ["lastStoredID", "planNumber", "newsAtMs", "endedBy"],
+                          "required": [
+                            "lastStoredID",
+                            "settledID",
+                            "planNumber",
+                            "newsAtMs",
+                            "endedBy"
+                          ],
                           "additionalProperties": false
                         },
                         "gear": {

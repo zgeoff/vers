@@ -59,6 +59,7 @@ const playSchema = z.strictObject({
 
 const sentSchema = z.strictObject({
   lastStoredID: id.nullable(),
+  settledID: id.nullable(),
   planNumber: z.int().nonnegative(),
   newsAtMs: z.int(),
   endedBy: id.nullable(),

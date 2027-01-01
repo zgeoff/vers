@@ -32,7 +32,10 @@ export interface ShownLevelUps {
 }
 
 export interface ShownAvatar extends Omit<SavedAvatar, 'sent' | 'summary'> {
-  readonly sent: Omit<SavedAvatar['sent'], 'news'>;
+  readonly sent: Omit<SavedAvatar['sent'], 'news'> & {
+    // the newest entry that the game has paid or refused, which moves each time that it does
+    readonly settledID: string | null;
+  };
 
   // levelUps has each time away that the player hasn't been told of, unless it can't be worked out
   readonly summary: SavedAvatar['summary'] & { readonly levelUps: ReadonlyArray<ShownLevelUps> };

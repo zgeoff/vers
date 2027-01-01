@@ -47,9 +47,8 @@ async function setupTest() {
 
     await during?.();
 
-    // The stash lists only what the game paid, once the fight ends and passes replay, and the save
-    // line says the server has every finished fight before any has ended. Replay also checks the
-    // rules released meanwhile on a host that three browsers share: Chromium on CI took over 30 s.
+    // The stash is open before the fight ends, and lists only what the game paid, once the fight passes
+    // replay. The save line says the server has every finished fight before any has ended.
     await page.getByRole('link', { name: 'Stash' }).click();
 
     await page
