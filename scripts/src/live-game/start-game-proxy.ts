@@ -1,5 +1,5 @@
-import { bindToParent } from '@vers/scripts/bind-to-parent';
 import { isRecord } from '@zgeoff/std';
+import { bindToParent } from '../utils/bind-to-parent';
 
 const PORT = 18_080;
 const MOST_TRIES = 30;

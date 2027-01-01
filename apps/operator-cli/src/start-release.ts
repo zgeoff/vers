@@ -7,13 +7,13 @@ import { isContentDocument, isRules } from '@vers/rules/contract';
 import { importRules } from '@vers/scripts/import-rules';
 import { readCommitRelation } from '@vers/scripts/read-commit-relation';
 import { runRulesBuild } from '@vers/scripts/run-rules-build';
+import { startGameProxy } from '@vers/scripts/start-game-proxy';
 import { systemClock } from '@zgeoff/std';
 import invariant from 'tiny-invariant';
 import { z } from 'zod';
 import { checkRelease } from './release/check-release';
 import { releaseRules } from './release/release-rules';
 import type { ReleaseParts } from './release/types';
-import { startGameProxy } from './start-game-proxy';
 
 // the game tries again within 10 seconds, and then plays every recorded chain
 const RETRY_WAIT_MS = 15_000;
