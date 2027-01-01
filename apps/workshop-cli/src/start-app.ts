@@ -25,7 +25,7 @@ export async function startApp(givenFolder: string | undefined) {
     return createOperatorClient(reached);
   });
 
-  const workshop = await startWorkshop({
+  const workshop = startWorkshop({
     code: await readWorkingCopy(),
     drafts: createDiskDrafts(join(folder, 'drafts')),
     runRulesBuild,

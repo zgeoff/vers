@@ -88,7 +88,7 @@ test('it sends nothing through a web proxy from the environment', async () => {
 
   const seen = new Array<string>();
 
-  await using webProxy = Bun.serve({
+  const webProxy = Bun.serve({
     hostname: '127.0.0.1',
     port: 0,
     fetch: (request) => {
@@ -98,6 +98,7 @@ test('it sends nothing through a web proxy from the environment', async () => {
     },
   });
 
+  onTestFinished(() => webProxy.stop(true));
   updateEnv('HTTP_PROXY', webProxy.url.href);
   updateEnv('http_proxy', webProxy.url.href);
   updateEnv('NO_PROXY', '');

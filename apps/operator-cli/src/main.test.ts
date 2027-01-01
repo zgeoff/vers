@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { resolve } from 'node:path';
 import { createLiveGameStubs } from '@vers/scripts/test-utils/create-live-game-stubs';
 import { createStubBin } from '@zgeoff/testing/bin';
@@ -35,7 +35,7 @@ test('it lists the held avatars of the live game, with the key from the vault', 
 
   const calls = new Array<string>();
 
-  await using game = Bun.serve({
+  const game = Bun.serve({
     hostname: '127.0.0.1',
     port: 0,
     fetch: (request) => {
@@ -50,6 +50,8 @@ test('it lists the held avatars of the live game, with the key from the vault', 
       return Response.json({ json: { holds: [] } });
     },
   });
+
+  onTestFinished(() => game.stop(true));
 
   createLiveGameStubs(ctx.programs, {
     url: game.url.href,

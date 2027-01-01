@@ -296,7 +296,7 @@ test('it answers from the live game, signs the call and closes the proxy', async
 
   const calls = new Array<string>();
 
-  await using game = Bun.serve({
+  const game = Bun.serve({
     hostname: '127.0.0.1',
     port: 0,
     fetch: (request) => {
@@ -311,6 +311,8 @@ test('it answers from the live game, signs the call and closes the proxy', async
       });
     },
   });
+
+  onTestFinished(() => game.stop(true));
 
   createLiveGameStubs(programs, {
     url: game.url.href,

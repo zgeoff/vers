@@ -352,7 +352,18 @@ test('it publishes content on the rules that players have, then pulls it', async
   expect(pulled).toStrictEqual({ ...harder, contentVersion: '2' });
 });
 
-test('it reaches the live game only when a call asks for it, and names the game each time', async () => {
+test('it names the live game in a check that asks for it', async () => {
+  const ctx = setupTest();
+
+  const checked = await ctx.client.content.check({
+    content: { ...ctx.content, activities: [] },
+    live: true,
+  });
+
+  expect(checked.game).toBe('the live game');
+});
+
+test('it publishes to the live game only when a call asks for it, and names it', async () => {
   const ctx = setupTest();
 
   const published = await ctx.client.content.publish({
@@ -360,12 +371,10 @@ test('it reaches the live game only when a call asks for it, and names the game 
     live: true,
   });
 
-  const checked = await ctx.client.content.check({ content: ctx.content, live: true });
   const live = await ctx.client.content.status({ live: true });
   const other = await ctx.client.content.status({});
 
   expect(published).toStrictEqual({ game: 'the live game', version: '2' });
-  expect(checked.game).toBe('the live game');
   expect(live).toStrictEqual({ game: 'the live game', contentVersion: '2' });
   expect(other).toStrictEqual({ game: 'the test game', contentVersion: '1' });
 });
