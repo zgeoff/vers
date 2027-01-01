@@ -11,6 +11,7 @@ import { createReportReader } from './create-report-reader';
 import { listFeature } from './list-feature';
 import { clearRemovedFeatures } from './registration/clear-removed-features';
 import { startFeatures } from './start-features';
+import { wipeRows } from './tables/wipe-rows';
 import { openTestFile } from './test-utils/open-test-file';
 import type { FeatureCalls } from './types';
 
@@ -151,6 +152,20 @@ test.each([{ readers: [] }, { readers: ['wolves'] }])(
     expect(statSync(`${path}-wal`).size).toBe(0);
   },
 );
+
+test('it keeps no report that nobody reads, also after the avatars were wiped', () => {
+  const ctx = setupTest();
+  const page = { kind: 'reports' as const, reports: [ctx.report(1)], last: 1 };
+
+  ctx.reader.copy(0, page, 10);
+
+  wipeRows(ctx.engine.all);
+
+  ctx.reader.copy(0, page, 10);
+  ctx.reader.prune();
+
+  expect(ctx.engine.all('SELECT position FROM feature_reports', [])).toStrictEqual([]);
+});
 
 test('it refuses a skipped number without advancing either cursor', () => {
   const ctx = setupTest();

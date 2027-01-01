@@ -260,11 +260,22 @@ export function createReportReader(file: SQLiteFile) {
   const prune = () => {
     file.run<undefined>((tx) => {
       const [first] = tx.all(
-        queries.selectFrom('feature_cursors').select('position').orderBy('position').limit(1),
+        queries
+          .selectFrom('feature_cursors')
+          .select('position')
+          .where('reader', '!=', 'play')
+          .orderBy('position')
+          .limit(1),
       );
 
       // SQLite writes to the file for a delete with no condition, even when the table is empty
-      tx.all(queries.deleteFrom('feature_reports').where('position', '<=', first?.position ?? 0));
+      const remove = queries.deleteFrom('feature_reports');
+
+      const query = first
+        ? remove.where('position', '<=', first.position)
+        : remove.where('position', '>', 0);
+
+      tx.all(query);
     });
   };
 
