@@ -1,6 +1,7 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { buildGoldContent } from '@vers/rules/fixtures';
 import { waitFor } from '@zgeoff/testing';
+import invariant from 'tiny-invariant';
 import { startPlayPage } from '../src/play-page/start-play-page';
 
 async function setupTest() {
@@ -109,9 +110,11 @@ async function setupTest() {
     const fight = shown.slice(landed).filter((view) => view.running !== '–');
     const during = [...new Set(fight.map((view) => Number(view.running)))];
 
-    if (!missed || attemptsLeft === 1) {
+    if (!missed) {
       return { during, worn: Number(shown.at(-1)?.next) };
     }
+
+    invariant(attemptsLeft > 1, 'the sword went on between fights in every attempt');
 
     await page.getByRole('button', { name: 'Take off' }).dispatchEvent('click');
     await page.getByRole('region', { name: 'Weapon' }).getByText('Nothing worn').waitFor();
