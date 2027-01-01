@@ -3,9 +3,11 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import content from '@vers/play/starting-content.json';
+import { createLiveGameStubs } from '@vers/scripts/test-utils/create-live-game-stubs';
 import { updateEnv } from '@zgeoff/testing';
 import { createStubBin } from '@zgeoff/testing/bin';
 import { createTempDir } from '@zgeoff/testing/fs';
+import { exportPKCS8, generateKeyPair } from 'jose';
 import { z } from 'zod';
 
 function setupTest() {
@@ -285,6 +287,61 @@ test('it opens the live game with --live, and exits with the code for "try again
   });
 
   expect(op.readCalls()).toBeArrayOfSize(1);
+});
+
+test('it answers from the live game, signs the call and closes the proxy', async () => {
+  const programs = createTempDir('programs').path;
+
+  const pair = await generateKeyPair('EdDSA', { extractable: true });
+
+  const calls = new Array<string>();
+
+  await using game = Bun.serve({
+    hostname: '127.0.0.1',
+    port: 0,
+    fetch: (request) => {
+      if (new URL(request.url).pathname === '/health') {
+        return Response.json({ service: 'game' });
+      }
+
+      calls.push(request.headers.get('authorization') ?? '');
+
+      return Response.json({
+        json: { number: 4, fileHash: 'a'.repeat(64), contentVersion: '7' },
+      });
+    },
+  });
+
+  createLiveGameStubs(programs, {
+    url: game.url.href,
+    operatorKey: await exportPKCS8(pair.privateKey),
+  });
+
+  const child = Bun.spawn(
+    [process.execPath, resolve(import.meta.dir, 'main.ts'), 'content', 'status', '--live'],
+    {
+      env: { ...process.env, PATH: `${programs}:${process.env['PATH'] ?? ''}` },
+      stdout: 'pipe',
+      stderr: 'pipe',
+    },
+  );
+
+  // stderr ends only once the proxy, which writes there too, has ended
+  const [stdout, stderr, code] = await Promise.all([
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
+    child.exited,
+  ]);
+
+  const answer: unknown = JSON.parse(stdout);
+
+  expect({ code, answer }).toStrictEqual({
+    code: 0,
+    answer: { game: 'the live game', contentVersion: '7' },
+  });
+
+  expect(stderr).toContain('Reaching the live game.');
+  expect(calls).toStrictEqual([expect.stringMatching(/^Bearer /u)]);
 });
 
 test('it pulls from the game on this computer, and says so apart from the file', () => {

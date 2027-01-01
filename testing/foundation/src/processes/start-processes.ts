@@ -289,7 +289,6 @@ export async function startProcesses(
       featuresBoot,
       current,
       createTools,
-      operatorKey: operator.privateKey,
       releaseKey: release.privateKey,
       restart,
       kill,

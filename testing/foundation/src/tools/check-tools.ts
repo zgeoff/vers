@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
-import { join, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { pickTokenUse } from '@vers/caller';
 import { rulesFileSchema } from '@vers/game-contract';
-import { createLiveGameStubs } from '@vers/scripts/test-utils/create-live-game-stubs';
 import { isRecord } from '@zgeoff/std';
 import { z } from 'zod';
 import { sendPlayerCall } from '../calls/send-player-call';
@@ -123,15 +122,19 @@ export async function checkTools(services: Services) {
 
   assert.deepEqual(unchanged, { kind: 'unchanged', number: live.number });
 
-  const current = await runWorkshop(services, 'pull', '');
+  const current = await operator.content.readContent(null);
 
-  assert.ok(isRecord(current));
-  assert.equal(current['contentVersion'], live.contentVersion);
+  assert.ok(current.kind === 'found');
+  assert.equal(current.content.contentVersion, live.contentVersion);
 
-  const sent = await runWorkshop(services, 'publish', JSON.stringify({ ...current, drops: [] }));
+  const sent = await operator.content.publishContent(
+    { ...current.content, drops: [] },
+    live.number,
+  );
+
   const last = await operator.content.readLive();
 
-  assert.deepEqual(sent, { game: 'the live game', version: last.contentVersion });
+  assert.deepEqual(sent, { kind: 'published', version: last.contentVersion });
   assert.equal(last.number, live.number + 1);
 
   // the longer file is live, so this checkout's own rules count as new ones
@@ -196,30 +199,14 @@ async function startPlayer(services: Services) {
   return { services, player, avatarID: avatar.avatarID };
 }
 
-function runWorkshop(services: Services, command: 'publish' | 'pull', content: string) {
-  const flags = command === 'publish' ? ['--content-file', '-'] : [];
-  const programs = join(services.directory, 'programs');
-
-  // the command opens the live game on its own, and these programs lead it to the local one
-  createLiveGameStubs(programs, {
-    url: services.current('game').url,
-    operatorKey: services.operatorKey,
-  });
-
-  const settings = { PATH: `${programs}:${process.env['PATH'] ?? ''}` };
-
-  return runScript(['workshop', 'content', command, '--live', ...flags], settings, content);
-}
-
-async function runScript(
-  args: ReadonlyArray<string>,
-  settings: Record<string, string>,
-  content = '',
-) {
-  const child = Bun.spawn([process.execPath, ...args], {
+async function runRelease(services: Services, step: 'add' | 'check') {
+  const child = Bun.spawn([process.execPath, 'rules:release', step], {
     cwd: resolve(import.meta.dir, '../../../..'),
-    env: { ...process.env, ...settings },
-    stdin: Buffer.from(content),
+    env: {
+      ...process.env,
+      RELEASE_GAME_URL: services.current('game').url,
+      RELEASE_SIGNING_KEY: services.releaseKey,
+    },
     stdout: 'pipe',
     stderr: 'inherit',
   });
@@ -229,17 +216,6 @@ async function runScript(
   assert.equal(code, 0);
 
   const answer: unknown = JSON.parse(text);
-
-  return answer;
-}
-
-async function runRelease(services: Services, step: 'add' | 'check') {
-  const settings = {
-    RELEASE_GAME_URL: services.current('game').url,
-    RELEASE_SIGNING_KEY: services.releaseKey,
-  };
-
-  const answer = await runScript(['rules:release', step], settings);
 
   return z.object({ kind: z.string() }).parse(answer).kind;
 }
