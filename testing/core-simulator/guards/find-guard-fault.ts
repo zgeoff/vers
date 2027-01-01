@@ -1,11 +1,12 @@
-import type { Guard, TestRun } from './types';
+import { countTests } from './count-tests';
+import type { Failure, Guard, TestRun } from './types';
 
 interface Runs {
   readonly whole: TestRun;
   readonly patched: TestRun;
 
   // the source line of the test file that failed with the guard out, and its error
-  readonly failure: { readonly line: string; readonly error: string } | null;
+  readonly failure: Failure | null;
 }
 
 export function findGuardFault(guard: Guard, runs: Runs): string | null {
@@ -43,10 +44,4 @@ export function findGuardFault(guard: Guard, runs: Runs): string | null {
   }
 
   return null;
-}
-
-function countTests(run: TestRun, outcome: 'errors?' | 'fail' | 'pass' | 'skip') {
-  const summary = new RegExp(String.raw`^\s*(?<count>\d+) ${outcome}$`, 'mu').exec(run.output);
-
-  return Number(summary?.groups?.['count'] ?? 0);
 }
