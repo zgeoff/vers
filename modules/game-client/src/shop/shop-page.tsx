@@ -9,6 +9,7 @@ import { useSavedAvatar } from '../device/reads/use-saved-avatar';
 import { useFeature, useScreen } from '../feature-host/use-feature';
 import { ItemEntry, ItemList } from '../items';
 import { collectOwnedItems } from '../live/items/collect-owned-items';
+import { CountList } from '../live/items/count-list';
 import { formatState } from '../live/items/format-state';
 import type { OwnedItem } from '../live/items/types';
 import { useGoods } from '../live/items/use-goods';
@@ -36,6 +37,7 @@ const status = css({
   padding: '2',
   position: 'sticky',
   top: '0',
+  zIndex: '[1]',
 });
 
 export function ShopPage() {
@@ -178,6 +180,10 @@ function OfferList(props: Readonly<OfferListProps>) {
 
   return (
     <>
+      <CountList
+        goods={goods}
+        titles={props.content.titles.filter((title) => title.name === 'gold')}
+      />
       {offered.length === 0 && <Text>Nothing to sell. Win a fight to find some gear.</Text>}
       <ItemList
         items={offered}

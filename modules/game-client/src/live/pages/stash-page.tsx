@@ -1,11 +1,11 @@
 import { Spinner, Tabs, Text } from '@vers/design-system';
 import type { DeviceOutputs, ShownAvatar } from '@vers/device-contract';
-import { css } from '@vers/styled-system/css';
 import { useContent } from '../../device/reads/use-content';
 import { useSavedAvatar } from '../../device/reads/use-saved-avatar';
 import { ItemEntry, ItemList } from '../../items';
 import { ScreenLayout } from '../../layout';
 import { collectOwnedItems } from '../items/collect-owned-items';
+import { CountList } from '../items/count-list';
 import { formatState } from '../items/format-state';
 import { GoodsFailure } from '../items/goods-failure';
 import type { OwnedItem } from '../items/types';
@@ -27,10 +27,6 @@ interface StashProps {
   readonly content: NonNullable<DeviceOutputs['readContent']>;
 }
 
-const counts = css({ columnGap: '6', display: 'flex', flexWrap: 'wrap', rowGap: '2' });
-const countTitle = css({ color: 'text.muted', fontSize: 'sm' });
-const countAmount = css({ fontSize: 'xl', fontWeight: 'semibold' });
-
 function Stash(props: Readonly<StashProps>) {
   const read = useGoods(props.avatar);
 
@@ -48,25 +44,10 @@ function Stash(props: Readonly<StashProps>) {
     slots,
   });
 
-  const counted = props.content.titles.filter((title) => title.kind === 'counted');
-
   return (
     <>
       {read.hasFailed && <GoodsFailure hasList={goods !== null} />}
-      {goods && (
-        <dl className={counts}>
-          {counted.map((thing) => (
-            <div key={thing.name}>
-              <dt className={countTitle}>{thing.title}</dt>
-              <dd className={countAmount}>
-                {(
-                  goods.account.counts.find((count) => count.name === thing.name)?.amount ?? 0
-                ).toLocaleString('en')}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      )}
+      {goods && <CountList goods={goods} titles={props.content.titles} />}
       <Tabs
         items={[
           { content: <StashItems items={items} />, label: `All (${items.length})`, value: 'all' },

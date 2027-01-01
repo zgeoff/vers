@@ -9,8 +9,8 @@ asks the player the same question.
 - Menu: each feature's button opens its page at `/play/<name>`, such as `/play/shop`.
 - Question: a dialog, such as "Shop: do you agree?", names what leaves the avatar and what the
   avatar gets. `Agree` goes on. `Cancel`, or leaving the page, moves nothing.
-- Shop: `/play/shop` lists each item that the shop buys, as the stash shows it, with its price and a
-  `Sell` button. An item can have the mark `Worn` or `Ready offline`.
+- Shop: `/play/shop` shows the player's gold, and lists each item that the shop buys, as the stash
+  shows it, with its price and a `Sell` button. An item can have the mark `Worn` or `Ready offline`.
 - Refusal: when the shop can't buy an item, a line above the list says why and what to do. The shop
   refuses an item that the avatar wears before it asks the question.
 - No connection: in place of its list, the shop says that it needs a connection.

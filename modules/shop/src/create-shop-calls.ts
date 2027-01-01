@@ -2,6 +2,7 @@ import { submitWithYes } from '@vers/feature';
 import type { CallingAvatar, FeatureLedger, PayAnswer } from '@vers/feature';
 import type { Ask, AvatarID, Consent, ItemID, Party } from '@vers/ledger-contract';
 import { z } from 'zod';
+import { pickPrice } from './pick-price';
 
 const rowSchema = z.object({ price: z.number().int().positive() });
 
@@ -27,7 +28,7 @@ export function createShopCalls(ledger: FeatureLedger) {
 
     const offers = gear.flatMap((row) => {
       const item = row.item;
-      const price = prices.get(item.class);
+      const price = pickPrice(prices, item);
 
       if (row.kind !== 'free' || price === undefined) {
         return [];
@@ -75,7 +76,7 @@ export function createShopCalls(ledger: FeatureLedger) {
     if (yes === null) {
       const [item] = await ledger.readItems([itemID]);
 
-      const price = item && prices.get(item.class);
+      const price = item && pickPrice(prices, item);
 
       if (price === undefined) {
         return { kind: 'not-wanted' };

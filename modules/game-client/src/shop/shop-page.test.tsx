@@ -24,6 +24,7 @@ type FeatureAnswer = z.infer<typeof featureAnswerSchema>;
 interface ShopOptions {
   readonly avatar: ShownAvatar;
   readonly gear: ReadonlyArray<OwnedRow>;
+  readonly gold?: number;
 
   // what the features service answers to each call, in turn
   readonly answers: ReadonlyArray<FeatureAnswer>;
@@ -57,7 +58,11 @@ function setupTest(options: ShopOptions) {
         return Promise.resolve({
           kind: 'answered',
           value: {
-            account: { economy: 'trade', counts: [], changeNumber },
+            account: {
+              economy: 'trade',
+              counts: [{ name: 'gold', amount: options.gold ?? 0, grantID: 'grant' }],
+              changeNumber,
+            },
             gear: [...options.gear],
           },
         });
@@ -119,6 +124,19 @@ test('it tells two swords apart, with the price of each, and leaves out what it 
     'Common Rusty sword+2 damage20 goldSell',
     'rare Rusty sword+2 damage25 goldSell',
   ]);
+});
+
+test('it shows how much gold the player has, and no other counted thing', async () => {
+  const ctx = setupTest({
+    avatar: buildMockAvatar(),
+    gear: [],
+    gold: 1200,
+    answers: [{ kind: 'answered', answer: { offers: [], nextID: null } }],
+  });
+
+  const amounts = await ctx.page.findAllByRole('definition');
+
+  expect(amounts.map((amount) => amount.textContent)).toStrictEqual(['1,200']);
 });
 
 test('it reads every page of offers', async () => {
