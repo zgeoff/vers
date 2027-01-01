@@ -278,6 +278,7 @@
         "@vers/sqlite": "workspace:*",
         "@vers/trace": "workspace:*",
         "@zgeoff/std": "catalog:",
+        "ts-pattern": "catalog:",
         "zod": "catalog:",
       },
       "devDependencies": {
@@ -1905,6 +1906,7 @@
         "@vers/file-copies-litestream": "workspace:*",
         "@vers/game-contract": "workspace:*",
         "@vers/keys-http": "workspace:*",
+        "@vers/ledger-contract": "workspace:*",
         "@vers/play": "workspace:*",
         "@vers/replay-http": "workspace:*",
         "@vers/rules": "workspace:*",

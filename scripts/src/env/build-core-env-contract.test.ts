@@ -3,7 +3,7 @@ import { buildCoreEnvContract } from './build-core-env-contract';
 
 test('it lists what a service with a file needs, the copies of its file included', () => {
   expect(buildCoreEnvContract('features')).toStrictEqual({
-    optional: ['FIGHTS_AT_ONCE', 'GIT_SHA', 'THREADS'],
+    optional: ['GIT_SHA'],
     required: [
       'COPIES_URL',
       'FILE',
@@ -32,9 +32,16 @@ test('it asks accounts for each of its keys, except the one that a rotation reti
   expect(contract.optional).toContain('JWT_SIGNING_RETIRED_PUBKEY');
 });
 
+test('it asks the keys service for no file and no setting for its work', () => {
+  expect(buildCoreEnvContract('keys')).toStrictEqual({
+    optional: ['GIT_SHA'],
+    required: ['LOOT_ROOT', 'OTEL_EXPORTER_OTLP_ENDPOINT', 'PORT', 'PUBLIC_KEYS', 'SENTRY_DSN'],
+  });
+});
+
 test('it asks the replay service for no secret', () => {
   expect(buildCoreEnvContract('replay')).toStrictEqual({
-    optional: ['FIGHTS_AT_ONCE', 'FILE', 'GIT_SHA', 'THREADS'],
+    optional: ['GIT_SHA', 'THREADS'],
     required: ['PORT', 'PUBLIC_KEYS'],
   });
 });

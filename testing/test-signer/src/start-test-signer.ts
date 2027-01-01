@@ -3,7 +3,7 @@ import { servicesContract } from '@vers/accounts-contract';
 import { openLink, signPlayerToken } from '@vers/caller';
 import type { Clock, TokenUse } from '@vers/caller';
 import type { Json } from '@vers/canonical-json';
-import { writeYes } from '@vers/ledger-contract';
+import { YES_LASTS_MS, writeYes } from '@vers/ledger-contract';
 import type { AvatarID, Consent } from '@vers/ledger-contract';
 import { signText } from '@vers/ledger-contract/sign-text';
 import type { Boot } from '@vers/service-http';
@@ -82,7 +82,7 @@ export async function startTestSigner(options: Options) {
     }
 
     const by = input.by;
-    const untilMs = options.clock.now() + 300_000;
+    const untilMs = options.clock.now() + YES_LASTS_MS;
     const feature = input.feature;
     const text = writeYes({ accountID, by, feature, key: input.key, moves: input.moves, untilMs });
 

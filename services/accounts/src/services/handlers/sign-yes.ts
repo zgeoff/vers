@@ -1,7 +1,6 @@
-import { writeYes } from '@vers/ledger-contract';
+import { YES_LASTS_MS, writeYes } from '@vers/ledger-contract';
 import type { Move } from '@vers/ledger-contract';
 import { signText } from '@vers/ledger-contract/sign-text';
-import { YES_LASTS_MS } from '../constants';
 import { findPlayerSession } from '../find-player-session';
 import { recordYes } from '../metrics/record-yes';
 import type { ServiceCallDeps } from '../types';
