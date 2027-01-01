@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { pickTokenUse } from '@vers/caller';
 import { createGameClient } from '@vers/game-http';
+import woods from '@vers/play/starting-content.json';
 import { createClientOptions } from '@vers/service-http';
 import { openBunEngine } from '@vers/sqlite-bun';
 import { statNames } from '@vers/stats/names';
-import woods from '@vers/workshop/woods.json';
 import { maskTimeLeft } from './calls/mask-time-left';
 import { sendPlayerCall } from './calls/send-player-call';
 import { runJourney } from './play-for-item';

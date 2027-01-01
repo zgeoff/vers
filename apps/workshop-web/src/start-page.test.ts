@@ -2,7 +2,7 @@ import { expect, onTestFinished, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { startWorkshop } from '@vers/workshop-cli';
+import { startApp } from './start-app';
 import { startPage } from './start-page';
 
 async function setupTest() {
@@ -12,7 +12,7 @@ async function setupTest() {
     rmSync(folder, { recursive: true, force: true });
   });
 
-  const workshop = await startWorkshop({ folder });
+  const workshop = await startApp({ folder });
   const page = await startPage({ ...workshop, port: 0 });
 
   onTestFinished(() => page.stop());

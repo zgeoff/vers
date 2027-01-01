@@ -198,6 +198,7 @@
       "ToolCalls",
       "WaitReason"
     ],
+    "@vers/play/starting-content.json": [],
     "@vers/play/tables": ["buildUpgradedContent", "gameShape"],
     "@vers/feature": [
       "AvatarRows",

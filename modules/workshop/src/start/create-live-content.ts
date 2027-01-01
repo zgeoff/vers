@@ -1,15 +1,11 @@
 import { ORPCError } from '@orpc/client';
 import { NoReplyError } from '@vers/caller';
-import type { ContentStore, ToolCalls } from '@vers/play/contract';
-
-interface LiveContent {
-  readonly content: ContentStore;
-  readonly readRulesFile: (hash: string) => Promise<string>;
-}
+import type { ToolCalls } from '@vers/play/contract';
+import type { WorkshopGame } from './types';
 
 export function createLiveContent(
   tools: Pick<ToolCalls, 'content' | 'readRulesFile'>,
-): LiveContent {
+): WorkshopGame {
   const content = tools.content;
 
   return {

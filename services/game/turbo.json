@@ -2,7 +2,7 @@
   "extends": ["//"],
   "tasks": {
     "codegen": { "cache": false },
-    // the image test reads the content that codegen takes from the workshop
-    "test": { "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/modules/workshop/woods.json"] }
+    // the image test reads the content that codegen takes from modules/play
+    "test": { "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/modules/play/starting-content.json"] }
   }
 }

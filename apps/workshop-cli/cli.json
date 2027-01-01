@@ -803,7 +803,7 @@
     "fight compare": {
       "flags": [
         {
-          "description": "Full content JSON. Start with modules/workshop/woods.json and pool woods.",
+          "description": "Full content JSON. Start with modules/play/starting-content.json and pool woods.",
           "field": "content",
           "flag": "content",
           "fromFile": true,
@@ -873,7 +873,7 @@
           "type": "integer"
         },
         {
-          "description": "Full content JSON. Start with modules/workshop/woods.json and pool woods.",
+          "description": "Full content JSON. Start with modules/play/starting-content.json and pool woods.",
           "field": "secondContent",
           "flag": "second-content",
           "fromFile": true,
@@ -1491,7 +1491,7 @@
     "fight explain": {
       "flags": [
         {
-          "description": "Full content JSON. Start with modules/workshop/woods.json and pool woods.",
+          "description": "Full content JSON. Start with modules/play/starting-content.json and pool woods.",
           "field": "content",
           "flag": "content",
           "fromFile": true,
@@ -1865,7 +1865,7 @@
     "fight play": {
       "flags": [
         {
-          "description": "Full content JSON. Start with modules/workshop/woods.json and pool woods.",
+          "description": "Full content JSON. Start with modules/play/starting-content.json and pool woods.",
           "field": "content",
           "flag": "content",
           "fromFile": true,
@@ -2259,7 +2259,7 @@
     "fight sweep": {
       "flags": [
         {
-          "description": "Full content JSON. Start with modules/workshop/woods.json and pool woods.",
+          "description": "Full content JSON. Start with modules/play/starting-content.json and pool woods.",
           "field": "content",
           "flag": "content",
           "fromFile": true,

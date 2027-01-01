@@ -2,7 +2,6 @@ import { unbuilt } from '@vers/caller';
 import { startGame } from '@vers/play';
 import type {
   BuiltRulesFile,
-  ContentStore,
   GameCalls,
   GameParts,
   RulesSource,
@@ -14,13 +13,14 @@ import { LOWEST_APP_NUMBER } from '@vers/rules/contract';
 import { openFile } from '@vers/sqlite';
 import type { Engine } from '@vers/sqlite';
 import invariant from 'tiny-invariant';
-import { trustingReplay } from './trusting-replay';
-import { yesSigner } from './yes-signer';
+import type { WorkshopGame } from './types';
 
-interface LocalContentParts {
+export interface LocalContentParts {
   readonly openEngine: () => Engine;
   readonly buildRulesFile: () => Promise<RulesSource>;
   readonly startingContent: ContentDocument;
+  readonly replay: GameParts['replay'];
+  readonly signer: GameParts['signer'];
   readonly random: GameParts['random'];
   readonly clock: GameParts['clock'];
 }
@@ -30,14 +30,9 @@ interface OpenGame {
   readonly calls: GameCalls;
 }
 
-export interface LocalContent {
-  readonly content: ContentStore;
-  readonly readRulesFile: (hash: string) => Promise<string>;
-}
-
 // Opening game.db a second time locks out the first opening, even in this process. So each call opens
 // the file, and the next call waits until it closes.
-export function createLocalContent(parts: LocalContentParts): LocalContent {
+export function createLocalContent(parts: LocalContentParts): WorkshopGame {
   let last: Promise<unknown> = Promise.resolve();
   let isLive = false;
 
@@ -108,8 +103,8 @@ async function openGame(parts: LocalContentParts): Promise<OpenGame> {
       },
     },
     file: opened.file,
-    replay: trustingReplay,
-    signer: yesSigner,
+    replay: parts.replay,
+    signer: parts.signer,
     keys: { readStageKey: unbuilt, readCraftKey: unbuilt, readNodeKey: unbuilt },
     limits: {},
     dayLimitMs: null,

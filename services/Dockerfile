@@ -14,14 +14,13 @@ COPY . .
 
 # a standalone turbo binary at the catalog version, so the pruned lockfile comes from the turbo
 # that the workspace pins and Renovate bumps — no workspace install needed to run prune.
-# A service with a codegen script runs it from @vers/scripts, which reads the starting content in
-# @vers/workshop. Neither is a dependency of the service, or each edit to an operational script
-# would release it.
+# A service with a codegen script runs it from @vers/scripts, which is no dependency of the service,
+# or each edit to an operational script would release it.
 RUN --mount=type=cache,target=/root/.bun/install/cache \
   test -n "$SERVICE" && \
   bun add --global "turbo@$(bun -p "require('./package.json').workspaces.catalog.turbo")" && \
   turbo prune "$(bun -p "require('./services/${SERVICE}/package.json').name")" \
-    $(bun -p "require('./services/${SERVICE}/package.json').scripts.codegen ? '@vers/scripts @vers/workshop' : ''") \
+    $(bun -p "require('./services/${SERVICE}/package.json').scripts.codegen ? '@vers/scripts' : ''") \
     --docker
 
 # --- compile the service's entrypoints to self-contained executables ---

@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
+import woods from '@vers/play/starting-content.json';
 import * as rules from '@vers/rules';
 import type { ContentDocument, Rules } from '@vers/rules';
 import invariant from 'tiny-invariant';
-import woods from '../../woods.json';
 import { checkContent } from '../input/check-content';
 import { playPlace } from './play-place';
 

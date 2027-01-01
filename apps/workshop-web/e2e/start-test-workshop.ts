@@ -1,13 +1,13 @@
 import { startWorld } from '@vers/core-simulator';
-import { startWorkshop } from '@vers/workshop-cli';
 import invariant from 'tiny-invariant';
+import { startApp } from '../src/start-app';
 import { startPage } from '../src/start-page';
 import { createPlayer } from './create-player';
 
 // Serves the page over a whole running game, with one player whom the tests move with these calls.
 const world = await startWorld();
 
-const workshop = await startWorkshop({
+const workshop = await startApp({
   folder: process.env['WORKSHOP_FOLDER'],
   game: {
     content: world.readContentStore(),

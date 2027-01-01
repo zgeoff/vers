@@ -2,7 +2,7 @@ import { expect, onTestFinished, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import content from '@vers/workshop/woods.json';
+import content from '@vers/play/starting-content.json';
 import { exportPKCS8, generateKeyPair } from 'jose';
 import { z } from 'zod';
 
@@ -247,7 +247,7 @@ test('it prints a table for a human', () => {
   const result = ctx.run('play', [
     '--human',
     '--content-file',
-    'modules/workshop/woods.json',
+    'modules/play/starting-content.json',
     '--pool',
     'woods',
     '--difficulty',

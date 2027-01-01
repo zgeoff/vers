@@ -5,6 +5,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./contract": "./src/contract.ts",
+    "./starting-content.json": "./starting-content.json",
     "./tables": "./src/tables/index.ts"
   },
   "scripts": {
