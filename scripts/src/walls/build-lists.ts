@@ -9,9 +9,10 @@ interface Lists {
   faucets: Record<string, unknown>;
 }
 
-export const statListPath = 'modules/stats/src/names.generated.ts';
+const statListPath = 'modules/stats/src/names.generated.ts';
+
 export const removalsPath = 'modules/feature/src/registration/removals.generated.ts';
-export const effectListPath = 'modules/rules/src/effects.generated.ts';
+const effectListPath = 'modules/rules/src/effects.generated.ts';
 
 export function buildLists(data: Lists) {
   const solo = data.features.filter((folder) => folder.kind === 'solo');
@@ -78,6 +79,18 @@ function buildFactoryImport(name: string, source: string) {
   return `import { ${getFactory(name)} } from '${source}'`;
 }
 
+function buildEffectList(names: ReadonlyArray<string>) {
+  const lines = names.map((name) => buildFactoryImport(name, getEffectPackage(name)));
+
+  return `${lines.join('\n')}\n\nexport function createEffects() { return [${names.map((name) => `${getFactory(name)}()`).join(', ')}]; }\n`;
+}
+
+function buildStatList(stats: ReadonlyArray<string>) {
+  return `export type StatName = ${listStats(stats)
+    .map((name) => JSON.stringify(name))
+    .join(' | ')}\n`;
+}
+
 function listStats(stats: ReadonlyArray<string>) {
   return ['fight/damage', 'fight/life', ...stats].toSorted();
 }
@@ -90,18 +103,6 @@ export function getFactory(name: string) {
 
 function toName(name: string) {
   return name.replaceAll(/-(?<letter>[a-z])/gu, (_, letter: string) => letter.toUpperCase());
-}
-
-export function buildStatList(stats: ReadonlyArray<string>) {
-  return `export type StatName = ${listStats(stats)
-    .map((name) => JSON.stringify(name))
-    .join(' | ')}\n`;
-}
-
-export function buildEffectList(names: ReadonlyArray<string>) {
-  const lines = names.map((name) => buildFactoryImport(name, getEffectPackage(name)));
-
-  return `${lines.join('\n')}\n\nexport function createEffects() { return [${names.map((name) => `${getFactory(name)}()`).join(', ')}]; }\n`;
 }
 
 export async function readFormattedList(path: string, source: string) {
