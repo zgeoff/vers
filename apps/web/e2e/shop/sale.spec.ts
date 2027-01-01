@@ -306,12 +306,15 @@ for (const loss of [
       ]);
 
       await button('Restart device').click();
-      await reopened;
+
+      const [rewards, goods] = await reopened;
+      const shown: unknown = await Promise.all([rewards.json(), goods.json()]);
 
       await expect(ledger).toHaveText('45 XP, 0 items, 20 gold');
 
       const sold = await read();
 
+      expect(shown).toMatchObject([{ json: sold.rewards }, { json: sold.goods }]);
       expect(sold.avatars).toMatchObject([{ avatarID, xp: 45 }]);
       expect(sold.rewards).toEqual(paid.rewards);
       expect(sold.goods.gear).toEqual([]);
