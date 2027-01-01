@@ -20,6 +20,7 @@ import type { DeliverInput, DeliverReply, PlayerCalls, Proof, Reward } from '@ve
 import { createFakeRulesFiles } from '@vers/rules-file/fake';
 import { PLAY_FORMAT } from '@vers/rules/contract';
 import { createShopCall } from './create-shop-call';
+import { LateCallError } from './src/calls/late-call-error.ts';
 import { readGameCall } from './src/calls/read-game-call.ts';
 import { createClock } from './src/create-clock';
 import { createReplies } from './src/create-replies';
@@ -40,6 +41,7 @@ export interface Controls {
   // a run that jumps minutes ahead would time out each call in flight, so a test asks for them
   hasDeadlines?: boolean;
   beforeCloseReply?: (service: 'keys' | 'replay', id: string, kind: string) => Promise<void>;
+  beforeCall?: (call: string) => Promise<void>;
   takeDevice?: Hook<'takeDevice'>;
   deliver?: Hook<'deliver'>;
   leaveDevice?: Hook<'leaveDevice'>;
@@ -125,10 +127,16 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
       origin: services.GAME_URL,
       createToken: (use: TokenUse) => services.signer.createToken(services.session, use),
       send: async (sent: Request) => {
+        const call = sent.url.slice(sent.url.lastIndexOf('/') + 1);
+
+        await controls.beforeCall?.(call);
+
+        sent.signal.throwIfAborted();
+
         const reply = await services.send(sent);
 
         if (reply.status === 200) {
-          calls.push(sent.url.slice(sent.url.lastIndexOf('/') + 1));
+          calls.push(call);
         }
 
         return reply;
@@ -209,7 +217,7 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
       try {
         value = await send();
       } catch (error) {
-        if (!services.interrupted()) {
+        if (!(error instanceof LateCallError) && !services.interrupted()) {
           throw error;
         }
 
