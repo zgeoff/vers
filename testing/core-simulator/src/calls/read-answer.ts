@@ -42,7 +42,7 @@ export async function readAnswer<Value>(
     return answer.value;
   }
 
-  const message = `the call got ${answer.kind} (${status})`;
+  const message = `the call got ${answer.kind}`;
 
   // simulated time can jump past a call on its way, and the game then finds its session check too old
   const isStale = status === 503 && !interrupted && peer.clock.now() !== sentAtMs;
