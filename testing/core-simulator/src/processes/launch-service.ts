@@ -98,11 +98,13 @@ export async function launchService(setup: Setup) {
   ]);
 
   if (url === null) {
+    const end = child.exitCode ?? child.signalCode ?? 'still running';
+
     await stop();
 
     const detail = await errors;
 
-    throw new Error(`The ${setup.service} process never started: ${detail}`);
+    throw new Error(`The ${setup.service} process never started (${end}): ${detail}`);
   }
 
   return {
@@ -132,7 +134,7 @@ export async function launchService(setup: Setup) {
 
         return new Response(content, {
           status: reply.status,
-          headers: reply.headers,
+          headers: Object.fromEntries(reply.headers),
         });
       } catch (error) {
         const hasEnded = await Promise.race([

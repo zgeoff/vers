@@ -253,7 +253,9 @@ export async function startServices(
         clockPath: place.clockPath,
         draws: `${place.seed}:${launches++}`,
         schedule: timers.schedule,
-        reportFault: (message) => faults.push(message),
+        reportFault: (message) => {
+          faults.push(message);
+        },
         reportDeath: (signal) => {
           // a service may end by itself only before the save that a step armed
           failedObservation ||= signal !== 'SIGKILL' || !remaining.delete(service);

@@ -4,7 +4,7 @@ import { createWorld } from '../../create-world';
 test('it pays a fight whose game process died just before a save', async () => {
   const world = await createWorld({ seed: 5, hasProcesses: true });
 
-  onTestFinished(world.stop);
+  onTestFinished(() => world.stop());
 
   await world.run({ kind: 'kill-service', service: 'game', afterSaves: 2 });
 
