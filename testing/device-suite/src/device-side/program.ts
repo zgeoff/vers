@@ -1,8 +1,8 @@
 import { readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
-import { importRules } from '@vers/desktop/import-rules';
 import { startProgram } from '@vers/desktop/start-program';
 import type { PlayPorts } from '@vers/device';
+import { importRules } from '@vers/scripts/import-rules';
 import { StorageError } from '@vers/sqlite';
 import type { Engine } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';

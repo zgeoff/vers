@@ -10,6 +10,7 @@
   ],
   "exports": {
     "./forwarding": "./src/forwarding/index.ts",
+    "./import-rules": "./src/import-rules.ts",
     "./play-page": "./src/play/make-play-page.ts"
   },
   "scripts": {

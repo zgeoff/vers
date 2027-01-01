@@ -1,8 +1,8 @@
 import { createServers } from '@vers/device-http';
+import { importRules } from '@vers/scripts/import-rules';
 import { openBunEngine } from '@vers/sqlite-bun';
 import { statNames } from '@vers/stats/names';
 import { systemClock } from '@zgeoff/std';
-import { importRules } from './import-rules';
 import { startProgram } from './start-program';
 
 // the window starts this program with the save's folder, and reads its output as messages

@@ -7,9 +7,9 @@ import {
   openBrowserPlayStore,
 } from '@vers/device-browser';
 import { acceptPages, serveDevice } from '@vers/link-worker';
+import { importRules } from '@vers/web/import-rules';
 import { startControl } from '../start-control';
 import { SAVE } from './constants';
-import { importRules } from './import-rules';
 import { setFaults } from './set-faults';
 
 const pages = acceptPages(globalThis, navigator.locks);
