@@ -1,12 +1,7 @@
 import { appendFile } from 'node:fs/promises';
-import { createDB } from '@vers/db';
-import type { DB } from '@vers/db';
-import { readLatestRelease, recordRelease } from '@vers/release-registry';
-import type { ReleaseRow } from '@vers/release-registry';
 import { $ } from 'bun';
 import { define } from 'gunshi';
 import type { Args } from 'gunshi';
-import type { Kysely } from 'kysely';
 import invariant from 'tiny-invariant';
 import { applyAlwaysOnActions } from '../deploy/apply-always-on-actions';
 import { applyDeploy } from '../deploy/apply-deploy';
@@ -15,9 +10,7 @@ import { applyMachineSweepActions } from '../deploy/apply-machine-sweep-actions'
 import { applyScheduledMachineActions } from '../deploy/apply-scheduled-machine-actions';
 import { buildImageRef } from '../deploy/build-image-ref';
 import { DEPLOY_APP_ARGS } from '../deploy/deploy-args';
-import { DEPLOY_BOUNDS } from '../deploy/deploy-bounds';
 import { findStaleReason } from '../deploy/find-stale-reason';
-import { formatFleetImageRef } from '../deploy/format-fleet-image-ref';
 import { formatImageEnv } from '../deploy/format-image-env';
 import { formatMachineTable } from '../deploy/format-machine-table';
 import { imageRefsSchema } from '../deploy/image-refs';
@@ -31,17 +24,16 @@ import { planMachineSweep } from '../deploy/plan-machine-sweep';
 import { planScheduledMachineActions } from '../deploy/plan-scheduled-machine-actions';
 import { readAppState } from '../deploy/read-app-state';
 import { readChangesSince } from '../deploy/read-changes-since';
-import { readFleetImage } from '../deploy/read-fleet-image';
 import { readIPList } from '../deploy/read-ip-list';
+import { readRolloutState } from '../deploy/read-rollout-state';
 import { runPreflight } from '../deploy/run-preflight';
 import { runProbes } from '../deploy/run-probes';
 import { runVerify } from '../deploy/run-verify';
-import type { DeployManifest, DeployTarget } from '../deploy/types';
+import type { AppRelease, DeployManifest, DeployTarget } from '../deploy/types';
 import { waitForDeployedSHA } from '../deploy/wait-for-deployed-sha';
 import { waitForFirstApp } from '../deploy/wait-for-first-app';
 import { requireEnvVar } from '../utils/require-env-var';
 import { runCommandLine } from '../utils/run-command-line';
-import { withDeadline } from '../utils/with-deadline';
 
 // with --output, a command writes its value to the step's outputs itself, so a step that runs it
 // fails when it fails: `echo "name=$(command)"` writes an empty value and passes
@@ -153,9 +145,7 @@ async function runCutover(app: string): Promise<void> {
   // ref, so a push of the same tag after the gate cannot change what ships
   const image = target.dockerfile === undefined ? null : readImageRef(target.app);
 
-  await withReleaseDB(async (db) => {
-    await runRollout(db, target, staleness.sha, image);
-  });
+  await runRollout(target, staleness.sha, image);
 }
 
 async function runImages(output: string | undefined): Promise<void> {
@@ -248,34 +238,13 @@ async function runReconcilesForCurrentTarget(staleness: TargetStaleness): Promis
   await runScheduledMachineReconcile(staleness.target);
 }
 
-async function withReleaseDB(run: (db: Kysely<DB>) => Promise<void>): Promise<void> {
-  const databaseURL = requireEnvVar(
-    'DATABASE_URL',
-    'the release record backing rollback lives in the shared database',
-  );
+async function runRollout(target: DeployTarget, sha: string, image: string | null): Promise<void> {
+  // read before the rollout, which replaces the machines that hold the release's commit and image
+  const state = await readRolloutState(target.app);
 
-  const db = createDB({ databaseURL });
-
-  try {
-    await run(db);
-  } finally {
-    await db.destroy();
-  }
-}
-
-const MS_PER_MINUTE = 60_000;
-
-async function runRollout(
-  db: Kysely<DB>,
-  target: DeployTarget,
-  sha: string,
-  image: string | null,
-): Promise<void> {
-  const previous = await readLatestRelease(db, target.app);
-  const fleet = await readAppState(target.app);
-
-  const recordedRelease = previous === undefined ? null : { gitSHA: previous.gitSha };
-  const sweepPlan = planMachineSweep(fleet.machines, recordedRelease);
+  const fleet = state.fleet;
+  const previous = state.previous;
+  const sweepPlan = planMachineSweep(fleet.machines, previous);
 
   // A sweep the planner can't resolve unambiguously fails the leg before flyctl ever runs, rather
   // than let its own "found multiple image versions" preflight fail it with no path to recovery but
@@ -302,11 +271,6 @@ async function runRollout(
   const findings = await runProbes(target.probes ?? []);
 
   if (findings.length === 0) {
-    await withDeadline(() => recordRolloutRelease(db, target, sha, image), {
-      afterMs: DEPLOY_BOUNDS.releaseRecordMinutes * MS_PER_MINUTE,
-      label: `${target.app} release record`,
-    });
-
     return;
   }
 
@@ -316,9 +280,9 @@ async function runRollout(
 
   process.exitCode = 1;
 
-  if (previous === undefined) {
+  if (previous === null) {
     console.error(
-      `✗ ${target.app} — no recorded release to roll back to; the broken release is still serving`,
+      `✗ ${target.app} — no earlier release to roll back to; the broken release is still serving`,
     );
 
     return;
@@ -327,42 +291,18 @@ async function runRollout(
   await runRollback(target, previous);
 }
 
-async function recordRolloutRelease(
-  db: Kysely<DB>,
-  target: DeployTarget,
-  sha: string,
-  image: string | null,
-): Promise<void> {
-  const fleetImage = await readFleetImage(target.app);
+async function runRollback(target: DeployTarget, previous: AppRelease): Promise<void> {
+  console.error(`rolling ${target.app} back to ${previous.image} (${previous.gitSHA})`);
 
-  const ref = image ?? (fleetImage === null ? null : formatFleetImageRef(fleetImage));
-
-  if (ref === null) {
-    console.log(`${target.app} has no single fleet image — skipping the release record`);
-
-    return;
-  }
-
-  await recordRelease(db, {
-    app: target.app,
-    gitSHA: sha,
-    image: ref,
-    imageDigest: fleetImage?.digest ?? null,
-  });
-}
-
-async function runRollback(target: DeployTarget, previous: ReleaseRow): Promise<void> {
-  console.error(`rolling ${target.app} back to ${previous.image} (${previous.gitSha})`);
-
-  await applyDeploy(target, previous.gitSha, previous.image);
-  await waitForDeployedSHA(target.app, previous.gitSha);
+  await applyDeploy(target, previous.gitSHA, previous.image);
+  await waitForDeployedSHA(target.app, previous.gitSHA);
   await runScheduledMachineReconcile(target);
 
   const findings = await runProbes(target.probes ?? []);
 
   if (findings.length === 0) {
     console.error(
-      `✓ ${target.app} rolled back to ${previous.gitSha}; fix forward on the next push`,
+      `✓ ${target.app} rolled back to ${previous.gitSHA}; fix forward on the next push`,
     );
 
     return;

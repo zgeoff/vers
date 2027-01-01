@@ -63,6 +63,12 @@ export interface LighthouseProbe {
   readonly minPerformanceScore: number;
 }
 
+// the release that a rollback returns to
+export interface AppRelease {
+  readonly gitSHA: string;
+  readonly image: string;
+}
+
 export interface AppState {
   readonly machines: ReadonlyArray<AppMachine>;
   readonly scheduledMachines: ReadonlyArray<ScheduledMachineState>;

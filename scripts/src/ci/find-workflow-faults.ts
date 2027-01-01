@@ -11,6 +11,9 @@ interface WorkflowFaultInput {
   // the repository secrets that the tests read; a release job reads none of them, because a run on
   // a branch can read a repository secret, and a release job holds production credentials only
   readonly testOnlySecrets: ReadonlyArray<string>;
+
+  // the release jobs of the original game, the only ones that read its database
+  readonly databaseJobs: ReadonlyArray<string>;
 }
 
 const environmentSchema = z.union([z.string(), z.looseObject({ name: z.string() })]);
@@ -22,7 +25,10 @@ const jobSchema = z.looseObject({
   secrets: z.unknown().optional(),
 });
 
-const workflowSchema = z.object({ jobs: z.record(z.string(), jobSchema) });
+const workflowSchema = z.object({
+  env: z.unknown().optional(),
+  jobs: z.record(z.string(), jobSchema),
+});
 
 export function findWorkflowFaults(input: Readonly<WorkflowFaultInput>): ReadonlyArray<string> {
   const workflow = workflowSchema.parse(Bun.YAML.parse(input.mainWorkflow));
@@ -35,13 +41,17 @@ export function findWorkflowFaults(input: Readonly<WorkflowFaultInput>): Readonl
       return [`main.yml has no release job ${name}`];
     }
 
+    // every job also gets the variables that the whole workflow sets
+    const jobWithEnv = { ...job, workflowEnv: workflow.env };
+
     return [
       ...findEnvironmentFaults(name, job),
       ...findNeedsFaults(name, job, [
         ...testJobs,
         ...collectEarlierReleaseJobs(input, workflow.jobs, job),
       ]),
-      ...findTestSecretFaults(name, job, input.testOnlySecrets),
+      ...findTestSecretFaults(name, jobWithEnv, input.testOnlySecrets),
+      ...findDatabaseFaults(name, jobWithEnv, input.databaseJobs),
     ];
   });
 }
@@ -160,4 +170,14 @@ function collectExpressions(value: unknown, key?: string): ReadonlyArray<string>
   }
 
   return [];
+}
+
+function findDatabaseFaults(
+  name: string,
+  job: Job,
+  databaseJobs: ReadonlyArray<string>,
+): ReadonlyArray<string> {
+  return !databaseJobs.includes(name) && collectSecretReads(job).names.has('DATABASE_URL')
+    ? [`release job ${name} reads DATABASE_URL, which only the original game's jobs read`]
+    : [];
 }
