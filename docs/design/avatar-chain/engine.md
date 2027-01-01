@@ -156,9 +156,10 @@ interface LifeLoss {
 An encounter decides which enemies come and when the fight is over. Each kind is a folder in
 `modules/fight/src/encounters/`, and one line in
 [the list beside it](../../../modules/fight/src/encounters/index.ts). The loop, the content check
-and the saved start find each kind through the list. A screen shows the texts that the kind wrote. A
-button that starts a fight shows the title of its activity, from the content. So none of them names
-a kind. A kind passes one object to `defineEncounter`:
+and the saved start find each kind through the list. A screen shows the texts that the kind wrote,
+and a button that starts a fight shows the title of its activity, from the content. So the loop, the
+content check, the saved start and the screens never name a kind. A kind passes one object to
+`defineEncounter`:
 
 ```ts
 // modules/fight

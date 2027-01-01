@@ -10,8 +10,8 @@ each fight again, and the game pays its XP and items once the two match.
 - Map: `/play/explore` draws the map on a canvas, and shows the selected node's name and difficulty,
   with a link for each kind of fight: `Clear the waves` and `Hold out`.
 - Fight screen: `/play/activity` shows the kind of fight, how far it is, the enemies left in the
-  whole fight, the XP so far, a plate for each fighter and an `END RUN` button. How far it is reads
-  as the waves cleared, or as the seconds left in a `Hold out` fight.
+  whole fight, the XP so far, a plate for each fighter and an `END RUN` button. The screen shows how
+  far the fight is as the waves cleared, or as the seconds left in a `Hold out` fight.
 - Effects: a small mark on a fighter's plate shows each effect at work on it, such as `Bleeding`.
   The life that an effect takes floats up as a small number, and a hit's as a large one.
 - Last fight: once a fight has ended, a `Last fight` panel beside the avatar's plate shows its
