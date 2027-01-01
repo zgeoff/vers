@@ -143,3 +143,34 @@ test('it leaves the live handler in charge until a destination is configured', a
 
   expect(text).toBe('live');
 });
+
+test('it passes on a compressed reply as the decoded body, with no headers of the compressed one', async () => {
+  const compressed = Bun.gzipSync(JSON.stringify({ kind: 'answered' }));
+
+  const server = Bun.serve({
+    hostname: '127.0.0.1',
+    port: 0,
+    fetch: () =>
+      new Response(compressed, {
+        headers: { 'content-encoding': 'gzip', 'content-type': 'application/json' },
+        status: 200,
+      }),
+  });
+
+  onTestFinished(() => server.stop(true));
+
+  const forward = makeForwarder({ game: server.url.origin }, { now: () => 0 }, fetch);
+
+  const reply = await forward(
+    new Request('http://localhost/api/game/readContent', { method: 'POST', body: '{}' }),
+    'address',
+  );
+
+  expect([
+    reply.status,
+    reply.headers.get('content-encoding'),
+    reply.headers.get('content-length'),
+    reply.headers.get('content-type'),
+    await reply.text(),
+  ]).toStrictEqual([200, null, null, 'application/json', '{"kind":"answered"}']);
+});

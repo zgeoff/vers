@@ -57,7 +57,14 @@ export function makeForwarder(targets: Targets, clock: Clock, send: typeof fetch
     const headers = pickForwardedHeaders(request.headers);
     const body = request.body ? { body: await request.arrayBuffer() } : {};
 
-    return send(destination.href, { method: request.method, ...body, headers, redirect: 'manual' });
+    const reply = await send(destination.href, {
+      method: request.method,
+      ...body,
+      headers,
+      redirect: 'manual',
+    });
+
+    return buildDecodedReply(reply);
   };
 }
 
@@ -91,6 +98,20 @@ function pickForwardedHeaders(given: Headers): Headers {
   }
 
   return headers;
+}
+
+// fetch decodes a compressed body but keeps the headers that describe the compressed one
+function buildDecodedReply(reply: Response): Response {
+  if (!reply.headers.has('content-encoding')) {
+    return reply;
+  }
+
+  const headers = new Headers(reply.headers);
+
+  headers.delete('content-encoding');
+  headers.delete('content-length');
+
+  return new Response(reply.body, { headers, status: reply.status });
 }
 
 export function makeForwardingMiddleware(
