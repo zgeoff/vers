@@ -10,10 +10,6 @@ export interface DeployTarget {
   readonly dockerfile?: string;
   readonly exposure: Exposure;
   readonly trigger: DeployTrigger;
-
-  // the app runs exactly one machine, which Fly never stops
-  readonly alwaysOn?: true;
-
   readonly deployAfter?: ReadonlyArray<string>;
 
   // the build args that the images job in main.yml bakes into the image, which the env checks count as covered
@@ -103,7 +99,7 @@ export interface MachineSweepTarget {
   readonly image: string | null;
 }
 
-export type AlwaysOnAction =
+export type MachineCountAction =
   | { readonly kind: 'start'; readonly machineID: string }
   | { readonly kind: 'stop'; readonly machineID: string }
   | { readonly kind: 'destroy'; readonly machineID: string };

@@ -1,10 +1,10 @@
 import { match } from 'ts-pattern';
 import { runFlyctl } from '../utils/run-flyctl';
-import type { AlwaysOnAction } from './types';
+import type { MachineCountAction } from './types';
 
-export async function applyAlwaysOnActions(
+export async function applyMachineCountActions(
   app: string,
-  actions: ReadonlyArray<AlwaysOnAction>,
+  actions: ReadonlyArray<MachineCountAction>,
 ): Promise<void> {
   for (const action of actions) {
     await match(action)
@@ -16,7 +16,7 @@ export async function applyAlwaysOnActions(
 }
 
 async function runStart(app: string, machineID: string): Promise<void> {
-  console.log(`${app} is always on — starting machine ${machineID}`);
+  console.log(`${app} keeps one machine — starting machine ${machineID}`);
 
   // without the wait, flyctl exits 0 before it knows whether the machine boots
   await runFlyctl(['machine', 'start', machineID, '-a', app, '--wait']);

@@ -3,9 +3,9 @@ import { $ } from 'bun';
 import { define } from 'gunshi';
 import type { Args } from 'gunshi';
 import invariant from 'tiny-invariant';
-import { applyAlwaysOnActions } from '../deploy/apply-always-on-actions';
 import { applyDeploy } from '../deploy/apply-deploy';
 import { applyIPPostureActions } from '../deploy/apply-ip-posture-actions';
+import { applyMachineCountActions } from '../deploy/apply-machine-count-actions';
 import { applyMachineSweepActions } from '../deploy/apply-machine-sweep-actions';
 import { applyScheduledMachineActions } from '../deploy/apply-scheduled-machine-actions';
 import { buildImageRef } from '../deploy/build-image-ref';
@@ -18,8 +18,8 @@ import type { ImageRefs } from '../deploy/image-refs';
 import { loadDeployManifest } from '../deploy/load-deploy-manifest';
 import { loadEngineHash } from '../deploy/load-engine-hash';
 import { pinImageRef } from '../deploy/pin-image-ref';
-import { planAlwaysOnActions } from '../deploy/plan-always-on-actions';
 import { planIPPosture } from '../deploy/plan-ip-posture';
+import { planMachineCountActions } from '../deploy/plan-machine-count-actions';
 import { planMachineSweep } from '../deploy/plan-machine-sweep';
 import { planScheduledMachineActions } from '../deploy/plan-scheduled-machine-actions';
 import { readAppState } from '../deploy/read-app-state';
@@ -237,7 +237,7 @@ async function runReconcilesForCurrentTarget(staleness: TargetStaleness): Promis
     `${staleness.target.app} is current at ${staleness.state.deployedSHA ?? 'unknown'} — skipping`,
   );
 
-  await runAlwaysOnReconcile(staleness.target);
+  await runMachineCountReconcile(staleness.target);
   await runScheduledMachineReconcile(staleness.target);
 }
 
@@ -268,7 +268,7 @@ async function runRollout(target: DeployTarget, sha: string, image: string | nul
   await runIPPostureReconcile(target);
   await applyDeploy(target, sha, image);
   await waitForDeployedSHA(target.app, sha);
-  await runAlwaysOnReconcile(target);
+  await runMachineCountReconcile(target);
   await runScheduledMachineReconcile(target);
 
   const findings = await runProbes(target.probes ?? []);
@@ -334,14 +334,10 @@ async function runIPPostureReconcile(target: DeployTarget): Promise<void> {
   await applyIPPostureActions(plan.actions);
 }
 
-async function runAlwaysOnReconcile(target: DeployTarget): Promise<void> {
-  if (target.alwaysOn !== true) {
-    return;
-  }
-
+async function runMachineCountReconcile(target: DeployTarget): Promise<void> {
   const state = await readAppState(target.app);
 
-  await applyAlwaysOnActions(target.app, planAlwaysOnActions(target, state));
+  await applyMachineCountActions(target.app, planMachineCountActions(state));
 }
 
 async function runScheduledMachineReconcile(target: DeployTarget): Promise<void> {

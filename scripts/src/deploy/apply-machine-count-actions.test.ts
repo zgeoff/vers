@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { updateEnv } from '@zgeoff/testing';
 import { createStubBin } from '@zgeoff/testing/bin';
 import { createTempDir } from '@zgeoff/testing/fs';
-import { applyAlwaysOnActions } from './apply-always-on-actions';
+import { applyMachineCountActions } from './apply-machine-count-actions';
 
 test('it waits for a machine to start, and for an extra one to stop before it destroys it', async () => {
   const stubDirectory = createTempDir('stubs').path;
@@ -15,7 +15,7 @@ test('it waits for a machine to start, and for an extra one to stop before it de
     script: `#!/bin/sh\necho "$*" >> "$(dirname "$0")/calls"`,
   }).path;
 
-  await applyAlwaysOnActions('vers-umami', [
+  await applyMachineCountActions('vers-umami', [
     { kind: 'start', machineID: '3d8d9e1f2a7b68' },
     { kind: 'stop', machineID: '6837e7ef5256e8' },
     { kind: 'destroy', machineID: '6837e7ef5256e8' },

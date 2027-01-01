@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { buildDeployArgs } from './build-deploy-args';
 
-test('it deploys the given image with a bounded wait', () => {
+test('it deploys the given image on one machine with a bounded wait', () => {
   expect(
     buildDeployArgs(
       {
@@ -21,16 +21,16 @@ test('it deploys the given image with a bounded wait', () => {
     'GIT_SHA=c0ffee1',
     '--wait-timeout',
     '3m',
+    '--ha=false',
     '--image',
     'registry.fly.io/vers-app-web:c0ffee1',
   ]);
 });
 
-test('it creates one machine for an always-on app, and leaves the image to fly.toml when none is given', () => {
+test('it leaves the image to fly.toml when none is given', () => {
   expect(
     buildDeployArgs(
       {
-        alwaysOn: true,
         app: 'vers-umami',
         configDir: 'apps/umami',
         exposure: 'public',
