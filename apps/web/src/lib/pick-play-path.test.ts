@@ -13,8 +13,9 @@ test.each([
   ['/market', '/play/market'],
   ['/respite', '/play/respite'],
   ['/Respite', '/play/respite'],
+  ['/Explore/Node/0_0', '/play/explore/node/0_0'],
   ['/settings', '/play/settings'],
-  ['/stash?sort=new', '/play/stash?sort=new'],
+  ['/stash?sort=New', '/play/stash?sort=New'],
   ['/stash#top', '/play/stash#top'],
 ])('it moves %s to %s', (path, moved) => {
   expect(pickPlayPath(path)).toBe(moved);
