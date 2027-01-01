@@ -22,6 +22,7 @@ test('it drops the fight that was shown, and keeps where it ended, when another 
     activeAvatarID: 'two',
     choice: 'waiting',
     status: null,
+    closedCatchUpMs: null,
     hasLeft: false,
     watched: null,
     swings: new Map(),

@@ -368,7 +368,8 @@ Three things can still differ, and each is settled:
 - The device prepares the newest version when a reply names it, and uses it once its file and
   content are saved. It skips a version whose `lowestAppNumber` is above `APP_NUMBER`. An app too
   old for the live version plays on under the last version it can load, until that version's days
-  run out. Every start then answers `update-needed`, and the screen says to update.
+  run out. Every start then answers `update-needed`, and the screen says to update. Once the device
+  holds a version it can play under, the repeat goes on by itself.
 - After the device opens an avatar, and after each settlement, it asks to reveal every node that
   `isNodeRevealed` allows from the origin and the settled clears, and saves them.
 - An open stage keeps its version's row, file and content until it closes, on a new device too.

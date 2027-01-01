@@ -15,6 +15,9 @@ export function RouterAddress(props: Readonly<{ children: ReactNode }>) {
       open: (path) => {
         router.navigate({ href: path });
       },
+      replace: (path) => {
+        router.navigate({ href: path, replace: true });
+      },
     }),
     [current, router],
   );

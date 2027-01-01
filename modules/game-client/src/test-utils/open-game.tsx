@@ -21,18 +21,23 @@ interface OpenGameOptions {
 export function openGame(options: OpenGameOptions) {
   const listeners = new Set<() => void>();
 
-  const opened: Array<GamePath> = [];
+  // where a step back leads, with the current address last
+  const visited = [options.path];
   const chosen: Array<string | null> = [];
-  let current = options.path;
+  const readPath = () => visited.at(-1) ?? options.path;
 
-  const moveTo = (path: GamePath) => {
-    opened.push(path);
-
-    current = path;
+  const open = (path: GamePath) => {
+    visited.push(path);
 
     for (const tell of listeners) {
       tell();
     }
+  };
+
+  const replace = (path: GamePath) => {
+    visited.pop();
+
+    open(path);
   };
 
   const copy = options.copy ?? { isSaved: true, hasUpdate: false };
@@ -40,10 +45,10 @@ export function openGame(options: OpenGameOptions) {
   const parts: GameParts = {
     device: options.device,
     address: {
-      read: () => current,
+      read: readPath,
       buildHref: (path) => `/game${path}`,
-      open: moveTo,
-      replace: moveTo,
+      open,
+      replace,
       subscribe: (onChange) => {
         listeners.add(onChange);
 
@@ -77,5 +82,5 @@ export function openGame(options: OpenGameOptions) {
     </GamePartsContext>,
   );
 
-  return { ...rendered, chosen, opened, readPath: () => current };
+  return { ...rendered, chosen, visited, readPath };
 }

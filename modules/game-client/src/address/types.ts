@@ -19,6 +19,9 @@ export interface GameAddress {
   readonly current: string;
   readonly buildHref: (path: GamePath) => string;
   readonly open: (path: GamePath) => void;
+
+  // goes there with no step back to where the player was
+  readonly replace: (path: GamePath) => void;
 }
 
 // the address as an app holds it, which can also change from outside, as when the player goes back
@@ -26,8 +29,6 @@ export interface GameAddressSource {
   readonly read: () => string;
   readonly buildHref: (path: GamePath) => string;
   readonly open: (path: GamePath) => void;
-
-  // goes there with no step back to where the player was
   readonly replace: (path: GamePath) => void;
   readonly subscribe: (onChange: () => void) => () => void;
 }

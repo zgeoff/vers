@@ -71,7 +71,8 @@ function NodeVisit(props: Readonly<NodeVisitProps>) {
     if (isLive && !isStarting && engagedNodeID !== node.id) {
       setEngagedNode(node.id);
 
-      address.open('/activity');
+      // a step back from the fight leads to the map, for this page would start the node again
+      address.replace('/activity');
     }
   }, [address, engagedNodeID, isLive, isStarting, node.id]);
 
@@ -98,7 +99,7 @@ function NodeVisit(props: Readonly<NodeVisitProps>) {
     <EndedRun
       avatar={avatar}
       onBackToMap={() => {
-        address.open('/explore');
+        address.replace('/explore');
       }}
       onRetry={() => {
         startRun.start(node.id);

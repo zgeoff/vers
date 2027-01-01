@@ -8,6 +8,41 @@ import { rebuildLinks } from './links/rebuild-links';
 import { playOffline } from './play-offline';
 import { waitForPay } from './wait-for-pay';
 
+test('it goes on with the repeat once the server answers a device whose rules ran out in days away', async () => {
+  await withDevice({}, async (world, first) => {
+    await first.startStage({ ...start, avatarID: world.id });
+    await world.flush(first);
+    await world.close();
+
+    world.connect(false);
+    world.advance(4 * 86_400_000);
+
+    const device = await world.open();
+
+    await until(() => {
+      world.advance(1000);
+
+      const doing = device.readStatus().doing;
+
+      return doing.kind === 'stopped' && doing.reason === 'update-needed';
+    });
+
+    const stopped = await readSaved(world);
+
+    world.connect(true);
+
+    await until(async () => {
+      world.advance(1000);
+
+      const saved = await readSaved(world);
+
+      return saved.play.tipEntryID !== stopped.play.tipEntryID;
+    });
+
+    expect(device.readStatus().doing.kind).not.toBe('stopped');
+  });
+});
+
 test('it sends a long time away in requests under the limits, and keeps what landed', async () => {
   const sent: Array<DeliverInput> = [];
   let isBroken = false;

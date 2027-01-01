@@ -51,7 +51,7 @@ function AvatarActivity(props: Readonly<{ avatar: ShownAvatar }>) {
 
   useEffect(() => {
     if (hasNoRun) {
-      address.open('/explore');
+      address.replace('/explore');
     }
   }, [address, hasNoRun]);
 
@@ -66,7 +66,7 @@ function AvatarActivity(props: Readonly<{ avatar: ShownAvatar }>) {
             'the rail still offers a run that goes on',
           );
 
-          address.open('/explore');
+          address.replace('/explore');
         }}
         run={run}
       />
@@ -79,7 +79,7 @@ function AvatarActivity(props: Readonly<{ avatar: ShownAvatar }>) {
         avatar={avatar}
         isRetryPending={startRun.isStarting}
         onBackToMap={() => {
-          address.open('/explore');
+          address.replace('/explore');
         }}
         onRetry={() => {
           startRun.start(outcome.nodeID);

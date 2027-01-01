@@ -157,7 +157,7 @@ export function createDevice(ports: PlayPorts): Device {
 
     run.catchUpFrom = catchUp?.fromMs ?? null;
 
-    if (catchUp && !isOutOfTime(status)) {
+    if (catchUp && !isWaitingForNews(status)) {
       publish(run, catchUp);
     }
 
@@ -424,9 +424,9 @@ export function createDevice(ports: PlayPorts): Device {
           let wasBehind = false;
 
           while (current(run)) {
-            // a delivery makes room for more play, so this stop ends by itself
+            // a delivery brings more time or newer rules, so a stop for want of them ends by itself
             const result =
-              status.doing.kind === 'stopped' && !isOutOfTime(status)
+              status.doing.kind === 'stopped' && !isWaitingForNews(status)
                 ? null
                 : await enqueue(() => play(run, null, ports.clock.now()));
 
@@ -434,7 +434,7 @@ export function createDevice(ports: PlayPorts): Device {
               return;
             }
 
-            const isBehind = run.catchUpFrom !== null && !isOutOfTime(status);
+            const isBehind = run.catchUpFrom !== null && !isWaitingForNews(status);
 
             // a catch-up ends many fights a second, so they go together once it ends
             if (!isBehind && (wasBehind || result?.kind === 'written')) {
@@ -626,6 +626,8 @@ export function createDevice(ports: PlayPorts): Device {
   };
 }
 
-function isOutOfTime(status: DeviceStatus) {
-  return status.doing.kind === 'stopped' && status.doing.reason === 'no-time-left';
+function isWaitingForNews(status: DeviceStatus) {
+  const doing = status.doing;
+
+  return doing.kind === 'stopped' && ['no-time-left', 'update-needed'].includes(doing.reason);
 }

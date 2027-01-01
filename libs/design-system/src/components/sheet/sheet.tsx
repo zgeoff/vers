@@ -88,8 +88,11 @@ export function Sheet(props: Readonly<Props>) {
   const onOpenChange = props.onOpenChange;
 
   useEffect(() => {
-    if (open) {
-      contentRef.current?.focus();
+    const content = contentRef.current;
+
+    // a field inside may have taken the focus as it opened
+    if (open && content?.contains(document.activeElement) === false) {
+      content.focus();
     }
   }, [open]);
 

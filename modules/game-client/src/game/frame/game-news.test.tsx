@@ -115,7 +115,7 @@ test('it tells of a refused play before the time away that lost it', async () =>
   expect(game.queryByRole('heading', { name: 'Welcome back' })).toBeNull();
 });
 
-test('it shows how far a catch-up has come, with no way to close it', async () => {
+test('it shows how far a catch-up has come and how much is left', async () => {
   const stub = createStubDevice(
     buildMockAvatar({ summary: { closes: [buildMockClose(), buildMockClose()] } }),
   );
@@ -127,14 +127,55 @@ test('it shows how far a catch-up has come, with no way to close it', async () =
     status: {
       mustSignIn: false,
       mustUpdate: false,
-      doing: { kind: 'catching-up', fromMs: 0, atMs: 1, toMs: 100_000 },
+      doing: { kind: 'catching-up', fromMs: 0, atMs: 3_600_000, toMs: 10_800_000 },
     },
   });
 
   const text = await game.findByText('Catching up… 2 fights so far.');
 
   expect(text).toBeInTheDocument();
-  expect(game.queryByRole('button', { name: 'Close' })).toBeNull();
+  expect(game.getByText('2 h left to play.')).toBeInTheDocument();
+});
+
+test('it keeps the news of a catch-up closed while play goes on, and tells of the next one', async () => {
+  const stub = createStubDevice(buildMockAvatar());
+  const game = openGame({ device: stub.device, path: '/explore' });
+
+  const sendCatchUp = (fromMs: number, atMs: number) => {
+    stub.send({
+      kind: 'status',
+      status: {
+        mustSignIn: false,
+        mustUpdate: false,
+        doing: { kind: 'catching-up', fromMs, atMs, toMs: 10_800_000 },
+      },
+    });
+  };
+
+  await game.findByRole('link', { name: 'Settings' });
+
+  sendCatchUp(1, 1);
+
+  const close = await game.findByRole('button', { name: 'Close' });
+
+  await userEvent.click(close);
+
+  await waitFor(() => {
+    expect(game.queryByRole('dialog')).toBeNull();
+  });
+
+  sendCatchUp(1, 3_600_000);
+
+  await userEvent.click(game.getByRole('link', { name: 'Codex' }));
+  await game.findByRole('heading', { name: 'Codex' });
+
+  expect(game.queryByText(/^Catching up/u)).toBeNull();
+
+  sendCatchUp(2, 3_600_000);
+
+  const next = await game.findByText(/^Catching up/u);
+
+  expect(next).toBeInTheDocument();
 });
 
 test('it tells of no time away once the avatar has left this device', async () => {

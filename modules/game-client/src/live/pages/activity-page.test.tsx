@@ -44,15 +44,16 @@ test('it leaves the fight and goes back to the map when the player ends the run'
     expect(leaveStage.mock.calls).toStrictEqual([[{ avatarID: 'sage', stageID: '0_0:0:0' }]]);
   });
 
-  expect(game.readPath()).toBe('/explore');
+  // a step back never opens the page of a run that is over
+  expect(game.visited).toStrictEqual(['/explore']);
 });
 
-test('it goes to the map when nothing plays', async () => {
+test('it goes to the map when nothing plays, with no step back to the fight', async () => {
   const stub = createStubDevice(buildMockAvatar());
   const game = openGame({ device: stub.device, path: '/activity' });
 
   await waitFor(() => {
-    expect(game.readPath()).toBe('/explore');
+    expect(game.visited).toStrictEqual(['/explore']);
   });
 });
 

@@ -12,6 +12,9 @@ export function renderWithAddress(ui: Readonly<ReactElement>, current = '/') {
     open: (path) => {
       opened.push(path);
     },
+    replace: (path) => {
+      opened.splice(-1, 1, path);
+    },
   };
 
   const rendered = render(ui, {

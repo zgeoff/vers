@@ -77,6 +77,36 @@ test('it sends the same request again after an answer that got lost', async () =
   expect(inputs[1]).toStrictEqual(inputs[0]);
 });
 
+test('it sends a new request for a name that changed after an answer got lost', async () => {
+  const inputs: Array<DeviceInputs['server']['createAvatar']['input']> = [];
+
+  const stub = createStubDevice(buildMockAvatar(), {
+    server: {
+      createAvatar: (call) => {
+        inputs.push(call.input);
+
+        return Promise.resolve({ kind: 'no-answer' });
+      },
+    },
+  });
+
+  const game = openGame({ device: stub.device, path: '/avatars/create', avatarID: null });
+
+  const name = await game.findByLabelText('Name');
+
+  await userEvent.type(name, 'Sage');
+  await userEvent.click(game.getByRole('button', { name: 'Create Avatar' }));
+  await game.findByText(/needs a connection/u);
+  await userEvent.type(name, 'brush');
+  await userEvent.click(game.getByRole('button', { name: 'Create Avatar' }));
+
+  await waitFor(() => {
+    expect(inputs.map((input) => input.name)).toStrictEqual(['Sage', 'Sagebrush']);
+  });
+
+  expect(inputs[1]?.requestID).not.toBe(inputs[0]?.requestID);
+});
+
 test('it says that a name is taken', async () => {
   const stub = createStubDevice(buildMockAvatar(), {
     server: {

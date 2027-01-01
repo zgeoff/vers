@@ -8,7 +8,7 @@ import { buildMockFrame } from '../../test-utils/build-mock-frame';
 import { createStubDevice } from '../../test-utils/create-stub-device';
 import { openGame } from '../../test-utils/open-game';
 
-test('it starts a run on the node and takes the player to the fight', async () => {
+test('it starts a run on the node and takes the player to the fight, with no step back to the start', async () => {
   const startStage = mock((_: DeviceInputs['startStage']) =>
     Promise.resolve({ kind: 'written' } as const),
   );
@@ -31,7 +31,7 @@ test('it starts a run on the node and takes the player to the fight', async () =
   stub.writeSave(buildMockFightingAvatar());
 
   await waitFor(() => {
-    expect(game.readPath()).toBe('/activity');
+    expect(game.visited).toStrictEqual(['/activity']);
   });
 });
 

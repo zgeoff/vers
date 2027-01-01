@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { DeviceOutputs } from '@vers/device-contract';
+import type { DeviceInputs, DeviceOutputs } from '@vers/device-contract';
 import type { ComponentProps } from 'react';
 import { useState } from 'react';
 import { match } from 'ts-pattern';
@@ -13,6 +13,8 @@ type FormProps = ComponentProps<typeof AvatarCreateForm>;
 
 type NewAvatar = Parameters<FormProps['onCreate']>[0];
 
+type SentAvatar = DeviceInputs['server']['createAvatar']['input'];
+
 export function AvatarCreatePage() {
   const device = useGameParts().device;
   const accountID = useAccountID() ?? '';
@@ -20,8 +22,9 @@ export function AvatarCreatePage() {
   const choice = useChooseAvatar();
   const message = choice.message;
 
-  // a send whose answer got lost makes no second avatar when the player sends it again
-  const [requestID, setRequestID] = useState(() => crypto.randomUUID());
+  // A send whose answer got lost makes no second avatar when the player sends it again. A changed
+  // form is another request, because the server answers a repeated one with the avatar it made.
+  const [sent, setSent] = useState<SentAvatar | null>(null);
 
   const creation = useMutation({
     networkMode: 'always',
@@ -30,15 +33,20 @@ export function AvatarCreatePage() {
         return { name: 'A name has 3 to 16 letters, and nothing else' };
       }
 
-      const answer = await device.server.createAvatar({
-        accountID,
-        input: { requestID, name: avatar.name, way: avatar.way },
-      });
+      const isSameAsSent = sent?.name === avatar.name && sent.way === avatar.way;
+
+      const input = isSameAsSent
+        ? sent
+        : { requestID: crypto.randomUUID(), name: avatar.name, way: avatar.way };
+
+      setSent(input);
+
+      const answer = await device.server.createAvatar({ accountID, input });
 
       if (answer.kind === 'answered' && answer.value.kind === 'created') {
         await queryClient.invalidateQueries({ queryKey: [SERVER_KEY, 'listAvatars'] });
 
-        setRequestID(crypto.randomUUID());
+        setSent(null);
 
         choice.choose(answer.value.avatar.avatarID);
       }
