@@ -184,8 +184,8 @@ interface StatContent {
 ```
 
 Every screen names a reward, or an item from the game's list, by its rarity and base. It gives each
-line in the same words, such as "Keen: +1 damage". The content titles each stat, so the game client
-names no effect.
+line in the same words, such as "Keen: +1 damage". Each stat's title is in the content, so the game
+client names no effect.
 
 ### Rolling an item
 
