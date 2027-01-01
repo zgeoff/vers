@@ -47,6 +47,14 @@
             "services/{accounts,features,game,keys,replay}/**"
           ],
           "module": ["modules/**"],
+          // `core` in walls.json. Each other module is a feature or an effect.
+          "core": [
+            "modules/{chain,device,feature,fight,game-client,item,ledger,local-game,play,rolls,rules,sqlite,stats,workshop,worldmap}",
+            "modules/{chain,device,feature,fight,game-client,item,ledger,local-game,play,rolls,rules,sqlite,stats,workshop,worldmap}/**"
+          ],
+          "effect": ["modules/effect-*", "modules/effect-*/**"],
+          "fight": ["modules/fight", "modules/fight/**"],
+          "feature-kit": ["modules/{feature,item}", "modules/{feature,item}/**"],
           "ledger": ["modules/ledger", "modules/ledger/**"],
           "play": ["modules/play", "modules/play/**"],
           "local-game": ["modules/local-game", "modules/local-game/**"],
@@ -138,6 +146,33 @@
             "from": ["module"],
             "allow": ["module", "lib", "sqlite-engine", "testing"],
             "reason": "take what it needs through a port that the module declares, and let an adapter fill it"
+          },
+          {
+            "name": "Only a generated list imports a feature or an effect",
+            "from": ["package", "tooling"],
+            "to": ["module"],
+            "allow": ["core"],
+            "allowWithin": "modules/*",
+            "ignore": ["**/*.generated.ts", "modules/*-and-*/**", "testing/**"],
+            "reason": "the command that removes it edits no other code, so find it through its list"
+          },
+          {
+            "name": "A feature imports only the kit, items and libs",
+            "from": ["module"],
+            "to": ["core"],
+            "allow": ["feature-kit"],
+            "ignore": [
+              "modules/{chain,device,feature,fight,game-client,item,ledger,local-game,play,rolls,rules,sqlite,stats,workshop,worldmap}/**",
+              "modules/effect-*/**"
+            ],
+            "reason": "ask the kit for what it needs, or ask the lead for a new part of the core"
+          },
+          {
+            "name": "An effect imports only the fight and libs",
+            "from": ["effect"],
+            "allow": ["fight", "lib", "testing"],
+            "allowWithin": "modules/*",
+            "reason": "take what it needs from the fight, or ask the lead for a new part of the core"
           },
           {
             "name": "A lib imports only libs",

@@ -37,6 +37,13 @@ export function checkWalls(data: Inventory): Array<Fault> {
     });
   }
 
+  for (const toy of data.toyNames) {
+    faults.push({
+      check: 10,
+      message: `${toy.path} names ${toy.name}. Find it through its generated list, or move the code into its own folder.`,
+    });
+  }
+
   return faults;
 }
 

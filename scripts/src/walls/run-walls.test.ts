@@ -171,6 +171,30 @@ check 3 — play/PlayerCalls.send.input.stuff takes state. Send choices and IDs 
   });
 });
 
+test('it refuses a core file that names a feature in a string', async () => {
+  const ctx = setupTest();
+
+  ctx.write('modules/stall/package.json', '{"name":"@vers/stall"}');
+
+  ctx.write(
+    'modules/stall/src/index.ts',
+    "export const createStall = () => ({ id: 'stall', tags: ['solo'] });",
+  );
+
+  ctx.write('services/features/package.json', '{"name":"@vers/features"}');
+  ctx.write('apps/offline/package.json', '{"name":"@vers/offline"}');
+  ctx.write('libs/stall-contract/src/contract.ts', 'export const contract = {};');
+  ctx.write('modules/play/src/pay.ts', "export const isPaid = (name: string) => name === 'stall';");
+
+  const result = await ctx.run();
+
+  expect(result).toStrictEqual({
+    code: 1,
+    errors:
+      'check 10 — modules/play/src/pay.ts names stall. Find it through its generated list, or move the code into its own folder.\n',
+  });
+});
+
 test('it plays a planted effect example and refuses an effect and stat that change nothing', async () => {
   const ctx = setupTest();
   const folder = 'modules/effect-flame';
@@ -268,6 +292,8 @@ test.each([
   mkdirSync(join(ctx.root, 'node_modules/@vers'), { recursive: true });
   symlinkSync(join(ctx.repo, 'modules/fight'), join(ctx.root, 'node_modules/@vers/fight'));
 
+  ctx.write('testing/lines.ts', `export const lines = ${JSON.stringify(lines)};`);
+
   for (const name of names.slice(0, lines.length)) {
     const folder = `modules/effect-${name}`;
 
@@ -304,11 +330,12 @@ test.each([
       `${folder}/src/examples.ts`,
       `
       import { buildExampleFight } from '@vers/fight';
+      import { lines } from '../../../testing/lines';
       export function examples() {
         return [
           buildExampleFight({ name: 'alone', avatar: [{ stat: '${name}/damage', amount: 100000 }],
             encounter: { kind: 'waves', waves: [[{ kind: 'wolf', lines: [] }]] } }),
-          buildExampleFight({ name: '${row.name}', avatar: ${JSON.stringify(lines)},
+          buildExampleFight({ name: '${row.name}', avatar: lines,
             encounter: { kind: 'waves', waves: [${JSON.stringify(wave)}] } }),
         ];
       }

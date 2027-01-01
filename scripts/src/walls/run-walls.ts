@@ -14,6 +14,7 @@ import { readFeatureExamples, readFeatures, readRegistered } from './read-featur
 import { readPublicNames } from './read-public-names';
 import { readRegistration } from './read-registration';
 import { readTableFaults } from './read-table-faults';
+import { readToyNames } from './read-toy-names';
 import { readWorkshopNames } from './read-workshop-names';
 import { runCopyChecks } from './run-copy-checks';
 import { runFeatureExamples } from './run-feature-examples';
@@ -74,10 +75,13 @@ export async function runWalls(
     (path) => path !== 'modules/workshop' && existsSync(`${path}/src/index.ts`),
   );
 
-  const [names, inputs, workshopNames] = await Promise.all([
+  const toys = metadata.features.map((feature) => feature.name);
+
+  const [names, inputs, workshopNames, toyNames] = await Promise.all([
     readPublicNames(process.cwd()),
     readCallFaults(typed, folders, process.cwd()),
     readWorkshopNames(process.cwd()),
+    readToyNames(process.cwd(), { names: toys, old: walls.old }),
   ]);
 
   if (writing) {
@@ -101,13 +105,20 @@ export async function runWalls(
       inputs,
       tables: shapes.flatMap((shape) => readTableFaults(shape)),
       workshopNames,
+      toyNames,
     }),
     ...checkEffectExamples(metadata.effects, createStage),
   );
 
-  if (args[0] === '--delete' && faults.length === 0) {
+  const data = { ...metadata, screens, removals };
+
+  if (args[0] === '--delete-each' && faults.length === 0) {
+    for (const path of folders) {
+      console.log(`Removing ${path}`);
+      faults.push(...(await runRemoval(process.cwd(), path, data, runCopyChecks)));
+    }
+  } else if (args[0] === '--delete' && faults.length === 0) {
     const [, asked = '', ...flags] = args;
-    const data = { ...metadata, screens, removals };
 
     if (flags.length === 0) {
       faults.push(...(await runRemoval(process.cwd(), asked, data, runCopyChecks)));

@@ -1,12 +1,13 @@
 import { ORPCError, implement } from '@orpc/server';
 import { contract } from '@vers/game-contract';
-import type { ToolCalls } from '@vers/play';
+import type { GameParts, ToolCalls } from '@vers/play';
 import { buildContentSchema } from '@vers/rules/content';
 import { isContentDocument } from '@vers/rules/contract';
 import { resolveEffectStats } from '@vers/rules/tools';
 import { faucets } from './faucets.generated';
 
-const paidNames = Object.values(faucets).flatMap((rows) => rows.map((row) => row.name));
+const limits: GameParts['limits'] = faucets;
+const paidNames = Object.values(limits).flatMap((rows) => rows.map((row) => row.name));
 const effectStats = resolveEffectStats();
 
 export function createToolsRouter(tools: ToolCalls) {

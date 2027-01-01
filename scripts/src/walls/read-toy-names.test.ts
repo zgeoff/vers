@@ -1,0 +1,92 @@
+import { expect, onTestFinished, test } from 'bun:test';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { readToyNames } from './read-toy-names';
+
+function setupTest() {
+  const root = mkdtempSync(join(tmpdir(), 'toy-names-'));
+
+  onTestFinished(() => {
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  const write = (path: string, content: string) => {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), content);
+  };
+
+  return { root, write };
+}
+
+test('it finds a toy or an effect that the core or another toy names', async () => {
+  const ctx = setupTest();
+
+  ctx.write('modules/play/src/pay.ts', "if (report.stream === 'stall') pay();");
+  ctx.write('modules/stall/src/index.ts', "if (report.stream === 'quests') pay();");
+  ctx.write('modules/game-client/src/stall/index.tsx', "import '@vers/quests-contract';");
+  ctx.write('modules/fight/src/loop.ts', 'if (stats.has("venom/chance")) poison();');
+  ctx.write('services/game/src/start.ts', '// the stall pays this');
+
+  const named = await readToyNames(ctx.root, { names: ['stall', 'quests', 'venom'], old: [] });
+
+  expect(named).toStrictEqual([
+    { path: 'modules/fight/src/loop.ts', name: 'venom' },
+    { path: 'modules/game-client/src/stall/index.tsx', name: 'quests' },
+    { path: 'modules/play/src/pay.ts', name: 'stall' },
+    { path: 'modules/stall/src/index.ts', name: 'quests' },
+    { path: 'services/game/src/start.ts', name: 'stall' },
+  ]);
+});
+
+test.each([
+  'openDropJournal()',
+  'createDropJournal()',
+  'dropJournal.read()',
+  'DROP_JOURNAL',
+  'drop_journal',
+  "'drop-journal/opened'",
+])('it finds a name of two words in %s', async (source) => {
+  const ctx = setupTest();
+
+  ctx.write('modules/play/src/index.ts', source);
+
+  const named = await readToyNames(ctx.root, { names: ['drop-journal'], old: [] });
+
+  expect(named).toStrictEqual([{ path: 'modules/play/src/index.ts', name: 'drop-journal' }]);
+});
+
+test.each(['workshop', 'WORKSHOP_URL', 'shopping', 'Workshop', 'bishops'])(
+  'it takes %s for another word than shop',
+  async (source) => {
+    const ctx = setupTest();
+
+    ctx.write('modules/play/src/index.ts', source);
+
+    const named = await readToyNames(ctx.root, { names: ['shop'], old: [] });
+
+    expect(named).toStrictEqual([]);
+  },
+);
+
+test("it leaves a toy's own folders, lists, tests and the original game alone", async () => {
+  const ctx = setupTest();
+
+  for (const path of [
+    'modules/stall/src/index.ts',
+    'modules/stall-and-quests/src/index.ts',
+    'modules/game-client/src/stall/index.tsx',
+    'libs/stall-contract/src/index.ts',
+    'services/features/src/features.generated.ts',
+    'modules/play/src/pay.test.ts',
+    'modules/play/src/test-utils/build-pay.ts',
+    'services/activity/src/index.ts',
+    'libs/game/idle-core/src/index.ts',
+  ]) {
+    ctx.write(path, 'export const stall = 1;');
+  }
+
+  const named = await readToyNames(ctx.root, { names: ['stall'], old: ['services/activity'] });
+
+  expect(named).toStrictEqual([]);
+});
