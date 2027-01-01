@@ -48,7 +48,13 @@
     "e2e": {
       // the build dependency keeps the production-artifact webServer from rebuilding: the e2e
       // run serves whatever this task graph just built (or restored from cache)
-      "dependsOn": ["@vers/web#build", "@vers/web#codegen", "@vers/web#typegen"],
+      "dependsOn": [
+        "@vers/web#build",
+        "@vers/web#codegen",
+        "@vers/web#typegen",
+        // one test starts the game's service, which reads what its codegen writes
+        "@vers/game#codegen"
+      ],
       "cache": false
     },
     "dev": {

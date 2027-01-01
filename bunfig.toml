@@ -23,7 +23,6 @@ minimumReleaseAgeExcludes = [
   "@isaacs/nonrecursive-glob-match",
   "@wringer/browser",
   "@wringer/core",
-  "@wringer/db",
   "@wringer/gunshi",
   "@wringer/http",
   "@zgeoff/agent-hooks",

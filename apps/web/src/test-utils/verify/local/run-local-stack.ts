@@ -229,14 +229,7 @@ async function stopChild(child: Subprocess, stopGraceMs: number): Promise<void> 
 // rules and the content that its service starts with.
 async function runStackBuild(signal: AbortSignal): Promise<void> {
   const build = Bun.spawn(
-    [
-      'bunx',
-      'turbo',
-      'run',
-      '@vers/web#build',
-      '@vers/game#codegen',
-      '--output-logs=errors-only',
-    ],
+    ['bunx', 'turbo', 'run', '@vers/web#build', '@vers/game#codegen', '--output-logs=errors-only'],
     {
       cwd: repoRoot,
       stdout: 'ignore',

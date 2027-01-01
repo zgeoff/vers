@@ -1,24 +1,23 @@
 import { join } from 'node:path';
 import { z } from 'zod';
 import { readFreePort } from './verify/local/read-free-port';
-import { runLocalStack } from './verify/local/run-local-stack';
+import { localStackParts, runLocalStack } from './verify/local/run-local-stack';
 
 const partsSchema = z.object({
-  readyDeadlineMs: z.number().int(),
   stopGraceMs: z.number().int(),
   heldChildren: z.number().int(),
+  failedChildren: z.number().int(),
 });
 
 const parts = partsSchema.parse(JSON.parse(process.env['STUB_STACK_PARTS'] ?? '{}'));
 const pidDirectory = process.env['STUB_PID_DIRECTORY'] ?? '/tmp';
 
 const exitCode = await runLocalStack({
-  readyDeadlineMs: parts.readyDeadlineMs,
+  ...localStackParts,
   stopGraceMs: parts.stopGraceMs,
-  setupDatabase: () => Promise.resolve(),
   readChildren: () =>
-    Promise.resolve(
-      Array.from({ length: parts.heldChildren }, (_, index) => {
+    Promise.resolve([
+      ...Array.from({ length: parts.heldChildren }, (_, index) => {
         const port = readFreePort();
 
         return {
@@ -28,7 +27,13 @@ const exitCode = await runLocalStack({
           healthURL: `http://127.0.0.1:${port}/health`,
         };
       }),
-    ),
+      ...Array.from({ length: parts.failedChildren }, (_, index) => ({
+        name: `failed-${index}`,
+        command: ['false'],
+        env: {},
+        healthURL: `http://127.0.0.1:${readFreePort()}/health`,
+      })),
+    ]),
 });
 
 process.exit(exitCode);

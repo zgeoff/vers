@@ -1,100 +1,90 @@
 import { expect, test } from 'bun:test';
 import { join } from 'node:path';
-import {
-  buildServiceEnv,
-  buildWebEnv,
-  stackServiceFolders,
-  stackServiceNames,
-} from './build-stack-env';
+import { readSettings } from '@vers/service-http';
+import { buildServiceEnvs, buildWebEnv } from './build-stack-env';
+import { createStackKeys } from './create-stack-keys';
 
-test('#stackServiceFolders names a folder with a development env and a serve entry for each service', async () => {
-  const servicesRoot = join(import.meta.dir, '..', '..', '..', '..', '..', '..', 'services');
+async function setupTest() {
+  const stackEnvPath = join(import.meta.dir, '..', '..', '..', '..', 'stack.env');
 
-  const startable = await Promise.all(
-    stackServiceNames.map(async (service) => {
-      const serviceRoot = join(servicesRoot, stackServiceFolders[service]);
-
-      const hasDevelopmentEnv = await Bun.file(join(serviceRoot, '.env.development')).exists();
-      const hasServeEntry = await Bun.file(join(serviceRoot, 'src', 'serve.ts')).exists();
-
-      return hasDevelopmentEnv && hasServeEntry;
-    }),
-  );
-
-  expect(startable).toSatisfyAll((isStartable: boolean) => isStartable);
-});
-
-test('#buildServiceEnv points a service at its own port, the run database and the stack keys', () => {
-  const env = buildServiceEnv({
-    service: 'avatar',
+  return {
+    dataDirectory: '/tmp/quarry',
+    keys: await createStackKeys(),
     ports: {
       web: 4100,
       resend: 4101,
       umami: 4102,
-      services: {
-        accounts: 4206,
-        activity: 4201,
-        avatar: 4202,
-        keys: 4204,
-        replay: 4205,
-      },
+      services: { accounts: 4201, features: 4202, game: 4203, keys: 4204, replay: 4205 },
     },
-    accountsFile: '/tmp/quarry/accounts.db',
-    databaseURL: 'postgresql://quarry:secret@127.0.0.1:4300/vers',
-    developmentEnvText: 'PORT=3002\nSERVICE_AUTH_JWKS=dev-jwks\nFEATURE_GLOW=on\n',
-    stackEnvText: 'SERVICE_AUTH_JWKS=stack-jwks\n',
-  });
+    stackEnvText: await Bun.file(stackEnvPath).text(),
+  };
+}
 
-  expect(env).toStrictEqual({
-    FEATURE_GLOW: 'on',
-    SERVICE_AUTH_JWKS: 'stack-jwks',
-    ACCOUNTS_SERVICE_URL: 'http://127.0.0.1:4206',
-    ACTIVITY_SERVICE_URL: 'http://127.0.0.1:4201',
-    AVATAR_SERVICE_URL: 'http://127.0.0.1:4202',
-    KEYS_SERVICE_URL: 'http://127.0.0.1:4204',
-    REPLAY_SERVICE_URL: 'http://127.0.0.1:4205',
-    NODE_ENV: 'development',
-    HOSTNAME: '127.0.0.1',
-    PORT: '4202',
-    DATABASE_URL: 'postgresql://quarry:secret@127.0.0.1:4300/vers',
-    FILE: '/tmp/quarry/accounts.db',
-    LOG_LEVEL: 'warn',
-    RESEND_API_KEY: 'stub-key',
-    RESEND_BASE_URL: 'http://127.0.0.1:4101',
-    SIM_ENGINE_HASH: 'verify-local',
+test.each(['features', 'game', 'keys', 'replay'] as const)(
+  '#buildServiceEnvs gives the %s service settings that it starts with',
+  async (service) => {
+    const ctx = await setupTest();
+
+    const envs = buildServiceEnvs(ctx);
+
+    expect(readSettings(service, envs[service]).kind).toBe('settings');
+  },
+);
+
+test('#buildServiceEnvs points each service at the others that it calls, and at its own file', async () => {
+  const ctx = await setupTest();
+
+  const envs = buildServiceEnvs(ctx);
+
+  expect(envs).toMatchObject({
+    accounts: { FILE: '/tmp/quarry/accounts.db', RESEND_BASE_URL: 'http://127.0.0.1:4101' },
+    features: { FILE: '/tmp/quarry/features.db', GAME_URL: 'http://127.0.0.1:4203' },
+    game: {
+      FILE: '/tmp/quarry/game.db',
+      ACCOUNTS_URL: 'http://127.0.0.1:4201',
+      KEYS_URL: 'http://127.0.0.1:4204',
+      REPLAY_URL: 'http://127.0.0.1:4205',
+    },
   });
 });
 
-test('#buildWebEnv serves the production build on the web port, with every service and the stubs', () => {
-  const env = buildWebEnv({
-    ports: {
-      web: 5100,
-      resend: 5101,
-      umami: 5102,
-      services: {
-        accounts: 5206,
-        activity: 5201,
-        avatar: 5202,
-        keys: 5204,
-        replay: 5205,
-      },
-    },
-    stackEnvText: 'SERVICE_AUTH_JWKS=stack-jwks\n',
-  });
+test('#buildServiceEnvs gives the loot root to the keys service alone', async () => {
+  const ctx = await setupTest();
+
+  const envs = buildServiceEnvs(ctx);
+
+  const holders = Object.entries(envs)
+    .filter(([, env]) => Object.values(env).includes(ctx.keys.lootRoot))
+    .map(([service]) => service);
+
+  expect(holders).toStrictEqual(['keys']);
+});
+
+test('#buildServiceEnvs refuses a stack.env that lacks a key', async () => {
+  const ctx = await setupTest();
+
+  expect(() => buildServiceEnvs({ ...ctx, stackEnvText: '' })).toThrowWithMessage(
+    Error,
+    /JWT_SIGNING_PRIVKEY/u,
+  );
+});
+
+test('#buildWebEnv serves the production build on the web port, with the new game and the stubs', async () => {
+  const ctx = await setupTest();
+
+  const env = buildWebEnv(ctx);
 
   expect(env).toStrictEqual({
-    SERVICE_AUTH_JWKS: 'stack-jwks',
-    ACCOUNTS_SERVICE_URL: 'http://127.0.0.1:5206',
-    ACTIVITY_SERVICE_URL: 'http://127.0.0.1:5201',
-    AVATAR_SERVICE_URL: 'http://127.0.0.1:5202',
-    KEYS_SERVICE_URL: 'http://127.0.0.1:5204',
-    REPLAY_SERVICE_URL: 'http://127.0.0.1:5205',
-    NODE_ENV: 'production',
+    ACCOUNTS_SERVICE_URL: 'http://127.0.0.1:4201',
+    FEATURES_URL: 'http://127.0.0.1:4202',
+    GAME_URL: 'http://127.0.0.1:4203',
     LOGGING: 'warn',
-    PORT: '5100',
-    PUBLIC_URL: 'http://127.0.0.1:5100',
-    QA_SEED_TOKEN: expect.toBeString(),
+    NODE_ENV: 'production',
+    PORT: '4100',
+    PUBLIC_URL: 'http://127.0.0.1:4100',
+    SERVICE_AUTH_PRIVATE_KEY: expect.toStartWith('-----BEGIN PRIVATE KEY-----'),
     SESSION_SECRET: 'e2e-session-secret-32-characters',
-    UMAMI_URL: 'http://127.0.0.1:5102',
+    SIGNING_KEY: ctx.keys.web.privateKey,
+    UMAMI_URL: 'http://127.0.0.1:4102',
   });
 });
