@@ -93,8 +93,8 @@ The device calls these from `signIn` and `signOut`, which are in
 **What each answer does to unsent play:**
 
 - Of the game's answers, only these remove unsent play: `never`, `history-ended`, a `resend` that
-  the device can't meet, and a sign-in that gives a new history. For when each comes, see
-  [Every way that play is lost](./fight-to-pay.md#every-way-that-play-is-lost).
+  the device can't meet, and a sign-in that gives a new history. For what the player did before each
+  one, see [Every way that play is lost](./fight-to-pay.md#every-way-that-play-is-lost).
 - An expired or replaced session, `not-found` and a missing answer remove nothing. The device keeps
   the play, and asks for a sign-in when the session is gone.
 - When an answer ends a history, the device marks the avatar, opens it at once and saves the
