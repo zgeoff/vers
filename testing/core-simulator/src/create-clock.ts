@@ -1,5 +1,17 @@
-export function createClock(start: number) {
+interface Options {
+  // told each time, for the processes that share the clock
+  readonly writeTime?: (nowMs: number) => void;
+
+  // how long the code that a timer starts gets to ask for its next one
+  readonly settle?: () => Promise<void>;
+}
+
+export function createClock(start: number, options: Options = {}) {
+  const writeTime = options.writeTime ?? (() => {});
+  const settle = options.settle ?? waitForTurn;
   let now = start;
+
+  writeTime(start);
 
   const timers = new Set<{ at: number; fire: () => void }>();
 
@@ -56,12 +68,16 @@ export function createClock(start: number) {
     if (!next) {
       now = end;
 
+      writeTime(now);
+
       return false;
     }
 
     timers.delete(next);
 
     now = next.at;
+
+    writeTime(now);
 
     next.fire();
 
@@ -83,9 +99,7 @@ export function createClock(start: number) {
 
     while (fireNext(end)) {
       // Let promise continuations register retries before choosing the next deadline.
-      await new Promise<void>((resolve) => {
-        setImmediate(resolve);
-      });
+      await settle();
     }
 
     resume();
@@ -151,4 +165,10 @@ export function createClock(start: number) {
         schedule(resolve, delay);
       }),
   };
+}
+
+function waitForTurn() {
+  return new Promise<void>((resolve) => {
+    setImmediate(resolve);
+  });
 }

@@ -21,6 +21,7 @@ interface Options {
   // the steps of a seed's run, for a process that ended before it could name them
   readonly collectSteps: (seed: number) => BlastFailure['steps'];
   readonly limitMs?: number;
+  readonly args?: ReadonlyArray<string>;
 }
 
 // Plays runs in a process of its own, which it starts again after a crash or a run that never ends.
@@ -36,7 +37,7 @@ export function createPlayer(path: string, options: Options) {
   return {
     stop,
     async play(seed: number): Promise<BlastRun> {
-      child ??= start(path);
+      child ??= start([path, ...(options.args ?? [])]);
 
       const current = child;
 
@@ -74,10 +75,10 @@ export function createPlayer(path: string, options: Options) {
   };
 }
 
-function start(path: string) {
+function start(command: ReadonlyArray<string>) {
   let next = Promise.withResolvers<object>();
 
-  const child = Bun.spawn([process.execPath, path], {
+  const child = Bun.spawn([process.execPath, ...command], {
     stdout: 'ignore',
     stderr: 'ignore',
     ipc: (message: object) => {

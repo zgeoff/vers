@@ -9,6 +9,7 @@ import { createPlayerDevice } from './create-player-device';
 import { readGameCall } from './src/calls/read-game-call.ts';
 import { createClock } from './src/create-clock';
 import { createReplies } from './src/create-replies';
+import { openProcessHome } from './src/processes/open-process-home';
 import type { Controls, DeviceName, SavedCommit } from './src/types';
 import { startServices } from './start-services';
 
@@ -52,9 +53,18 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
   };
 
   try {
-    const clock = createClock(1_700_000_000_000);
+    const place = controls.hasProcesses === true ? await openProcessHome(seed) : undefined;
 
-    const services = await startServices(clock, random, running, controls);
+    if (place) {
+      running.push(place);
+    }
+
+    const clock = createClock(1_700_000_000_000, place?.clock);
+
+    const services = await startServices(clock, random, running, {
+      ...controls,
+      home: place?.home,
+    });
 
     const calls: Array<string> = [];
     const replies: Array<DeliverReply> = [];

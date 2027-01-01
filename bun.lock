@@ -2110,6 +2110,7 @@
         "@vers/stats": "workspace:*",
         "@vers/test-signer": "workspace:*",
         "jose": "catalog:",
+        "ts-pattern": "catalog:",
         "zod": "catalog:",
       },
       "devDependencies": {

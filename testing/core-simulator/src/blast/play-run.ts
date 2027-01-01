@@ -57,13 +57,15 @@ async function playSteps(
     for (const step of steps) {
       played++;
 
-      await world.run(step);
+      const answer = await world.run(step);
 
       const [found] = world.duringPlay;
       const broke = found?.rules[0];
 
       if (broke !== undefined) {
-        return { broke, when: 'during-play', steps: steps.slice(0, played), detail: '' };
+        const detail = JSON.stringify(answer ?? null);
+
+        return { broke, when: 'during-play', steps: steps.slice(0, played), detail };
       }
     }
 

@@ -13,6 +13,8 @@
   },
   "scripts": {
     "blast": "bun blast.ts",
+    "blast:night": "bun blast.ts --runs 2250",
+    "blast:processes": "bun blast.ts --minutes 30 --processes",
     "guards": "bun guards/run-guards.ts",
     "replay": "bun replay.ts",
     "test": "bun test --randomize",
@@ -43,6 +45,7 @@
     "@vers/stats": "workspace:*",
     "@vers/test-signer": "workspace:*",
     "jose": "catalog:",
+    "ts-pattern": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
