@@ -1,5 +1,5 @@
 import { Icon } from '@vers/design-system';
-import { css, cx } from '@vers/styled-system/css';
+import { css } from '@vers/styled-system/css';
 import type { ComponentType } from 'react';
 import type { GamePath } from '../address';
 import { GameLink } from '../address/game-link';
@@ -90,7 +90,9 @@ interface RailGroupProps {
   readonly showDivider: boolean;
 }
 
-const railButton = css({
+// css() merges these, so one colour of each remains. Two classes that set the same property apply in
+// the order of the style sheet, whichever comes last on the element.
+const railButton = css.raw({
   alignItems: 'center',
   backgroundColor: 'bg.panel',
   borderColor: 'border',
@@ -111,13 +113,14 @@ const railButton = css({
   _hover: { borderColor: 'border.strong', color: 'text.primary' },
 });
 
-const railButtonActive = css({
+const railButtonActive = css.raw({
   backgroundColor: 'text.primary',
   borderColor: 'text.primary',
   color: 'bg.panel',
+  _hover: { borderColor: 'text.primary', color: 'bg.panel' },
 });
 
-const railButtonDisabled = css({
+const railButtonDisabled = css.raw({
   cursor: '[not-allowed]',
   opacity: '[0.4]',
   _hover: { borderColor: 'border', color: 'text.muted' },
@@ -143,14 +146,14 @@ function RailGroup(props: Readonly<RailGroupProps>) {
         // the engagement view has nothing to show without a running activity — a click would only
         // bounce off its guard, so the rail entry stays inert until one is live
         item.to === '/activity' && !props.hasActivity ? (
-          <span key={item.to} aria-disabled="true" className={cx(railButton, railButtonDisabled)}>
+          <span key={item.to} aria-disabled="true" className={css(railButton, railButtonDisabled)}>
             <item.Glyph className={railGlyph} />
             <span className={railLabel}>{item.label}</span>
           </span>
         ) : (
           <GameLink
             key={item.to}
-            className={cx(railButton, isWithinPath(address.current, item.to) && railButtonActive)}
+            className={css(railButton, isWithinPath(address.current, item.to) && railButtonActive)}
             to={item.to}
           >
             <item.Glyph className={railGlyph} />

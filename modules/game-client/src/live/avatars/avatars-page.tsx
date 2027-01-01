@@ -60,7 +60,8 @@ export function AvatarsPage() {
         }))}
         isAtCap={isAtCap}
         isPending={choice.isPending}
-        message={choice.message ?? news}
+        message={choice.message}
+        news={news}
         changes={{
           onDelete: (avatarID) => {
             setChange({ kind: 'delete', avatarID });

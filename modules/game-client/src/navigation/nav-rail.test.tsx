@@ -29,6 +29,21 @@ test('it links every rail destination to its route, with each feature below the 
   ]);
 });
 
+test("it draws the chosen destination's label in one colour, against its fill", () => {
+  const rendered = renderWithAddress(
+    <NavRail avatarName="Karnak" hasActivity hasMarket />,
+    '/stash',
+  );
+
+  const classes = [...rendered.getByRole('link', { name: 'Stash' }).classList];
+
+  expect(classes.filter((name) => /^(?:hover:)?(?:bg-c|c)_/u.test(name))).toStrictEqual([
+    'bg-c_text.primary',
+    'c_bg.panel',
+    'hover:c_bg.panel',
+  ]);
+});
+
 test('it disables the Engage destination when no activity is running', () => {
   const rendered = renderWithAddress(<NavRail avatarName="Karnak" hasActivity={false} />);
 

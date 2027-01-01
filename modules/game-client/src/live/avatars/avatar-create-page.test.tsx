@@ -83,7 +83,7 @@ test('it says that the avatar was made, in the list, while another one is out on
   await userEvent.click(game.getByRole('button', { name: 'Create Avatar' }));
   await game.findByRole('heading', { name: 'Choose your avatar' });
 
-  expect(game.getByRole('alert')).toHaveTextContent(
+  expect(game.getByRole('status')).toHaveTextContent(
     'Bracken was made. Sage is out on an activity — finish or stop it to switch',
   );
 
