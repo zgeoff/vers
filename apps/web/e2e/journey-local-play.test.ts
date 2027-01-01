@@ -3,6 +3,7 @@ import { screenCalls } from '@vers/game-contract/screen-calls';
 import { z } from 'zod';
 import { expect, test } from '../src/test-utils/test';
 import { buildAvatarName } from '../src/test-utils/verify/build-avatar-name';
+import { readWorkerCalls } from '../src/test-utils/verify/read-worker-calls';
 import { runSignUp } from '../src/test-utils/verify/run-sign-up';
 import { startBuiltStack } from '../src/test-utils/verify/start-built-stack';
 import { appHeader } from './constants';
@@ -19,6 +20,23 @@ test('it signs up, plays a fight on the new game and is paid for it', async ({
   const stack = await startBuiltStack(codeSource);
 
   try {
+    // the page asks the site who is signed in before it mounts the game
+    const held = Promise.withResolvers<void>();
+
+    await page.route('**/api/accounts/readToken**', async (route) => {
+      await held.promise;
+
+      await route.continue();
+    });
+
+    await page.goto(`${stack.webURL}/play`);
+
+    await expect(page.getByText('Loading your game…')).toBeVisible();
+
+    held.resolve();
+
+    await expect(page.getByText('Sign in to play')).toBeVisible();
+
     const runID = Date.now();
 
     await runSignUp(page, {
@@ -96,6 +114,62 @@ test('it signs up, plays a fight on the new game and is paid for it', async ({
         ]),
       });
   } finally {
+    await stack.stop();
+  }
+});
+
+test('it refuses no call of two accounts that play from one address', async ({
+  browser,
+  codeSource,
+}) => {
+  test.setTimeout(120_000);
+
+  const stack = await startBuiltStack(codeSource);
+  const contexts = await Promise.all([browser.newContext(), browser.newContext()]);
+
+  try {
+    const runID = Date.now();
+
+    await Promise.all(
+      contexts.map(async (context, index) => {
+        const page = await context.newPage();
+
+        await runSignUp(page, {
+          origin: stack.webURL,
+          codeSource: 'stack',
+          email: `e2e-home-${index}-${runID}@vers.test`,
+          mockAccountsURL: undefined,
+          password: `e2e-password-${runID}`,
+          returnPath: '/play',
+          resendStubURL: stack.resendURL,
+          username: `e2ehome${index}${runID}`,
+        });
+
+        await page.getByRole('textbox', { name: 'Name' }).fill(buildAvatarName());
+        await page.getByRole('button', { name: 'Create Avatar' }).click();
+        await page.getByRole('link', { name: 'Click to start' }).click();
+
+        const won = page.getByText(/(?<waves>\d+) of \k<waves> waves cleared/u);
+        const lost = page.getByRole('heading', { name: 'Your avatar fell' });
+
+        await expect(won.or(lost)).toBeVisible({ timeout: 60_000 });
+      }),
+    );
+
+    // each account's device plays in a worker of its own
+    await expect
+      .poll(async () => {
+        const calls = await readWorkerCalls(browser);
+
+        return calls.filter((call) => call.path === '/api/game/deliver').length;
+      })
+      .toBeGreaterThanOrEqual(2);
+
+    const calls = await readWorkerCalls(browser);
+
+    expect(calls.filter((call) => call.status !== 200)).toStrictEqual([]);
+  } finally {
+    await Promise.all(contexts.map((context) => context.close()));
     await stack.stop();
   }
 });

@@ -124,6 +124,11 @@ export function startGameBridge(options: GameBridgeOptions): Promise<ServiceInst
 
       return { network: 'online', workers };
     },
+    signIn: async (args) => {
+      const page = await readFirstPage();
+
+      return signInPage(page, options.webURL, args);
+    },
     signInSecond: async (args) => {
       const browser = await readBrowser();
 
@@ -131,14 +136,14 @@ export function startGameBridge(options: GameBridgeOptions): Promise<ServiceInst
       // ended would land /login on a game page instead of the form
       await state.second?.context.close();
 
-      const context = await browser.newContext({ baseURL: options.webURL });
+      const context = await browser.newContext();
       const page = await context.newPage();
 
       page.setDefaultTimeout(options.actionTimeoutMs);
 
       state.second = { context, page };
 
-      return signInPage(page, args);
+      return signInPage(page, options.webURL, args);
     },
     clickSecond: async (args) => {
       const page = readSecondPage();
@@ -192,9 +197,10 @@ const takeoverPath = '/login/force-logout';
 
 async function signInPage(
   page: Page,
-  credentials: GameArgs<'signInSecond'>,
-): Promise<GameResult<'signInSecond'>> {
-  await page.goto('/login?redirect=/play');
+  webURL: string,
+  credentials: GameArgs<'signIn'>,
+): Promise<GameResult<'signIn'>> {
+  await page.goto(new URL('/login?redirect=/play', webURL).href);
 
   // the form's submit handler attaches only once React commits; an earlier click falls back to the
   // browser's native GET submit and never leaves /login
@@ -241,6 +247,7 @@ function toGameServiceMethods(handlers: GameHandlers): Readonly<Record<GameMetho
   return {
     loadPage: bindMethod(gameServiceContract.loadPage.args, handlers.loadPage),
     setNetwork: bindMethod(gameServiceContract.setNetwork.args, handlers.setNetwork),
+    signIn: bindMethod(gameServiceContract.signIn.args, handlers.signIn),
     signInSecond: bindMethod(gameServiceContract.signInSecond.args, handlers.signInSecond),
     clickSecond: bindMethod(gameServiceContract.clickSecond.args, handlers.clickSecond),
     status: bindMethod(gameServiceContract.status.args, handlers.status),

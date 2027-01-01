@@ -93,7 +93,18 @@ These hold for every feature, so keep them here and out of each map. The help ma
   Its `doctor` check `served-build` fails while main holds web app changes that versidle.com doesn't
   serve yet. Wait for the `Main` workflow run of that merge, run `git fetch origin main`, and run
   `doctor` again.
-- Before the first run on `local` or `prod`, install Chromium with `bun run verify:install-browser`.
+- `live` is the same site, and it can click. Play `/play` there after a release that changes the
+  game. Run `bun verify use --target live`, then `bun verify attach`, wait for the release as on
+  `prod`, and run `doctor`. Sign in with the command below, as the one test account that keeps its
+  save there. Never print the password, sign up, or delete its avatar.
+  `(VERS_TEST_ACCOUNT_PASSWORD="$(op read 'op://vers/live-test-account/password')" && export VERS_TEST_ACCOUNT_PASSWORD && bun verify action sign-in)`.
+  Check first that the gold, items and XP from the last visit are still there. Report what you did
+  and what felt wrong. Run `bun verify detach` when you finish, because a new sign-in to the account
+  ends the old one.
+- `query-file`, `read-email` and the second device work on `local` alone. On `live`, read what the
+  game stored from the avatar and stash screens after a reload.
+- Before the first run on `local`, `live` or `prod`, install Chromium with
+  `bun run verify:install-browser`.
 - Each `bun verify up` starts with empty files and a signed-out browser. Drive the
   [landing page](references/feature-landing-page.md) first, while no one is signed in. Then sign up,
   as in the [signup map](references/feature-signup.md), and play every other feature as that

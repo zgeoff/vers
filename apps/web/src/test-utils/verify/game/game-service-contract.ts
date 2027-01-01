@@ -17,6 +17,10 @@ export const gameServiceContract = {
     args: z.strictObject({ network: z.enum(['offline', 'online']) }),
     result: z.strictObject({ network: z.enum(['offline', 'online']), workers: z.number().int() }),
   },
+  signIn: {
+    args: z.strictObject({ email: z.string().min(1), password: z.string().min(1) }),
+    result: z.strictObject({ url: z.string(), tookOver: z.boolean() }),
+  },
   signInSecond: {
     args: z.strictObject({ email: z.string().min(1), password: z.string().min(1) }),
     result: z.strictObject({ url: z.string(), tookOver: z.boolean() }),
