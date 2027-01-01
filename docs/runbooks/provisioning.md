@@ -21,7 +21,7 @@ serve.
 
 3. Restore or create the `vers` database on Neon `main`. If `dev` branched before the database
    existed, create `vers` there too. Use the fields in `infra/.env.example` to store the direct
-   production connection URL and create the project-scoped backup API key. Preflight queries the
+   production connection URL and create the project-scoped backup API key. The release queries the
    content and engine registries before the workflow can migrate. If either registry is missing, run
    `bun run db:migrate:production` before the first release with the direct `DATABASE_URL`,
    `NEON_API_KEY` and `NEON_PROJECT_ID`. For the backup name, set `GITHUB_SHA` to the checkout
