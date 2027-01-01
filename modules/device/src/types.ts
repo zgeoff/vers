@@ -328,7 +328,6 @@ export type SavedPlay = ShownAvatar['play'];
 
 export type SavedIdentity = ShownAvatar['identity'];
 
-// a screen gets settledID in place of the news
 export interface SavedSent extends Omit<ShownAvatar['sent'], 'settledID'> {
   readonly news: News | null;
 }

@@ -47,7 +47,6 @@ export type WatchCall = (
   signal?: AbortSignal,
 ) => AsyncGenerator<ShownItem>;
 
-// what the device itself answers to one page
 export type DeviceCalls = {
   readonly [Name in CallName]: (...args: CallArgs<Name>) => Promise<DeviceOutputs[Name]>;
 } & {

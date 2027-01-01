@@ -30,6 +30,4 @@ export type ChoiceTap = DeviceInputs['writeChoice'];
 
 export type GearAnswer = DeviceOutputs['prepareGear'];
 
-// prepareGear readies an item to be put on later, with no connection. releaseGear gives back one
-// that was readied and isn't worn
 export type GearCalls = Pick<DeviceCalls, 'prepareGear' | 'releaseGear' | 'writeChoice'>;

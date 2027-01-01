@@ -2,7 +2,7 @@ import type { DeviceRefusal } from '@vers/device-contract';
 import { isWearFact } from '@vers/rules/contract';
 import { queueRequest } from '../delivery/queue-request';
 import { readAnswer } from '../delivery/read-answer';
-import type { Run } from '../types';
+import type { Run, StoreAnswer } from '../types';
 import { findUsableRight } from './find-usable-right';
 import type { GearAnswer } from './types';
 
@@ -64,7 +64,7 @@ async function askForRight(run: Run, item: WantedItem): Promise<GearAnswer> {
   return written.kind === 'saved' ? { kind: 'ready' } : buildUnsaved(written.kind);
 }
 
-function buildUnsaved(kind: 'cannot-save' | 'ended' | 'moved' | 'saved') {
+function buildUnsaved(kind: StoreAnswer['kind']) {
   return kind === 'cannot-save'
     ? ({ kind: 'stopped', reason: kind } as const)
     : refused('waiting-for-server');

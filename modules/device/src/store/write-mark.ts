@@ -20,8 +20,10 @@ export function writeMark(draft: Draft, row: AvatarRow, mark: Mark): AvatarRow {
 
   const cutoffMs = previous?.cutoffMs ?? null;
 
-  const pending =
-    previous && cutoffMs !== null && cutoffMs > reachedMs ? [{ id: previous.id, cutoffMs }] : [];
+  const cutoffs =
+    previous && cutoffMs !== null && cutoffMs > reachedMs
+      ? [...row.cutoffs, { id: previous.id, cutoffMs }]
+      : row.cutoffs;
 
   // a game that closed with no signal was away from the end of its play
   const fromMs = mark.returning ? reachedMs : mark.nowMs;
@@ -33,7 +35,7 @@ export function writeMark(draft: Draft, row: AvatarRow, mark: Mark): AvatarRow {
 
   return {
     ...row,
-    cutoffs: [...row.cutoffs, ...pending],
+    cutoffs,
     avatar: {
       ...row.avatar,
       summary: { ...summary, absence: { ...own, cutoffMs: mark.returning ? mark.nowMs : null } },
