@@ -2,7 +2,7 @@ import { Text } from '@vers/design-system';
 import { useContent } from '../../device/reads/use-content';
 import { usePlayStore } from '../../device/state/use-play-store';
 import type { CurrentRun } from '../../device/types';
-import { EngagementView } from '../../fight';
+import { EngagementView, MissionHeader } from '../../fight';
 import { buildFightUnits } from './build-fight-units';
 import { formatProgress } from './format-progress';
 import { pickShownFrame } from './pick-shown-frame';
@@ -21,6 +21,9 @@ export function LiveEngagement(props: Readonly<LiveEngagementProps>) {
   const hits = usePlayStore((state) => state.hits);
   const shown = pickShownFrame(props.run, watched);
 
+  // the device draws no fight of a catch-up, which can go on for minutes
+  const isCatchingUp = usePlayStore((state) => state.status?.doing.kind === 'catching-up');
+
   const units = shown
     ? buildFightUnits({
         fighters: shown.frame.fighters,
@@ -32,7 +35,18 @@ export function LiveEngagement(props: Readonly<LiveEngagementProps>) {
     : null;
 
   if (!shown || !units?.avatar) {
-    return <EngagementView fight={null} />;
+    return (
+      <>
+        {isCatchingUp && (
+          <MissionHeader
+            name="World Map Encounter"
+            onEndRun={props.onEndRun}
+            progress="Catching up"
+          />
+        )}
+        <EngagementView fight={null} />
+      </>
+    );
   }
 
   return (

@@ -2,7 +2,10 @@ import { Heading, Text } from '@vers/design-system';
 import { css } from '@vers/styled-system/css';
 
 interface NodeRewardsProps {
-  readonly pendingCount: number;
+  readonly hasFailed: boolean;
+
+  // what is still on its way, in words, or null for nothing
+  readonly pending: string | null;
   readonly items: ReadonlyArray<{
     readonly id: string;
     readonly name: string;
@@ -35,11 +38,10 @@ export function NodeRewards(props: NodeRewardsProps) {
   return (
     <section className={panelStyles} data-testid="activity-rewards-panel">
       <Heading level={3}>Rewards</Heading>
-      {props.pendingCount > 0 && (
-        <Text data-testid="activity-rewards-pending">
-          {formatPendingRewardsStatus(props.pendingCount)}
-        </Text>
+      {props.pending !== null && (
+        <Text data-testid="activity-rewards-pending">{props.pending}</Text>
       )}
+      {props.hasFailed && <Text>Rewards could not be loaded.</Text>}
       <ul className={listStyles}>
         {props.items.map((item) => (
           <li className={itemStyles} key={item.id}>
@@ -52,10 +54,4 @@ export function NodeRewards(props: NodeRewardsProps) {
       </ul>
     </section>
   );
-}
-
-function formatPendingRewardsStatus(pendingCount: number): string {
-  const noun = pendingCount === 1 ? 'reward' : 'rewards';
-
-  return `Catching up… ${pendingCount} ${noun} pending.`;
 }

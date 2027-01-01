@@ -7,6 +7,10 @@ export function setDeviceStatus(status: ShownStatus) {
     const before = state.status?.doing.kind ?? 'signed-out';
     const isSignedOut = status.doing.kind === 'signed-out';
 
-    return { status, hasLeft: isSignedOut && (state.hasLeft || before !== 'signed-out') };
+    return {
+      status,
+      hasLeft: isSignedOut && (state.hasLeft || before !== 'signed-out'),
+      hasClosedStop: state.hasClosedStop && status.doing.kind === 'stopped',
+    };
   });
 }

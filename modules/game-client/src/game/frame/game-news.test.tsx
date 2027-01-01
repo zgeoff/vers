@@ -1,5 +1,5 @@
 import { expect, mock, test } from 'bun:test';
-import { waitFor } from '@testing-library/react';
+import { waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { DeviceInputs, DeviceOutputs } from '@vers/device-contract';
 import { buildMockAvatar } from '../../test-utils/build-mock-avatar';
@@ -115,9 +115,14 @@ test('it tells of a refused play before the time away that lost it', async () =>
   expect(game.queryByRole('heading', { name: 'Welcome back' })).toBeNull();
 });
 
-test('it shows how far a catch-up has come and how much is left', async () => {
+test('it says on each screen how far a catch-up has come, and covers none of them', async () => {
   const stub = createStubDevice(
-    buildMockAvatar({ summary: { closes: [buildMockClose(), buildMockClose()] } }),
+    buildMockAvatar({
+      summary: {
+        closes: [buildMockClose(), buildMockClose()],
+        levelUps: [{ absenceID: 'away', count: 1 }],
+      },
+    }),
   );
 
   const game = openGame({ device: stub.device, path: '/explore' });
@@ -133,51 +138,20 @@ test('it shows how far a catch-up has come and how much is left', async () => {
     },
   });
 
-  const text = await game.findByText('Catching up… 2 fights so far.');
+  const text = 'Catching up… 2 fights so far, 1 level gained. 2 h left to play.';
 
-  expect(text).toBeInTheDocument();
-  expect(game.getByText('2 h left to play.')).toBeInTheDocument();
-});
-
-test('it keeps the news of a catch-up closed while play goes on', async () => {
-  const stub = createStubDevice(buildMockAvatar());
-  const game = openGame({ device: stub.device, path: '/explore' });
-
-  await game.findByRole('link', { name: 'Settings' });
-
-  stub.send({
-    kind: 'status',
-    status: {
-      mustSignIn: false,
-      mustUpdate: false,
-      isOffline: false,
-      playsUntilMs: null,
-      doing: { kind: 'catching-up', fromMs: 1, atMs: 1, toMs: 10_800_000 },
-    },
-  });
-
-  const close = await game.findByRole('button', { name: 'Close' });
-
-  await userEvent.click(close);
-
-  stub.send({
-    kind: 'status',
-    status: {
-      mustSignIn: false,
-      mustUpdate: false,
-      isOffline: false,
-      playsUntilMs: null,
-      doing: { kind: 'catching-up', fromMs: 1, atMs: 3_600_000, toMs: 10_800_000 },
-    },
-  });
-
+  await game.findByText(text);
   await userEvent.click(game.getByRole('link', { name: 'Codex' }));
-  await game.findByRole('heading', { name: 'Codex' });
 
-  expect(game.queryByText(/^Catching up/u)).toBeNull();
+  const sheet = await game.findByRole('dialog', { name: 'Game panel' });
+
+  const dialogs = game.getAllByRole('dialog');
+
+  expect(within(sheet).getByText(text)).toBeInTheDocument();
+  expect(dialogs).toStrictEqual([sheet]);
 });
 
-test('it tells of the next catch-up after the player closed the news of one', async () => {
+test('it says that the run stopped because the device could not save, until the player closes it', async () => {
   const stub = createStubDevice(buildMockAvatar());
   const game = openGame({ device: stub.device, path: '/explore' });
 
@@ -190,7 +164,35 @@ test('it tells of the next catch-up after the player closed the news of one', as
       mustUpdate: false,
       isOffline: false,
       playsUntilMs: null,
-      doing: { kind: 'catching-up', fromMs: 1, atMs: 1, toMs: 10_800_000 },
+      doing: { kind: 'stopped', reason: 'cannot-save' },
+    },
+  });
+
+  const title = await game.findByRole('heading', { name: 'This device could not save' });
+
+  await userEvent.click(game.getByRole('button', { name: 'Close' }));
+
+  await waitFor(() => {
+    expect(title).not.toBeInTheDocument();
+  });
+
+  expect(game.getByText(/^This device could not save, so play has stopped/u)).toBeInTheDocument();
+});
+
+test('it tells of a second fight that can’t go on after the player closed the news of one', async () => {
+  const stub = createStubDevice(buildMockAvatar());
+  const game = openGame({ device: stub.device, path: '/explore' });
+
+  await game.findByRole('link', { name: 'Settings' });
+
+  stub.send({
+    kind: 'status',
+    status: {
+      mustSignIn: false,
+      mustUpdate: false,
+      isOffline: false,
+      playsUntilMs: null,
+      doing: { kind: 'stopped', reason: 'step-differs' },
     },
   });
 
@@ -209,13 +211,43 @@ test('it tells of the next catch-up after the player closed the news of one', as
       mustUpdate: false,
       isOffline: false,
       playsUntilMs: null,
-      doing: { kind: 'catching-up', fromMs: 2, atMs: 3_600_000, toMs: 10_800_000 },
+      doing: { kind: 'playing' },
     },
   });
 
-  const next = await game.findByText(/^Catching up/u);
+  stub.send({
+    kind: 'status',
+    status: {
+      mustSignIn: false,
+      mustUpdate: false,
+      isOffline: false,
+      playsUntilMs: null,
+      doing: { kind: 'stopped', reason: 'step-differs' },
+    },
+  });
 
-  expect(next).toBeInTheDocument();
+  const second = await game.findByRole('heading', { name: 'This fight can’t go on' });
+
+  expect(second).toBeInTheDocument();
+});
+
+test('it says that the rewards of a time away could not be loaded', async () => {
+  const stub = createStubDevice(
+    buildMockAvatar({
+      summary: {
+        closes: [buildMockClose({ entryID: 'one' })],
+        levelUps: [{ absenceID: 'away', count: 2 }],
+      },
+    }),
+  );
+
+  const game = openGame({ device: stub.device, path: '/explore' });
+
+  const failure = await game.findByText('Rewards could not be loaded.');
+
+  expect(failure).toBeInTheDocument();
+  expect(game.getByText(/2 levels/u)).toBeInTheDocument();
+  expect(game.queryByText('Reading rewards…')).toBeNull();
 });
 
 test('it tells of no time away once the avatar has left this device', async () => {

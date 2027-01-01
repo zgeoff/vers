@@ -54,6 +54,127 @@ test('it says that an avatar never opened here needs a connection', async () => 
   expect(message).toHaveTextContent('Connect to the network');
 });
 
+test('it renames an avatar from the list', async () => {
+  let name = 'Sage';
+
+  const renameAvatar = mock((input: DeviceInputs['server']['renameAvatar']) => {
+    name = input.input.name;
+
+    return Promise.resolve({ kind: 'answered', value: { kind: 'renamed' } } as const);
+  });
+
+  const stub = createStubDevice(buildMockAvatar(), {
+    listAvatars: () => Promise.resolve([{ avatarID: 'sage', name, way: 'trade', level: 1 }]),
+    server: { renameAvatar },
+  });
+
+  const game = openGame({ device: stub.device, path: '/avatars' });
+
+  const rename = await game.findByRole('button', { name: 'Rename' });
+
+  await userEvent.click(rename);
+
+  const field = await game.findByLabelText('New name');
+
+  await userEvent.clear(field);
+  await userEvent.type(field, 'Rowan');
+  await userEvent.click(game.getByRole('button', { name: 'Save name' }));
+
+  const renamed = await game.findByRole('region', { name: 'Rowan' });
+
+  expect(renamed).toBeInTheDocument();
+  expect(game.queryByLabelText('New name')).toBeNull();
+
+  expect(renameAvatar.mock.calls).toStrictEqual([
+    [{ accountID: 'ada', input: { avatarID: 'sage', name: 'Rowan' } }],
+  ]);
+});
+
+test('it says that the name is taken, and keeps what the player typed', async () => {
+  const stub = createStubDevice(buildMockAvatar(), {
+    server: {
+      renameAvatar: () => Promise.resolve({ kind: 'answered', value: { kind: 'name-taken' } }),
+    },
+  });
+
+  const game = openGame({ device: stub.device, path: '/avatars' });
+
+  const rename = await game.findByRole('button', { name: 'Rename' });
+
+  await userEvent.click(rename);
+
+  const field = await game.findByLabelText('New name');
+
+  await userEvent.clear(field);
+  await userEvent.type(field, 'Rowan');
+  await userEvent.click(game.getByRole('button', { name: 'Save name' }));
+
+  const failure = await game.findByText('An avatar with that name already exists');
+
+  expect(failure).toBeInTheDocument();
+  expect(field).toHaveValue('Rowan');
+});
+
+test('it says that renaming and deleting need a connection', async () => {
+  const stub = createStubDevice(buildMockAvatar());
+  const game = openGame({ device: stub.device, path: '/avatars' });
+
+  const rename = await game.findByRole('button', { name: 'Rename' });
+
+  await userEvent.click(rename);
+
+  const save = await game.findByRole('button', { name: 'Save name' });
+
+  await userEvent.click(save);
+  await game.findByText(/^Renaming an avatar needs a connection/u);
+  await userEvent.click(game.getByRole('button', { name: 'Cancel' }));
+  await userEvent.click(game.getByRole('button', { name: 'Delete' }));
+
+  const field = await game.findByLabelText('Type Sage to delete it');
+
+  await userEvent.type(field, 'Sage');
+  await userEvent.click(game.getByRole('button', { name: 'Delete avatar' }));
+
+  const failure = await game.findByText(/^Deleting an avatar needs a connection/u);
+
+  expect(failure).toBeInTheDocument();
+});
+
+test('it deletes an avatar only once the player types its name', async () => {
+  const deleteAvatar = mock((_: DeviceInputs['server']['deleteAvatar']) =>
+    Promise.resolve({ kind: 'answered', value: { kind: 'deleted' } } as const),
+  );
+
+  const stub = createStubDevice(buildMockAvatar(), { server: { deleteAvatar } });
+  const game = openGame({ device: stub.device, path: '/avatars' });
+
+  const open = await game.findByRole('button', { name: 'Delete' });
+
+  await userEvent.click(open);
+
+  const field = await game.findByLabelText('Type Sage to delete it');
+
+  await userEvent.type(field, 'sage');
+  await userEvent.click(game.getByRole('button', { name: 'Delete avatar' }));
+  await game.findByText(/^That isn’t its name/u);
+
+  const callsBefore = deleteAvatar.mock.calls.length;
+
+  await userEvent.clear(field);
+  await userEvent.type(field, 'Sage');
+  await userEvent.click(game.getByRole('button', { name: 'Delete avatar' }));
+
+  await waitFor(() => {
+    expect(field).not.toBeInTheDocument();
+  });
+
+  expect(callsBefore).toBe(0);
+
+  expect(deleteAvatar.mock.calls).toStrictEqual([
+    [{ accountID: 'ada', input: { avatarID: 'sage', name: 'Sage' } }],
+  ]);
+});
+
 // this tab read its lists before the other one made the avatar
 test('it keeps the avatar that another tab made and plays', async () => {
   const rowan = { avatarID: 'rowan', name: 'Rowan', way: 'trade', level: 2 } as const;

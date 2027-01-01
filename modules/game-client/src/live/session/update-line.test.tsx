@@ -30,6 +30,33 @@ test('it says that the game is too old to send its play, and updates once the pl
   expect(update).toHaveBeenCalledTimes(1);
 });
 
+test('it says that updating needs a connection, and reloads nothing', async () => {
+  const update = mock(() => {});
+  const stub = createStubDevice(buildMockFightingAvatar());
+  const game = openGame({ device: stub.device, path: '/activity', update });
+
+  stub.send({
+    kind: 'status',
+    status: {
+      mustSignIn: false,
+      mustUpdate: true,
+      isOffline: true,
+      playsUntilMs: null,
+      doing: { kind: 'playing' },
+    },
+  });
+
+  const button = await game.findByRole('button', { name: 'Update' });
+
+  await userEvent.click(button);
+
+  expect(game.getByRole('alert')).toHaveTextContent(
+    'Updating needs a connection. Try again once you are online.',
+  );
+
+  expect(update).not.toHaveBeenCalled();
+});
+
 test('it offers a newer version that waits, and opens it for nobody', async () => {
   const update = mock(() => {});
   const stub = createStubDevice(buildMockFightingAvatar());

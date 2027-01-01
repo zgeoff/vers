@@ -135,11 +135,21 @@ export function useDeviceSync() {
       background.run('say that the page closes', () => device.setVisible({ visible: false }));
     };
 
+    // A browser can think that it is online when the game can't be reached, so only a call tells. This
+    // one says so at once, where the next delivery could be a minute away.
+    const askForNews = () => {
+      background.run('ask whether the game answers', device.askForNews);
+    };
+
+    globalThis.addEventListener('offline', askForNews);
+    globalThis.addEventListener('online', askForNews);
     document.addEventListener('visibilitychange', tellVisible);
     globalThis.addEventListener('pageshow', tellVisible);
     globalThis.addEventListener('pagehide', tellClosing);
 
     return () => {
+      globalThis.removeEventListener('offline', askForNews);
+      globalThis.removeEventListener('online', askForNews);
       document.removeEventListener('visibilitychange', tellVisible);
       globalThis.removeEventListener('pageshow', tellVisible);
       globalThis.removeEventListener('pagehide', tellClosing);

@@ -9,9 +9,11 @@ import { useDeviceSync } from '../device/sync/use-device-sync';
 import { useGameParts } from '../device/use-game-parts';
 import { GameSheet } from '../layout';
 import { PlayHere } from '../live/session/play-here';
+import { PlayNews } from '../live/session/play-news';
 import { SignInLine } from '../live/session/sign-in-line';
 import { SignOutEnding } from '../live/session/sign-out-ending';
 import { UpdateLine } from '../live/session/update-line';
+import { useSitePage } from '../live/session/use-site-page';
 import { setSceneState } from '../rendering';
 import { SatelliteStack, SceneBackdrop } from '../scene';
 import { CentredMessage } from './frame/centred-message';
@@ -35,6 +37,7 @@ export function Game() {
   const parts = useGameParts();
   const address = useLiveAddress(parts.address);
   const accountID = useAccountID();
+  const signIn = useSitePage(parts.openSignIn);
   const list = useAvatarList();
   const activeAvatarID = usePlayStore((state) => state.activeAvatarID);
   const signOut = usePlayStore((state) => state.signOut);
@@ -92,8 +95,9 @@ export function Game() {
     return (
       <CentredMessage
         action="Sign in"
+        failure={signIn.failure}
         onAct={() => {
-          parts.openSignIn();
+          signIn.open();
         }}
         text="Signing in brings your game here. Play that another device hasn’t sent yet is lost."
         title="Sign in to play"
@@ -124,6 +128,7 @@ export function Game() {
             address.open('/explore');
           }}
         >
+          <PlayNews />
           <SignInLine />
           <UpdateLine />
           <RouteScreen route={route} />
@@ -131,6 +136,7 @@ export function Game() {
       ) : (
         route && (
           <>
+            <PlayNews />
             <SignInLine />
             <UpdateLine />
             <RouteScreen route={route} />

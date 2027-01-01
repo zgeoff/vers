@@ -2,7 +2,7 @@ import { Spinner, Text } from '@vers/design-system';
 import type { ShownAvatar } from '@vers/device-contract';
 import { css } from '@vers/styled-system/css';
 import { ignoreRejection } from '@zgeoff/std';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useAddress } from '../../address/use-address';
 import { pickCurrentRun } from '../../device/pick-current-run';
 import { useSavedAvatar } from '../../device/reads/use-saved-avatar';
@@ -13,6 +13,7 @@ import { EndedRun } from '../fight/ended-run';
 import { LiveEngagement } from '../fight/live-engagement';
 import { pickRunOutcome } from '../fight/pick-run-outcome';
 import { collectUnsettledCloses } from '../rewards/collect-unsettled-closes';
+import { EndRunDialog } from '../run/end-run-dialog';
 import { runLeave } from '../run/run-leave';
 import { useStartRun } from '../run/use-start-run';
 
@@ -44,7 +45,12 @@ function AvatarActivity(props: Readonly<{ avatar: ShownAvatar }>) {
   const address = useAddress();
   const device = useGameParts().device;
   const watched = usePlayStore((state) => state.watched);
-  const isCatchingUp = usePlayStore((state) => state.status?.doing.kind === 'catching-up');
+  const doing = usePlayStore((state) => state.status?.doing);
+  const catchUp = doing?.kind === 'catching-up' ? doing : null;
+
+  // The catch-up that the player was asked about. The question goes away with it, because a run
+  // that has caught up loses nothing.
+  const [askedFromMs, setAskedFromMs] = useState<number | null>(null);
   const startRun = useStartRun(avatar);
   const run = pickCurrentRun(avatar);
   const outcome = pickRunOutcome(avatar, watched);
@@ -57,20 +63,39 @@ function AvatarActivity(props: Readonly<{ avatar: ShownAvatar }>) {
   }, [address, hasNoRun]);
 
   if (run) {
-    return (
-      <LiveEngagement
-        avatarName={avatar.identity.name}
-        onEndRun={() => {
-          // the player goes back to the map at once, and the map shows a run that went on
-          ignoreRejection(
-            runLeave(device, avatarID, run.nodeID),
-            'the rail still offers a run that goes on',
-          );
+    const endRun = () => {
+      // the player goes back to the map at once, and the map shows a run that went on
+      ignoreRejection(
+        runLeave(device, avatarID, run.nodeID),
+        'the rail still offers a run that goes on',
+      );
 
-          address.replace('/explore');
-        }}
-        run={run}
-      />
+      address.replace('/explore');
+    };
+
+    return (
+      <>
+        <LiveEngagement
+          avatarName={avatar.identity.name}
+          onEndRun={() => {
+            if (catchUp) {
+              setAskedFromMs(catchUp.fromMs);
+            } else {
+              endRun();
+            }
+          }}
+          run={run}
+        />
+        {catchUp && catchUp.fromMs === askedFromMs && (
+          <EndRunDialog
+            leftMs={catchUp.toMs - catchUp.atMs}
+            onCancel={() => {
+              setAskedFromMs(null);
+            }}
+            onEndRun={endRun}
+          />
+        )}
+      </>
     );
   }
 
@@ -78,7 +103,7 @@ function AvatarActivity(props: Readonly<{ avatar: ShownAvatar }>) {
     <>
       <EndedRun
         avatar={avatar}
-        isRetryPending={startRun.isStarting || isCatchingUp}
+        isRetryPending={startRun.isStarting || catchUp !== null}
         onBackToMap={() => {
           address.replace('/explore');
         }}

@@ -55,9 +55,7 @@ export function createDevice(ports: PlayPorts): Device {
 
   const publish = (run: Run, doing: DeviceStatus['doing']) => {
     if (current(run)) {
-      const isPlaying = ['catching-up', 'fight-starts', 'playing'].includes(doing.kind);
-
-      tell({ doing, playsUntilMs: isPlaying ? run.playsUntilMs : null });
+      tell({ doing, playsUntilMs: doing.kind === 'stopped' ? null : run.playsUntilMs });
     }
   };
 
@@ -205,13 +203,17 @@ export function createDevice(ports: PlayPorts): Device {
       // the plan has a fight to play or to start, and this is what stands in its way
       publish(run, { kind: 'stopped', reason: result.reason });
     } else if (result.kind === 'written' || result.kind === 'idle') {
-      if (result.kind === 'idle') {
-        run.reached = { avatarID: avatar.identity.avatarID, atMs: nowMs };
-      }
+      const reached = { avatarID: avatar.identity.avatarID, atMs: nowMs };
+
+      run.reached = result.kind === 'idle' ? reached : run.reached;
 
       const saved = await store.readAvatar(account.playingAvatarID);
 
       const rest = catchUp && saved ? pickCatchUp(run, saved, nowMs) : null;
+
+      // between two fights of a repeat no stage is open, and play goes on
+      run.playsUntilMs =
+        (saved?.play.openStage ?? saved?.play.plan?.repeats) ? run.playsUntilMs : null;
 
       publish(run, rest ?? pickDoing(saved?.play, nowMs));
     }

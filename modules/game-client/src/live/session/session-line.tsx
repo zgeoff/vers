@@ -14,6 +14,7 @@ const line = css({
 
 interface SessionLineProps {
   readonly action: string;
+  readonly failure?: string | null;
   readonly onAct: () => void;
   readonly text: string;
 }
@@ -24,6 +25,7 @@ export function SessionLine(props: Readonly<SessionLineProps>) {
     <div className={line}>
       <Text>{props.text}</Text>
       <Button onClick={props.onAct}>{props.action}</Button>
+      {typeof props.failure === 'string' && <Text role="alert">{props.failure}</Text>}
     </div>
   );
 }

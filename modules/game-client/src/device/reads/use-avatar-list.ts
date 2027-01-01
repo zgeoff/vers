@@ -13,6 +13,9 @@ interface AvatarList {
 
   // what the account has beyond this device is known, so a new avatar can be made
   readonly isComplete: boolean;
+
+  // nothing is saved here, and the game didn't say which avatars there are
+  readonly hasFailed: boolean;
 }
 
 const ASK_AGAIN_MS = 10_000;
@@ -32,17 +35,23 @@ export function useAvatarList(): AvatarList {
   });
 
   if (saved.data === undefined) {
-    return { avatars: undefined, isComplete: false };
+    return { avatars: undefined, isComplete: false, hasFailed: false };
   }
 
   if (listed.data?.kind === 'answered') {
-    return { avatars: joinAvatars(listed.data, saved.data), isComplete: true };
+    return {
+      avatars: joinAvatars(listed.data, saved.data),
+      isComplete: true,
+      hasFailed: false,
+    };
   }
 
-  // a player with nothing saved here waits for the first answer before they are told anything
-  const isWaiting = accountID !== '' && saved.data.length === 0 && listed.data === undefined;
+  // an account can have avatars that this device has never opened
+  if (accountID !== '' && saved.data.length === 0) {
+    return { avatars: undefined, isComplete: false, hasFailed: listed.data !== undefined };
+  }
 
-  return { avatars: isWaiting ? undefined : saved.data, isComplete: false };
+  return { avatars: saved.data, isComplete: false, hasFailed: false };
 }
 
 type Listed = DeviceOutputs['server']['listAvatars'];

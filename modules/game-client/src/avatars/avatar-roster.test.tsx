@@ -1,4 +1,5 @@
 import { expect, mock, test } from 'bun:test';
+import { within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithAddress } from '../test-utils/render-with-address';
 import { AvatarRoster } from './avatar-roster';
@@ -31,6 +32,35 @@ test('it hands the picked avatar to its owner and marks the active one', async (
   ]);
 
   expect(onSelect.mock.calls).toStrictEqual([['two']]);
+});
+
+test('it hands the avatar to rename and the avatar to delete to its owner', async () => {
+  const onDelete = mock((_: string) => {});
+  const onRename = mock((_: string) => {});
+
+  const rendered = renderWithAddress(
+    <AvatarRoster
+      activeAvatarID={null}
+      avatars={[
+        { id: 'one', level: 3, name: 'Karnak', way: 'trade' },
+        { id: 'two', level: 1, name: 'Zetha', way: 'self-found' },
+      ]}
+      changes={{ onDelete, onRename }}
+      isAtCap={false}
+      isPending={false}
+      message={null}
+      onSelect={() => {}}
+    />,
+  );
+
+  const karnak = within(rendered.getByRole('region', { name: 'Karnak' }));
+  const zetha = within(rendered.getByRole('region', { name: 'Zetha' }));
+
+  await userEvent.click(karnak.getByRole('button', { name: 'Rename' }));
+  await userEvent.click(zetha.getByRole('button', { name: 'Delete' }));
+
+  expect(onRename.mock.calls).toStrictEqual([['one']]);
+  expect(onDelete.mock.calls).toStrictEqual([['two']]);
 });
 
 test('it holds every card while a pick is pending', () => {

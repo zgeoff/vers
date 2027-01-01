@@ -31,6 +31,23 @@ test('it makes an avatar, wins a fight and shows what the game paid', async () =
   expect(ctx.faults).toStrictEqual([]);
 });
 
+// 10
+test('it says that play stopped because the device could not save, and what to do', async () => {
+  const ctx = await setupTest();
+
+  await ctx.startFight();
+  await ctx.fillDisk(ctx.page);
+  await ctx.page.getByRole('heading', { name: 'This device could not save' }).waitFor();
+  await ctx.page.getByRole('button', { name: 'Close' }).last().click();
+  await ctx.page.getByRole('link', { name: 'Codex' }).click();
+
+  const news = await ctx.page.getByTestId('play-news').textContent();
+
+  expect(news).toBe(
+    'This device could not save, so play has stopped. Free up storage for this site, then reload.',
+  );
+});
+
 // 69
 test('it plays on while the server is gone, and sends the play later', async () => {
   const ctx = await setupTest();
@@ -39,6 +56,7 @@ test('it plays on while the server is gone, and sends the play later', async () 
 
   ctx.world.setConnected(false);
 
+  await ctx.page.getByText('No connection to the game.').waitFor();
   await ctx.page.getByText('waits to be sent').waitFor();
 
   ctx.world.setConnected(true);

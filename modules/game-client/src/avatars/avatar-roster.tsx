@@ -1,4 +1,4 @@
-import { Heading, Text } from '@vers/design-system';
+import { Button, Heading, Text } from '@vers/design-system';
 import { css, cx } from '@vers/styled-system/css';
 import { GameLink } from '../address/game-link';
 
@@ -16,6 +16,9 @@ const grid = css({
   gridTemplateColumns: '[repeat(auto-fill,minmax(12rem,1fr))]',
   width: 'full',
 });
+
+const slot = css({ display: 'flex', flexDirection: 'column', gap: '2' });
+const slotActions = css({ display: 'flex', gap: '2' });
 
 const card = css({
   alignItems: 'flex-start',
@@ -80,10 +83,17 @@ interface AvatarRosterProps {
   readonly isAtCap: boolean;
   readonly isPending: boolean;
   readonly message: null | string;
+  // a roster with no change to offer shows no buttons for one
+  readonly changes?: {
+    readonly onDelete: (avatarID: string) => void;
+    readonly onRename: (avatarID: string) => void;
+  };
   readonly onSelect: (avatarID: string) => void;
 }
 
 export function AvatarRoster(props: AvatarRosterProps) {
+  const changes = props.changes;
+
   return (
     <main className={screen}>
       <Heading level={1}>Choose your avatar</Heading>
@@ -97,21 +107,47 @@ export function AvatarRoster(props: AvatarRosterProps) {
           const isActive = avatar.id === props.activeAvatarID;
 
           return (
-            <button
-              key={avatar.id}
-              className={cx(card, isActive && activeCard)}
-              disabled={props.isPending}
-              type="button"
-              onClick={() => {
-                props.onSelect(avatar.id);
-              }}
-            >
-              <span className={cardName}>{avatar.name}</span>
-              <span className={cardMeta}>
-                Level {avatar.level ?? '?'} · {avatar.way === 'self-found' ? 'Self-Found' : 'Trade'}
-              </span>
-              {isActive && <span className={cardActiveMark}>Active</span>}
-            </button>
+            <section key={avatar.id} aria-label={avatar.name} className={slot}>
+              <button
+                className={cx(card, isActive && activeCard)}
+                disabled={props.isPending}
+                type="button"
+                onClick={() => {
+                  props.onSelect(avatar.id);
+                }}
+              >
+                <span className={cardName}>{avatar.name}</span>
+                <span className={cardMeta}>
+                  Level {avatar.level ?? '?'} ·{' '}
+                  {avatar.way === 'self-found' ? 'Self-Found' : 'Trade'}
+                </span>
+                {isActive && <span className={cardActiveMark}>Active</span>}
+              </button>
+              {changes && (
+                <div className={slotActions}>
+                  <Button
+                    size="sm"
+                    type="button"
+                    variant="secondary"
+                    onClick={() => {
+                      changes.onRename(avatar.id);
+                    }}
+                  >
+                    Rename
+                  </Button>
+                  <Button
+                    size="sm"
+                    type="button"
+                    variant="secondary"
+                    onClick={() => {
+                      changes.onDelete(avatar.id);
+                    }}
+                  >
+                    Delete
+                  </Button>
+                </div>
+              )}
+            </section>
           );
         })}
         {!props.isAtCap && (

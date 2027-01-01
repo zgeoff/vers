@@ -10,9 +10,10 @@ export function formatAbsence(absence: Absence): ReadonlyArray<string> {
   const stored = closes.filter((close) => close.state === 'stored');
   const kills = kept.reduce((sum, close) => sum + close.kills, 0);
   const lost = closes.length - kept.length;
+  const levels = absence.levels > 0 ? `, ${formatCount(absence.levels, 'level')} gained` : '';
 
   const lines = [
-    `While you were away: ${formatCount(kept.length, 'fight')}, ${formatCount(kills, 'kill')}, ${formatXP(paid)}.`,
+    `While you were away: ${formatCount(kept.length, 'fight')}, ${formatCount(kills, 'kill')}, ${formatXP(paid)}${levels}.`,
   ];
 
   if (unsent.length > 0) {

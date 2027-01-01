@@ -7,6 +7,7 @@ import { AvatarCreateForm } from '../../avatars';
 import { SERVER_KEY } from '../../device/constants';
 import { useAccountID } from '../../device/reads/use-account-id';
 import { useGameParts } from '../../device/use-game-parts';
+import { NAME_RULE } from './constants';
 import { useChooseAvatar } from './use-choose-avatar';
 
 type FormProps = ComponentProps<typeof AvatarCreateForm>;
@@ -43,7 +44,7 @@ export function AvatarCreatePage() {
   const creation = useMutation({
     networkMode: 'always',
     mutationFn: async (avatar: NewAvatar): Promise<FormProps['errors']> => {
-      if (!/^[A-Za-z]{3,16}$/u.test(avatar.name)) {
+      if (!NAME_RULE.test(avatar.name)) {
         return { name: 'A name has 3 to 16 letters, and nothing else' };
       }
 

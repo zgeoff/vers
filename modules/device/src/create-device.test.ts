@@ -1549,6 +1549,62 @@ test('it says when play with no connection ends, and its last fight starts by th
   expect(told).toBeWithin(endMs - 1_805_000, endMs + 5001);
 });
 
+test('it still says how long play goes on between two fights of a repeat, and no more once the run ends', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed(200_000_000, true, 86_400_000);
+
+  const content = buildContent();
+
+  // nobody is hurt, so each fight lasts the 30 minutes that it can
+  await ctx.store.writeContent(
+    'one',
+    buildContent({
+      ...content,
+      encounter: {
+        ...content.encounter,
+        archetypes: content.encounter.archetypes.map((enemy) =>
+          Object.assign(structuredClone(enemy), {
+            baseLife: 1_000_000,
+            skills: [{ id: 'weapon', damageMilli: 0, attackMs: 1_800_000 }],
+          }),
+        ),
+      },
+    }),
+  );
+
+  const running = await ctx.start();
+
+  onTestFinished(async () => {
+    ctx.controller.abort();
+
+    await running.done;
+  });
+
+  await ctx.device.setAfterDefeat('retry');
+  await ctx.device.startStage(ctx.tap);
+
+  // each start takes 5 seconds, so the fight has just ended and the next one hasn't begun
+  ctx.elapse(1_807_000);
+
+  await ctx.device.sendAll();
+
+  const between = ctx.device.readStatus();
+
+  await ctx.device.leaveStage({ avatarID: 'a', stageID: '0_0:0:0' });
+
+  const after = ctx.device.readStatus();
+
+  expect({ between, after }).toStrictEqual({
+    between: {
+      ...between,
+      playsUntilMs: expect.any(Number),
+      doing: { kind: 'idle' },
+    },
+    after: { ...after, playsUntilMs: null, doing: { kind: 'idle' } },
+  });
+});
+
 test('it says why an open fight stands still when its rules are not on this device', async () => {
   const ctx = setupTest();
 

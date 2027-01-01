@@ -7,7 +7,7 @@ import { openGame } from '../../test-utils/open-game';
 
 // 74
 test('it asks for a new sign-in when the session ends, and play goes on', async () => {
-  const openSignIn = mock(() => {});
+  const openSignIn = mock(() => Promise.resolve(true));
   const stub = createStubDevice(buildMockFightingAvatar());
   const game = openGame({ device: stub.device, path: '/activity', openSignIn });
 
@@ -31,4 +31,34 @@ test('it asks for a new sign-in when the session ends, and play goes on', async 
   expect(game.getByText(/^Your session has ended. Play goes on/u)).toBeInTheDocument();
   expect(game.readPath()).toBe('/activity');
   expect(openSignIn).toHaveBeenCalledTimes(1);
+});
+
+test('it says that signing in needs a connection, and stays on the screen', async () => {
+  const stub = createStubDevice(buildMockFightingAvatar());
+
+  const game = openGame({
+    device: stub.device,
+    path: '/activity',
+    openSignIn: () => Promise.resolve(false),
+  });
+
+  stub.send({
+    kind: 'status',
+    status: {
+      mustSignIn: true,
+      mustUpdate: false,
+      isOffline: true,
+      playsUntilMs: null,
+      doing: { kind: 'playing' },
+    },
+  });
+
+  const button = await game.findByRole('button', { name: 'Sign in' });
+
+  await userEvent.click(button);
+
+  const failure = await game.findByRole('alert');
+
+  expect(failure).toHaveTextContent('This needs a connection. Try again once you are online.');
+  expect(game.readPath()).toBe('/activity');
 });

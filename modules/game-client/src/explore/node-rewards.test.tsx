@@ -2,24 +2,32 @@ import { expect, test } from 'bun:test';
 import { render } from '@testing-library/react';
 import { NodeRewards } from './node-rewards';
 
-test('it lists each item with its affixes, and says how many are still on their way', () => {
+test('it lists each item with its affixes, and says what is still on its way', () => {
   const rendered = render(
     <NodeRewards
+      hasFailed={false}
       items={[{ id: '0-0', name: 'rare sword', affixes: [{ id: 'keen', text: 'keen +3' }] }]}
-      pendingCount={1}
+      pending="1 fight waits for its rewards."
     />,
   );
 
   expect(rendered.getByRole('listitem')).toHaveTextContent('rare swordkeen +3');
 
   expect(rendered.getByTestId('activity-rewards-pending')).toHaveTextContent(
-    'Catching up… 1 reward pending.',
+    '1 fight waits for its rewards.',
   );
 });
 
-test('it says nothing of pending rewards when none are on their way', () => {
-  const rendered = render(<NodeRewards items={[]} pendingCount={0} />);
+test('it says nothing but its title when nothing is on its way', () => {
+  const rendered = render(<NodeRewards hasFailed={false} items={[]} pending={null} />);
 
-  expect(rendered.getByRole('heading', { name: 'Rewards' })).toBeVisible();
-  expect(rendered.queryByTestId('activity-rewards-pending')).not.toBeInTheDocument();
+  expect(rendered.getByTestId('activity-rewards-panel')).toHaveTextContent(/^Rewards$/u);
+});
+
+test('it says that the rewards could not be loaded', () => {
+  const rendered = render(<NodeRewards hasFailed items={[]} pending={null} />);
+
+  expect(rendered.getByTestId('activity-rewards-panel')).toHaveTextContent(
+    'Rewards could not be loaded.',
+  );
 });

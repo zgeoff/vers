@@ -2,7 +2,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, firefox, webkit } from '@playwright/test';
-import type { BrowserContext } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
 import { makePlayPage } from '@vers/web/play-page';
 import { startSuiteWorld } from '../start-suite-world';
 import { writePlayPages } from './write-play-pages';
@@ -80,6 +80,12 @@ export async function startPlayPage() {
       }
     },
 
+    // no save of this page's device works from now on
+    fillDisk: (page: Page) =>
+      page.evaluate(() => {
+        new BroadcastChannel('full-disk').postMessage(null);
+      }),
+
     // the site gives another build of the page from now on
     installNewer: () => {
       site = makeSite(join(folder, 'newer'), 'on');
@@ -97,6 +103,26 @@ export async function startPlayPage() {
   };
 }
 
+// No browser lets a test fill its disk, so the page's worker gets this before its own script. From
+// the first message on, each put of a play row fails as it does on a full disk.
+const FULL_DISK = `{
+  const put = IDBObjectStore.prototype.put;
+  let isFull = false;
+
+  new BroadcastChannel('full-disk').onmessage = () => {
+    isFull = true;
+  };
+
+  IDBObjectStore.prototype.put = function (...args) {
+    if (isFull && this.keyPath === 'id') {
+      throw new DOMException('The disk is full', 'QuotaExceededError');
+    }
+
+    return put.apply(this, args);
+  };
+}
+`;
+
 // the page as one build of the web server gives it
 function makeSite(built: string, savedCopy: 'off' | 'on') {
   return makePlayPage({
@@ -107,7 +133,13 @@ function makeSite(built: string, savedCopy: 'off' | 'on') {
 
       const isThere = await file.exists();
 
-      return isThere ? new Response(file) : next();
+      if (!isThere) {
+        return next();
+      }
+
+      return request.url.includes('/start-device-worker-')
+        ? new Response(new Blob([FULL_DISK, file], { type: file.type }))
+        : new Response(file);
     },
   });
 }
