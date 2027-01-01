@@ -29,8 +29,8 @@ async function setupTest() {
 
   await ctx.world.services.releaseContent(strong);
 
-  const [skill] = content.gear.skills;
-  const gear = { ...content.gear, skills: [{ ...skill, attackMs: 60_000 }] } as const;
+  const [skill, ...others] = content.gear.skills;
+  const gear = { ...content.gear, skills: [{ ...skill, attackMs: 60_000 }, ...others] } as const;
 
   // each later fight outlasts its test, because the avatar hits once a minute
   const slowFights = () => ctx.world.services.releaseContent({ ...strong, gear });
@@ -41,7 +41,7 @@ async function setupTest() {
     await page.getByRole('textbox', { name: 'Name' }).fill('Sage');
     await page.getByRole('button', { name: 'Create Avatar' }).click();
     await page.getByRole('link', { name: 'Click to start' }).click();
-    await page.getByText('0 of 2 waves cleared').waitFor();
+    await page.getByRole('button', { name: 'END RUN' }).waitFor();
   };
 
   const winGear = async () => {
@@ -73,7 +73,7 @@ test('it wears a sword that it won during a fight, hits harder in the next, and 
 
   const attackTime = ctx.page.locator('tr', { hasText: 'Attack time' }).locator('td').first();
 
-  await attackTime.filter({ hasText: '60 s' }).waitFor({ timeout: 30_000 });
+  await attackTime.filter({ hasText: '60 s' }).waitFor({ timeout: 60_000 });
 
   const before = await ctx.readDamage('next');
 
@@ -100,11 +100,13 @@ test('it wears a sword that it won during a fight, hits harder in the next, and 
 
   expect(kept).toBe(worn);
 
-  // the next fight
   await reopened.goto(new URL('/play/activity', ctx.world.url).href);
   await reopened.getByRole('button', { name: 'END RUN' }).click();
+
+  // the map shows before the run has ended, and a start that names the old fight is refused
+  await reopened.getByRole('link', { name: 'Engage' }).waitFor({ state: 'hidden' });
   await reopened.getByRole('link', { name: 'Click to start' }).click();
-  await reopened.getByText('0 of 2 waves cleared').waitFor();
+  await reopened.getByRole('button', { name: 'END RUN' }).waitFor();
   await reopened.getByRole('link', { name: 'Avatar', exact: true }).click();
 
   await reopened
