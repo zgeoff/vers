@@ -78,9 +78,14 @@ async function shipRules(world: UpdatedWorld, live: Live) {
   return answer.kind === 'not-checked' ? waitForRetry(world, live.number) : answer.kind;
 }
 
-// a replay service that is busy with a fight takes the file at one of the game's own retries
+const LIMIT_MS = 15_000;
+
+// A replay service that is busy with a fight takes the file at one of the game's own retries. The limit
+// is real time, because the clock stands still while a check runs.
 async function waitForRetry(world: UpdatedWorld, number: number) {
-  for (let tries = 0; tries < 50; tries++) {
+  const deadline = performance.now() + LIMIT_MS;
+
+  while (performance.now() < deadline) {
     await world.recover();
 
     await (world.isCalling() ? Bun.sleep(5) : world.passTime(1000));

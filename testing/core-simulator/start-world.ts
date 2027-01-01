@@ -218,7 +218,7 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
         'delay-reply': faults.delays(),
         'lose-delivery-reply': laptop.lostDeliveries() + phone.lostDeliveries(),
         'kill-tab': laptop.killedTabs() + phone.killedTabs(),
-        'kill-service': services.restarts.length,
+        'kill-service': services.crashes(),
       }),
       killTab: laptop.killTab,
       killed: laptop.killed,

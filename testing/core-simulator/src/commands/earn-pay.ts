@@ -1,11 +1,12 @@
 import type { Device } from '@vers/device';
 import type { World } from '../../start-world';
 import { collectCloseAfter } from '../observations/collect-close-after';
+import { readStable } from '../observations/read-stable';
 import { leaveFight } from './leave-fight';
 import type { waitForPay } from './wait-for-pay';
 
 interface Parts {
-  readonly world: Pick<World, 'commits' | 'id' | 'passTime' | 'scan' | 'signIns'>;
+  readonly world: Pick<World, 'commits' | 'id' | 'passTime' | 'recover' | 'scan' | 'signIns'>;
   readonly store: World['laptop']['store'];
 
   // the device online and signed in with its tab open, whatever the steps before left behind
@@ -53,7 +54,7 @@ async function playFight(parts: Parts) {
 
   const closeID = collectCloseAfter(parts.world.commits, started.entryID);
 
-  const rewards = await parts.world.scan();
+  const rewards = await readStable(parts.world.scan, parts.world.recover);
 
   return isLeft && end === 'paid' && rewards.some((reward) => reward.entryID === closeID)
     ? ({ kind: 'paid', reason: null } as const)

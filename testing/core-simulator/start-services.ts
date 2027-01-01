@@ -100,6 +100,7 @@ export async function startServices(
 
   const interrupted = new Set<Service>();
 
+  let releases = 0;
   let recovering: Promise<void> | undefined;
   let game: Listening | undefined;
 
@@ -374,6 +375,8 @@ export async function startServices(
 
     // a release restarts the game before it adds a version
     releaseContent: async (next: typeof content) => {
+      releases++;
+
       await kill('game', 0);
 
       const store = readContentStore();
@@ -389,6 +392,8 @@ export async function startServices(
     readContentStore,
 
     releaseRules: async (rulesFile: BuiltRulesFile) => {
+      releases++;
+
       await kill('game', 0);
 
       assert.ok(game && isRunningGame(game));
@@ -443,6 +448,9 @@ export async function startServices(
     },
     recover,
     restarts,
+
+    // how many of the restarts no release asked for
+    crashes: () => restarts.length - releases,
     interrupted: () => interrupted.size > 0,
     GAME_URL,
     session,

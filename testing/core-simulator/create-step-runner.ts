@@ -5,6 +5,7 @@ import { leaveFight } from './src/commands/leave-fight.ts';
 import { settlePlay } from './src/commands/settle-play.ts';
 import { shipUpdate } from './src/commands/ship-update.ts';
 import { wearItem } from './src/commands/wear-item.ts';
+import { readStable } from './src/observations/read-stable.ts';
 import type { Step } from './src/steps/step-schema.ts';
 import type { DeviceName } from './src/types.ts';
 import type { World } from './start-world.ts';
@@ -26,7 +27,7 @@ export function createStepRunner(
       return sent;
     }
 
-    const rewards = await world.scan();
+    const rewards = await readStable(world.scan, world.recover);
 
     const [first] = rewards.flatMap((reward) => reward.items);
 
@@ -123,7 +124,7 @@ export function createStepRunner(
       });
     }
 
-    const rewards = step.item === 'none' ? [] : await world.scan();
+    const rewards = step.item === 'none' ? [] : await readStable(world.scan, world.recover);
 
     return wearItem(device, world.id, step, rewards);
   };

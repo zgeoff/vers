@@ -2,7 +2,16 @@ import { expect, test } from 'bun:test';
 import { collectFights } from './collect-fights';
 
 function setupTest() {
-  const shared = { avatarID: 'sage', historyID: 'h', version: 1, kind: 'stage' as const };
+  const unread = { body: null, facts: [], result: '', deviceAtMs: 0 };
+
+  const shared = {
+    ...unread,
+    avatarID: 'sage',
+    historyID: 'h',
+    version: 1,
+    kind: 'stage' as const,
+  };
+
   const idle = { core: { xp: 0 }, puts: [], pay: null };
   const opens = { ...shared, role: 'opens' as const, playedMs: 0, stated: idle };
   const closes = { ...shared, role: 'closes' as const, playedMs: 900 };
