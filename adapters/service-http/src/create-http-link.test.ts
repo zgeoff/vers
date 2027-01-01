@@ -1,8 +1,9 @@
-import { expect, onTestFinished, spyOn, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { generateKeyPairSync } from 'node:crypto';
 import { ORPCError, os } from '@orpc/server';
 import { signServiceToken } from '@vers/caller';
 import { ReplacedError } from '@vers/sqlite';
+import { createInMemoryLogs } from '@vers/test-utils/bun';
 import { createHTTPLink } from './create-http-link';
 import { createServiceRoutes } from './routes/create-service-routes';
 
@@ -13,11 +14,7 @@ function setupTest() {
   });
 
   const reported: Array<unknown> = [];
-  const log = spyOn(console, 'error').mockImplementation(() => {});
-
-  onTestFinished(() => {
-    log.mockRestore();
-  });
+  const logs = createInMemoryLogs({ lowestLevel: 'info' });
 
   const http = createHTTPLink({
     clock: { now: () => 100_000 },
@@ -64,7 +61,7 @@ function setupTest() {
     return reply.status;
   };
 
-  return { callHandler, log, reported };
+  return { callHandler, logs, reported };
 }
 
 test('it logs and reports a failure that its reply says nothing about', async () => {
@@ -76,10 +73,17 @@ test('it logs and reports a failure that its reply says nothing about', async ()
     throw error;
   });
 
-  expect({ status, reported: ctx.reported, logged: ctx.log.mock.calls }).toStrictEqual({
+  expect({ status, reported: ctx.reported, logged: ctx.logs.records }).toStrictEqual({
     status: 500,
     reported: [error],
-    logged: [['keys', '/services/read', error]],
+    logged: [
+      expect.objectContaining({
+        category: ['vers', 'keys'],
+        level: 'error',
+        rawMessage: 'A call failed',
+        properties: { path: '/services/read', error },
+      }),
+    ],
   });
 });
 
@@ -93,7 +97,7 @@ test.each([
     throw row.error;
   });
 
-  expect({ status, reported: ctx.reported, logged: ctx.log.mock.calls }).toStrictEqual({
+  expect({ status, reported: ctx.reported, logged: ctx.logs.records }).toStrictEqual({
     status: row.status,
     reported: [],
     logged: [],
@@ -111,9 +115,16 @@ test('it reports a result that no reply can hold', async () => {
 
   const error = new Error('A call failed after its handler answered');
 
-  expect({ status, reported: ctx.reported, logged: ctx.log.mock.calls }).toStrictEqual({
+  expect({ status, reported: ctx.reported, logged: ctx.logs.records }).toStrictEqual({
     status: 500,
     reported: [error],
-    logged: [['keys', '/services/read', error]],
+    logged: [
+      expect.objectContaining({
+        category: ['vers', 'keys'],
+        level: 'error',
+        rawMessage: 'A call failed',
+        properties: { path: '/services/read', error },
+      }),
+    ],
   });
 });

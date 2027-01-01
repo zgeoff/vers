@@ -1,3 +1,4 @@
+import { getLogger } from '@logtape/logtape';
 import { readSettings } from './settings/read-settings';
 import { startUpMetric } from './start-up-metric';
 import type { Boot, Listening, ReportError, Settings, StartTelemetry } from './types';
@@ -18,6 +19,7 @@ export async function runService(
     return;
   }
 
+  const logger = getLogger(['vers', service]);
   let step = 'telemetry';
   const cleanup: Array<() => Promise<void> | void> = [];
 
@@ -28,7 +30,7 @@ export async function runService(
       try {
         await dispose();
       } catch (error) {
-        console.error('stop', error);
+        logger.error('A part failed to stop', { error });
 
         code = 1;
       }
@@ -60,6 +62,8 @@ export async function runService(
       cleanup.push(dispose);
     });
 
+    step = 'start';
+
     const running = await start({
       settings: result.settings,
       clock: { now: Date.now },
@@ -72,13 +76,22 @@ export async function runService(
 
     cleanup.push(running.stop, startUpMetric(result.settings));
 
+    logger.info(`${service} listening on port ${running.url.port}`, {
+      release: result.settings.release,
+    });
+
     await Promise.race([signal.promise, running.replaced]);
 
     stopping.abort();
 
     await stop(0);
   } catch (error) {
-    console.error(service, step, error);
+    logger.error('The service failed', { step, error });
+
+    // telemetry can fail before or after it gives the logger a sink
+    if (step === 'telemetry') {
+      console.error(service, step, error);
+    }
 
     await stop(1);
   }

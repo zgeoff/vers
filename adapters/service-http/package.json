@@ -9,6 +9,7 @@
     "test": "bun test --randomize"
   },
   "dependencies": {
+    "@logtape/logtape": "catalog:",
     "@opentelemetry/api": "catalog:",
     "@orpc/server": "catalog:",
     "@vers/caller": "workspace:*",
@@ -22,6 +23,7 @@
     "@opentelemetry/sdk-metrics": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
+    "@vers/test-utils": "workspace:*",
     "@zgeoff/bun-test-extended": "catalog:",
     "@zgeoff/testing": "catalog:",
     "typescript": "catalog:"

@@ -66,6 +66,7 @@
       "entry": [
         "src/watch.ts",
         "src/test-utils/run-held-service.ts",
+        "src/test-utils/run-logged-service.ts",
         "src/test-utils/run-waiting-game.ts"
       ]
     },

@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import type { CallingService } from '@vers/caller';
 import type { ToolCalls } from '@vers/play';
 import { createServiceRoutes } from '@vers/service-http';
+import { createInMemoryLogs } from '@vers/test-utils/bun';
 import { image } from '../tmp/image';
 import { serviceCallers } from './constants';
 import { createToolsRouter } from './create-tools-router';
@@ -204,8 +205,9 @@ test.each([
       })),
     },
   },
-])('it refuses content with $title', async (row) => {
+])('it refuses content with $title, and logs why', async (row) => {
   const ctx = setupTest();
+  const logs = createInMemoryLogs({ lowestLevel: 'warning' });
 
   const reply = await ctx.send('operator', 'publishContent', {
     content: row.content,
@@ -213,6 +215,7 @@ test.each([
   });
 
   expect([reply.status, ctx.calls]).toStrictEqual([400, [['readContent', null]]]);
+  expect(logs.records.map((record) => record.rawMessage)).toStrictEqual(['Refused content']);
 });
 
 test("it adds a release's rules file with the repo's content", async () => {

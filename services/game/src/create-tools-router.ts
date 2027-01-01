@@ -1,3 +1,4 @@
+import { getLogger } from '@logtape/logtape';
 import { ORPCError, implement } from '@orpc/server';
 import { contract } from '@vers/game-contract';
 import type { GameParts, ToolCalls } from '@vers/play';
@@ -33,7 +34,11 @@ export function createToolsRouter(tools: ToolCalls) {
       if (issue || !isContentDocument(content)) {
         // an issue with no path is a name that nothing defines, or one that the live content defines
         // in another way
-        console.warn('Refused content', { path: issue?.path ?? [], paidNames });
+        getLogger(['vers', 'game']).warn('Refused content', {
+          path: issue?.path ?? [],
+          paidNames,
+        });
+
         throw new ORPCError('BAD_REQUEST');
       }
 
