@@ -36,7 +36,6 @@ function setupTest(role: 'opens' | 'closes' = 'closes', keyAvailable = true) {
         contentVersion: 'v',
         gear: {
           slots: [],
-          startingWeapon: [],
           skills: [{ id: 'weapon', title: 'Swing', damageMilli: 1, attackMs: 1 }],
         },
         activities: [],
@@ -154,7 +153,7 @@ test('it writes a loss to zero, one empty mint and report in order, then ignores
     {
       entry: expect.objectContaining({ id: 'close' }),
       figures: [],
-      worn: [{ itemID: 'sword', class: 'weapon', lentBy: null }],
+      worn: [{ itemID: 'sword', class: 'weapon' }],
       xp: 0,
       economy: 'trade',
     },
@@ -293,7 +292,7 @@ test('it mints stored gear and grouped counts in the same close batch', async ()
     {
       entry: expect.objectContaining({ id: 'close' }),
       figures: [],
-      worn: [{ itemID: 'sword', class: 'weapon', lentBy: null }],
+      worn: [{ itemID: 'sword', class: 'weapon' }],
       xp: 0,
       economy: 'trade',
     },

@@ -1,11 +1,13 @@
 import { z } from 'zod';
 
 const figure = z.object({ name: z.string(), subject: z.string(), amount: z.number() });
+const worn = z.object({ itemID: z.string(), class: z.string() });
 
 const report = z.object({
   stream: z.literal('play'),
   avatarID: z.string(),
   number: z.int().positive(),
+  worn: z.array(worn),
   figures: z.array(figure),
 });
 

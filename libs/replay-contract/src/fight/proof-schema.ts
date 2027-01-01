@@ -1,5 +1,6 @@
 import { jsonSchema } from '@vers/chain-contract';
 import { nameSchema, toListSchema } from '@vers/ledger-contract';
+import { MAX_WORN } from '@vers/report';
 import { z } from 'zod';
 import { buildDropsSchema } from './build-drops-schema';
 import { stateSchema } from './state-schema';
@@ -28,7 +29,7 @@ const provedSchema = z.strictObject({
   drops: buildDropsSchema(nameSchema),
 
   // what the avatar wore when it opened the stage that this entry closes
-  worn: toListSchema(z.array(wornSchema).max(2)),
+  worn: toListSchema(z.array(wornSchema).max(MAX_WORN)),
 });
 
 const differsSchema = z.strictObject({

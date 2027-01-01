@@ -2,7 +2,7 @@ import { pickBuild } from '../pick-build';
 import type { BuildChoices, ContentDocument } from '../types';
 
 export function buildStartingAvatar(content: ContentDocument, xp: number, choices?: BuildChoices) {
-  const bare = { lines: { weapon: null, 'body-armour': null }, skillID: null };
+  const bare = { lines: new Map(), skillID: null };
   const build = pickBuild(content, xp, choices ?? bare);
 
   const life = build.lines.reduce(

@@ -33,7 +33,7 @@ export function buildMockAvatar(overrides: AvatarOverrides = {}): ShownAvatar {
     summary: { absence: null, generation: 0, closes: [], levelUps: [], ...overrides.summary },
     sent: { lastStoredID: null, planNumber: 0, newsAtMs: 0, endedBy: null },
     gear: {
-      worn: { weapon: null, 'body-armour': null },
+      worn: {},
       skillID: null,
       readyItemIDs: [],
       ...overrides.gear,

@@ -44,6 +44,13 @@ export function checkWalls(data: Inventory): Array<Fault> {
     });
   }
 
+  for (const path of data.slotNames) {
+    faults.push({
+      check: 11,
+      message: `${path} names a gear slot. Loop over the slots of the content, or over what is worn.`,
+    });
+  }
+
   return faults;
 }
 

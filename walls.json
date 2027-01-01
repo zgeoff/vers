@@ -285,6 +285,7 @@
       "SharedChain",
       "SkillContent",
       "Slot",
+      "SlotContent",
       "Sources",
       "StagePay",
       "StagePlace",
@@ -292,7 +293,7 @@
       "WearBody",
       "WearFact",
       "WearKey",
-      "WornItem",
+      "WornItems",
       "applyEntry",
       "buildEncounter",
       "buildEntries",
@@ -313,6 +314,7 @@
     "@vers/rules/contract": [
       "LOWEST_APP_NUMBER",
       "PLAY_FORMAT",
+      "collectWornIDs",
       "hashReadFact",
       "isContentDocument",
       "isJson",
@@ -336,6 +338,14 @@
     "@vers/rules/tools": ["isRulesFile", "resolveEffectStats", "resolveThreshold"],
     "@vers/stats": ["NameIn", "StatLine", "StatName"],
     "@vers/stats/names": ["statNames"],
-    "@vers/report": ["Figure", "FigureName", "Lender", "OwnFigure", "Report", "Worn", "sumFigures"]
+    "@vers/report": [
+      "Figure",
+      "FigureName",
+      "MAX_WORN",
+      "OwnFigure",
+      "Report",
+      "Worn",
+      "sumFigures"
+    ]
   }
 }

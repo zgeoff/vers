@@ -9,6 +9,5 @@ export const holdSchema = z.strictObject({
   owner: partySchema,
   itemID: nameSchema,
   terms: termsSchema,
-  lentTo: z.null(),
   endedAtMs: z.int().nullable(),
 });

@@ -29,8 +29,7 @@ function setupTest() {
   const body: OpenStageBody = {
     run: { kind: 'start', nodeID: place.nodeID, activityID: 'map-fight' },
     marks: [],
-    weapon: null,
-    'body-armour': null,
+    worn: {},
     build: {
       level: 1,
       lines: [{ stat: 'fight/life', amount: 200_000 }],

@@ -37,7 +37,7 @@ export function createStubDevice(avatar: ShownAvatar, options: StubDeviceOptions
         activityIDs: ['map-fight'],
         titles: [{ kind: 'enemy', name: 'wolf', title: 'Grey wolf' }],
         skills: [{ skillID: 'weapon', title: 'Swing' }],
-        slots: [{ class: 'sword', slot: 'weapon' }],
+        slots: [{ slot: 'weapon', title: 'Weapon', takes: ['sword'] }],
       }),
     readMap: () => Promise.resolve([]),
     readNotices: () => Promise.resolve([]),

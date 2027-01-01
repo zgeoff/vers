@@ -13,6 +13,7 @@
     "@orpc/contract": "catalog:",
     "@vers/chain-contract": "workspace:*",
     "@vers/ledger-contract": "workspace:*",
+    "@vers/report": "workspace:*",
     "zod": "catalog:"
   },
   "devDependencies": {

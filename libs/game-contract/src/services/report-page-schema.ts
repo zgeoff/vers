@@ -1,4 +1,5 @@
 import { nameSchema, toListSchema } from '@vers/ledger-contract';
+import { MAX_WORN } from '@vers/report';
 import { z } from 'zod';
 
 const figureSchema = z.strictObject({
@@ -7,10 +8,7 @@ const figureSchema = z.strictObject({
   subject: z.string(),
 });
 
-// at most one item for each slot, and no item is lent yet
-const wornSchema = z
-  .array(z.strictObject({ itemID: nameSchema, class: nameSchema, lentBy: z.null() }))
-  .max(2);
+const wornSchema = z.array(z.strictObject({ itemID: nameSchema, class: nameSchema })).max(MAX_WORN);
 
 const reportSchema = z.strictObject({
   stream: z.literal('play'),

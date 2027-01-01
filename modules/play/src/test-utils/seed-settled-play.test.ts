@@ -10,7 +10,7 @@ test('it settles every entry with the build it is given', () => {
   ctx.send([start]);
 
   ctx.file.run((tx) => {
-    seedSettledPlay(tx, { avatarID: ctx.avatarID, build: { weapon: 'sword' }, nowMs: 50 });
+    seedSettledPlay(tx, { avatarID: ctx.avatarID, worn: { weapon: 'sword' }, nowMs: 50 });
   });
 
   expect({
@@ -22,6 +22,8 @@ test('it settles every entry with the build it is given', () => {
   }).toStrictEqual({
     avatars: [{ settled_entry_id: start.entry.id, settled_open_entry_id: start.entry.id }],
     entries: [{ settled_at_ms: 50 }],
-    records: [{ kind: 'build', value_json: '{"weapon":"sword"}' }],
+    records: [
+      { kind: 'build', value_json: '{"shape":4,"worn":{"weapon":"sword"},"skillID":null}' },
+    ],
   });
 });

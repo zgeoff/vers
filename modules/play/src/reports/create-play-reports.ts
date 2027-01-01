@@ -1,3 +1,4 @@
+import { MAX_WORN } from '@vers/report';
 import type { Report } from '@vers/report';
 import { createQueries } from '@vers/sqlite';
 import type { SQLiteFile, Tx } from '@vers/sqlite';
@@ -106,7 +107,7 @@ function isPlayReport(value: unknown): value is PlayReport {
     Number.isSafeInteger(value.playedAtMs) &&
     'worn' in value &&
     Array.isArray(value.worn) &&
-    value.worn.length <= 2 &&
+    value.worn.length <= MAX_WORN &&
     value.worn.every(isWorn) &&
     'figures' in value &&
     Array.isArray(value.figures) &&
@@ -126,9 +127,7 @@ function isWorn(value: unknown) {
     'itemID' in value &&
     typeof value.itemID === 'string' &&
     'class' in value &&
-    typeof value.class === 'string' &&
-    'lentBy' in value &&
-    value.lentBy === null
+    typeof value.class === 'string'
   );
 }
 

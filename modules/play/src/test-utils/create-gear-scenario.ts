@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { buildEntry, buildStep } from '@vers/chain';
 import type { Entry } from '@vers/chain';
 import type { Item } from '@vers/item';
-import type { SentWearFact } from '@vers/rules';
+import type { SentWearFact, WornItems } from '@vers/rules';
 import { hashReadFact } from '@vers/rules/contract';
 import { openFile } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
@@ -46,7 +46,7 @@ export function createGearScenario() {
     readRight: (_avatarID: string, itemID: string) => {
       const item = items.get(itemID);
 
-      return item ? { item, lentBy: null } : null;
+      return item ? { item } : null;
     },
   };
 
@@ -196,9 +196,9 @@ export function createGearScenario() {
       step: buildStep({ openEntryID, previousID, atMs, result: '0'.repeat(64) }),
     }),
 
-    settleAll: (build: Readonly<Record<string, string | null>>) => {
+    settleAll: (worn: WornItems) => {
       file.run((tx) => {
-        seedSettledPlay(tx, { avatarID, build, nowMs: clock.nowMs });
+        seedSettledPlay(tx, { avatarID, worn, nowMs: clock.nowMs });
       });
     },
     loseRights: () => {

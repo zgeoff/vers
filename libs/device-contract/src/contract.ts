@@ -7,7 +7,6 @@ import { deviceStatusSchema } from './device-status-schema';
 import { frameSchema } from './frame-schema';
 import { savedAvatarSchema } from './saved-avatar-schema';
 import { serverContract } from './server-contract';
-import { slotSchema } from './slot-schema';
 
 const id = z.string().min(1);
 const avatarID = id;
@@ -49,7 +48,9 @@ const titleSchema = z.strictObject({
 });
 
 const skillSchema = z.strictObject({ skillID: id, title: id });
-const slotRuleSchema = z.strictObject({ class: id, slot: slotSchema });
+
+// takes lists the classes of item that fit
+const slotSchema = z.strictObject({ slot: id, title: id, takes: toListSchema(z.array(id)) });
 
 const contentSchema = z.strictObject({
   contentVersion: id,
@@ -59,8 +60,8 @@ const contentSchema = z.strictObject({
   // what the avatar can choose now. The first is the skill of one that never chose
   skills: toListSchema(z.array(skillSchema)),
 
-  // where each class of item goes
-  slots: toListSchema(z.array(slotRuleSchema)),
+  // what an avatar can wear gear in, in the order to show
+  slots: toListSchema(z.array(slotSchema)),
 });
 
 const nodeSchema = z.strictObject({
@@ -103,7 +104,7 @@ const readiedSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('stopped'), reason: z.literal('cannot-save') }),
 ]);
 
-const wearSchema = z.strictObject({ slot: slotSchema, itemID: id.nullable() });
+const wearSchema = z.strictObject({ slot: id, itemID: id.nullable() });
 const skillChoiceSchema = z.strictObject({ skillID: id });
 
 const choiceSchema = z.discriminatedUnion('kind', [

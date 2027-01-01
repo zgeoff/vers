@@ -6,7 +6,7 @@ import invariant from 'tiny-invariant';
 import { z } from 'zod';
 
 async function setupTest() {
-  const world = await createWorld({ seed: 1 });
+  const world = await createWorld({ seed: 9 });
 
   onTestFinished(() => world.stop());
 

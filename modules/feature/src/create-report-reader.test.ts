@@ -44,8 +44,10 @@ function setupTest() {
     number,
     playedAtMs: 10,
     worn: [
-      { itemID: 'sword', class: 'sword', lentBy: null },
-      { itemID: 'vest', class: 'body-armour', lentBy: null },
+      { itemID: 'sword', class: 'sword' },
+      { itemID: 'vest', class: 'body-armour' },
+      { itemID: 'copper-ring', class: 'ring' },
+      { itemID: 'silver-ring', class: 'ring' },
     ],
     figures: [
       { name: 'fight/kills', subject: 'wolf', amount: 2 },

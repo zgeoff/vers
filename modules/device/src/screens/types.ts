@@ -1,5 +1,5 @@
 import type { Json } from '@vers/canonical-json';
-import type { FactReader, RecordReader, Slot } from '@vers/rules';
+import type { FactReader, RecordReader, Slot, WornItems } from '@vers/rules';
 import type {
   Device,
   DeviceStatus,
@@ -45,11 +45,20 @@ export interface ShownContent {
   readonly activityIDs: ReadonlyArray<string>;
   readonly titles: ReadonlyArray<ShownTitle>;
   readonly skills: ReadonlyArray<{ readonly skillID: string; readonly title: string }>;
-  readonly slots: ReadonlyArray<{ readonly class: string; readonly slot: Slot }>;
+  readonly slots: ReadonlyArray<ShownSlot>;
+}
+
+interface ShownSlot {
+  readonly slot: Slot;
+  readonly title: string;
+
+  // the classes of item that it takes
+  readonly takes: ReadonlyArray<string>;
 }
 
 interface ShownGear {
-  readonly worn: Readonly<Record<Slot, string | null>>;
+  // the item in each slot. An empty slot has no key
+  readonly worn: WornItems;
 
   // null until the avatar's first choice
   readonly skillID: string | null;

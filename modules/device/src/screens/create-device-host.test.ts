@@ -156,7 +156,7 @@ test('it reads the avatar, its level, its build and its map from the save alone'
 
   expect({ listed, build: avatar?.build, gear, sent: avatar?.sent, map }).toStrictEqual({
     listed: [{ avatarID: 'a', name: 'Sage', way: 'trade', level: 1 }],
-    gear: { worn: { weapon: null, 'body-armour': null }, skillID: null, readyItemIDs: [] },
+    gear: { worn: {}, skillID: null, readyItemIDs: [] },
     build: {
       level: 1,
       lines: [
@@ -199,8 +199,8 @@ test('it reads the titles of the content, and what the avatar can start', async 
       { skillID: 'heavy-swing', title: 'Heavy swing' },
     ],
     slots: [
-      { class: 'sword', slot: 'weapon' },
-      { class: 'body-armour', slot: 'body-armour' },
+      { slot: 'weapon', title: 'Weapon', takes: ['sword'] },
+      { slot: 'body-armour', title: 'Body armour', takes: ['body-armour'] },
     ],
   });
 });

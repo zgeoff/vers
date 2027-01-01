@@ -7,7 +7,7 @@ export function seedNodeRecord(tx: Tx, avatarID: string, id: string, isCleared: 
       avatar_id: avatarID,
       kind: 'node',
       id,
-      value_json: JSON.stringify({ shape: 3, starts: 1, isCleared }),
+      value_json: JSON.stringify({ shape: 4, starts: 1, isCleared }),
     }),
   );
 }

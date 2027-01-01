@@ -17,7 +17,7 @@ export function collectGear(
       const hold = state.holds.find((row) => row.itemID === item.id && row.endedAtMs === null);
 
       return hold
-        ? { kind: 'held', item, holdID: hold.holdID, feature: hold.feature, lentTo: null }
+        ? { kind: 'held', item, holdID: hold.holdID, feature: hold.feature }
         : { kind: 'free', item };
     });
 }

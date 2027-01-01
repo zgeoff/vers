@@ -1,3 +1,5 @@
+import { parseBuildRecord } from '../../avatar/parse-build-record';
+import { parseRecordKey } from '../../avatar/parse-record-key';
 import { runChain } from '../../run-chain';
 import type { FileResults, Rules } from '../../types';
 import { buildChains } from './build-chains';
@@ -39,14 +41,24 @@ export function checkPrevious(rules: Rules, previous: Pick<FileResults, 'shape' 
         : draft,
     );
 
-    const bare = ['weapon', 'body-armour'].map((slot) => ({
-      kind: 'wear',
-      body: { slot, itemID: null },
-    }));
+    const build = from.puts.find((put) => parseRecordKey(put.key)?.kind === 'build')?.value;
+    const filled = Object.keys(parseBuildRecord(build ?? undefined).worn);
+    const bare = filled.map((slot) => ({ kind: 'wear', body: { slot, itemID: null } }));
 
-    const played = runChain(rules, { ...start, drafts: [...bare, ...drafts], from });
+    // the slots that the state fills, whatever its own content called them
+    const gear = {
+      ...start.content.gear,
+      slots: filled.map((id) => ({ id, title: id, takes: [id], emptyLines: [] })),
+    };
 
-    if (played.result.length !== 4 || played.result.some((entry) => 'refused' in entry)) {
+    const played = runChain(rules, {
+      ...start,
+      from,
+      drafts: [...bare, ...drafts],
+      content: { ...start.content, gear },
+    });
+
+    if (played.result.some((entry) => 'refused' in entry)) {
       throw new Error(`Unreadable last state for ${name}`);
     }
   }

@@ -1,5 +1,4 @@
-import { parseBuildRecord } from '@vers/rules/contract';
-import { collectWornIDs } from '../gear/collect-worn-ids';
+import { collectWornIDs, parseBuildRecord } from '@vers/rules/contract';
 import { isUsableRight } from '../gear/is-usable-right';
 import type { PlayStore } from '../types';
 import type { SavedGear } from './types';
@@ -13,13 +12,13 @@ export async function readSavedGear(store: PlayStore, avatarID: string): Promise
 
   const facts = await store.readFacts(
     avatarID,
-    collectWornIDs(build).map((id) => ({ kind: 'wear', id })),
+    collectWornIDs(build.worn).map((id) => ({ kind: 'wear', id })),
   );
 
   const rights = await store.readRights(avatarID);
 
   const shown = {
-    worn: { weapon: build.weapon, 'body-armour': build['body-armour'] },
+    worn: build.worn,
     skillID: build.skillID,
     readyItemIDs: rights.filter((right) => isUsableRight(right)).map((right) => right.itemID),
   };

@@ -68,7 +68,7 @@ test.each(['disk', 'fake'] as const)(
 
     const loaded = await Promise.all([ctx.files.load(7), ctx.files.load(8)]);
 
-    const core = { shape: 3, playedMs: 0, xp: 0, openStage: null };
+    const core = { shape: 4, playedMs: 0, xp: 0, openStage: null };
 
     expect(
       loaded.map((item) => (item.kind === 'loaded' ? item.rules.createCore() : null)),

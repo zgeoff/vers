@@ -140,18 +140,21 @@
     "gear": {
       "slots": [
         {
-          "class": "sword",
-          "slot": "weapon"
+          "id": "weapon",
+          "title": "Weapon",
+          "takes": ["sword"],
+          "emptyLines": [
+            {
+              "stat": "fight/damage",
+              "amount": 1000
+            }
+          ]
         },
         {
-          "class": "body-armour",
-          "slot": "body-armour"
-        }
-      ],
-      "startingWeapon": [
-        {
-          "stat": "fight/damage",
-          "amount": 1000
+          "id": "body-armour",
+          "title": "Body armour",
+          "takes": ["body-armour"],
+          "emptyLines": []
         }
       ],
       "skills": [

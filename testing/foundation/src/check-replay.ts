@@ -64,7 +64,7 @@ assert.ok(isRules(rules));
 const results = playChains(rules, buildChains());
 const chains = results.chains;
 
-assert.equal(chains.length, 33);
+assert.equal(chains.length, 38);
 
 const last = chains.at(-1);
 const input = chains.find((chain) => chain.input.name === 'starter')?.input;

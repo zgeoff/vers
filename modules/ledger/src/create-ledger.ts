@@ -81,7 +81,6 @@ export function createLedger(file: SQLiteFile, ports: LedgerPorts, options: Opti
           endedAtMs: hold.endedAtMs,
           terms: hold.terms,
           economy: owner.economy,
-          lentTo: null,
         };
       });
     };

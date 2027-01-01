@@ -202,7 +202,7 @@ export function runFixtures(rules: RulesFile) {
 
     const draft = {
       kind: fixture.opening.kind,
-      body: { run: { ...fixture.opening.body.run, nodeID }, marks: [] },
+      body: { run: { ...fixture.opening.body.run, nodeID }, marks: [], worn: {} },
     };
 
     const sources = {

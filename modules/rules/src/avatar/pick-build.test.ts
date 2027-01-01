@@ -15,7 +15,7 @@ test.each([
   'it gives an avatar with no choices the life of its level at %i XP, the starting weapon and the first skill',
   (xp, level, amount) => {
     const build = pickBuild(buildStarterContent(), xp, {
-      lines: { weapon: null, 'body-armour': null },
+      lines: new Map(),
       skillID: null,
     });
 
@@ -32,13 +32,16 @@ test.each([
 
 test('it takes the lines of the level, the weapon and the armour in order, with only the chosen skill', () => {
   const build = pickBuild(buildStarterContent(), 0, {
-    lines: {
-      'body-armour': [{ stat: 'fight/life', amount: 5000 }],
-      weapon: [
-        { stat: 'fight/damage', amount: 2000 },
-        { stat: 'fight/damage', amount: 739 },
+    lines: new Map([
+      ['body-armour', [{ stat: 'fight/life', amount: 5000 }]],
+      [
+        'weapon',
+        [
+          { stat: 'fight/damage', amount: 2000 },
+          { stat: 'fight/damage', amount: 739 },
+        ],
       ],
-    },
+    ]),
     skillID: 'heavy-swing',
   });
 
@@ -59,10 +62,10 @@ test('it keeps the starting weapon beside armour, and none beside a weapon with 
 
   const builds = [
     pickBuild(content, 0, {
-      lines: { weapon: null, 'body-armour': [{ stat: 'fight/life', amount: 5000 }] },
+      lines: new Map([['body-armour', [{ stat: 'fight/life', amount: 5000 }]]]),
       skillID: null,
     }),
-    pickBuild(content, 0, { lines: { weapon: [], 'body-armour': null }, skillID: null }),
+    pickBuild(content, 0, { lines: new Map([['weapon', []]]), skillID: null }),
   ];
 
   expect(builds.map((build) => build.lines)).toStrictEqual([
@@ -75,9 +78,33 @@ test('it keeps the starting weapon beside armour, and none beside a weapon with 
   ]);
 });
 
+test('it adds the lines of each slot in the order of the content, and none from a slot it lacks', () => {
+  const content = buildStarterContent();
+
+  const slots = [
+    { id: 'ring-2', title: 'Right ring', takes: ['ring'], emptyLines: [] },
+    { id: 'ring-1', title: 'Left ring', takes: ['ring'], emptyLines: [] },
+  ];
+
+  const build = pickBuild({ ...content, gear: { ...content.gear, slots } }, 0, {
+    lines: new Map([
+      ['helmet', [{ stat: 'fight/life', amount: 9000 }]],
+      ['ring-1', [{ stat: 'fight/life', amount: 1 }]],
+      ['ring-2', [{ stat: 'fight/life', amount: 2 }]],
+    ]),
+    skillID: null,
+  });
+
+  expect(build.lines).toStrictEqual([
+    { stat: 'fight/life', amount: 200_000 },
+    { stat: 'fight/life', amount: 2 },
+    { stat: 'fight/life', amount: 1 },
+  ]);
+});
+
 test('it falls back to the first skill once the content drops the chosen one', () => {
   const build = pickBuild(buildStarterContent(), 0, {
-    lines: { weapon: null, 'body-armour': null },
+    lines: new Map(),
     skillID: 'retired',
   });
 

@@ -14,10 +14,14 @@ A start at a revealed node costs the activity's start time. The node must be the
 node or a neighbour of a cleared node. A start over an open stage leaves that stage unpaid. Both
 starts count, so the next fight gets its own seed.
 
-A start names the item in each slot. The build takes the lines of the avatar's level, its weapon and
-its armour, in that order, and the skill that the avatar chose. An empty weapon slot gives the
-starting weapon's lines. A skill that the content no longer has gives the content's first skill. The
-build then holds until the stage closes.
+A start names the item in each slot. The build takes the lines of the avatar's level, then those of
+each slot in the content's order, and the skill that the avatar chose. An empty slot gives the lines
+that the content sets for it, such as the starting weapon's. A skill that the content no longer has
+gives the content's first skill. The build then holds until the stage closes.
+
+An item whose slot is gone, or no longer takes its class, gives no lines, and the start takes it
+off. The `helmet-and-two-rings` chain covers slots that only the content names, and
+`freed-by-a-start` covers the slots that the content took away.
 
 The rule refuses an unknown activity, an item whose fact is missing, and more than 20 marks. Marks
 must have distinct names in ascending order. It also refuses a build, a starting life or an item
@@ -37,12 +41,13 @@ the `arrivals` chains cover them where wolves keep arriving.
 ## wear
 
 A choice puts an item in a slot, or empties the slot, from the next start on. It costs no time and
-pays nothing. The content maps each class of item to one slot, and the rule refuses any other slot.
-The item's class and lines come from its fact, so a content change never alters an item. When
-content moves a class to another slot, wearing the item there empties its old slot. While a stage is
-open, the rule refuses a choice under any version but the stage's. The `gear-during-a-fight`,
-`gear-taken-off` and `wear-moved-class` chains cover the change, and `wear-wrong-slot`,
-`wear-not-revealed` and `choice-version-differs` cover the refusals.
+pays nothing. The content lists the classes that each slot takes, and the rule refuses any other
+class there. The item's class and lines come from its fact, so a content change never alters an
+item. Wearing an item in a second slot empties its first one. A choice takes off every item whose
+slot is gone. While a stage is open, the rule refuses a choice under any version but the stage's.
+The `gear-during-a-fight`, `gear-taken-off`, `wear-moved-class`, `freed-by-a-choice` and
+`taken-out-of-a-lost-slot` chains cover the change. The `wear-wrong-slot`, `wear-lost-slot`,
+`wear-not-revealed` and `choice-version-differs` chains cover the refusals.
 
 ## choose-skill
 

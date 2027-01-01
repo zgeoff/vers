@@ -5,30 +5,70 @@ import { openBunEngine } from '@vers/sqlite-bun';
 import { buildUpgradedContent } from './build-upgraded-content';
 import { gameShape } from './index';
 
-test('it gives content published before gear the gear of this format', () => {
-  const { gear: _, ...published } = buildContent();
+test('it gives the slots of the format before this one a title, the classes they take and what counts while they are empty', () => {
+  const content = buildContent();
 
-  expect(buildUpgradedContent(published)).toStrictEqual(buildContent());
+  const published = {
+    ...content,
+    gear: {
+      slots: [
+        { class: 'sword', slot: 'weapon' },
+        { class: 'body-armour', slot: 'body-armour' },
+      ],
+      startingWeapon: [{ stat: 'fight/damage', amount: 1000 }],
+      skills: content.gear.skills,
+    },
+  };
+
+  expect(buildUpgradedContent(published)).toStrictEqual(content);
 });
 
-test('it keeps the gear of content that has some', () => {
+test('it gives no slot to content that has nothing for it', () => {
   const content = buildContent();
-  const gear = { ...content.gear, skills: content.gear.skills.slice(0, 1) };
+
+  const gear = {
+    slots: [{ class: 'sword', slot: 'weapon' }],
+    startingWeapon: [],
+    skills: [],
+  };
+
+  expect(buildUpgradedContent({ ...content, gear })).toStrictEqual({
+    ...content,
+    gear: {
+      slots: [{ id: 'weapon', title: 'Weapon', takes: ['sword'], emptyLines: [] }],
+      skills: [],
+    },
+  });
+});
+
+test('it keeps content that names its slots', () => {
+  const content = buildContent();
+  const gear = { ...content.gear, slots: content.gear.slots.slice(0, 1) };
 
   expect(buildUpgradedContent({ ...content, gear })).toStrictEqual({ ...content, gear });
 });
 
-test('it gives the content that the wipe-5 migration writes', () => {
+test('it gives the content that the wipe-7 migration writes', () => {
   const engine = openBunEngine(':memory:');
 
   onTestFinished(engine.close);
-  openFile(engine, { ...gameShape, migrations: gameShape.migrations.slice(0, 9) });
+  openFile(engine, { ...gameShape, migrations: gameShape.migrations.slice(0, 11) });
 
-  const { gear: _, ...published } = buildContent();
+  const published = {
+    ...buildContent(),
+    gear: {
+      slots: [
+        { class: 'sword', slot: 'weapon' },
+        { class: 'body-armour', slot: 'body-armour' },
+      ],
+      startingWeapon: [{ stat: 'fight/damage', amount: 1000 }],
+      skills: [],
+    },
+  };
 
   engine.all("INSERT INTO play_rules_files VALUES ('hash', 'source')", []);
   engine.all("INSERT INTO play_contents VALUES ('1', ?)", [JSON.stringify(published)]);
-  engine.all("INSERT INTO play_rules_versions VALUES (1, 'hash', '1', 1, 4, 10, NULL)", []);
+  engine.all("INSERT INTO play_rules_versions VALUES (1, 'hash', '1', 1, 6, 10, NULL)", []);
 
   openFile(engine, gameShape);
 

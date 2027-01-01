@@ -2,19 +2,19 @@ import { stringifyCanonical } from '@vers/canonical-json';
 import { formatStageID } from '@vers/chain';
 import { isNodeSelectable } from '@vers/worldmap';
 import { z } from 'zod/mini';
-import { SLOTS } from '../constants';
+import { collectWornIDs } from '../collect-worn-ids';
 import { buildStageInput } from '../map/build-stage-input';
 import { collectNeighbours } from '../map/collect-neighbours';
 import { parseBuildRecord } from '../parse-build-record';
 import { parseNodeRecord } from '../parse-node-record';
 import type {
-  BuildRecord,
   Entries,
-  FactReader,
   OpenStageBody,
   OpenStageTap,
+  RuleContext,
   Slot,
   WearFact,
+  WornItems,
 } from '../types';
 import { addCounter } from './add-counter';
 import { buildSchemas } from './build-schemas';
@@ -31,8 +31,7 @@ export function buildOpenStage(): Entries['open-stage'] {
       nodeID: schema.NodeSchema,
     }),
     marks: schema.MarksSchema,
-    weapon: z.nullable(schema.ItemIDSchema),
-    'body-armour': z.nullable(schema.ItemIDSchema),
+    worn: schema.WornSchema,
   };
 
   const tap = z.strictObject(fields);
@@ -50,7 +49,7 @@ export function buildOpenStage(): Entries['open-stage'] {
     parseBody: (value) => body.safeParse(value, { jitless: true }).data,
     collectFacts: (_, choice) => [
       { kind: 'revealed-node', id: choice.run.nodeID },
-      ...collectItemIDs(choice).map((id) => ({ kind: 'wear', id }) as const),
+      ...collectWornIDs(choice.worn).map((id) => ({ kind: 'wear', id }) as const),
     ],
     collectReads(sources, _, choice) {
       const run = choice.run;
@@ -62,10 +61,9 @@ export function buildOpenStage(): Entries['open-stage'] {
       return [buildKey, ...nodes];
     },
     completeBody(context, core, choice) {
-      const lines = {
-        weapon: findWorn(context.facts, choice.weapon)?.lines ?? null,
-        'body-armour': findWorn(context.facts, choice['body-armour'])?.lines ?? null,
-      };
+      const lines = new Map(
+        collectFilled(context, choice.worn).map((filled) => [filled.slot, filled.fact.lines]),
+      );
 
       const skillID = parseBuildRecord(context.records.read(buildKey)).skillID;
 
@@ -84,12 +82,12 @@ export function buildOpenStage(): Entries['open-stage'] {
         return { kind: 'refused', reason: 'unknown-activity' };
       }
 
-      const worn = collectItemIDs(entry).flatMap((id) => findWorn(context.facts, id) ?? []);
+      const named = [
+        { kind: 'revealed-node', id: nodeID } as const,
+        ...collectWornIDs(entry.worn).map((id) => ({ kind: 'wear', id }) as const),
+      ];
 
-      if (
-        !context.facts.read({ kind: 'revealed-node', id: nodeID }) ||
-        worn.length < collectItemIDs(entry).length
-      ) {
+      if (!named.every((fact) => context.facts.read(fact))) {
         return { kind: 'refused', reason: 'not-revealed' };
       }
 
@@ -104,8 +102,10 @@ export function buildOpenStage(): Entries['open-stage'] {
         return { kind: 'refused', reason: 'not-reachable' };
       }
 
+      const build = parseBuildRecord(context.records.read(buildKey));
+
       if (
-        !hasSameItems(entry, parseBuildRecord(context.records.read(buildKey))) ||
+        stringifyCanonical(entry.worn) !== stringifyCanonical(build.worn) ||
         formatBuild(entry) !== formatBuild(openStage.completeBody(context, core, entry))
       ) {
         return { kind: 'refused', reason: 'build-differs' };
@@ -120,6 +120,21 @@ export function buildOpenStage(): Entries['open-stage'] {
 
       const input = buildStageInput(context, place, entry);
       const playedMs = activity.startCostMs;
+      const filled = collectFilled(context, entry.worn);
+
+      // an item whose slot is gone, or no longer takes its class, comes off as the fight starts
+      const freed =
+        filled.length === Object.keys(build.worn).length
+          ? []
+          : [
+              {
+                key: buildKey,
+                value: {
+                  ...build,
+                  worn: Object.fromEntries(filled.map((item) => [item.slot, item.fact.id])),
+                },
+              },
+            ];
 
       const openStageState = {
         id: formatStageID(nodeID, place.startNumber, place.stageNumber),
@@ -128,13 +143,13 @@ export function buildOpenStage(): Entries['open-stage'] {
         activityID,
         input,
         marks: entry.marks,
-        worn: worn.map((fact) => ({ itemID: fact.id, class: fact.class })),
+        worn: filled.map((item) => ({ itemID: item.fact.id, class: item.fact.class })),
       };
 
       return {
         kind: 'applied',
         core: { ...core, playedMs: addCounter(core.playedMs, playedMs), openStage: openStageState },
-        puts: [{ key, value: { ...record, starts: addCounter(record.starts, 1) } }],
+        puts: [{ key, value: { ...record, starts: addCounter(record.starts, 1) } }, ...freed],
         pay: null,
         playedMs,
       };
@@ -145,26 +160,31 @@ export function buildOpenStage(): Entries['open-stage'] {
 }
 
 function pickTap(value: OpenStageTap): OpenStageTap {
-  return {
-    run: value.run,
-    marks: value.marks,
-    weapon: value.weapon,
-    'body-armour': value['body-armour'],
-  };
+  return { run: value.run, marks: value.marks, worn: value.worn };
 }
 
-function collectItemIDs(worn: Readonly<Record<Slot, string | null>>) {
-  return [...new Set(SLOTS.flatMap((slot) => worn[slot] ?? []))];
+interface FilledSlot {
+  readonly slot: Slot;
+  readonly fact: WearFact;
 }
 
-function findWorn(facts: FactReader, itemID: string | null): WearFact | undefined {
-  const fact = itemID === null ? undefined : facts.read({ kind: 'wear', id: itemID });
+// The worn items that count in this content, in the order of its slots.
+function collectFilled(
+  context: Pick<RuleContext, 'content' | 'facts'>,
+  worn: WornItems,
+): ReadonlyArray<FilledSlot> {
+  const items = new Map(Object.entries(worn));
 
-  return fact?.kind === 'wear' ? fact : undefined;
-}
+  return context.content.gear.slots.flatMap((slot) => {
+    const itemID = items.get(slot.id);
 
-function hasSameItems(tap: OpenStageTap, record: BuildRecord) {
-  return SLOTS.every((slot) => tap[slot] === record[slot]);
+    const fact =
+      itemID === undefined ? undefined : context.facts.read({ kind: 'wear', id: itemID });
+
+    return fact?.kind === 'wear' && slot.takes.includes(fact.class)
+      ? [{ slot: slot.id, fact }]
+      : [];
+  });
 }
 
 function formatBuild(entry: OpenStageBody) {

@@ -75,12 +75,41 @@ function setupTest() {
     { items: { ...items, rarities: [{ ...items.rarities[0], weight: 0.5 }] } },
     { items: { ...items, rarities: [{ ...items.rarities[0], least: 2, most: 1 }] } },
     { gear: { ...gear, slots: gear.slots.slice(1) } },
-    { gear: { ...gear, slots: [...gear.slots, { class: 'sword', slot: 'body-armour' }] } },
-    { gear: { ...gear, slots: [...gear.slots, { class: 'ring', slot: 'ring' }] } },
+    { gear: { ...gear, slots: [...gear.slots, ...gear.slots.slice(1)] } },
+    ...[
+      { id: '2nd-ring' },
+      { id: '__proto__' },
+      { title: '' },
+      { takes: [] },
+      { takes: ['ring', 'ring'] },
+      { emptyLines: [{ stat: 'missing', amount: 1 }] },
+      { class: 'ring' },
+    ].map((change) => ({
+      gear: {
+        ...gear,
+        slots: [
+          ...gear.slots,
+          { id: 'ring', title: 'Ring', takes: ['ring'], emptyLines: [], ...change },
+        ],
+      },
+    })),
+    {
+      gear: {
+        ...gear,
+        slots: [
+          ...gear.slots,
+          ...Array.from({ length: 9 }, (_, index) => ({
+            id: `ring-${index}`,
+            title: 'Ring',
+            takes: ['ring'],
+            emptyLines: [],
+          })),
+        ],
+      },
+    },
     { gear: { ...gear, skills: [] } },
     { gear: { ...gear, skills: [...gear.skills, ...gear.skills] } },
     { gear: { ...gear, skills: [{ ...gear.skills[0], attackMs: 0 }] } },
-    { gear: { ...gear, startingWeapon: [{ stat: 'missing', amount: 1 }] } },
     { counted: [...counted, ...counted] },
     { counted: [...counted, { ...counted[0], name: 'rusty-sword' }] },
     { drops: [...drops, ...drops] },
@@ -102,10 +131,26 @@ test.each(setupTest())('it refuses invalid content %j', (change) => {
 
 test('it keeps the slot of a class whose last base is gone', () => {
   const content = buildContent();
-  const slots = [...content.gear.slots, { class: 'axe', slot: 'weapon' }];
+  const slots = content.gear.slots.map((slot) => ({ ...slot, takes: [...slot.takes, 'axe'] }));
   const changed = { ...content, gear: { ...content.gear, slots } };
 
   expect(buildContentSchema([], []).safeParse(changed).success).toBe(true);
+});
+
+test('it accepts a third slot, and two slots that take one class', () => {
+  const content = buildContent();
+  const ring = { takes: ['ring'], emptyLines: [] };
+
+  const slots = [
+    ...content.gear.slots,
+    { id: 'helmet', title: 'Helmet', takes: ['helmet'], emptyLines: [] },
+    { ...ring, id: 'ring-1', title: 'Left ring' },
+    { ...ring, id: 'ring-2', title: 'Right ring' },
+  ];
+
+  const changed = { ...content, gear: { ...content.gear, slots } };
+
+  expect(buildContentSchema([], []).safeParse(changed).data?.gear.slots).toMatchObject(slots);
 });
 
 test('it rejects an item behind a mark even when the mark does not trade', () => {

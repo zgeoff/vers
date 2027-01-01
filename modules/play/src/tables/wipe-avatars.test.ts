@@ -31,7 +31,7 @@ function setupTest(migrated = 9) {
     seed() {
       for (const sql of [
         "INSERT INTO play_rules_files VALUES ('hash', 'source')",
-        "INSERT INTO play_contents VALUES ('1', '{}')",
+        `INSERT INTO play_contents VALUES ('1', '{"gear":{"slots":[],"startingWeapon":[]}}')`,
         "INSERT INTO play_rules_versions VALUES (1, 'hash', '1', 1, 3, 10, NULL)",
         `INSERT INTO play_avatars VALUES ('sage', 'ada', 'Sage', 'trade', 'request', 7, 10, NULL,
           900, 5, 'history', 'step', 'entry', 'entry', 3, 'entry', '{}', '{}', 20, 21, 22, '{}', 19,
@@ -65,6 +65,7 @@ function setupTest(migrated = 9) {
 test.each([
   ['before gear', 9],
   ['before a device kept rights', 10],
+  ['before the content named the slots', 11],
 ])(
   'it empties a save from %s, and keeps the versions, the avatars and the sign-ins',
   (_, migrated) => {
@@ -128,11 +129,27 @@ test('it keeps who each avatar is, at level 1 with no XP and no history', () => 
   ]);
 });
 
-test('it adds gear to the published content, as the content that the next version is made from', () => {
-  const ctx = setupTest();
+test('it moves the slots of the published content into titled slots, as the content that the next version is made from', () => {
+  const ctx = setupTest(11);
 
   ctx.seed();
-  ctx.all("INSERT INTO play_contents VALUES ('11', ?)", ['{"contentVersion":"11","items":"kept"}']);
+
+  ctx.all("INSERT INTO play_contents VALUES ('11', ?)", [
+    JSON.stringify({
+      contentVersion: '11',
+      items: 'kept',
+      gear: {
+        slots: [
+          { class: 'body-armour', slot: 'body-armour' },
+          { class: 'sword', slot: 'weapon' },
+          { class: 'axe', slot: 'weapon' },
+        ],
+        startingWeapon: [{ stat: 'fight/damage', amount: 1000 }],
+        skills: [{ id: 'weapon', title: 'Swing', damageMilli: 14_000, attackMs: 1250 }],
+      },
+    }),
+  ]);
+
   ctx.all("UPDATE play_rules_versions SET content_version = '11'", []);
 
   const opened = ctx.wipe();
@@ -147,14 +164,15 @@ test('it adds gear to the published content, as the content that the next versio
     items: 'kept',
     gear: {
       slots: [
-        { class: 'sword', slot: 'weapon' },
-        { class: 'body-armour', slot: 'body-armour' },
+        {
+          id: 'weapon',
+          title: 'Weapon',
+          takes: ['sword', 'axe'],
+          emptyLines: [{ stat: 'fight/damage', amount: 1000 }],
+        },
+        { id: 'body-armour', title: 'Body armour', takes: ['body-armour'], emptyLines: [] },
       ],
-      startingWeapon: [{ stat: 'fight/damage', amount: 1000 }],
-      skills: [
-        { id: 'weapon', title: 'Swing', damageMilli: 14_000, attackMs: 1250 },
-        { id: 'heavy-swing', title: 'Heavy swing', damageMilli: 30_000, attackMs: 2500 },
-      ],
+      skills: [{ id: 'weapon', title: 'Swing', damageMilli: 14_000, attackMs: 1250 }],
     },
   });
 });

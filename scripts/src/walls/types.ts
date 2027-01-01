@@ -24,6 +24,7 @@ export interface Inventory {
   tables: Array<string>;
   workshopNames: Array<string>;
   toyNames: Array<ToyName>;
+  slotNames: Array<string>;
 }
 
 // a file that names a feature or an effect that isn't its own

@@ -3,7 +3,7 @@ import type { Entry } from '@vers/chain';
 import type { Build, StageCondition, StageInput, StageOutcome, StageTally } from '@vers/fight';
 import type { ItemContent } from '@vers/item';
 import type { CountedContent, ItemClass, ItemID, Mark, Name } from '@vers/ledger-contract';
-import type { Figure } from '@vers/report';
+import type { Figure, Worn } from '@vers/report';
 import type { StatLine, StatName } from '@vers/stats';
 
 export interface AvatarCore {
@@ -22,12 +22,7 @@ export interface OpenStage {
   readonly marks: ReadonlyArray<Mark>;
 
   // what the avatar wore at the start, in slot order, for the report of this stage
-  readonly worn: ReadonlyArray<WornItem>;
-}
-
-export interface WornItem {
-  readonly itemID: ItemID;
-  readonly class: ItemClass;
+  readonly worn: ReadonlyArray<Worn>;
 }
 
 export interface StagePlace {
@@ -49,18 +44,23 @@ export interface BuildKey {
   readonly id: 'build';
 }
 
-export type Slot = 'body-armour' | 'weapon';
+// the ID of one of the content's slots
+export type Slot = string;
 
-export interface BuildRecord extends Readonly<Record<Slot, ItemID | null>> {
+// what fills each slot. An empty slot has no key
+export type WornItems = Readonly<Record<Slot, ItemID>>;
+
+export interface BuildRecord {
   readonly shape: number;
+  readonly worn: WornItems;
 
   // null until the first choice
   readonly skillID: string | null;
 }
 
-// what a build adds to the avatar's level, with a slot at null while it is empty
+// what a build adds to the avatar's level. An empty slot has no lines here
 export interface BuildChoices {
-  readonly lines: Readonly<Record<Slot, ReadonlyArray<StatLine> | null>>;
+  readonly lines: ReadonlyMap<Slot, ReadonlyArray<StatLine>>;
   readonly skillID: string | null;
 }
 
@@ -177,9 +177,12 @@ export interface ChooseSkillBody {
   readonly skillID: string;
 }
 
-export interface OpenStageTap extends Readonly<Record<Slot, ItemID | null>> {
+export interface OpenStageTap {
   readonly run: { readonly kind: 'start'; readonly activityID: string; readonly nodeID: string };
   readonly marks: ReadonlyArray<Mark>;
+
+  // all that the build record names, a slot that the content took away included
+  readonly worn: WornItems;
 }
 
 export interface OpenStageBody extends OpenStageTap {
@@ -263,14 +266,22 @@ export interface ContentDocument {
 }
 
 export interface GearContent {
-  // where each class of item goes
-  readonly slots: ReadonlyArray<{ readonly class: ItemClass; readonly slot: Slot }>;
-
-  // what an avatar hits with while its weapon slot is empty
-  readonly startingWeapon: ReadonlyArray<StatLine>;
+  // in the order in which gear adds its lines to a build, and in which a report lists it
+  readonly slots: ReadonlyArray<SlotContent>;
 
   // the first is the skill of an avatar that never chose
   readonly skills: readonly [SkillContent, ...Array<SkillContent>];
+}
+
+export interface SlotContent {
+  readonly id: Slot;
+  readonly title: string;
+
+  // the classes of item that it takes. Two slots can take one class
+  readonly takes: ReadonlyArray<ItemClass>;
+
+  // what the avatar gets from the slot while it is empty, such as the weapon that it starts with
+  readonly emptyLines: ReadonlyArray<StatLine>;
 }
 
 export interface SkillContent {

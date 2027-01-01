@@ -7,9 +7,9 @@ test('it wipes both databases and refuses older apps with each new play format',
   const numbers = collectWipeNumbers();
 
   expect(numbers).toStrictEqual({
-    playFormat: 6,
-    appNumber: 5,
-    lowestSendingApp: 4,
+    playFormat: 7,
+    appNumber: 6,
+    lowestSendingApp: 6,
     game: `wipe-${numbers.playFormat}`,
     features: `wipe-${numbers.playFormat}`,
   });

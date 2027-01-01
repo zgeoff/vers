@@ -7,6 +7,7 @@ test.each([
   { reason: 'missing-link', title: 'Some play was lost', text: /no longer has/u },
   { reason: 'avatar-deleted', title: 'Avatar deleted', text: /was deleted/u },
   { reason: 'restored', title: 'The game went back in time', text: /trades and sales/u },
+  { reason: 'game-changed', title: 'The game changed', text: /every avatar starts again/u },
   { reason: 'a-new-reason', title: 'Some play has ended', text: /The game ended the play/u },
 ])('it words the reason $reason', (input) => {
   const told = formatNotice(

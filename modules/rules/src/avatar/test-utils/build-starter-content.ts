@@ -29,10 +29,14 @@ export function buildStarterContent(): ContentDocument {
     items: { rarities: [], bases: [], affixes: [], crafts: [] },
     gear: {
       slots: [
-        { class: 'sword', slot: 'weapon' },
-        { class: 'body-armour', slot: 'body-armour' },
+        {
+          id: 'weapon',
+          title: 'Weapon',
+          takes: ['sword'],
+          emptyLines: [{ stat: 'fight/damage', amount: 1000 }],
+        },
+        { id: 'body-armour', title: 'Body armour', takes: ['body-armour'], emptyLines: [] },
       ],
-      startingWeapon: [{ stat: 'fight/damage', amount: 1000 }],
       skills: [
         { id: 'weapon', title: 'Swing', damageMilli: 14_000, attackMs: 1250 },
         { id: 'heavy-swing', title: 'Heavy swing', damageMilli: 30_000, attackMs: 2500 },

@@ -29,6 +29,10 @@ export function buildShownContent(content: ContentDocument, next: ContentDocumen
       })),
     ],
     skills: content.gear.skills.map((skill) => ({ skillID: skill.id, title: skill.title })),
-    slots: content.gear.slots.map((rule) => ({ class: rule.class, slot: rule.slot })),
+    slots: content.gear.slots.map((slot) => ({
+      slot: slot.id,
+      title: slot.title,
+      takes: slot.takes,
+    })),
   };
 }

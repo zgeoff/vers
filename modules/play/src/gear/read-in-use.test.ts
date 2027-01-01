@@ -13,7 +13,6 @@ function setupTest() {
     ...ctx,
     right,
     fact: prepared.fact,
-    bare: { weapon: null, 'body-armour': null },
     inUse: [{ itemID: 'sword', untilMs: null }],
   };
 }
@@ -56,16 +55,16 @@ test('it keeps an item in use while an entry that names it waits for its proof',
 
   const waiting = ctx.readUse(['sword']);
 
-  ctx.settleAll(ctx.bare);
+  ctx.settleAll({});
 
   expect([waiting, ctx.readUse(['sword'])]).toStrictEqual([ctx.inUse, []]);
 });
 
-test('it keeps an item in use while the proven build wears it', () => {
+test('it keeps an item in use while the proven build wears it, whatever its slot is called', () => {
   const ctx = setupTest();
 
   ctx.send([ctx.writeWear(ctx.fact)]);
-  ctx.settleAll({ ...ctx.bare, weapon: 'sword' });
+  ctx.settleAll({ 'ring-2': 'sword' });
   ctx.giveBack(ctx.right);
 
   expect(ctx.readUse(['sword'])).toStrictEqual(ctx.inUse);
@@ -82,7 +81,7 @@ test('it keeps an item in use until the close of the stage that opened with it i
   });
 
   ctx.send([wear, start]);
-  ctx.settleAll(ctx.bare);
+  ctx.settleAll({});
   ctx.giveBack(ctx.right);
 
   const open = ctx.readUse(['sword']);
@@ -91,7 +90,7 @@ test('it keeps an item in use until the close of the stage that opened with it i
 
   const closing = ctx.readUse(['sword']);
 
-  ctx.settleAll(ctx.bare);
+  ctx.settleAll({});
 
   expect({ open, closing, closed: ctx.readUse(['sword']) }).toStrictEqual({
     open: ctx.inUse,

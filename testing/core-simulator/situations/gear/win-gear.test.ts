@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { buildGoldContent } from '@vers/rules/fixtures';
+import { buildContent, buildGoldContent } from '@vers/rules/fixtures';
 import { fight, readSaved, required, start, until, withDevice } from '../../with-device';
 import { deliverLinks } from '../links/deliver-links';
 import { pickEntry } from '../links/pick-entry';
@@ -11,6 +11,7 @@ import { waitForPay } from '../wait-for-pay';
 import { burnItem } from './burn-item';
 import { collectItemLines } from './collect-item-lines';
 import { readFights } from './read-fights';
+import { winDrops } from './win-drops';
 import { winGear } from './win-gear';
 
 test('it fights with a worn sword and vest, and gets paid for that fight', async () => {
@@ -389,6 +390,161 @@ test('it proves a fight with an affix that the content dropped since, and keeps 
     expect(readFights(waiting)[0]?.gearLines).toStrictEqual(worn);
     expect(readFights(later)[0]?.gearLines).toStrictEqual(worn);
     expect(paid).toHaveLength(3);
+  });
+});
+
+test('it fights in a helmet and two rings that only the content names, online and offline, and gets paid', async () => {
+  await withDevice({}, async (world, device) => {
+    const content = buildGoldContent();
+    const ring = { slots: 1, lines: [{ stat: 'fight/damage' as const, amount: 500 }] };
+    const finds = ['cap', 'copper-ring', 'silver-ring'];
+
+    const won = await winDrops(world, device, {
+      ...content,
+      items: {
+        ...content.items,
+        rarities: content.items.rarities.filter((rarity) => rarity.most === 0),
+        bases: [
+          ...content.items.bases,
+          {
+            name: 'cap',
+            title: 'Cap',
+            class: 'helmet',
+            slots: 1,
+            lines: [{ stat: 'fight/life', amount: 3000 }],
+          },
+          { ...ring, name: 'copper-ring', title: 'Copper ring', class: 'ring' },
+          { ...ring, name: 'silver-ring', title: 'Silver ring', class: 'ring' },
+        ],
+      },
+      gear: {
+        ...content.gear,
+        slots: [
+          ...content.gear.slots,
+          { id: 'helmet', title: 'Helmet', takes: ['helmet'], emptyLines: [] },
+          { id: 'ring-1', title: 'Left ring', takes: ['ring'], emptyLines: [] },
+          { id: 'ring-2', title: 'Right ring', takes: ['ring'], emptyLines: [] },
+        ],
+      },
+      drops: [
+        {
+          enemy: 'wolf',
+          gives: finds.map((name) => ({ kind: 'item', name, chance: 1, needs: null })),
+        },
+      ],
+    });
+
+    const cap = required(won.find((item) => item.base === 'cap'));
+    const copper = required(won.find((item) => item.base === 'copper-ring'));
+    const silver = required(won.find((item) => item.base === 'silver-ring'));
+    const tap = { avatarID: world.id, kind: 'wear' } as const;
+
+    const answers = [
+      await device.writeChoice({ ...tap, body: { slot: 'helmet', itemID: cap.id } }),
+      await device.writeChoice({ ...tap, body: { slot: 'ring-1', itemID: copper.id } }),
+      await device.writeChoice({ ...tap, body: { slot: 'ring-2', itemID: silver.id } }),
+    ];
+
+    await world.flush(device);
+
+    await fight(world, device);
+    await waitForPay(world, 2);
+
+    const online = world.deliveries.flatMap((delivery) => delivery.input.links);
+
+    const offline = await playOffline(world, device, ['fight']);
+
+    await goOnline(world, device);
+
+    const paid = await waitForPay(world, 3);
+
+    const worn = [
+      { itemID: cap.id, class: 'helmet' },
+      { itemID: copper.id, class: 'ring' },
+      { itemID: silver.id, class: 'ring' },
+    ];
+
+    // the two rings together save a hit of the starting weapon
+    const ringed = {
+      gearLines: [
+        { stat: 'fight/damage', amount: 1000 },
+        { stat: 'fight/life', amount: 3000 },
+        { stat: 'fight/damage', amount: 500 },
+        { stat: 'fight/damage', amount: 500 },
+      ],
+      skillID: 'weapon',
+      playedMs: 1251,
+    };
+
+    expect(answers).toStrictEqual([{ kind: 'written' }, { kind: 'written' }, { kind: 'written' }]);
+    expect(readFights(online)[1]).toStrictEqual(ringed);
+    expect(readFights(offline)).toStrictEqual([ringed]);
+    expect(paid).toHaveLength(3);
+    expect(world.reports.slice(-2).map((report) => report.worn)).toStrictEqual([worn, worn]);
+    expect(world.told).toStrictEqual([]);
+  });
+});
+
+test('it lets the vest leave once a fight is proved on content that took its slot away', async () => {
+  await withDevice({}, async (world, device) => {
+    const gear = await winGear(world, device);
+
+    const content = buildGoldContent();
+    const tap = { avatarID: world.id, kind: 'wear' } as const;
+
+    await device.writeChoice({ ...tap, body: { slot: 'weapon', itemID: gear.sword.id } });
+    await device.writeChoice({ ...tap, body: { slot: 'body-armour', itemID: gear.vest.id } });
+    await world.flush(device);
+
+    // the release restarts the game, and a check that it cuts off waits for a retry on the world's clock
+    await until(async () => {
+      const latest = await world.read();
+
+      return latest.news.settledID === latest.tipEntryID;
+    });
+
+    // content passes the check of a publish only when nothing in it drops a class that no slot takes
+    await world.releaseContent(
+      buildContent({
+        ...content,
+        items: {
+          ...content.items,
+          bases: content.items.bases.filter((base) => base.class !== 'body-armour'),
+          affixes: content.items.affixes.filter((affix) => !affix.fits.includes('body-armour')),
+        },
+        gear: {
+          ...content.gear,
+          slots: content.gear.slots.filter((slot) => slot.id !== 'body-armour'),
+        },
+        drops: [],
+      }),
+    );
+
+    const worn = await burnItem(world, gear.vest.id);
+
+    await world.flush(device);
+
+    const links = await playOffline(world, device, ['fight']);
+
+    await goOnline(world, device);
+
+    const paid = await waitForPay(world, 2);
+
+    // the device gives the vest back with its next call after the fight landed
+    await goOnline(world, device);
+
+    await until(async () => {
+      const burnt = await burnItem(world, gear.vest.id);
+
+      return burnt === 'done';
+    });
+
+    const sword = await burnItem(world, gear.sword.id);
+
+    expect([worn, sword]).toStrictEqual(['in-use', 'in-use']);
+    expect(readFights(links)[0]?.gearLines).toStrictEqual(collectItemLines(gear.sword));
+    expect(paid).toHaveLength(2);
+    expect(world.told).toStrictEqual([]);
   });
 });
 

@@ -1,16 +1,12 @@
 import { z } from 'zod/mini';
-import { SLOTS } from '../constants';
 import { parseBuildRecord } from '../parse-build-record';
 import type { Entries } from '../types';
 import { buildSchemas } from './build-schemas';
 
 export function buildWear(): Entries['wear'] {
   const key = { kind: 'build', id: 'build' } as const;
-
-  const body = z.strictObject({
-    slot: z.enum(SLOTS),
-    itemID: z.nullable(buildSchemas().ItemIDSchema),
-  });
+  const schema = buildSchemas();
+  const body = z.strictObject({ slot: schema.SlotSchema, itemID: z.nullable(schema.ItemIDSchema) });
 
   const parseBody: Entries['wear']['parseBody'] = (value) =>
     body.safeParse(value, { jitless: true }).data;
@@ -31,6 +27,16 @@ export function buildWear(): Entries['wear'] {
         return { kind: 'refused', reason: 'stage-version-differs' };
       }
 
+      const slots = context.content.gear.slots;
+      const rule = slots.find((candidate) => candidate.id === slot);
+      const record = parseBuildRecord(context.records.read(key));
+      const worn = Object.entries(record.worn);
+
+      // the content may have taken a slot away while an item was in it, and the item still comes off
+      if (!rule && (itemID !== null || !worn.some(([filled]) => filled === slot))) {
+        return { kind: 'refused', reason: 'malformed' };
+      }
+
       if (itemID !== null) {
         const fact = context.facts.read({ kind: 'wear', id: itemID });
 
@@ -38,25 +44,25 @@ export function buildWear(): Entries['wear'] {
           return { kind: 'refused', reason: 'not-revealed' };
         }
 
-        const fits = context.content.gear.slots.some(
-          (rule) => rule.class === fact.class && rule.slot === slot,
-        );
-
-        if (!fits) {
+        if (rule?.takes.includes(fact.class) !== true) {
           return { kind: 'refused', reason: 'malformed' };
         }
       }
 
-      const record = parseBuildRecord(context.records.read(key));
+      // one item never fills two slots, and one in a slot that the content took away is free
+      const kept = worn.filter(
+        ([filled, wornID]) =>
+          filled !== slot &&
+          wornID !== itemID &&
+          slots.some((candidate) => candidate.id === filled),
+      );
 
-      // content can move a class to another slot, and one item never fills two
-      const keep = (worn: string | null) => (worn === itemID ? null : worn);
-      const others = { weapon: keep(record.weapon), 'body-armour': keep(record['body-armour']) };
+      const added = itemID === null ? [] : [[slot, itemID] as const];
 
       return {
         kind: 'applied',
         core,
-        puts: [{ key, value: { ...record, ...others, [slot]: itemID } }],
+        puts: [{ key, value: { ...record, worn: Object.fromEntries([...kept, ...added]) } }],
         playedMs: 0,
         pay: null,
       };

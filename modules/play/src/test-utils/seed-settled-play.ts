@@ -1,15 +1,18 @@
+import type { WornItems } from '@vers/rules';
+import { parseBuildRecord } from '@vers/rules/contract';
 import type { Tx } from '@vers/sqlite';
 import { play } from '../storage/play';
 
 interface SettledPlay {
   readonly avatarID: string;
-  readonly build: Readonly<Record<string, string | null>>;
+  readonly worn: WornItems;
   readonly nowMs: number;
 }
 
 // what a proof of every entry so far leaves behind
 export function seedSettledPlay(tx: Tx, settled: SettledPlay) {
   const avatarID = settled.avatarID;
+  const build = { ...parseBuildRecord(undefined), worn: settled.worn };
 
   tx.all(
     play
@@ -25,7 +28,7 @@ export function seedSettledPlay(tx: Tx, settled: SettledPlay) {
       avatar_id: avatarID,
       kind: 'build',
       id: 'build',
-      value_json: JSON.stringify(settled.build),
+      value_json: JSON.stringify(build),
     }),
   );
 

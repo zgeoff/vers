@@ -20,7 +20,7 @@ assert.ok(bundle.metafile);
 for (const path of Object.keys(bundle.metafile.inputs)) {
   assert.doesNotMatch(
     path,
-    /testing\/|modules\/(?:effect-[^/]+|fight|item)\/|modules\/stats\/(?!src\/stat-names\.generated\.ts$)|modules\/rules\/(?!src\/(?:avatar\/(?:content\/is-content-document|constants|hash-read-fact|is-wear-fact|parse-build-record|parse-record-key)|is-rules|is-json|run-chain|constants|contract)\.ts$)|services\/|test-signer|src\/(?:routes\/|router\.tsx|routeTree|lib\/rpc)/u,
+    /testing\/|modules\/(?:effect-[^/]+|fight|item)\/|modules\/stats\/(?!src\/stat-names\.generated\.ts$)|modules\/rules\/(?!src\/(?:avatar\/(?:content\/is-content-document|collect-worn-ids|constants|hash-read-fact|is-slot-id|is-wear-fact|parse-build-record|parse-record-key)|is-rules|is-json|run-chain|constants|contract)\.ts$)|services\/|test-signer|src\/(?:routes\/|router\.tsx|routeTree|lib\/rpc)/u,
   );
 }
 
@@ -199,7 +199,7 @@ async function startJourney() {
 
           return gate.url.origin;
         },
-        generation: 26,
+        generation: 42,
         content: 'recorded',
       });
     } catch (error) {

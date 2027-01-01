@@ -20,6 +20,7 @@
     "@vers/chain-contract": "workspace:*",
     "@vers/ledger-contract": "workspace:*",
     "@vers/replay-contract": "workspace:*",
+    "@vers/report": "workspace:*",
     "zod": "catalog:"
   },
   "devDependencies": {

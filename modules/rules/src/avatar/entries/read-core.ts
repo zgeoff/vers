@@ -1,6 +1,7 @@
 import type { Json } from '@vers/canonical-json';
+import { MAX_WORN } from '@vers/report';
 import { z } from 'zod/mini';
-import { MAX_XP, SHAPE, SLOTS } from '../constants';
+import { MAX_XP, SHAPE } from '../constants';
 import type { AvatarCore } from '../types';
 import { buildSchemas } from './build-schemas';
 
@@ -49,7 +50,7 @@ export function readCore(stored: Json): AvatarCore {
     input,
     worn: z
       .array(z.strictObject({ itemID: schema.ItemIDSchema, class: schema.ItemClassSchema }))
-      .check(z.maxLength(SLOTS.length)),
+      .check(z.maxLength(MAX_WORN)),
   });
 
   const core = z.strictObject({

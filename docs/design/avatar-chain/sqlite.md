@@ -200,7 +200,9 @@ interface BrowserFiles {
 - Never edit a migration that has reached `main`. When two pull requests take one number, the later
   one to merge takes the next.
 - A migration imports nothing but its type from `modules/sqlite`. It uses SQL and functions written
-  in its own file, so a change to today's code can't change how an old file is read.
+  in its own file, so a change to today's code can't change how an old file is read. The exception
+  is the function that empties the tables, which every wipe shares. Never change that function:
+  empty a later table in the migration that calls it.
 - Use only SQL that Bun's SQLite and the browser build both have. They are different versions.
 - `openFile` undoes a migration that leaves a reference to a missing row.
 - A script makes the row types from the migrations, and CI fails when they are stale.
