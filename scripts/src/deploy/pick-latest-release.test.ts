@@ -124,6 +124,23 @@ test('it reads the release from the machine that holds its commit', () => {
   });
 });
 
+test('it passes over a machine whose image has no digest', () => {
+  const config = { env: { GIT_SHA: 'beadfee' }, metadata: { fly_release_version: '12' } };
+
+  const machines = [
+    { config, image_ref: { registry: 'ghcr.io', repository: 'acme/game', tag: 'stable' } },
+    {
+      config,
+      image_ref: { registry: 'ghcr.io', repository: 'acme/game', digest: 'sha256:3f9c2a7e' },
+    },
+  ];
+
+  expect(pickLatestRelease([{ Status: 'complete', Version: 12 }], machines)).toStrictEqual({
+    gitSHA: 'beadfee',
+    image: 'ghcr.io/acme/game@sha256:3f9c2a7e',
+  });
+});
+
 test.each([
   { title: 'an app with no machine', machines: [] },
   {

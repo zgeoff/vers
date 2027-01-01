@@ -16,7 +16,7 @@ const machineConfigSchema = z
 // the image that Fly resolved; `config.image` can hold a tag alone, which may name another image by
 // the time of a roll back
 const imageRefSchema = z
-  .object({ digest: z.string(), registry: z.string(), repository: z.string() })
+  .object({ digest: z.string().optional(), registry: z.string(), repository: z.string() })
   .readonly();
 
 const machinesSchema = z.array(
@@ -44,7 +44,7 @@ export function pickLatestRelease(releases: unknown, machines: unknown): AppRele
       const gitSHA = machine.config?.env?.['GIT_SHA'];
       const ref = machine.image_ref;
 
-      return complete.has(version) && gitSHA !== undefined && ref !== undefined
+      return complete.has(version) && gitSHA !== undefined && ref?.digest !== undefined
         ? [{ gitSHA, image: `${ref.registry}/${ref.repository}@${ref.digest}`, version }]
         : [];
     })
