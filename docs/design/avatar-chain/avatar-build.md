@@ -33,14 +33,13 @@ await device.writeChoice({ avatarID, kind: 'choose-skill', body: { skillID: 'hea
 type Choice =
   | { kind: 'wear'; body: { slot: Slot; itemID: ItemID | null } }
   | { kind: 'choose-skill'; body: { skillID: string } };
-type Slot = 'body-armour' | 'weapon';
+type Slot = Name; // one of the content's slots, such as 'weapon'
 
 // modules/rules. One record for each avatar, beside its node records
 type BuildKey = { kind: 'build'; id: 'build' };
 interface BuildRecord {
   shape: number;
-  weapon: ItemID | null;
-  'body-armour': ItemID | null;
+  worn: Readonly<Record<Slot, ItemID>>; // an empty slot has no key
   skillID: string | null; // null until the first choice
 }
 ```
@@ -48,14 +47,13 @@ interface BuildRecord {
 ### What a start names
 
 A rule's `collectFacts` runs [before it can read a record](./avatar-rules.md#one-rule). To make a
-tap, the device therefore reads the build record first and names both items in the start.
+tap, the device therefore reads the build record first and names every worn item in the start.
 
 ```ts
 // modules/rules
 interface OpenStageTap {
   // …existing fields
-  weapon: ItemID | null;
-  'body-armour': ItemID | null;
+  worn: Readonly<Record<Slot, ItemID>>;
 }
 
 type WearKey = { kind: 'wear'; id: ItemID }; // one more member of FactKey
@@ -112,8 +110,8 @@ damage and attack times. Gear never changes the choice.
 - The avatar screen lists the avatar's own gear through
   [`readGoods`](./delivery.md#what-the-device-reads). It offers Wear only for free items, and marks
   a held one.
-- In content, map each item class to one slot. Map `sword` to the weapon slot and `body-armour` to
-  the armour slot.
+- The content holds the only list of slots, in order. Each slot has a title and the classes that it
+  takes, so two ring slots can take one class. Taking a slot away frees the item that was in it.
 - A rule refuses an extra field, a wrong slot or an unknown skill as `malformed`, and a missing fact
   as `not-revealed`. The device then writes nothing, and says how to choose again.
 - A choice has the role `other`, a `playedMs` of 0 and no pay. It changes one field of the build
@@ -129,7 +127,7 @@ damage and attack times. Gear never changes the choice.
 
 - Every start, a repeat included, reads the build record. When its items differ from the tap's, the
   rule refuses with `build-differs`, even for two swords with equal lines.
-- `pickBuild` takes the level's lines, then the weapon's, then the armour's. Only an empty weapon
+- `pickBuild` takes the level's lines, then each worn item's, in slot order. Only an empty weapon
   slot gets the starting weapon's lines. The chosen skill is the only one in `Build.skills`.
 - The opening build holds for the whole stage, its pay and the report. A choice changes no step.
 - After the first entry, link each entry to the one before it. Link each step to the last step of
@@ -160,7 +158,7 @@ fight. Omit empty slots and the starting weapon.
 | Case                                                                                           | What must hold                                                                                        |
 | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | Wear [wolf 7's sword and wolf 4's vest](./drops.md#worked-example)                             | 2,739 more damage in place of the starting weapon's, and 5,000 more life, on the device and in replay |
-| Change both slots and the skill during a fight, with no connection, and reopen before delivery | The running fight ends as it would have. The next one uses the new build. Each pays once              |
+| Change every slot and the skill during a fight, with no connection, and reopen before delivery | The running fight ends as it would have. The next one uses the new build. Each pays once              |
 | Wear a held item, another avatar's item, or an item in the wrong slot                          | Nothing is written                                                                                    |
 | Send a start that is right but for its build, or one with a changed fact                       | The game takes the first, and holds it once replay has differed twice. The second never lands         |
 | List a sword on the market while a disconnected device wears it                                | `in-use`, until the device takes it off, sends its last use and returns the right                     |
@@ -174,7 +172,7 @@ Play the valid cases online and completely offline.
 
 ## Decisions
 
-- **Gear counts in the first real journey.** It is what the original's history could never hold.
+- **Gear counts in every fight.**
 - **Two slots and two skills are enough to prove it.** The owner designs the real ones.
 
 ## Designer's calls and assumptions

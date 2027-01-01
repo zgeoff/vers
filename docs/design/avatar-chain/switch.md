@@ -1,36 +1,12 @@
-# Move the live game over
+# Wipe saved avatars
 
-vers has no players to protect, so one release replaces the old game with the new one. The accounts
-stay as they are in [`accounts.db`](./accounts.md#one-service). Players start without avatars.
-
-## The switch
-
-Once the first real journey works, one pull request makes the web service serve
-[the new game](./web-app.md) and deletes the old one. It needs the owner's yes. The game is down
-while it deploys.
-
-1. Publish the first content.
-2. Merge. The release starts the game, features, replay and keys services, and the web service
-   passes calls on to them.
-3. Sign in with an old account and with a new one. With each, fight, sell a drop, and reload.
-4. Delete the old services, their contracts, the old game's code and tests, `store-postgres`, the
-   job queue and the migrate job. Move the web service and accounts to
-   [the start-up code](./services.md) that the others use, and delete the old service libs.
-5. Delete vers's own Postgres database, once the owner has agreed to its exact name. Keep the old
-   account tables in it until then. The database should be `vers`, on the `main` and `dev` branches
-   of the Neon project `vers`. Read it from Neon first. Keep the project and its branches, because
-   the analytics and error trackers each keep a database there.
-
-A fault after the switch is fixed with another release, and nothing returns to the old game. A page
-that was open before the switch stops working until it reloads.
-
-Keep the product events. Their `activityID` is the ID of the entry that opened the stage.
+Every avatar is disposable. A wipe clears each one's progress, items and history, and keeps its
+name. Accounts stay as they are in [`accounts.db`](./accounts.md#one-service).
 
 ## Wiping saved avatars
 
-Every avatar is disposable. A pull request that changes what stored play means wipes them all, with
-no approval and no command to run. Each wipe is a deliberate change of a number, never a side
-effect.
+A pull request that changes what stored play means wipes every avatar, with no approval and no
+command to run. Each wipe is a deliberate change of a number, never a side effect.
 
 ```ts
 // modules/rules. Raise it in each pull request that changes what stored play means: a core's or a
@@ -68,10 +44,4 @@ Then:
 
 ## Decisions
 
-- **The game switches over in one step,** and no contract keeps an old shape.
 - **Saved avatars are disposable** until the owner is attached to one. Accounts are kept.
-- **Downtime is fine,** so nothing runs side by side.
-
-## Accepted risks
-
-- **The live game is down while the switch deploys.** It ends with the release.

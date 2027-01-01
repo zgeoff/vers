@@ -56,6 +56,10 @@ as the device's session. With no answer, the game opens as the account that is s
 nobody is signed in to the site, the game asks for a sign-in, and the play stays saved for its
 account.
 
+The account page, `/account`, holds the email, password, two-factor and log-out, and leads back to
+the game. `openAccount` opens it. Logging out on the site or in the game logs out both, so the game
+asks for a sign-in even with no connection.
+
 Choosing an avatar of the other kind saves the choice and reloads the page, so the parts are picked
 once. Nothing past `start-play.ts` asks how the avatar plays.
 
@@ -190,8 +194,8 @@ Show the progress, the drops and the kills of the time away, once.
 
 - **Build `/play` separately.** TanStack Start's SPA mode prerenders one shell for the whole app,
   and `ssr: false` still renders the shell on the server with a fresh security code.
-- **Assumes that the new build can finish the old fight.** The first test proves it before the rest
-  is built. If it can't, the old build has to finish the fight before the new one opens.
+- **Assumes that the new build can finish the old fight.** The first test proves it. If it can't,
+  the old build has to finish the fight before the new one opens.
 - **Assumes that the worker's policy lets it load a rules file.** If a browser blocks it, serve the
   file from the saved set.
 

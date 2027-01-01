@@ -84,7 +84,8 @@ browser.
 - CI makes an unsigned build for Windows, macOS and Linux on each release.
 - CI compiles the Bun program with
   [`bun build --compile`](https://bun.com/docs/bundler/executables), and passes each worker's file
-  as an entry point. Never compile it ahead of time with `bun compile`.
+  as an entry point. Never compile it ahead of time with `bun compile`. For Windows, add
+  `--windows-hide-console`, so that no console opens beside the window.
 - Each system draws with its own web view: Chromium on Windows, WebKit on macOS, and WebKitGTK on
   Linux. None of them runs the game or keeps a save, so the desktop app proves nothing about
   Safari's storage or its workers.

@@ -37,6 +37,7 @@ imports and type imports, so none of them gets round a rule.
 | A module imports modules and libs, and a lib imports only libs                                     | Fight code that knows about a server                                      |
 | Only the ledger changes who owns something, and only `modules/play` imports it                     | Two copies of one sword                                                   |
 | One package talks to each outside system                                                           | A second way to write the save                                            |
+| An app never imports another app                                                                   | A workshop page that stops with its CLI                                   |
 | A service never imports another service                                                            | One change that breaks two servers                                        |
 | `modules/game-client` imports no app, service, adapter, router, server code, device or fight rules | A game that runs only inside the web app, or fights on the screens' side  |
 | The device and the rules import no browser code, React or game client                              | A game that can play only inside a browser                                |
@@ -56,8 +57,11 @@ These entries refine them:
 - A module's test files and `test-utils/` import a SQLite adapter to open a file. They can't get it
   from `testing/sqlite-test`, which imports each module that owns tables.
 - A type check with no browser types and no Bun types covers the device and the rules.
-- `chex name-leaks` keeps feature names out of the core, and a lint rule refuses another package's
-  name in a string. They stop a guild tied into the shop with no import to show it.
+- A check keeps feature names out of the core and the workshop's name out of the game, and a lint
+  rule refuses another package's name in a string. They stop a guild tied into the shop with no
+  import to show it.
+- Only a generated list imports an effect. Only a generated list, or a module that joins two
+  features, imports a feature.
 
 `zgeoff/no-unported-call` stays on for apps and services. Give no package a `turbo.json` tag. Turbo
 counts test dependencies and follows every chain, so it would refuse a module whose tests use a real
@@ -101,8 +105,8 @@ can make replay diverge and leave the fight unpaid. Enforce the list with one li
 7. **Online and offline agree,** as [below](#play-both-ways).
 8. **Each feature comes out cleanly,** as [below](#take-each-feature-out).
 
-Checks 1 to 4 run in `bun run walls` on every pull request. Checks 5 and 6 are ordinary tests. Each
-contract lib commits a snapshot of its calls, and CI fails when the snapshot is stale.
+Checks 1 to 6 run in `bun run walls` on every pull request. Each contract lib commits a snapshot of
+its calls, and CI fails when the snapshot is stale.
 
 ### Generated lists
 
@@ -148,17 +152,18 @@ export const examples: ReadonlyArray<SoloExample> = [
 
 ## Take each feature out
 
-Every night, CI [removes each feature](./features.md#remove-a-feature) in a copy of the repo, one at
-a time. It installs from a clean lockfile, checks the generated lists, runs the type check and the
-tests, and pays for a test fight. It fails when another feature or the core needs an edit.
+Every night, CI [removes each feature](./features.md#remove-a-feature) and each effect in a copy of
+the repo, one at a time. It installs from a clean lockfile, checks the generated lists, runs the
+type check and the tests, and pays for a test fight. It fails when another feature or the core needs
+an edit.
 
 - Remove the shop. Fights still pay XP and drops, online and offline.
 - Remove the guild. Two players still trade.
 - Remove the market. A player still joins a guild.
 - Remove every toy item and quest together, and pay for a fight against a replacement enemy.
-- Replace the weapon and body armour slots with a different set in test content. Only the content,
-  and the slots that `modules/rules` names, change. The gear counts in the next fight on the device
-  and in replay, with no change to the engine, the ledger or replay.
+- Replace the weapon and body armour slots with a different set in test content. Only the content
+  changes. The gear counts in the next fight on the device and in replay, with no change to the
+  engine, the ledger or replay.
 
 Check [the table of toys](./architecture.md#what-the-toys-prove) for what else must work after each
 removal.
@@ -184,16 +189,9 @@ rule has no planted fault.
 ## Clear a core change
 
 When you change `fight`, `item`, `stats`, `ledger`, `play`, `feature`, `report` or a rule on this
-page, keep the feature in a separate pull request. Answer these questions in the core change's pull
-request description.
+page, keep the feature in a separate pull request.
 
-- Which feature needs this?
-- Why can't that feature keep it in its own folder, or in a joint one?
-- Why does no existing field say it already?
-- What does it do in a completely offline game?
-
-[The lead decides](./architecture.md#who-decides) it. A rule that comes to refuse less is a core
-change too.
+The lead decides it. A rule that comes to refuse less is a core change too.
 
 ## Decisions
 

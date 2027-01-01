@@ -37,9 +37,13 @@ export const contract = {
   listOffers: oc
     .input(z.object({ afterID: z.string().nullable() }))
     .output(z.object({ offers: z.array(offerSchema), nextID: z.string().nullable() })),
-  sell: oc
-    .input(z.object({ itemID: z.string(), yes: consentSchema.nullable() }))
-    .output(z.union([payAnswerSchema, z.object({ kind: z.literal('not-wanted') })])),
+  sell: oc.input(z.object({ itemID: z.string(), yes: consentSchema.nullable() })).output(
+    z.union([
+      ledgerAnswerSchema,
+      z.object({ kind: z.literal('needs-yes'), ask: saleSchema }), // the item burnt, and the gold
+      z.object({ kind: z.literal('not-wanted') }),
+    ]),
+  ),
 };
 ```
 
@@ -51,7 +55,7 @@ export const contract = {
 | `refused`, such as `held`         | The [ledger's refusal](./ledger.md#what-the-ledger-answers) | Shows the shared sentence for that refusal |
 | `refused` with `over-daily-limit` | The shop has paid out its gold for the day                  | Says that it buys again after midnight UTC |
 | `not-wanted`                      | No such item, or a class that the shop has no price for     | Drops the item from the list               |
-| `unknown`                         | No reply came. The kit adds this to every call              | Sends the same call again                  |
+| `unknown`                         | Nobody knows yet if it went through. Any call can say this  | Sends the same call again                  |
 
 ### Its rules
 
@@ -73,6 +77,9 @@ export const createShop = ({ ledger }: FeatureDeps): Feature<'shop', ShopRow, ty
     listOffers: async (player, { afterID }) =>
       buildOffers(await player.goods.listGear(afterID), prices, player.rows),
     sell: async (player, { itemID, yes }) => {
+      const completion = await player.readCompletion(itemID); // was this item sold already?
+      if (completion.kind === 'completed') return completion.receipt;
+      if (completion.kind !== 'absent') return completion; // no reply. Price nothing
       const previous = player.rows.read(itemID);
       if (yes === null && previous !== null) {
         const ask = buildSale(player.avatarID, itemID, previous.price);
@@ -117,25 +124,22 @@ function buildSale(avatarID: AvatarID, itemID: ItemID, price: number): Ask {
 - Keep the first confirmation price per avatar and item across tabs and price changes. Retry with
   the same yes. The ledger rechecks refusals and returns the recorded answer for a completed sale.
 
-A restore can leave `game.db` with a completed sale whose offer is missing from an older
-`features.db`. The shop may then ask for a yes again. The item's ID is the batch's key, so the
-ledger gives the recorded answer, or `key-used` when the price has changed. It pays nothing twice,
-and the page reads the player's goods again.
+The shop looks for a finished sale before it reads the offer. A sale that went through therefore
+answers `done` again, even when a restore has lost its offer.
 
 ### Its screen
 
 - Save the first offer before asking for consent. If the player cancels, keep the saved price and
   request no signature. If a reply is lost, retry on the
   [shared schedule](#asking-for-a-yes-and-the-screens-side).
-- When a reply is lost, or the page reloads, call `sell` with the same item ID and a null yes. The
-  saved price rebuilds the same batch, and the
-  [ledger checks the key before consent](./ledger.md#constraints), so a sale that went through
-  answers `done` again. One that didn't asks for a yes.
+- When a reply is lost, or the page reloads, call `sell` with the same item ID and a null yes. A
+  sale that went through answers `done` again. One that didn't is priced and asked again, at the
+  saved price when there is one.
 - On `done`, read the player's goods again. Never infer a sale from a missing item.
 
 ```ts
 // modules/game-client/src/shop
-export const screen: FeatureScreen = { title: 'Shop', Page: ShopPage };
+export const screen: FeatureScreen = { title: 'Shop', Icon: ShopIcon, Page: ShopPage };
 
 // in ShopPage. `shop` calls the feature for the avatar that is open
 const shop = useFeature('shop', contract);
@@ -181,6 +185,8 @@ interface Feature<ID extends string, Row, Contract extends FeatureContract> {
 // an avatar of the player who called. A call's input never names the caller
 interface CallingAvatar<Row> {
   readonly avatarID: AvatarID;
+  // the answer that a finished batch got, by its key
+  readonly readCompletion: (key: string) => Promise<Completion>;
   readonly rows: AvatarRows<Row>;
   readonly goods: AvatarLedger; // the ledger design's: what this avatar has, and nobody else
 }
@@ -200,8 +206,12 @@ A feature tagged `online` gets `shared: AvatarRows<Row>` in its calls, its repor
 Shared rows belong to one feature across all avatars, apart from each avatar's own. The kit saves a
 handler's changes to them together with its place in the reports.
 
-- A market lists its open listings from its holds, and keeps each one's economy with it.
-- A guild checks that the player may act and changes the members in one `update`.
+- A market lists its open listings from its holds, and keeps each one's economy with it. When a
+  listing sells or runs out, the seller reads what happened the next time they open the market.
+- An avatar is in one guild. A player invites an avatar by name, and the kit finds the avatar with
+  that name. The invitation waits on that avatar's Guild screen, and each member sees the list of
+  members and who leads. A guild checks that the player may act and changes the members in one
+  `update`.
 
 ### Work at a set time
 
@@ -310,8 +320,9 @@ declare function useFeature<Contract extends FeatureContract>(
   contract: Contract,
 ): FeatureClient<Contract>;
 interface FeatureScreen {
-  readonly title: string;
-  readonly Page: () => unknown; // a React component
+  readonly title: string; // its button in the menu reads this, beside the icon
+  readonly Icon: () => unknown; // a React component, as Page is
+  readonly Page: () => unknown;
 }
 ```
 

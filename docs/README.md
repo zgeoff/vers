@@ -43,7 +43,7 @@ How the platform is built — system design, data flows, and operational wiring.
 
 ## Designs
 
-What is designed and not built yet.
+What the finished game is.
 
 - [One chain for everything an avatar does](./design/avatar-chain/README.md) — the avatar's rules,
   the versioned file that the device and the server both run, how play is sent and proved, the

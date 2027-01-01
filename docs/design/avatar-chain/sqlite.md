@@ -231,10 +231,10 @@ player may have withdrawn since the copy was made:
 | `accounts.db` | [Ends every session, code and unsent email](./accounts.md#constraints)                                                                                                               |
 | `features.db` | Nothing                                                                                                                                                                              |
 
-A restored `game.db` can lack the newest rules versions. Before the service starts, add them with
-their files and content from the newest copy of `game.db`, and leave one version live.
+When the restored `game.db` lacks the newest version, run the release again to add its rules file,
+and publish its content again.
 
-The files on a device have none, because loading a save isn't a restore.
+The files on a device have no `onRestore`, because loading a save isn't a restore.
 
 ## Tests
 

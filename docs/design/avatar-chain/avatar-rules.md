@@ -40,7 +40,7 @@ interface AvatarCore {
 }
 
 // before an avatar's first entry
-createCore(); // → { shape: 2, xp: 0, playedMs: 0, openStage: null }
+createCore(); // → { shape, xp: 0, playedMs: 0, openStage: null }
 
 interface OpenStage {
   readonly id: string; // written from the place; the entry's own ID hashes this core, so it can't be used
@@ -235,7 +235,7 @@ const body = rule.completeBody(context, core, tap);
 rule.apply(context, core, body);
 // → { kind: 'applied', playedMs: 5_000, pay: null,
 //     core: { ...core, playedMs: core.playedMs + 5_000, openStage: { id: '0_0:0:0', … } },
-//     puts: [{ key: { kind: 'node', id: '0_0' }, value: { shape: 2, starts: 1, isCleared: false } }] }
+//     puts: [{ key: { kind: 'node', id: '0_0' }, value: { shape, starts: 1, isCleared: false } }] }
 ```
 
 ### What several rules share

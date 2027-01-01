@@ -232,11 +232,11 @@ signer.endSession(ada.sessionID); // readSession now answers ended
 
 - The file's [`onRestore`](./sqlite.md#constraints) deletes every session, code, reset link and
   unsent email. Each player signs in again.
-- After the game's file is restored, start the game at least 10 minutes after it stopped, so that no
-  old yes still works.
+- After the game's file is restored, start the game only once every yes that was signed before it
+  stopped has run out.
 
-Count sign-ins, wrong passwords, wrong codes, yeses and refused origins. Count emails by outcome and
-alert when one is dropped.
+Count sign-ins, wrong passwords, wrong codes, yeses and refused origins. Count the emails that
+failed to deliver and those that expired before they were sent, and alert on either.
 
 ## Attacks
 
@@ -280,8 +280,7 @@ Move every test of the original four services with its code. Add these:
 - **Keep the original sign-in except for the changes in this design.**
 - **The client never asks for a two-factor code when two players trade.** A player who has
   two-factor on gave a code to sign in.
-- **The three keys exist.** The technical lead creates each one and sets it on its Fly app, with the
-  owner's standing permission.
+- **The three keys exist.** The technical lead creates each one and sets it on its Fly app.
 
 ## Designer's calls and assumptions
 

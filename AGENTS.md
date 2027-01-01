@@ -14,8 +14,8 @@ Aim every design, build and review decision at these goals:
 Design and change vers as if it had no users. Keep no backwards compatibility for stored formats or
 existing game data, in production too. When you change what stored play means in the new core,
 follow [Wiping saved avatars](docs/design/avatar-chain/switch.md#wiping-saved-avatars). Keep the
-player accounts, which the switch copies. Never write a migration that deletes data from the
-production Postgres database unless the owner asks for it.
+player accounts. Never write a migration that deletes data from the production Postgres database
+unless the owner asks for it.
 
 ## Required reading
 
@@ -56,12 +56,12 @@ before substantial work there:
 
 ## The rebuild
 
-Before you start a step in [the build plan](https://github.com/zgeoff/vers/issues/1921), read
+[The build plan](https://github.com/zgeoff/vers/issues/1921) alone holds the steps, their order and
+their status. Before you start a step, read
 [how vers fits together](docs/design/avatar-chain/architecture.md) and the
 [design doc for your part of the finished game](docs/design/avatar-chain/README.md).
 
-Use a package's current path until its move, and follow the legacy rules below for original code.
-Use this layout after the move.
+Use this layout. The legacy rules below cover the original game's packages.
 
 ```text
 apps/       what a person opens or runs: web, desktop, the workshop's CLI and page, operator-cli
@@ -89,7 +89,7 @@ to where the table puts it, and never add an exception. When you add an adapter 
 its zone under `zgeoff/import-zones` in `.oxlintrc.json`. When you add a feature or an effect, or
 change a name that the core exports, run `bun run walls --write` to regenerate the lists. Run
 `bun run walls` before you push. Read [Hold the boundaries](docs/design/avatar-chain/walls.md) for
-each rule and check, and the build plan for the step that turns on each one that is still off.
+each rule and check.
 
 The technical lead decides each new fight event, ledger move and item field, inside the plan. Ask
 the lead when the core lacks something that your feature needs. Never fake it.
@@ -116,7 +116,7 @@ scripts/           @vers/scripts: the operational CLIs behind bun run deploy, st
 patches/           bun patches for third-party packages
 docs/
   architecture/    what is built, by area: game, platform, services
-  design/          what is designed and not built yet
+  design/          what the finished game is
   game-design/     what a player sees, feels and decides
   runbooks/        operator and contributor procedures
 deploy.config.ts   the manifest every Fly rollout reads

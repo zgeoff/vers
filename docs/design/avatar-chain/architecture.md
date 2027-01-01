@@ -1,26 +1,10 @@
 # How vers fits together
 
-The original vers was a strong working prototype of a hard design: an idle game that plays offline
-and is still multiplayer. It had gaps. An avatar's gear and build never counted in a fight, because
-no single history put a fight, a gear change and a craft in one order. It also couldn't take
-hundreds of agents building features side by side.
+vers is an idle game that plays offline and is still multiplayer. One history for each avatar puts
+its fights, gear changes and crafts in one order, so that its build counts in every fight. Each
+feature has a module of its own, so that hundreds of agents can build side by side.
 
-The rebuild closes those gaps and keeps what works:
-
-- **Keep** the world map, sign-in with its two-factor and step-up checks, the screens and the feel
-  of a fight. Their code moves over with its tests.
-- **Rebuild** replay, reconciling, the fight engine and one history for each avatar, so that builds
-  count.
-- **Add** a workshop, so that the owner and agents can try content and prove the core works.
-- **Give each thing one obvious place,** with fewer services and rules that hold the boundaries.
-
-The rebuild ends when the owner spends an evening playing with small toy systems, then asks an agent
-to rip them out and start on the real ones. Every toy is therefore the smallest thing that proves a
-mechanism, and is easy to remove or replace. The owner designs the real game afterwards.
-
-Follow this page wherever the designs disagree. The build order is in
-[the build plan](https://github.com/zgeoff/vers/issues/1921), and these docs describe the finished
-state.
+Follow this page wherever the designs disagree.
 
 ## The shape
 
@@ -99,11 +83,10 @@ libs/       device-contract  game-contract  ledger-contract  replay-contract
             workshop-contract  chain-contract  contract-base
             design-system  panda-preset  styled-system
             caller  canonical-json  report  trace
-testing/    core-simulator  play-simulator  foundation  ledger-checks  rules-file
-            sqlite-test  device-browser-test  contract-snapshot  test-signer
-            qa-account  load-harness  mock-services  service-test-utils
-            client-test-utils  test-utils
-infra/  scripts/  docs/  patches/  preview/
+testing/    core-simulator  foundation  ledger-checks  rules-file  sqlite-test
+            device-suite  device-browser-test  contract-snapshot  test-signer
+            qa-account  mock-services  service-test-utils  client-test-utils  test-utils
+infra/  scripts/  docs/  patches/
 ```
 
 Here is what the packages with the least obvious names are for.
@@ -113,7 +96,6 @@ Here is what the packages with the least obvious names are for.
 | `adapters/link-worker`        | Carries calls to a worker, from the page or from another worker     |
 | `libs/chain-contract`         | The shapes of a chain's entries and steps, with the content as JSON |
 | `testing/foundation`          | Starts keys, replay, game and features together, for tests          |
-| `testing/play-simulator`      | Plays the original game at random, until the switch deletes it      |
 | `testing/device-browser-test` | Runs the device's store in real browsers                            |
 | `testing/contract-snapshot`   | Writes the `contract.json` that a lib commits for its oRPC contract |
 | `testing/service-test-utils`  | Gives a service's tests their callers, tokens and test database     |
@@ -123,31 +105,25 @@ effect can use it and still be ripped out.
 
 ### Where does this live?
 
-| You're adding                                            | Put it in                                                                 | It may import                                   |
-| -------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------- |
-| A quest, a craft, a shop, a guild or a market            | `modules/<name>`                                                          | The feature kit, `item`, its own contract, libs |
-| The calls that a page makes to it                        | `libs/<name>-contract`                                                    | Libs                                            |
-| Its screen                                               | `modules/game-client/src/<name>`                                          | The shared look, and its own contract           |
-| Something that joins two features                        | `modules/<a>-and-<b>`                                                     | The same as a feature, and the two it joins     |
-| An effect, such as bleeding                              | `modules/effect-<name>`                                                   | `fight`, libs                                   |
-| A kind of encounter                                      | `modules/fight/src/encounters/<kind>`                                     | `fight`, libs                                   |
-| An affix, a base, an enemy or a number                   | The content file. No code                                                 | Nothing                                         |
-| A new sort of affix, such as one that changes a skill    | `modules/item`                                                            | `stats`, `rolls`, libs                          |
-| A map rule, or the map's shape                           | `modules/worldmap`                                                        | Libs                                            |
-| How the map looks                                        | `modules/game-client/src/map`                                             | `worldmap`, the shared look                     |
-| A workshop command                                       | Its call in `libs/workshop-contract`, and its logic in `modules/workshop` | Rules, libs                                     |
-| A command for running the live game, such as `bun holds` | Its call in `libs/game-contract`, and its command in `apps/operator-cli`  | Libs                                            |
-| A call to a service                                      | `libs/<service>-contract`                                                 | Libs                                            |
-| A table                                                  | The module that owns it. A feature uses the kit's rows and adds no table  | `sqlite`                                        |
-| A link to an outside system                              | `adapters/<port>-<system>`                                                | The one module that needs it, libs              |
+| You're adding                                            | Put it in                                                                             | It may import                                   |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| A quest, a craft, a shop, a guild or a market            | `modules/<name>`                                                                      | The feature kit, `item`, its own contract, libs |
+| The calls that a page makes to it                        | `libs/<name>-contract`                                                                | Libs                                            |
+| Its screen                                               | `modules/game-client/src/<name>`                                                      | The shared look, and its own contract           |
+| Something that joins two features                        | `modules/<a>-and-<b>`                                                                 | The same as a feature, and the two it joins     |
+| An effect, such as bleeding                              | `modules/effect-<name>`                                                               | `fight`, libs                                   |
+| A kind of encounter                                      | `modules/fight/src/encounters/<kind>`                                                 | `fight`, libs                                   |
+| An affix, a base, an enemy or a number                   | The live content, [through the workshop](./workshop.md#changing-the-content). No code | Nothing                                         |
+| A new sort of affix, such as one that changes a skill    | `modules/item`                                                                        | `stats`, `rolls`, libs                          |
+| A map rule, or the map's shape                           | `modules/worldmap`                                                                    | Libs                                            |
+| How the map looks                                        | `modules/game-client/src/map`                                                         | `worldmap`, the shared look                     |
+| A workshop command                                       | Its call in `libs/workshop-contract`, and its logic in `modules/workshop`             | Rules, libs                                     |
+| A command for running the live game, such as `bun holds` | Its call in `libs/game-contract`, and its command in `apps/operator-cli`              | Libs                                            |
+| A call to a service                                      | `libs/<service>-contract`                                                             | Libs                                            |
+| A table                                                  | The module that owns it. A feature uses the kit's rows and adds no table              | `sqlite`                                        |
+| A link to an outside system                              | `adapters/<port>-<system>`                                                            | The one module that needs it, libs              |
 
 [Hold the boundaries](./walls.md) has the import rules and the checks.
-
-### Move the original code
-
-When new code needs something that the original has, move it over with its tests. Rewrite it only
-when it can't do the job, and say why in the pull request. The original behaviour that a player sees
-stays, unless a design here changes it.
 
 ## The services
 
@@ -302,9 +278,11 @@ type FightEvent =
 
 ## What the toys prove
 
-For each toy, name the mechanism, the smallest playable example and what must still work without it.
-Keep placeholder names, numbers and game choices in the feature or the content. A toy can also be
-**replaced** by something shaped differently, and nothing else changes.
+A **toy** is a feature that stands in for a system that the owner has yet to design. Make each one
+the smallest thing that proves a mechanism. For each toy, name the mechanism, the smallest playable
+example and what must still work without it. Keep a toy's own names, numbers and game choices in its
+folder, and its crafts in the content. A toy can also be **replaced** by something shaped
+differently, and nothing else changes.
 
 | Mechanism                             | Smallest example                                                                      | After removal                                            |
 | ------------------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------- |
@@ -326,22 +304,6 @@ Keep placeholder names, numbers and game choices in the feature or the content. 
 - A break preserves the next stage. An explicit abort ends the run. The next attempt starts at stage
   one. Keep completed rewards and pay each stage once.
 - Guilds and the market never import or call each other or share data.
-
-The rebuild closes with a trial and an audit. Fresh agents replace toys with differently shaped
-ones. The owner and fresh reviewers then audit the boundaries, names, commands, `AGENTS.md` and
-skills, and the findings are fixed before the rebuild ends. The designs then move into the
-architecture docs.
-
-## Who decides
-
-The technical lead decides names, boundaries, contracts and core types inside the agreed design,
-including each new event, ledger move and item field, and records the decision for the audit. The
-owner decides:
-
-- the switch from the old game, and deleting its database, by its exact name;
-- each secret, by app and secret name, when it is created;
-- spending, and a library that the plan doesn't name;
-- a change to the plan's shape, and anything a player would notice that isn't agreed.
 
 ## When something is missing
 
@@ -376,9 +338,7 @@ owner decides:
   - `device-browser` and `device-desktop` each fill several ports of one module.
   - vers has no release tool, because it publishes nothing and each push to `main` deploys.
 - **Assumes one file can sustain the service's load.** The Fly trials measured individual write
-  times. Before the switch, run steady play, a catch-up and trading together on the real machine,
-  and measure each save and the wait for pay. When it can't keep up, bring the numbers to the lead
-  before going on.
+  times.
 
 ## Accepted risks
 
@@ -392,7 +352,7 @@ owner decides:
 - **A quest can count a fight from just before it was taken,** when the server hadn't stored that
   fight yet. The fight was real.
 - **An iPhone may clear a save or freeze play.** Play that was sent is safe, and the page asks to
-  keep storage. Nobody has tried one.
+  keep storage.
 
 ## Builder decides
 

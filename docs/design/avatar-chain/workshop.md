@@ -27,12 +27,12 @@ flowchart LR
 ```sh
 bun workshop content pull > content.json
 bun workshop content show --content-file content.json
-bun workshop fight play --content-file content.json --build '{"level":5}' --pool brawler-den --difficulty 1
+bun workshop fight play --content-file content.json --build '{"level":5}' --pool woods --difficulty 1
 bun workshop fight compare --content-file content.json --second-content-file harder.json \
-  --build '{"level":5}' --pool brawler-den --difficulty 1
-bun workshop fight explain --content-file content.json --build '{"level":5}' --pool brawler-den \
+  --build '{"level":5}' --pool woods --difficulty 1
+bun workshop fight explain --content-file content.json --build '{"level":5}' --pool woods \
   --difficulty 1 --seed 1 --fight 417
-bun workshop fight sweep --content-file content.json --build '{"level":5}' --pool brawler-den \
+bun workshop fight sweep --content-file content.json --build '{"level":5}' --pool woods \
   --difficulty 1 --change '{"path":"encounter.archetypes.wolf.baseLife","from":10,"to":30,"steps":5}'
 bun workshop draft save --name harder-wolves --content-file content.json
 bun workshop content check --content-file content.json
@@ -51,7 +51,7 @@ bug.
 ```ts
 // libs/workshop-contract. The CLI's flags, help and exit codes all come from it, and the page calls it
 
-const answer = await workshop.fight.play({ content, build, pool: 'brawler-den', difficulty: 1 });
+const answer = await workshop.fight.play({ content, build, pool: 'woods', difficulty: 1 });
 // → { ran: { … }, figures: { wonPercent: { value: 87.2, margin: 2.1 }, … }, lookAt: { lost: [4, 17, 23], … } }
 
 interface Workshop {
@@ -293,7 +293,7 @@ interface Drafts {
 
 type SavedDraft = { readonly name: string; readonly savedAtMs: number };
 
-// startWorkshop, in apps/workshop-cli, wires the parts for both apps
+// startWorkshop, in modules/workshop, wires the parts for both apps. Each app passes its own adapters
 // code holds the commit and the hash of the rules that the fight commands play, readFileHash gives the
 // hash of the file that this checkout would release, and loadRulesFile loads a file by its hash
 const router = createWorkshopRouter({ code, drafts, content, readFileHash, loadRulesFile });
@@ -372,7 +372,8 @@ as the CLI.
 - Pick a number and a range, and see each figure as a line over that range, with its margin.
 - Watch one fight play, and step through its moments.
 - Save, name, open and delete drafts. The CLI reads the same ones.
-- Publish, with the check's answer shown first.
+- Dress the avatar in real items, so that a change to a sword changes the fight.
+- Publish, with the check's answer shown first. Each answer says which game it came from.
 
 `apps/workshop-web` serves the page from a small local server that listens on this computer alone.
 Fights run in a worker in the page. The server fills the ports for drafts and content.
@@ -383,16 +384,20 @@ None of this needs a release or a code change. A pulled file's `contentVersion` 
 that is live, even when `--content-version` gave it an older one's numbers. A publish can therefore
 undo a change, and never overwrites one that the file's author didn't see.
 
-1. Run `bun workshop content pull > content.json`. Git ignores that file. Copy it first if it holds
-   changes you want, because this replaces it.
+1. If `content.json` holds changes that you want, copy it, because the next command replaces it. Run
+   `bun workshop content pull > content.json`. Git ignores that file.
 2. Change the number in the file, such as an enemy's life, and try it with the fight commands.
 3. Run `bun workshop content check --content-file content.json`. Within 10 seconds, it prints each
    pool's figures beside the live ones, every failure, and whether its rules are live.
 4. Run `bun workshop content publish --content-file content.json`. The command checks the file on
    what players have, makes it live under the next version number and prints the number.
-5. Reload the game, wait for the map to refresh, and start a fight yourself, because auto-retry
-   keeps the old content. The status line then shows the number that the publish printed, such as
-   "Content 8". When it shows the older one, stop that fight and start another.
+5. Reload the game, wait for the map to refresh, and start a fight. Each start uses the newest
+   version that the device can start with, and the status line shows the number that the publish
+   printed, such as "Content 8". When it shows an older one, check the connection, then stop that
+   fight and start another.
+
+Editing the starting content in the repo changes only a game that starts empty. The live game
+changes when you publish.
 
 ### Publishing
 

@@ -112,10 +112,10 @@ interface Plan {
   readonly atBreak: 'go-on' | 'wait'; // of a run: open the next stage, or wait for a tap
 }
 
-const APP_NUMBER = 1; // raised when this contract, or what a rules file needs from its app, changes
+declare const APP_NUMBER: number; // raised when this contract, or what a rules file needs from its app, changes
 // the server's own. Raised only when it stops taking calls in the shape that an older app sends, and
 // by each wipe
-const LOWEST_SENDING_APP = 1;
+declare const LOWEST_SENDING_APP: number;
 const MAX_UNPAID_BYTES = 67_108_864; // 64 MiB for each account: about a week of short fights
 const MAX_STAGE_MS = 7_200_000;
 const MAX_STAGE_STEPS = 1_000;

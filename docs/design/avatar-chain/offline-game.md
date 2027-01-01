@@ -130,6 +130,8 @@ await localSave.load(chosenFile); // → { kind: 'loaded' }, then the page reloa
 4. Make the folder the current one, with a fresh device store, and reload. The device signs in to
    the local game with a new device ID. Every avatar is idle until a tap.
 
+- In step 4, save the new device ID and its sign-in number before calling `takeDevice`. Otherwise a
+  lost reply and a restart lock the player out of the save.
 - Until step 4, the current save is untouched, so a crash or a refusal loses nothing. After it, the
   replaced save is gone. Offer Download before Load.
 - A save with an older play format [is wiped](./switch.md#wiping-saved-avatars), as any other is.
