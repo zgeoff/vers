@@ -117,8 +117,7 @@ These hold for every feature, so keep them here and out of each map. The help ma
   data behind them.
 - Logging out, [app-sign-in](references/feature-app-sign-in.md) and
   [device-takeover](references/feature-device-takeover.md) sign the browser out. Before you drive
-  the next feature, load `/play`, press "Sign in" and log in. When the button opens the landing page
-  in place of the login form, load `/play` and press it again.
+  the next feature, load `/play`, press "Sign in" and log in.
 - On web targets, `publish` uploads evidence to the file host in `CLOUD_FILES_URL`. Run the command
   below to read the token from the 1Password reference in `CLOUD_FILES_TOKEN_REF` and keep the token
   in a subshell.

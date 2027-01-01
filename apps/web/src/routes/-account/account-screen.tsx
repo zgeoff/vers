@@ -5,6 +5,7 @@ import { DisableTwoFactorAuthForm } from './disable-two-factor-auth-form';
 import { SignOutForm } from './sign-out-form';
 
 interface AccountScreenProps {
+  readonly accountID: string;
   readonly Content: ReactNode;
   readonly has2FA: boolean;
 }
@@ -15,6 +16,8 @@ const actions = css({ display: 'flex', flexDirection: 'column', gap: '2', margin
 export function AccountScreen(props: Readonly<AccountScreenProps>) {
   return (
     <div className={body}>
+      {/* the router has no route for the game's own page */}
+      <a href="/play">Back to the game</a>
       {props.Content}
       <section className={actions}>
         <Link to="/account/change-email">Change email</Link>
@@ -24,7 +27,7 @@ export function AccountScreen(props: Readonly<AccountScreenProps>) {
         ) : (
           <Link to="/account/2fa/verify">Enable 2FA</Link>
         )}
-        <SignOutForm />
+        <SignOutForm accountID={props.accountID} />
       </section>
     </div>
   );

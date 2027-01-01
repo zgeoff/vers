@@ -177,6 +177,29 @@ test('it creates the account, signs the caller in, and clears the onboarding ses
   expect(created?.username).toBe('onboard_success_user');
 });
 
+test('it ends at the game when the sign-up began there', async () => {
+  const promise = withRequestContext(
+    {
+      cookies: {
+        en_verification: { [VERIFY_SESSION_KEYS.onboarding.email]: 'onboard-play@vers.test' },
+      },
+    },
+    () =>
+      runOnboarding(
+        buildFormData({
+          agreeToTerms: 'on',
+          confirmPassword: 'password123',
+          name: 'John Smith',
+          password: 'password123',
+          redirectTo: '/play',
+          username: 'onboard_play_user',
+        }),
+      ),
+  );
+
+  await expect(promise).rejects.toMatchObject({ options: { href: '/play', reloadDocument: true } });
+});
+
 test('it signs in an already-created account when the retry carries its password', async () => {
   await db.userCollection.create({ email: 'onboard-retry@vers.test', password: 'password123' });
 

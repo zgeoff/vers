@@ -62,6 +62,41 @@ test('it ends the session of the app after the device has left', async () => {
   expect(game.queryByText('Sign in to play')).toBeNull();
 });
 
+test('it logs out with no press when the player asked outside the game', async () => {
+  const ctx = setupTest();
+  const endSession = mock((_: string) => Promise.resolve(true));
+  const takeSignOut = mock((): string | null => null).mockImplementationOnce(() => 'ada');
+
+  openGame({ device: ctx.device, path: '/settings', endSession, takeSignOut });
+
+  await waitFor(() => {
+    expect(endSession.mock.calls).toStrictEqual([['ada']]);
+  });
+});
+
+test('it asks about unsent play first when the player asked outside the game', async () => {
+  const ctx = setupTest();
+
+  ctx.setFights(1);
+
+  const takeSignOut = mock((): string | null => null).mockImplementationOnce(() => 'ada');
+  const game = openGame({ device: ctx.device, path: '/settings', takeSignOut });
+
+  await expect(game.findByText(/holding 1 fight/u)).resolves.toBeInTheDocument();
+
+  expect(ctx.signOut).not.toHaveBeenCalled();
+});
+
+test('it logs nobody out when the player asked for an account that has gone since', async () => {
+  const ctx = setupTest();
+  const takeSignOut = mock((): string | null => null).mockImplementationOnce(() => 'grace');
+  const game = openGame({ device: ctx.device, path: '/settings', takeSignOut });
+
+  await expect(game.findByText(/nothing was logged out/u)).resolves.toBeInTheDocument();
+
+  expect(ctx.signOut).not.toHaveBeenCalled();
+});
+
 test('it asks before it loses play, and asks again when more was saved since', async () => {
   const ctx = setupTest();
 

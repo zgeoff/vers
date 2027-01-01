@@ -113,7 +113,7 @@ that session ended.
 | What happened to the session | Its server session row | The device's outbox                                     |
 | ---------------------------- | ---------------------- | ------------------------------------------------------- |
 | Another device took it over  | deleted at once        | discarded                                               |
-| The player signed out here   | deleted at once        | its account's work discarded, once the player confirms  |
+| The player signed out here   | deleted at once        | kept, and delivered once the same account signs back in |
 | It ran past its expiry       | deleted on refresh     | kept, and delivered once the same account signs back in |
 
 A takeover discards the whole outbox, every account's avatars included, without asking, because
@@ -123,26 +123,15 @@ header on an activity response. The web server sends that header on every call f
 browser until it signs in again, so the worker hears it even when a call from a tab reaches the web
 server first. The displaced device halts its live activity before the discard, so the activity
 queues no checkpoint behind it. Its tabs then show the activity as halted and playing on another
-device. On a sign-out, the player decides through the sign-out control
-([signing out](#signing-out)).
+device.
 
 A discard drops the cached node seeds of the avatars it covers: each node's cached genesis seed and
 appended anchor. Local play moved their appended anchors past what the server holds, and a node
 reveal never moves a cached anchor backward on the same chain, so the cache would keep the device's
 positions. The next node reveal caches the server's anchors.
 
-### Signing out
-
-Before it ends the session, the sign-out control asks the worker what the outbox holds. With an
-empty outbox, the control signs the player out at once. With a non-empty one, the worker reports how
-many activities the outbox holds and how much simulated play the server has not received, and the
-control asks the player to confirm. On confirm, the worker discards the outbox and the control ends
-the session. On cancel, the session and the outbox both stay, and the worker delivers the outbox at
-the next reconnect.
-
 The outbox belongs to the browser profile, so it can hold activity starts for another account's
-avatars. The warning and the discard cover only the signed-in account's avatars. The worker keeps an
-activity start for another account's avatar, and delivers it once that account signs back in.
+avatars. The worker keeps each one, and delivers it once that account signs back in.
 
 ## Cached anchors
 
@@ -224,9 +213,9 @@ longer to settle.
 One writer worker per browser profile owns local activity transitions. The tabs express intent and
 read the worker's outcome, but a tab sends a stop directly when it has no worker connection. The
 worker is an explicit state machine that runs one flow at a time, so one flow never replaces the
-running activity while another flow is setting one up. The outbox discard on a sign-out confirm or a
-takeover is a flow as well, so it waits for the flow in flight, and no activity start that the
-in-flight flow writes for an avatar covered by the discard survives.
+running activity while another flow is setting one up. The outbox discard on a takeover is a flow as
+well, so it waits for the flow in flight, and no activity start that the in-flight flow writes
+survives.
 
 A resync is the flow that a reconnect or a reopen runs when no activity is live: it reads the
 server's confirmed state, sends the checkpoints and the starts still in the outbox, and decides what
@@ -263,5 +252,5 @@ start the server deferred goes out again on its own backoff.
 
 The worker sends a start from inside one of its flows or during a checkpoint flush. A start left
 from before a reload, with no registered checkpoint queue, waits for the next reconnect drain,
-because a delivery outside the flows could write outbox rows back after a sign-out discard had
+because a delivery outside the flows could write outbox rows back after a takeover's discard had
 cleared them.

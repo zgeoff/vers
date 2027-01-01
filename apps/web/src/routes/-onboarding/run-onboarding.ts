@@ -16,8 +16,11 @@ const ACCOUNT_EXISTS_ERROR =
   'An account with this email already exists. Enter its password to sign in, or log in instead.';
 
 export async function runOnboarding(formData: FormData): Promise<Response | SubmissionResult> {
+  const redirectTo = formData.get('redirectTo');
+
   const onboardingSession = await requireOnboardingSession({
     missingSessionReason: 'verification-lapsed',
+    redirectTo: typeof redirectTo === 'string' ? redirectTo : undefined,
   });
 
   try {
@@ -85,7 +88,11 @@ export async function runOnboarding(formData: FormData): Promise<Response | Subm
 
   await updateVerifySession({ [VERIFY_SESSION_KEYS.onboarding.email]: undefined });
 
-  return runSessionSignIn({ email: onboardingSession.email, session });
+  return runSessionSignIn({
+    email: onboardingSession.email,
+    redirectTo: submission.value.redirectTo,
+    session,
+  });
 }
 
 interface OnboardedAccount {

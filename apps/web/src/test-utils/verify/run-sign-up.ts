@@ -1,11 +1,14 @@
 import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
+import { buildAuthHref } from '../../lib/auth/build-auth-href';
 import type { SignUp } from './types';
 import { waitForHoneypotWindow } from './wait-for-honeypot-window';
 import { waitForVerificationCode } from './wait-for-verification-code';
 
 export async function runSignUp(page: Page, signUp: Readonly<SignUp>): Promise<void> {
-  await page.goto(`${signUp.origin ?? ''}/signup`);
+  const path = buildAuthHref('/signup', { redirect: signUp.returnPath });
+
+  await page.goto(`${signUp.origin ?? ''}${path}`);
 
   // hydration gate: the form's submit handler attaches only once React commits; an earlier click
   // falls back to the browser's native GET submit

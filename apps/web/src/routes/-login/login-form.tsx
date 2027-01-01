@@ -103,8 +103,12 @@ export function LoginForm(props: LoginFormProps) {
         </StatusButton>
       </form>
       <Text>Don&apos;t have an account?</Text>
-      <Link to="/signup">Create an account</Link>
-      <Link to="/forgot-password">Forgot password?</Link>
+      <Link search={{ redirect: props.redirectTo }} to="/signup">
+        Create an account
+      </Link>
+      <Link search={{ redirect: props.redirectTo }} to="/forgot-password">
+        Forgot password?
+      </Link>
     </>
   );
 }

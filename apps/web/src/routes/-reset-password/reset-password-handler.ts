@@ -3,6 +3,7 @@ import { parseWithZod } from '@conform-to/zod/v4';
 import { isDefinedError, safe } from '@orpc/client';
 import { createId } from '@paralleldrive/cuid2';
 import { redirect } from '@tanstack/react-router';
+import { buildAuthHref } from '../../lib/auth/build-auth-href';
 import { checkHoneypot } from '../../lib/auth/check-honeypot';
 import { requireAnonymous } from '../../lib/auth/require-anonymous';
 import { SpamError } from '../../lib/auth/spam-error';
@@ -14,7 +15,7 @@ const INVALID_LINK_ERROR = 'This reset link is invalid or has expired.';
 export async function resetPasswordHandler(
   formData: FormData,
 ): Promise<Response | SubmissionResult> {
-  await requireAnonymous();
+  await requireAnonymous(formData.get('redirectTo'));
 
   try {
     checkHoneypot(formData);
@@ -57,5 +58,5 @@ export async function resetPasswordHandler(
     to: submission.value.email,
   });
 
-  throw redirect({ href: '/login' });
+  throw redirect({ href: buildAuthHref('/login', { redirect: submission.value.redirectTo }) });
 }

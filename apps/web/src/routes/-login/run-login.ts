@@ -3,6 +3,7 @@ import { parseWithZod } from '@conform-to/zod/v4';
 import { isDefinedError, safe } from '@orpc/client';
 import { redirect } from '@tanstack/react-router';
 import { getRequestIP } from '@tanstack/react-start/server';
+import { buildAuthHref } from '../../lib/auth/build-auth-href';
 import { checkHoneypot } from '../../lib/auth/check-honeypot';
 import { requireAnonymous } from '../../lib/auth/require-anonymous';
 import { runSessionSignIn } from '../../lib/auth/run-session-sign-in';
@@ -13,7 +14,7 @@ import { accountsClient } from '../../lib/rpc/clients/accounts-client';
 import { LoginFormSchema } from './login-form-schema';
 
 export async function runLogin(formData: FormData): Promise<Response | SubmissionResult> {
-  await requireAnonymous();
+  await requireAnonymous(formData.get('redirectTo'));
 
   try {
     checkHoneypot(formData);
@@ -68,13 +69,13 @@ export async function runLogin(formData: FormData): Promise<Response | Submissio
       [VERIFY_SESSION_KEYS.login2FA.target]: verified.userID,
     });
 
-    const searchParams = new URLSearchParams({ target: verified.userID, type: '2fa' });
-
-    if (submission.value.redirectTo !== undefined) {
-      searchParams.set('redirect', submission.value.redirectTo);
-    }
-
-    throw redirect({ href: `/verify-otp?${searchParams.toString()}` });
+    throw redirect({
+      href: buildAuthHref('/verify-otp', {
+        target: verified.userID,
+        type: '2fa',
+        redirect: submission.value.redirectTo,
+      }),
+    });
   }
 
   return runSessionSignIn({

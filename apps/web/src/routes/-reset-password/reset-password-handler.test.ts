@@ -7,22 +7,26 @@ import { HONEYPOT_FIELD_NAME } from '../../lib/auth/honeypot-field-names';
 import { SERVICE_URLS } from '../../lib/rpc/service-urls';
 import { network } from '../../mocks/network';
 import { buildFormData } from '../../test-utils/build-form-data';
+import { createSignedInUser } from '../../test-utils/create-signed-in-user';
 import { withRequestContext } from '../../test-utils/with-request-context';
 import { resetPasswordHandler } from './reset-password-handler';
 
-test('it redirects home for an already signed-in caller', async () => {
-  const promise = withRequestContext({ cookies: { en_session: { sessionID: 'session-1' } } }, () =>
+test('it sends an already signed-in caller to the return address', async () => {
+  const signedIn = await createSignedInUser();
+
+  const promise = withRequestContext({ cookies: signedIn.cookies }, () =>
     resetPasswordHandler(
       buildFormData({
         confirmPassword: 'new-password123',
         email: 'reset-password@vers.test',
         password: 'new-password123',
+        redirectTo: '/play',
         resetToken: 'a-reset-token',
       }),
     ),
   );
 
-  await expect(promise).rejects.toMatchObject({ options: { href: '/' } });
+  await expect(promise).rejects.toMatchObject({ options: { href: '/play' } });
 });
 
 test('it rejects a submission with a filled-in honeypot field', async () => {
@@ -151,6 +155,27 @@ test('it resets the password, signs the caller out everywhere, and redirects to 
     email: 'reset-password-success@vers.test',
     to: 'reset-password-success@vers.test',
   });
+});
+
+test('it hands the return address on to the login page', async () => {
+  await db.userCollection.create({
+    email: 'reset-password-play@vers.test',
+    passwordResetToken: 'the-right-token',
+  });
+
+  const promise = withRequestContext({}, () =>
+    resetPasswordHandler(
+      buildFormData({
+        confirmPassword: 'new-password123',
+        email: 'reset-password-play@vers.test',
+        password: 'new-password123',
+        redirectTo: '/play',
+        resetToken: 'the-right-token',
+      }),
+    ),
+  );
+
+  await expect(promise).rejects.toMatchObject({ options: { href: '/login?redirect=%2Fplay' } });
 });
 
 test('it throws when the reset fails to run, rather than reporting the link as invalid', async () => {

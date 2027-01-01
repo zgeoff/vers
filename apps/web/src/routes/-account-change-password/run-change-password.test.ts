@@ -84,7 +84,7 @@ test('it changes the password and redirects to settings for a caller with no 2FA
     ),
   );
 
-  await expect(promise).rejects.toMatchObject({ options: { to: '/settings' } });
+  await expect(promise).rejects.toMatchObject({ options: { to: '/account' } });
 
   expect(
     db.userCollection.findFirst((query) => query.where({ id: signedIn.userID })),
@@ -108,7 +108,7 @@ test("it signs out the player's other devices and keeps the caller signed in", a
     ),
   );
 
-  await expect(promise).rejects.toMatchObject({ options: { to: '/settings' } });
+  await expect(promise).rejects.toMatchObject({ options: { to: '/account' } });
 
   const sessions = db.sessionCollection.findMany((query) =>
     query.where({ userID: signedIn.userID }),
@@ -234,6 +234,6 @@ test('it changes the password and redirects to settings once a valid step-up tok
       }),
     );
 
-    await expect(promise).rejects.toMatchObject({ options: { to: '/settings' } });
+    await expect(promise).rejects.toMatchObject({ options: { to: '/account' } });
   });
 });

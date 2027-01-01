@@ -21,6 +21,7 @@ import { SAVE } from './play/constants';
 import { askServiceWorker } from './play/copy/ask-service-worker';
 import { createSavedCopy } from './play/copy/create-saved-copy';
 import { createAvatarChoice } from './play/create-avatar-choice';
+import { createSignOutRequest } from './play/create-sign-out-request';
 import { endSiteSession } from './play/end-site-session';
 import { openSignIn } from './play/open-sign-in';
 import { prepareSignIn } from './play/prepare-sign-in';
@@ -42,6 +43,9 @@ const session = {
   read: createBrowserSession(SAVE).readSession,
   write: (accountID: string | null) => writeBrowserSession(SAVE, accountID),
 };
+
+// every page takes it as it starts, so one that can't log out leaves nothing for the next sign-in
+let signOutAccountID = createSignOutRequest(sessionStorage).take();
 
 const copy = createSavedCopy({
   register:
@@ -93,6 +97,13 @@ mountGame(container, {
   },
   openAccount: () => {
     location.assign('/account');
+  },
+  takeSignOut: () => {
+    const accountID = signOutAccountID;
+
+    signOutAccountID = null;
+
+    return accountID;
   },
   endSession: (accountID) =>
     endSiteSession(

@@ -100,6 +100,21 @@ test('it links to signup and forgot password', async () => {
   });
 });
 
+test('it hands the return address on to signup and forgot password', async () => {
+  await withRequestContext({}, async () => {
+    renderWithRouter(<LoginForm honeypotValidFrom="1700000000000" redirectTo="/play" />);
+
+    const signupLink = await screen.findByRole('link', { name: 'Create an account' });
+
+    expect(signupLink).toHaveAttribute('href', '/signup?redirect=%2Fplay');
+
+    expect(screen.getByRole('link', { name: 'Forgot password?' })).toHaveAttribute(
+      'href',
+      '/forgot-password?redirect=%2Fplay',
+    );
+  });
+});
+
 test('it renders the redirect target as a hidden field', async () => {
   await withRequestContext({}, async () => {
     renderWithRouter(<LoginForm honeypotValidFrom="1700000000000" redirectTo="/nexus" />);

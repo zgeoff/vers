@@ -2,6 +2,7 @@ import type { SubmissionResult } from '@conform-to/react';
 import { parseWithZod } from '@conform-to/zod/v4';
 import { redirect } from '@tanstack/react-router';
 import invariant from 'tiny-invariant';
+import { buildAuthHref } from '../../lib/auth/build-auth-href';
 import { checkHoneypot } from '../../lib/auth/check-honeypot';
 import { requireAnonymous } from '../../lib/auth/require-anonymous';
 import { SpamError } from '../../lib/auth/spam-error';
@@ -10,7 +11,7 @@ import { env } from '../../server/env';
 import { SignupFormSchema } from './signup-form-schema';
 
 export async function runSignup(formData: FormData): Promise<Response | SubmissionResult> {
-  await requireAnonymous();
+  await requireAnonymous(formData.get('redirectTo'));
 
   try {
     checkHoneypot(formData);
@@ -29,6 +30,7 @@ export async function runSignup(formData: FormData): Promise<Response | Submissi
   }
 
   const email = submission.value.email;
+  const redirectTo = submission.value.redirectTo;
 
   const existing = await accountsClient.user.getUser({ email });
 
@@ -40,16 +42,14 @@ export async function runSignup(formData: FormData): Promise<Response | Submissi
 
     invariant(verification.expiresAt, 'an emailed verification always expires');
 
-    const linkParams = new URLSearchParams({
+    const linkPath = buildAuthHref('/verify-otp', {
       code: verification.otp,
       target: email,
       type: 'onboarding',
+      redirect: redirectTo,
     });
 
-    const verificationURL = new URL(
-      `/verify-otp?${linkParams.toString()}`,
-      env.PUBLIC_URL,
-    ).toString();
+    const verificationURL = new URL(linkPath, env.PUBLIC_URL).toString();
 
     await accountsClient.email.sendWelcome({
       to: email,
@@ -61,7 +61,11 @@ export async function runSignup(formData: FormData): Promise<Response | Submissi
     await accountsClient.email.sendExistingAccount({ email, to: email });
   }
 
-  const searchParams = new URLSearchParams({ target: email, type: 'onboarding' });
-
-  throw redirect({ href: `/verify-otp?${searchParams.toString()}` });
+  throw redirect({
+    href: buildAuthHref('/verify-otp', {
+      target: email,
+      type: 'onboarding',
+      redirect: redirectTo,
+    }),
+  });
 }

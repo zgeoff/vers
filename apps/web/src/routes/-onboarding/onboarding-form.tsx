@@ -16,6 +16,7 @@ interface OnboardingFormProps {
   readonly action?: FormAction;
   readonly honeypotValidFrom: string;
   readonly lastResult?: SubmissionResult;
+  readonly redirectTo?: string | undefined;
 }
 
 const pageInfo = css({ marginBottom: '8', textAlign: 'center' });
@@ -76,6 +77,9 @@ export function OnboardingForm(props: OnboardingFormProps) {
       </section>
       <form {...getFormProps(form)} className={formStyles} method="post">
         <HoneypotInputs validFrom={props.honeypotValidFrom} />
+        {props.redirectTo !== undefined && (
+          <input name="redirectTo" type="hidden" value={props.redirectTo} />
+        )}
         <Field
           errors={fields.username.errors ?? []}
           inputProps={{

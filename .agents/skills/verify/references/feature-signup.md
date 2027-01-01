@@ -11,15 +11,15 @@ account this one makes for each feature that needs a login.
 - Code step: six code boxes. A code typed into the first box fills all six.
 - Profile: `/onboarding` takes a username, a name, a password twice, the terms checkbox and
   "Remember me", which starts ticked. "Create an Account" stores the user and signs in.
-- After the profile: the site opens a page of the original game, which `local` doesn't run, so it
-  shows "Something went wrong". Open `/play` yourself.
+- After the profile: a sign-up that began at the game's "Sign in" ends at `/play`. Any other opens a
+  page of the original game, which `local` doesn't run, so it shows "Something went wrong".
 - First avatar: `/play` opens on a form that takes a name and an economy mode, Trade or Self-Found.
   "Create Avatar" opens the map, with a `Switch avatar (<name>)` link in the game's navigation.
 
 ## How a user reaches it
 
 - The `Sign up` link on the landing page, or `/signup`.
-- The `Create an account` link on `/login`.
+- "Sign in" on `/play`, then the `Create an account` link on `/login`.
 - The link in the welcome email opens `/verify-otp` with the code filled in.
 
 ## How to drive it
@@ -29,7 +29,7 @@ read it with `bun verify action read-email --to wv-heron@qa.versidle.com`, and t
 `bun verify browser type --role textbox --name "pin code 1 of 6" --value <code>`.
 
 ```wringer
-bun verify browser goto /signup
+bun verify browser goto "/signup?redirect=/play"
 bun verify browser type --role textbox --name Email --value wv-heron@qa.versidle.com
 bun verify browser click --role button --name Signup
 bun verify browser snapshot --until-url /verify-otp
@@ -37,8 +37,7 @@ bun verify browser click --role button --name Verify
 bun verify browser snapshot --until-url /onboarding
 ```
 
-On `/onboarding`, fill the profile, tick the terms, and wait until the site has signed you in and
-shows its error:
+On `/onboarding`, fill the profile, tick the terms, and wait for the game to open:
 
 ```wringer
 bun verify browser type --role textbox --name Username --value wv_heron
@@ -47,13 +46,12 @@ bun verify browser type --role textbox --name Password --value Verify-pass-123
 bun verify browser type --role textbox --name "Confirm Password" --value Verify-pass-123
 bun verify browser check --label "Agree to terms"
 bun verify browser click --role button --name "Create an Account"
-bun verify browser snapshot --until-text "Something went wrong"
+bun verify browser snapshot --until-text "Create Avatar"
 ```
 
-Open the game, name the first avatar, and wait for the map:
+Name the first avatar, and wait for the map:
 
 ```wringer
-bun verify browser goto /play
 bun verify browser type --role textbox --name Name --value Wvheron
 bun verify browser click --role button --name "Create Avatar"
 bun verify browser snapshot --until-text "Click to start"

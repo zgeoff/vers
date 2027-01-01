@@ -5,7 +5,7 @@ import { withRequestContext } from '../../test-utils/with-request-context';
 import { AccountScreen } from './account-screen';
 
 test('it renders the account content and sub-flow links', async () => {
-  renderWithRouter(<AccountScreen Content={<p>account body</p>} has2FA={false} />);
+  renderWithRouter(<AccountScreen accountID="ada" Content={<p>account body</p>} has2FA={false} />);
 
   const body = await screen.findByText('account body');
 
@@ -22,8 +22,16 @@ test('it renders the account content and sub-flow links', async () => {
   );
 });
 
+test('it leads back to the game', async () => {
+  renderWithRouter(<AccountScreen accountID="ada" Content={<p>account body</p>} has2FA={false} />);
+
+  const link = await screen.findByRole('link', { name: 'Back to the game' });
+
+  expect(link).toHaveAttribute('href', '/play');
+});
+
 test('it offers to enable 2FA when the account has none', async () => {
-  renderWithRouter(<AccountScreen Content={<p>account body</p>} has2FA={false} />);
+  renderWithRouter(<AccountScreen accountID="ada" Content={<p>account body</p>} has2FA={false} />);
 
   const enableLink = await screen.findByRole('link', { name: /Enable 2FA/u });
 
@@ -32,7 +40,7 @@ test('it offers to enable 2FA when the account has none', async () => {
 
 test('it offers to disable 2FA when the account has it', async () => {
   await withRequestContext({}, async () => {
-    renderWithRouter(<AccountScreen Content={<p>account body</p>} has2FA />);
+    renderWithRouter(<AccountScreen accountID="ada" Content={<p>account body</p>} has2FA />);
 
     const disableButton = await screen.findByRole('button', { name: 'Disable 2FA' });
 

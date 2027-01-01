@@ -1,3 +1,4 @@
+import { generateTOTP } from '@epic-web/totp';
 import { screenCalls } from '@vers/game-contract/screen-calls';
 import { z } from 'zod';
 import { expect, test } from '../src/test-utils/test';
@@ -23,14 +24,13 @@ test('it signs up, plays a fight on the new game and is paid for it', async ({ p
       email: `e2e-play-${runID}@vers.test`,
       mockAccountsURL: undefined,
       password: `e2e-password-${runID}`,
+      returnPath: '/play',
       resendStubURL: stack.resendURL,
       username: `e2eplay${runID}`,
     });
 
-    // sign-up ends in the original game, which the stack doesn't run
-    await expect(page).not.toHaveURL(/\/onboarding/u);
+    await expect(page).toHaveURL(`${stack.webURL}/play/avatars/create`);
 
-    await page.goto(`${stack.webURL}/play`);
     await page.getByRole('textbox', { name: 'Name' }).fill(buildAvatarName());
     await page.getByRole('button', { name: 'Create Avatar' }).click();
     await page.getByRole('link', { name: 'Click to start' }).click();
@@ -80,6 +80,77 @@ test('it signs up, plays a fight on the new game and is paid for it', async ({ p
         timeout: 30_000,
       })
       .toMatchObject({ kind: 'page', rewards: [{ entryID: expect.any(String) }] });
+  } finally {
+    await stack.stop();
+  }
+});
+
+test('it turns on two-factor from the game, and a log-out on the account page ends the game too', async ({
+  page,
+}) => {
+  // measured at 27 s on a host with 2 cores and no graphics card
+  test.setTimeout(75_000);
+
+  const stack = await startBuiltStack();
+
+  try {
+    const runID = Date.now();
+
+    await runSignUp(page, {
+      origin: stack.webURL,
+      codeSource: 'stack',
+      email: `e2e-account-${runID}@vers.test`,
+      mockAccountsURL: undefined,
+      password: `e2e-password-${runID}`,
+      returnPath: '/play',
+      resendStubURL: stack.resendURL,
+      username: `e2eacct${runID}`,
+    });
+
+    await expect(page).toHaveURL(`${stack.webURL}/play/avatars/create`);
+
+    await page.getByRole('textbox', { name: 'Name' }).fill(buildAvatarName());
+    await page.getByRole('button', { name: 'Create Avatar' }).click();
+    await page.getByRole('link', { name: 'Settings' }).click();
+    await page.getByRole('tab', { name: 'Game' }).click();
+
+    // the game has to be saved before it can open with no server
+    await expect(page.getByText('Ready offline.')).toBeVisible({ timeout: 20_000 });
+
+    await page.getByRole('tab', { name: 'Account' }).click();
+    await page.getByRole('button', { name: 'Open your account' }).click();
+    await page.getByRole('link', { name: 'Enable 2FA' }).click();
+
+    const authenticatorText = await page.getByText(/^otpauth:/u).textContent();
+
+    const authenticator = new URL(authenticatorText ?? '').searchParams;
+
+    const code = await generateTOTP({
+      algorithm: 'SHA-256',
+      digits: Number(authenticator.get('digits')),
+      period: Number(authenticator.get('period')),
+      secret: authenticator.get('secret') ?? '',
+    });
+
+    await page.locator('html[data-hydrated]').waitFor();
+    await page.getByTestId('otp-input').pressSequentially(code.otp);
+    await page.getByRole('button', { name: 'Enable 2FA' }).click();
+
+    await expect(page).toHaveURL(`${stack.webURL}/account`);
+    await expect(page.getByText('Two-factor authentication is enabled.')).toBeVisible();
+
+    await page.getByRole('link', { name: 'Back to the game' }).click();
+    await page.getByRole('link', { name: 'Settings' }).click();
+    await page.getByRole('button', { name: 'Open your account' }).click();
+    await page.locator('html[data-hydrated]').waitFor();
+    await page.getByRole('button', { name: 'Log out' }).click();
+
+    await expect(page).toHaveURL(`${stack.webURL}/`);
+
+    await stack.stop();
+    await page.goto(`${stack.webURL}/play`);
+
+    await expect(page.getByText('Sign in to play')).toBeVisible();
   } finally {
     await stack.stop();
   }

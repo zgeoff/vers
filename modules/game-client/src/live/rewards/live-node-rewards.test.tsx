@@ -43,6 +43,7 @@ test('it leaves out what a fight on another node gave', async () => {
         choice: { read: () => null, write: () => {} },
         openSignIn: () => {},
         openAccount: () => {},
+        takeSignOut: () => null,
         endSession: () => Promise.resolve(true),
         copy: {
           read: () => ({ isSaved: true, hasUpdate: false }),

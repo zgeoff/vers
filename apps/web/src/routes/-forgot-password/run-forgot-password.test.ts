@@ -3,15 +3,18 @@ import * as db from '@vers/mock-services/db';
 import invariant from 'tiny-invariant';
 import { HONEYPOT_FIELD_NAME } from '../../lib/auth/honeypot-field-names';
 import { buildFormData } from '../../test-utils/build-form-data';
+import { createSignedInUser } from '../../test-utils/create-signed-in-user';
 import { withRequestContext } from '../../test-utils/with-request-context';
 import { runForgotPassword } from './run-forgot-password';
 
-test('it redirects home for an already signed-in caller', async () => {
-  const promise = withRequestContext({ cookies: { en_session: { sessionID: 'session-1' } } }, () =>
-    runForgotPassword(buildFormData({ email: 'x@vers.test' })),
+test('it sends an already signed-in caller to the return address', async () => {
+  const signedIn = await createSignedInUser();
+
+  const promise = withRequestContext({ cookies: signedIn.cookies }, () =>
+    runForgotPassword(buildFormData({ email: 'x@vers.test', redirectTo: '/play' })),
   );
 
-  await expect(promise).rejects.toMatchObject({ options: { href: '/' } });
+  await expect(promise).rejects.toMatchObject({ options: { href: '/play' } });
 });
 
 test('it rejects a submission with a filled-in honeypot field', async () => {
@@ -59,6 +62,34 @@ test('it mints a reset token for a matching account and redirects', async () => 
   expect(resetPasswordEmail?.payload).toStrictEqual({
     resetURL: `https://vers.test/reset-password?${new URLSearchParams({ email: 'forgot-password-existing@vers.test', token: updated?.passwordResetToken ?? '' }).toString()}`,
     to: 'forgot-password-existing@vers.test',
+  });
+});
+
+test('it puts the return address on the emailed link and on the next page', async () => {
+  const user = await db.userCollection.create({ email: 'forgot-password-play@vers.test' });
+
+  const promise = withRequestContext({}, () =>
+    runForgotPassword(
+      buildFormData({ email: 'forgot-password-play@vers.test', redirectTo: '/play' }),
+    ),
+  );
+
+  await expect(promise).rejects.toMatchObject({
+    options: { href: '/reset-password-started?redirect=%2Fplay' },
+  });
+
+  const updated = db.userCollection.findFirst((query) => query.where({ id: user.id }));
+
+  const email = db.sentEmailCollection.findFirst((query) =>
+    query.where({
+      payload: { to: 'forgot-password-play@vers.test' },
+      template: 'send-reset-password',
+    }),
+  );
+
+  expect(email?.payload).toStrictEqual({
+    resetURL: `https://vers.test/reset-password?${new URLSearchParams({ email: 'forgot-password-play@vers.test', token: updated?.passwordResetToken ?? '', redirect: '/play' }).toString()}`,
+    to: 'forgot-password-play@vers.test',
   });
 });
 

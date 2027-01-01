@@ -44,5 +44,3 @@ bun verify action query-file --service accounts --query "select s.id, s.created_
 ## Gotchas
 
 - The card's name changes with the avatar's level, so copy it from the second device's snapshot.
-- On the first device, "Sign in" can open the landing page in place of the login form, because the
-  browser still holds the cookie of the ended session. Load `/play`, and press "Sign in" again.

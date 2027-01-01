@@ -1,4 +1,5 @@
 import { redirect } from '@tanstack/react-router';
+import { buildAuthHref } from '../../lib/auth/build-auth-href';
 import { readVerifySession } from '../../lib/auth/read-verify-session';
 import { runSessionSignIn } from '../../lib/auth/run-session-sign-in';
 import { updateVerifySession } from '../../lib/auth/update-verify-session';
@@ -12,13 +13,13 @@ export async function run2FA(ctx: Readonly<RunVerificationContext>): Promise<nev
   const sessionID = verifySession[VERIFY_SESSION_KEYS.login2FA.sessionID];
 
   if (sessionID === undefined) {
-    throw redirect({ href: '/login' });
+    throw redirect({ href: buildAuthHref('/login', { redirect: ctx.redirectTo }) });
   }
 
   const [user, session] = await readLoginTarget(ctx.target, sessionID);
 
   if (user === null || session === null || session.userID !== ctx.target) {
-    throw redirect({ href: '/login' });
+    throw redirect({ href: buildAuthHref('/login', { redirect: ctx.redirectTo }) });
   }
 
   await updateVerifySession({

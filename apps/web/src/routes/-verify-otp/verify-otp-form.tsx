@@ -82,7 +82,7 @@ export function VerifyOTPForm(props: VerifyOTPFormProps) {
 
     const runAccountNavigation = async (): Promise<void> => {
       await router.invalidate();
-      await router.navigate({ to: '/settings' });
+      await router.navigate({ to: '/account' });
     };
 
     ignoreRejection(

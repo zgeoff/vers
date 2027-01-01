@@ -9,6 +9,7 @@ export const SignupSearchSchema = z.object({
     .unknown()
     .transform((value) => SignupReasonSchema.safeParse(value).data)
     .optional(),
+  redirect: z.string().optional(),
 });
 
 export type SignupSearch = z.infer<typeof SignupSearchSchema>;

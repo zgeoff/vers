@@ -54,5 +54,5 @@ export async function verifyTwoFactorSetupHandler(
 
   await accountsClient.verification.updateVerification({ id: verification.id, type: '2fa' });
 
-  throw redirect({ to: '/settings' });
+  throw redirect({ to: '/account' });
 }

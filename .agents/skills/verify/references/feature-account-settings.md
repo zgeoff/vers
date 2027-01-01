@@ -1,15 +1,16 @@
 # account-settings
 
-A signed-in player changes the account's email address or its password, each on a page of its own.
+A signed-in player sees the account on `/account`, and changes its email address, its password or
+its two-factor sign-in, each on a page of its own.
 
 ## Sub-features
 
-- Account tab: `/play/settings` shows the buttons "Open your account" and "Log out". Can't be
-  driven: "Open your account" opens `/account`, a page that the site doesn't have.
+- Account page: `/account` shows the email and whether two-factor is on. It links to each change and
+  back to the game, and holds "Log out", which the [sign-in map](feature-sign-in.md) covers.
 - Change email: `/account/change-email` takes a new address, and emails a code to it. Enter the code
-  to confirm the change. The site then opens a page of the original game, which `local` doesn't run.
-- Change password: `/account/change-password` takes the current password and the new one twice. You
-  can then log in with the new password, and the old one fails.
+  to confirm the change. The site then opens `/account`.
+- Change password: `/account/change-password` takes the current password and the new one twice, then
+  opens `/account`. You can then log in with the new password, and the old one fails.
 - Step-up: on an account with 2FA, each change first asks for an authenticator code. Can't be
   driven: no command makes an authenticator code, so drive the changes on an account without 2FA.
 - Enable 2FA: `/account/2fa/verify` shows a QR code and an `otpauth://` URI with a copy icon, and
@@ -23,21 +24,25 @@ A signed-in player changes the account's email address or its password, each on 
 
 ## How a user reaches it
 
-- Each change page opens from its path while signed in.
+- "Open your account" on the Account tab of `/play/settings`, or `/account`, then the link of the
+  change.
 
 ## How to drive it
 
 Sign up first, as in the [signup map](feature-signup.md), and open the change:
 
 ```wringer
-bun verify browser goto /account/change-email
+bun verify browser goto /play/settings
+bun verify browser click --role button --name "Open your account"
+bun verify browser click --role link --name "Change email"
+bun verify browser snapshot --until-url /account/change-email
 bun verify browser type --role textbox --name "New email address" --value wv-wren@qa.versidle.com
 bun verify browser click --role button --name "Change email"
 ```
 
-Then run `bun verify action read-email --to wv-wren@qa.versidle.com`, and type the code it prints as
-the page asks. For a password, open `/account/change-password`, fill "Current password", "New
-password" and "Confirm new password", and send the form.
+Then run `bun verify action read-email --to wv-wren@qa.versidle.com`, type the code it prints into
+"pin code 1 of 6", and click "Verify". For a password, open `/account/change-password`, fill
+"Current password", "New password" and "Confirm new password", and send the form.
 
 To show a change reached the account, read its row before and after. Select it by username, which
 stays the same when the email changes:

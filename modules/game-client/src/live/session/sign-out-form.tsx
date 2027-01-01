@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { Dialog, StatusButton, Text } from '@vers/design-system';
 import type { DeviceInputs, DeviceLink } from '@vers/device-contract';
+import { useEffect } from 'react';
 import { match } from 'ts-pattern';
 import { useDeviceRead } from '../../device/reads/use-device-read';
 import { useGameParts } from '../../device/use-game-parts';
@@ -12,6 +13,16 @@ interface Agreed {
   readonly input: DeviceInputs['signOut'];
 }
 
+// outside the game, for the account that was signed in there
+interface AskedOutside {
+  readonly kind: 'asked-outside';
+  readonly accountID: string;
+}
+
+interface Pressed {
+  readonly kind: 'pressed';
+}
+
 // Signs the player out, and asks first when that loses play. A fight can go on while the player reads
 // the question, so it shows how much is unsent by now.
 export function SignOutForm() {
@@ -20,8 +31,8 @@ export function SignOutForm() {
 
   const signOut = useMutation({
     networkMode: 'always',
-    mutationFn: async (agreed: Agreed | null) => {
-      const unsent = await readAgreed(parts.device, agreed);
+    mutationFn: async (request: Agreed | AskedOutside | Pressed) => {
+      const unsent = await readAgreed(parts.device, request);
 
       if (unsent.kind !== 'agreed') {
         return unsent;
@@ -34,6 +45,24 @@ export function SignOutForm() {
       return answer.kind === 'more-unsent' ? { ...answer, accountID: input.accountID } : answer;
     },
   });
+
+  const mutate = signOut.mutate;
+
+  useEffect(() => {
+    // strict mode mounts twice, and a call from the first mount would leave the form without its
+    // answer
+    const timer = setTimeout(() => {
+      const accountID = parts.takeSignOut();
+
+      if (accountID !== null) {
+        mutate({ kind: 'asked-outside', accountID });
+      }
+    }, 0);
+
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [mutate, parts]);
 
   const answer = signOut.data;
   const question = answer?.kind === 'more-unsent' ? answer : null;
@@ -49,7 +78,7 @@ export function SignOutForm() {
       <StatusButton
         disabled={signOut.isPending}
         onClick={() => {
-          signOut.mutate(null);
+          signOut.mutate({ kind: 'pressed' });
         }}
         status={failure === null ? status : StatusButton.Status.Error}
         type="button"
@@ -94,9 +123,12 @@ export function SignOutForm() {
 }
 
 // a player with nothing unsent has nothing to agree to
-async function readAgreed(device: Pick<DeviceLink, 'readUnsent'>, agreed: Agreed | null) {
-  if (agreed !== null) {
-    return agreed;
+async function readAgreed(
+  device: Pick<DeviceLink, 'readUnsent'>,
+  request: Agreed | AskedOutside | Pressed,
+) {
+  if (request.kind === 'agreed') {
+    return request;
   }
 
   const unsent = await device.readUnsent();
@@ -109,6 +141,16 @@ async function readAgreed(device: Pick<DeviceLink, 'readUnsent'>, agreed: Agreed
 
   if (accountID === null) {
     return { kind: 'signed-out' } as const;
+  }
+
+  const askedID = match(request)
+    .with({ kind: 'asked-outside' }, (asked) => asked.accountID)
+    .with({ kind: 'pressed' }, () => accountID)
+    .exhaustive();
+
+  // another tab can sign another account in while this page opens
+  if (askedID !== accountID) {
+    return { kind: 'signed-in-since' } as const;
   }
 
   return unsent.fights > 0

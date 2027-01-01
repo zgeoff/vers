@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { VERIFY_SESSION_KEYS } from '../../lib/auth/verify-session-keys';
+import { createSignedInUser } from '../../test-utils/create-signed-in-user';
 import { withRequestContext } from '../../test-utils/with-request-context';
 import { requireForceLogoutPending } from './require-force-logout-pending';
 
@@ -25,10 +26,18 @@ test('it redirects to login when there is no pending force-logout', async () => 
   await expect(promise).rejects.toMatchObject({ options: { href: '/login' } });
 });
 
-test('it redirects home for an already signed-in caller', async () => {
-  const promise = withRequestContext({ cookies: { en_session: { sessionID: 'session-1' } } }, () =>
-    requireForceLogoutPending(),
+test('it sends an already signed-in caller to the return address', async () => {
+  const signedIn = await createSignedInUser();
+
+  const promise = withRequestContext(
+    {
+      cookies: {
+        ...signedIn.cookies,
+        en_verification: { [VERIFY_SESSION_KEYS.loginLogout.redirect]: '/play' },
+      },
+    },
+    () => requireForceLogoutPending(),
   );
 
-  await expect(promise).rejects.toMatchObject({ options: { href: '/' } });
+  await expect(promise).rejects.toMatchObject({ options: { href: '/play' } });
 });

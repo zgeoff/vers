@@ -1,99 +1,50 @@
 import { useQueryClient } from '@tanstack/react-query';
-import type { QueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { Dialog, StatusButton, Text } from '@vers/design-system';
-import type { UndeliveredWork, WorkerClient } from '@vers/idle-client';
+import { StatusButton, Text } from '@vers/design-system';
 import { ignoreRejection } from '@zgeoff/std';
 import { useState } from 'react';
-import { match } from 'ts-pattern';
-import { sendIdleReadUndeliveredWork } from '../../lib/idle/send-idle-read-undelivered-work';
-import { sendIdleRemoveUndeliveredWork } from '../../lib/idle/send-idle-remove-undelivered-work';
-import { useIdleWorkerHandle } from '../../lib/idle/use-idle-worker-handle';
-import { withCurrentWriter } from '../../lib/idle/with-current-writer';
-import { orpc } from '../../lib/rpc/orpc';
-import { formatUndeliveredPlay } from './format-undelivered-play';
+import { readSavedAccount } from '../../play/read-saved-account';
+import { startGameSignOut } from '../../start-game-sign-out';
 import { signOut } from './sign-out';
 
 interface SignOutFormProps {
+  readonly accountID: string;
   readonly action?: () => Promise<unknown>;
+  readonly readGameAccount?: () => Promise<string | null>;
+  readonly openGameSignOut?: (accountID: string) => void;
 }
 
-interface UndeliveredWarning {
-  readonly avatarIDs: ReadonlyArray<string>;
-  readonly work: UndeliveredWork;
-}
-
+// Logs the player out of the site and the game. When the game has this account on this device, the
+// game does both, because its device leaves first and may have play to ask about.
 export function SignOutForm(props: Readonly<SignOutFormProps>) {
   const signOutFn = useServerFn(signOut);
   const action = props.action ?? signOutFn;
+  const readGameAccount = props.readGameAccount ?? readSavedAccount;
+  const openGameSignOut = props.openGameSignOut ?? startGameSignOut;
   const queryClient = useQueryClient();
-  const idleWorkerHandle = useIdleWorkerHandle();
   const [isPending, setIsPending] = useState(false);
-  const [warning, setWarning] = useState<UndeliveredWarning | null>(null);
-  const [discardFailed, setDiscardFailed] = useState(false);
-  const [signOutFailed, setSignOutFailed] = useState(false);
+  const [hasFailed, setHasFailed] = useState(false);
 
-  const runSignOut = async (): Promise<void> => {
-    try {
-      await action();
-    } catch {
-      setSignOutFailed(true);
-
-      return;
-    }
-
-    // the logout redirect is a client-side transition, so without this the signed-out user's
-    // cached rows would outlive the session and read as a live session on the next screen
-    queryClient.clear();
-  };
-
-  const handleLogoutClick = async (): Promise<void> => {
-    const client = idleWorkerHandle.client;
-
+  const handleClick = async (): Promise<void> => {
     setIsPending(true);
-    setSignOutFailed(false);
+    setHasFailed(false);
 
     try {
-      const read = await readUndeliveredWork(client, queryClient);
+      const gameAccountID = await readGameAccount();
 
-      await match(read)
-        .with({ kind: 'failed' }, () => {
-          setSignOutFailed(true);
-        })
-        .with({ kind: 'held' }, (held) => {
-          setWarning(held.warning);
-        })
-        .with({ kind: 'none' }, () => runSignOut())
-        .exhaustive();
-    } finally {
-      setIsPending(false);
-    }
-  };
+      if (gameAccountID === props.accountID) {
+        openGameSignOut(props.accountID);
 
-  const handleConfirmClick = async (avatarIDs: ReadonlyArray<string>): Promise<void> => {
-    const client = idleWorkerHandle.client;
-
-    setIsPending(true);
-    setDiscardFailed(false);
-
-    try {
-      if (client !== undefined) {
-        try {
-          await sendIdleRemoveUndeliveredWork(
-            client,
-            avatarIDs,
-            idleWorkerHandle.writerAbortSignal,
-          );
-        } catch {
-          setDiscardFailed(true);
-
-          return;
-        }
+        return;
       }
 
-      setWarning(null);
+      await action();
 
-      await runSignOut();
+      // the logout redirect is a client-side transition, so without this the signed-out user's
+      // cached rows would outlive the session and read as a live session on the next screen
+      queryClient.clear();
+    } catch {
+      setHasFailed(true);
     } finally {
       setIsPending(false);
     }
@@ -104,106 +55,24 @@ export function SignOutForm(props: Readonly<SignOutFormProps>) {
       <StatusButton
         disabled={isPending}
         onClick={() => {
-          ignoreRejection(handleLogoutClick(), 'the handler shows a failed log out');
+          ignoreRejection(handleClick(), 'the handler shows a failed log out');
         }}
-        status={pickButtonStatus(isPending, signOutFailed)}
+        status={pickButtonStatus(isPending, hasFailed)}
         type="button"
       >
         Log out
       </StatusButton>
-      {signOutFailed && (
+      {hasFailed && (
         <Text role="alert">Log out didn’t finish. Check your connection and try again.</Text>
-      )}
-      {warning !== null && (
-        <Dialog
-          closeLabel="Cancel"
-          onOpenChange={(open) => {
-            if (!open) {
-              setWarning(null);
-              setDiscardFailed(false);
-            }
-          }}
-          open
-          title="Log out and lose this progress?"
-        >
-          <Text>
-            This device is holding {formatUndeliveredPlay(warning.work)} that the server has not
-            confirmed.
-          </Text>
-          <Text>
-            Log out now and you give that progress up for good. Cancel to keep it; it delivers once
-            the server accepts it.
-          </Text>
-          {discardFailed && (
-            <Text role="alert">
-              Clearing that progress failed. Check your connection and try again.
-            </Text>
-          )}
-          <StatusButton
-            disabled={isPending}
-            onClick={() => {
-              ignoreRejection(
-                handleConfirmClick(warning.avatarIDs),
-                'the handler shows a failed discard or log out',
-              );
-            }}
-            status={pickButtonStatus(isPending, discardFailed)}
-            type="button"
-          >
-            Log out anyway
-          </StatusButton>
-        </Dialog>
       )}
     </>
   );
 }
 
-type UndeliveredWorkRead =
-  | { readonly kind: 'failed' }
-  | { readonly kind: 'held'; readonly warning: UndeliveredWarning }
-  | { readonly kind: 'none' };
-
-async function readUndeliveredWork(
-  client: undefined | WorkerClient,
-  queryClient: QueryClient,
-): Promise<UndeliveredWorkRead> {
-  if (client === undefined) {
-    return { kind: 'none' };
-  }
-
-  try {
-    const roster = await queryClient.query({
-      ...orpc.avatar.getAvatars.queryOptions({ input: {} }),
-      // the default network mode holds an offline read until the browser reports online, and the
-      // player waits on this read with a button that retries it, so it fails at once instead
-      networkMode: 'always',
-      retry: false,
-    });
-
-    const avatarIDs = roster.avatars.map((avatar) => avatar.id);
-
-    const work = await withCurrentWriter((signal) =>
-      sendIdleReadUndeliveredWork(client, avatarIDs, signal),
-    );
-
-    if (work.activityCount === 0) {
-      return { kind: 'none' };
-    }
-
-    return { kind: 'held', warning: { avatarIDs, work } };
-  } catch {
-    return { kind: 'failed' };
-  }
-}
-
-function pickButtonStatus(isPending: boolean, failed: boolean) {
+function pickButtonStatus(isPending: boolean, hasFailed: boolean) {
   if (isPending) {
     return StatusButton.Status.Pending;
   }
 
-  if (failed) {
-    return StatusButton.Status.Error;
-  }
-
-  return StatusButton.Status.Idle;
+  return hasFailed ? StatusButton.Status.Error : StatusButton.Status.Idle;
 }
