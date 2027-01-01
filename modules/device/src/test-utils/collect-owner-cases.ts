@@ -1,4 +1,4 @@
-import { createWriter } from '../create-memory-play-store';
+import { createWriter } from '../store/create-writer';
 import type { PlayStore, StoreAnswer } from '../types';
 import { buildAccountSignIn } from './build-account-sign-in';
 import { buildEntryLink } from './build-entry-link';

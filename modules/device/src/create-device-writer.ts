@@ -1,10 +1,10 @@
 import type { DeliverInput, DeliverReply, PlayerCalls } from '@vers/play/contract';
-import { createWriter } from './create-memory-play-store';
 import { buildDelivery } from './delivery/build-delivery';
 import { pickBatch } from './delivery/pick-batch';
 import { readPayments } from './delivery/read-payments';
 import { buildSignIn } from './sign-in/build-sign-in';
 import type { ServerAvatar } from './sign-in/types';
+import { createWriter } from './store/create-writer';
 import type { PlayStore, UnsentFight } from './types';
 
 interface Session {

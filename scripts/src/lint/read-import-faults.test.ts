@@ -267,8 +267,8 @@ test('it refuses a planted mistake with each import rule', () => {
       rules: ['Only tests import test code'],
     },
     {
-      path: 'adapters/device-browser/src/planted-examples.ts',
-      source: "import '@vers/device/examples/store';",
+      path: 'adapters/device-browser/src/planted-store-cases.ts',
+      source: "import '@vers/device/test-utils/collect-store-cases';",
       rules: ['Only tests import test code'],
     },
     {

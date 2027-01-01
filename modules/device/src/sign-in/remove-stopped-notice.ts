@@ -1,4 +1,4 @@
-import { createWriter } from '../create-memory-play-store';
+import { createWriter } from '../store/create-writer';
 import type { PlayPorts, StoreAnswer } from '../types';
 
 // Removes a notice while no play runs here. It waits for no other tab: one that plays shows the

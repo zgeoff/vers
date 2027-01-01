@@ -1,5 +1,5 @@
 // first so it runs before any imported module builds a schema
-import '@vers/utils/disable-zod-jit';
+import './disable-zod-jit';
 import { createDeviceHost, createRulesSource } from '@vers/device';
 import type { PlayPorts } from '@vers/device';
 import {

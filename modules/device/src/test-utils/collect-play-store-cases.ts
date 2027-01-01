@@ -1,4 +1,4 @@
-import { createWriter } from '../create-memory-play-store';
+import { createWriter } from '../store/create-writer';
 import { createStoreScenario } from './create-store-scenario';
 import type { PlayStoreCase } from './types';
 

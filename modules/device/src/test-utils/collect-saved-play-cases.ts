@@ -1,4 +1,4 @@
-import { createWriter } from '../create-memory-play-store';
+import { createWriter } from '../store/create-writer';
 import type { BaseWrite, PlayStore, SignInWrite } from '../types';
 import type { PlayStoreCase } from './types';
 

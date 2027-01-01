@@ -5,7 +5,9 @@
   "description": "",
   "license": "",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./src/disable-zod-jit.ts"
+  ],
   "exports": {
     "./forwarding": "./src/forwarding/index.ts",
     "./play-page": "./src/play/make-play-page.ts"
@@ -70,7 +72,6 @@
     "@vers/styled-system": "workspace:*",
     "@vers/telemetry-otel": "workspace:*",
     "@vers/trace": "workspace:*",
-    "@vers/utils": "workspace:*",
     "@vers/worldmap": "workspace:*",
     "@zgeoff/std": "catalog:",
     "iron-session": "catalog:",

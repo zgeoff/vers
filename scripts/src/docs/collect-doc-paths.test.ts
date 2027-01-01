@@ -52,11 +52,14 @@ test('it reports the line that names each path', () => {
   ]);
 });
 
-test('it collects a path under the modules folder', () => {
-  expect(collectDocPaths('The canvas is in `modules/game-client/src`.', 'AGENTS.md')).toStrictEqual(
-    [{ line: 1, path: 'modules/game-client/src' }],
-  );
-});
+test.each(['adapters/keys-http', 'modules/game-client/src', 'testing/foundation'])(
+  'it collects the path %s',
+  (path) => {
+    expect(collectDocPaths(`The code is in \`${path}\`.`, 'AGENTS.md')).toStrictEqual([
+      { line: 1, path },
+    ]);
+  },
+);
 
 test('it collects a path under the agents and claude skill folders', () => {
   const markdown = 'Read `.agents/skills/missing/SKILL.md` and `.claude/skills/missing/SKILL.md`.';

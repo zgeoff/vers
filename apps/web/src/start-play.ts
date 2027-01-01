@@ -1,5 +1,5 @@
 // first so it runs before any imported module builds a schema
-import '@vers/utils/disable-zod-jit';
+import './disable-zod-jit';
 import '@fontsource/chakra-petch/500.css';
 import '@fontsource/chakra-petch/600.css';
 import '@fontsource/chakra-petch/700.css';
