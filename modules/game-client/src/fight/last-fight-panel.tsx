@@ -1,5 +1,6 @@
 import { Heading, Text } from '@vers/design-system';
 import { css } from '@vers/styled-system/css';
+import { match } from 'ts-pattern';
 import { FightRewards } from './fight-rewards';
 import { formatXP } from './format-xp';
 import type { FightOutcome } from './types';
@@ -34,7 +35,12 @@ export function LastFightPanel(props: Readonly<LastFightPanelProps>) {
     <section aria-label="Last fight" className={panel}>
       <Heading level={2}>Last fight</Heading>
       <div className={result}>
-        <Text>{outcome.kind === 'cleared' ? 'Encounter cleared' : 'Your avatar fell'}</Text>
+        <Text>
+          {match(outcome.kind)
+            .with('cleared', () => 'Encounter cleared')
+            .with('fell', () => 'Your avatar fell')
+            .exhaustive()}
+        </Text>
         {outcome.xp !== null && <Text bold>{formatXP(outcome.xp)}</Text>}
       </div>
       <FightRewards emptyText="No drops this time." rewards={outcome.rewards} />

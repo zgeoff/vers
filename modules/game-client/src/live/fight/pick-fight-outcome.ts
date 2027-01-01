@@ -1,4 +1,5 @@
 import type { ShownAvatar } from '@vers/device-contract';
+import { match } from 'ts-pattern';
 import { pickCurrentRun } from '../../device/pick-current-run';
 import type { FrameItem } from '../../device/types';
 import type { RunOutcome } from './types';
@@ -19,7 +20,10 @@ export function pickFightOutcome(
   const isStillOpen = pickCurrentRun(avatar)?.stageID === shown.stageID;
 
   return {
-    kind: shown.end === 'won' ? 'cleared' : 'fell',
+    kind: match(shown.end)
+      .with('won', () => 'cleared' as const)
+      .with('defeated', () => 'fell' as const)
+      .exhaustive(),
     nodeID,
     xp: close?.xp ?? null,
     entryID: shown.closeID,
