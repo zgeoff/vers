@@ -43,5 +43,11 @@ export function createToolsRouter(tools: ToolCalls) {
     ),
     listHeldAvatars: os.listHeldAvatars.handler(() => tools.holds.list()),
     retryHeldAvatars: os.retryHeldAvatars.handler((options) => tools.holds.retry(options.input)),
+    createTestAvatar: os.createTestAvatar.handler((options) =>
+      tools.testAccounts.createAvatar(options.input),
+    ),
+    resetTestAccount: os.resetTestAccount.handler((options) =>
+      tools.testAccounts.reset(options.input),
+    ),
   };
 }

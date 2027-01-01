@@ -30,6 +30,7 @@ import { leaveDevice } from './sign-in/leave-device';
 import { requireRecentCheck } from './sign-in/require-recent-check';
 import { takeDevice } from './sign-in/take-device';
 import type { PlayTables } from './tables/play.generated';
+import { resetAccount } from './test-accounts/reset-account';
 import type {
   AddVersion,
   GameParts,
@@ -443,6 +444,24 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
             : Promise.resolve({ kind: 'not-found' });
         },
         addVersion,
+        testAccounts: {
+          createAvatar: (input) => {
+            const { accountID, ...avatar } = input;
+
+            return players.createAvatar({ accountID, sessionID: null }, avatar);
+          },
+          reset: (input) =>
+            runAccount({ accountID: input.accountID, sessionID: null }, (tx) => {
+              const owned = ledger.transaction(tx);
+
+              return resetAccount(tx, input, {
+                now: parts.clock.now,
+                random: parts.random,
+                addAvatar: owned.addAvatar,
+                endAvatar: owned.endAvatar,
+              });
+            }),
+        },
       },
     },
     parts.file,

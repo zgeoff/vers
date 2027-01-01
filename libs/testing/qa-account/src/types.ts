@@ -2,7 +2,7 @@ import type { CheckpointPayload, QAAccountNameInvalidReason } from '@vers/contra
 import type { Activities, ActivityChains, AvatarItems } from '@vers/db';
 import type { Insertable } from 'kysely';
 
-export interface QAUser {
+interface QAUser {
   readonly avatarName: string;
   readonly email: string;
   readonly name: string;

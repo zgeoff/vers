@@ -10,11 +10,11 @@ one without asking. Leave an account alone when another pass uses it or an agent
    a code or link from a recent run with the same address.
 2. Keep the seed output private because seeding creates a verified account and can print its
    credentials. For sign-up, let the flow create the account. For a pass that starts with a prepared
-   avatar, run `qa:seed` with the target web app's `QA_SEED_TOKEN` in your environment. For an
-   avatar above level 1, seed a run so the worker can read the avatar's XP from that run. If seeding
-   returns `503`, try signing in with the password from the first attempt before you retry or reset
-   the account. The first attempt may have created the account. See
-   [request identity](../architecture/services/auth.md#qa-seeding-route).
+   avatar, run `qa:seed` with the target web app's `QA_SEED_TOKEN` in your environment. The avatar
+   starts in `/play` at level 1. To raise its level, play it. If seeding returns `503`, try signing
+   in with the password from the first attempt before you retry or reset the account. The first
+   attempt may have created the account. See
+   [the QA seeding route](../architecture/services/auth.md#qa-seeding-route).
 3. On Linux, run `bun run qa:chrome start`. To take every tab and worker offline together,
    [start with `--netns`](#cut-the-whole-browsers-network).
 4. To capture worker traffic, start `qa:capture` before you run the flow. Use `qa:cdp new` without
@@ -25,10 +25,9 @@ one without asking. Leave an account alone when another pass uses it or an agent
    the email. If the worker stops responding after a reload, see
    [Recover a paused worker](#recover-a-paused-worker).
 6. Collect the evidence before closing the browser. Stop the capture and the browser you started.
-7. To erase avatar progress and items, check the QA address, the web app's address in `--origin` and
-   that web app's database in `DATABASE_URL`. Put the web app's `QA_SEED_TOKEN` in your environment.
-   For a target that isn't loopback, add `--yes`. To delete the account and its sessions, add
-   `--all`. Then run `qa:reset`.
+7. To erase avatar progress and items, check the QA address and the web app's address in `--origin`.
+   Put the web app's `QA_SEED_TOKEN` in your environment. For a target that isn't loopback, add
+   `--yes`. To delete the account and its sessions, add `--all`. Then run `qa:reset`.
 
 ## Recover a paused worker
 
@@ -57,9 +56,6 @@ debugger to it.
    captures from browser storage. Check `refusalCaptures` for the refusal. Take another snapshot if
    the capture is still pending. See
    [held starts and checkpoints](../architecture/game/offline-reconcile.md#worker-lifecycle).
-3. To speed up live play on a seeded QA avatar, pass an integer from 1 to 20 to `setSpeed()`. Every
-   tab connected to that writer worker runs at that speed. If the worker restarts, set the speed
-   again.
 
 ## Cut the whole browser's network
 

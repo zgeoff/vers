@@ -4,6 +4,7 @@ import { nameSchema, toListSchema } from '@vers/ledger-contract';
 import { chainsSchema } from '@vers/replay-contract';
 import { z } from 'zod';
 import { heldAvatarsSchema, namedHoldsSchema } from './held-avatars-schema';
+import { testAccountCalls } from './test-account-calls';
 
 const versionNumber = z.int().positive();
 
@@ -89,4 +90,10 @@ export const toolsContract = {
   addVersion: oc.input(addVersionInputSchema).output(addVersionAnswerSchema),
   listHeldAvatars: oc.output(heldAvatarsSchema),
   retryHeldAvatars: oc.input(retryInputSchema).output(retryAnswerSchema),
+  createTestAvatar: oc
+    .input(testAccountCalls.createTestAvatar.input)
+    .output(testAccountCalls.createTestAvatar.output),
+  resetTestAccount: oc
+    .input(testAccountCalls.resetTestAccount.input)
+    .output(testAccountCalls.resetTestAccount.output),
 };

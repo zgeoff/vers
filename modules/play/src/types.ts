@@ -26,6 +26,7 @@ import type {
   WornItem,
 } from '@vers/rules';
 import type { SQLiteFile } from '@vers/sqlite';
+import type { TestAccounts } from './test-accounts/types';
 
 export type { AvatarLedger, FeatureLedger, GearRow } from '@vers/ledger';
 
@@ -76,7 +77,7 @@ export type NeverReason =
   | 'version-expired'
   | 'version-went-back';
 
-export type HistoryEnd = 'avatar-deleted' | 'reset' | 'signed-out' | 'taken-over';
+export type HistoryEnd = 'avatar-deleted' | 'signed-out' | 'taken-over';
 
 export interface News {
   readonly settledID: string | null;
@@ -357,16 +358,14 @@ export interface ToolCalls {
   readonly content: ContentStore;
   readonly readRulesFile: (hash: string) => Promise<RulesFileAnswer>;
   readonly addVersion: AddVersion;
+  readonly testAccounts: TestAccounts;
 }
 
 export type RulesFileAnswer =
   | { readonly kind: 'found'; readonly source: string }
   | { readonly kind: 'not-found' };
 
-export interface RunningGame extends RunningService {
-  readonly addVersion: AddVersion;
-  readonly content: ContentStore;
-
+export interface RunningGame extends RunningService, Pick<ToolCalls, 'addVersion' | 'content'> {
   // null when a version is live already
   readonly addFirstVersion: (
     image: Parameters<AddVersion>[0],

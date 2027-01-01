@@ -9,7 +9,7 @@ export const QA_RESET_ARGS = {
   },
   all: {
     default: false,
-    description: 'delete the account itself instead of resetting its progress',
+    description: 'delete the account and its avatars instead of starting each avatar again',
     type: 'boolean',
   },
   origin: {
@@ -20,7 +20,7 @@ export const QA_RESET_ARGS = {
   },
   yes: {
     default: false,
-    description: 'act on an origin and a database host that are not loopback addresses',
+    description: 'act through an origin that is not a loopback address',
     type: 'boolean',
   },
 } as const satisfies Args;
