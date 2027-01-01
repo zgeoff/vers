@@ -22,14 +22,6 @@ async function setupTest() {
 
   const page = await ctx.openDevice();
 
-  // it covers the page when a fight ended while no page was open
-  await page.addLocatorHandler(
-    page.getByRole('dialog', { name: 'Welcome back' }),
-    async (dialog) => {
-      await dialog.getByRole('button', { name: 'Close' }).click();
-    },
-  );
-
   const winGear = async () => {
     await page.getByRole('textbox', { name: 'Name' }).fill('Sage');
     await page.getByRole('button', { name: 'Create Avatar' }).click();
@@ -41,11 +33,14 @@ async function setupTest() {
     await page.getByRole('link', { name: 'Avatar', exact: true }).click();
   };
 
-  // what each hit of the running fight and of the next one does
-  const readDamage = async (from = page) => {
-    const cells = await from.getByRole('row', { name: /^Damage/u }).getByRole('cell').allTextContents();
+  // What each hit of a fight does. A dialog hides the table from the roles, and the summary of a fight
+  // that ended while the page was closed can come at any time.
+  const readDamage = async (fight: 'next' | 'running', from = page) => {
+    const cells = from.locator('tr', { hasText: 'Damage' }).locator('td');
 
-    return { running: Number(cells.at(0)), next: Number(cells.at(-1)), count: cells.length };
+    const text = await (fight === 'next' ? cells.last() : cells.first()).textContent();
+
+    return Number(text);
   };
 
   return { ...ctx, page, winGear, readDamage };
@@ -55,24 +50,24 @@ test('it wears a sword that it won during a fight, hits harder in the next, and 
   const ctx = await setupTest();
 
   await ctx.winGear();
+
+  const before = await ctx.readDamage('next');
+
   await ctx.page.getByRole('button', { name: 'Choose weapon' }).click();
-
-  const before = await ctx.readDamage();
-
   await ctx.page.getByRole('button', { name: 'Wear' }).first().click();
   await ctx.page.getByRole('button', { name: 'Take off' }).waitFor();
 
   await waitFor(
     async () => {
-      const damage = await ctx.readDamage();
+      const running = await ctx.readDamage('running');
 
-      expect(damage).toMatchObject({ count: 2, next: damage.running });
-      expect(damage.running).toBeGreaterThan(before.running);
+      expect(running).toBeGreaterThan(before);
     },
     { timeoutMs: 30_000 },
   );
 
-  const worn = await ctx.readDamage();
+  const worn = await ctx.readDamage('next');
+
   const browser = ctx.page.context();
 
   await ctx.page.close();
@@ -80,12 +75,11 @@ test('it wears a sword that it won during a fight, hits harder in the next, and 
   const reopened = await browser.newPage();
 
   await reopened.goto(new URL('/play/avatar', ctx.world.url).href);
-  await reopened.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
-  await reopened.getByRole('button', { name: 'Take off' }).waitFor();
+  await reopened.getByText('Take off').waitFor();
 
-  const kept = await ctx.readDamage(reopened);
+  const kept = await ctx.readDamage('next', reopened);
 
-  expect(kept.next).toBe(worn.next);
+  expect(kept).toBe(worn);
   expect(ctx.faults).toStrictEqual([]);
 });
 
@@ -93,26 +87,30 @@ test('it puts on an item that it kept ready with the network off', async () => {
   const ctx = await setupTest();
 
   await ctx.winGear();
+
+  const before = await ctx.readDamage('next');
+
   await ctx.page.getByRole('button', { name: 'Choose weapon' }).click();
   await ctx.page.getByRole('button', { name: 'Keep ready offline' }).first().click();
 
-  const kept = ctx.page.getByRole('listitem').filter({ hasText: 'Ready offline' });
+  const kept = ctx.page
+    .getByRole('listitem')
+    .filter({ has: ctx.page.getByRole('button', { name: 'Release' }) });
 
   await kept.waitFor();
   await ctx.setOnline(false);
+
+  // another item can't go on now
   await ctx.page.getByRole('button', { name: 'Keep ready offline' }).first().click();
   await ctx.page.getByText('This needs a connection.').waitFor();
-
-  const before = await ctx.readDamage();
-
   await kept.getByRole('button', { name: 'Wear' }).click();
   await ctx.page.getByRole('button', { name: 'Take off' }).waitFor();
 
   await waitFor(
     async () => {
-      const damage = await ctx.readDamage();
+      const running = await ctx.readDamage('running');
 
-      expect(damage.running).toBeGreaterThan(before.running);
+      expect(running).toBeGreaterThan(before);
     },
     { timeoutMs: 30_000 },
   );

@@ -19,8 +19,6 @@ interface StatTableProps {
 }
 
 export function StatTable(props: Readonly<StatTableProps>) {
-  const isFighting = props.rows.some((row) => row.running !== null);
-
   return (
     <table className={table}>
       <thead>
@@ -28,11 +26,9 @@ export function StatTable(props: Readonly<StatTableProps>) {
           <th className={cx(cell, head)} scope="col">
             Stat
           </th>
-          {isFighting && (
-            <th className={cx(cell, head)} scope="col">
-              This fight
-            </th>
-          )}
+          <th className={cx(cell, head)} scope="col">
+            This fight
+          </th>
           <th className={cx(cell, head)} scope="col">
             Next fight
           </th>
@@ -44,8 +40,8 @@ export function StatTable(props: Readonly<StatTableProps>) {
             <th className={cx(cell, head)} scope="row">
               {row.label}
             </th>
-            {isFighting && <td className={cell}>{row.running}</td>}
-            <td className={cx(cell, isFighting && row.running !== row.next && changed)}>
+            <td className={cell}>{row.running ?? '–'}</td>
+            <td className={cx(cell, row.running !== null && row.running !== row.next && changed)}>
               {row.next}
             </td>
           </tr>
