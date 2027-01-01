@@ -22,14 +22,37 @@ Received: 2
   });
 });
 
-test('it picks nothing from a matcher that failed in a helper', () => {
-  const output = `error: expect(received).toBe(expected)
-      at fight (/copy/with-device.ts:57:33)
+test('it picks the error that the test file threw, below a matcher frame with no source file', () => {
+  const output = `error: expect(received).toBeNull()
+
+Received: {
+  kind: "start",
+}
+
+      at toBeNull (unknown:1:1)
+      at <anonymous> (/copy/situations/pay.test.ts:12:8)
+      at async withDevice (/copy/with-device.ts:49:11)
+      at async <anonymous> (/copy/situations/pay.test.ts:4:1)
+`;
+
+  expect(pickFailedPlace(output, 'situations/pay.test.ts')).toStrictEqual({
+    path: '/copy/situations/pay.test.ts',
+    line: 12,
+    error: 'error: expect(received).toBeNull()',
+  });
+});
+
+test.each(['/copy/with-device.ts', '/copy/test helpers/with-device.ts', '/copy/helper unknown'])(
+  'it picks nothing from a matcher that failed in the helper at %s',
+  (helper) => {
+    const output = `error: expect(received).toBe(expected)
+      at fight (${helper}:57:33)
       at async <anonymous> (/copy/situations/pay.test.ts:12:8)
 `;
 
-  expect(pickFailedPlace(output, 'situations/pay.test.ts')).toBeNull();
-});
+    expect(pickFailedPlace(output, 'situations/pay.test.ts')).toBeNull();
+  },
+);
 
 test('it picks nothing from a build that failed', () => {
   const output = "error: Cannot find module '@vers/play' from '/copy/situations/pay.test.ts'\n";
