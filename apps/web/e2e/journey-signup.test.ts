@@ -8,7 +8,8 @@ test('it leads a sign-up, a log-in and the front page into the game', async ({
   codeSource,
   page,
 }) => {
-  test.setTimeout(100_000);
+  // measured at 25 s on a host with 2 cores and no graphics card
+  test.setTimeout(75_000);
 
   const stack = await startBuiltStack(codeSource);
 
