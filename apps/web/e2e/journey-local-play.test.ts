@@ -27,7 +27,26 @@ test('it signs up, plays a fight on the new game and is paid for it', async ({
     await expect(page.getByText('Loading your game…')).toBeVisible();
 
     await page.unroute('**/play/assets/*.js');
+
+    // and keep saying so while it asks the site who is signed in
+    const asked = Promise.withResolvers<void>();
+    const held = Promise.withResolvers<void>();
+
+    await page.route('**/api/accounts/readToken**', async (route) => {
+      asked.resolve();
+
+      await held.promise;
+
+      await route.continue();
+    });
+
     await page.reload();
+
+    await asked.promise;
+
+    await expect(page.getByText('Loading your game…')).toBeVisible();
+
+    held.resolve();
 
     await expect(page.getByText('Sign in to play')).toBeVisible();
 

@@ -202,9 +202,12 @@ async function signInPage(
 ): Promise<GameResult<'signIn'>> {
   await page.goto(new URL('/login?redirect=/play', webURL).href);
 
-  // the login page sends a browser that is signed in straight on
+  // the login page sends a browser that is signed in straight on, whichever account it holds
   if (new URL(page.url()).pathname !== '/login') {
-    return { url: page.url(), tookOver: false };
+    throw new WringerError('check-failed', {
+      message: 'The browser is already signed in, and its account may be another one.',
+      hint: 'Carry on in the browser, or log out there and sign in again.',
+    });
   }
 
   // the form's submit handler attaches only once React commits; an earlier click falls back to the
