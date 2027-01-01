@@ -43,19 +43,16 @@
       "entry": [
         "src/device-side/program.ts",
         "src/device-side/browser/{page,device-worker}.ts",
-        "{e2e,window}/*.ts"
+        "src/bin/*.ts",
+        "{e2e,window}/**/*.ts"
       ]
     },
     "testing/core-simulator": { "entry": ["blast-worker.ts", "main.ts"] },
     "testing/foundation": {
-      "entry": [
-        "src/check-replay.ts",
-        "src/run-service-child.ts",
-        "src/bin/{activity-entry,pay-fight}.ts"
-      ]
+      "entry": ["src/check-replay.ts", "src/run-service-child.ts", "src/bin/pay-fight.ts"]
     },
     "testing/rules-file": {
-      "entry": ["src/runtime/replay.ts", "src/runtime/bare.ts", "src/bin/*.ts"]
+      "entry": ["src/runtime/replay.ts", "src/runtime/bare.ts"]
     },
     "modules/ledger": { "entry": ["src/test-utils/ledger-worker.ts"] },
     "testing/device-browser-test": { "entry": ["src/browser/store-trial.ts"] },
@@ -84,8 +81,6 @@
         "play.vite.config.ts",
         "play-copy.vite.config.ts",
         "src/client.tsx",
-        "src/preview.tsx",
-        "src/start-fight-preview.ts",
         "src/start-sentry-react.ts",
         "src/router.tsx",
         "src/mocks/browser.ts",
@@ -99,7 +94,6 @@
         "src/test-utils/verify/local/run-local-stack.ts",
         "src/test-utils/run-stub-*.ts",
         "e2e/*.test.ts",
-        "e2e/activity.tsx",
         "bench/*.spec.ts"
       ]
     },

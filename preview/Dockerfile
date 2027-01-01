@@ -5,7 +5,7 @@ RUN bun install --frozen-lockfile
 RUN bun --bun run --cwd libs/styled-system codegen && \
     bun --bun run --cwd libs/design-system codegen && \
     bun --bun run --cwd apps/web codegen && \
-    bun testing/rules-file/src/bin/build-fight-preview.ts
+    bun testing/device-suite/src/bin/write-preview-page.ts
 RUN bun scripts/src/bin/write-game-image.ts
 USER bun
-CMD ["bun", "--no-env-file", "testing/foundation/src/bin/activity-entry.ts"]
+CMD ["bun", "--no-env-file", "testing/device-suite/src/bin/serve-preview.ts"]

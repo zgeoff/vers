@@ -34,7 +34,6 @@ interface ProcessOptions {
   readonly startAccounts?: (gameKey: string) => Promise<Accounts>;
   readonly routeReplay?: (url: string) => string;
   readonly generation?: number;
-  readonly content?: 'recorded';
 }
 
 export async function startProcesses(
@@ -177,7 +176,7 @@ export async function startProcesses(
         '--no-env-file',
         join(import.meta.dir, 'run-service-child.ts'),
         service,
-        ...(service === 'game' ? [String(++generation), setup.content ?? ''] : []),
+        ...(service === 'game' ? [String(++generation)] : []),
       ],
       {
         env,

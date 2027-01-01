@@ -313,9 +313,7 @@ test('it plays every fight through the encounter and the stage of the rules file
     },
   };
 
-  const pinned: unknown = await Bun.file(
-    new URL('../../../../preview/fight-14.json', import.meta.url),
-  ).json();
+  const pinned: unknown = await Bun.file(new URL('fight-14.json', import.meta.url)).json();
 
   const playFight = createFighter(watched, {
     ...ctx.setup,

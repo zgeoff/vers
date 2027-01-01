@@ -32,6 +32,8 @@ const yesSchema = z.strictObject({
 export async function startSuiteWorld(
   scripts: string,
   serveSite: (request: Request) => Promise<Response> = (request) => serveSuite(scripts, request),
+  hostname = '127.0.0.1',
+  port = 0,
 ) {
   const clock = createClock(Date.now());
   const running: Array<{ stop: () => void | Promise<void> }> = [];
@@ -87,11 +89,9 @@ export async function startSuiteWorld(
   // the account of each token, which only the services can read from the token itself
   const owners = new Map<string, string>();
 
-  // the web service's route, where a header or a plain cookie stands in for the player's session
+  // the web service's route
   const answerToken = async (request: Request, url: URL) => {
-    const cookies = new Bun.CookieMap(request.headers.get('cookie') ?? '');
-
-    const accountID = request.headers.get('x-account') ?? cookies.get('account') ?? '';
+    const accountID = readAccountID(request);
     const use = tokenUses.find((known) => known === url.searchParams.get('use'));
 
     if (use === undefined) {
@@ -132,15 +132,18 @@ export async function startSuiteWorld(
   const sendToFeatures = (request: Request, name: string) =>
     services.send(new Request(`${services.origin}/players/${name}`, request));
 
-  // the web service's route, where the one account of the services signs
+  // the web service's route
   const answerYes = async (request: Request) => {
+    const accountID = readAccountID(request);
+
+    if (accountID === '') {
+      return Response.json({ kind: 'signed-out' });
+    }
+
     const body: unknown = await request.json();
+    const signed = await services.signer.signYes(readSession(accountID), yesSchema.parse(body));
 
-    const yes = yesSchema.parse(body);
-
-    const consent = await services.signYes(yes.by, yes.feature, { key: yes.key, moves: yes.moves });
-
-    return Response.json({ kind: 'signed', consent });
+    return Response.json(signed);
   };
 
   const readControl = async (device: string, seen: number, signal: AbortSignal) => {
@@ -175,8 +178,8 @@ export async function startSuiteWorld(
   };
 
   const server = Bun.serve({
-    hostname: '127.0.0.1',
-    port: 0,
+    hostname,
+    port,
     idleTimeout: 30,
     async fetch(request) {
       const url = new URL(request.url);
@@ -349,4 +352,11 @@ function createRandomBytes(size: number) {
 
 function sendAsIs(_name: string, send: () => Promise<Response>) {
   return send();
+}
+
+// a header or a plain cookie stands in for the player's session
+function readAccountID(request: Request): string {
+  const cookies = new Bun.CookieMap(request.headers.get('cookie') ?? '');
+
+  return request.headers.get('x-account') ?? cookies.get('account') ?? '';
 }

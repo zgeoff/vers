@@ -227,7 +227,7 @@ test('it refuses a planted mistake with each import rule', () => {
       rules: ["Only an app's start file imports the local game"],
     },
     {
-      path: 'apps/web/src/fight/planted-device.ts',
+      path: 'apps/web/src/shared/planted-device.ts',
       source: "import '@vers/device';",
       rules: ["Only an app's start file runs the device"],
     },
@@ -282,7 +282,7 @@ test('it refuses a planted mistake with each import rule', () => {
       rules: ["Only sqlite-bun opens a file with Bun's or Node's SQLite"],
     },
     {
-      path: 'apps/web/src/fight/planted-device-types.ts',
+      path: 'apps/web/src/shared/planted-device-types.ts',
       source: "import type { PlayStore } from '@vers/device/storage';",
       rules: ["Only an app's start file runs the device"],
     },
