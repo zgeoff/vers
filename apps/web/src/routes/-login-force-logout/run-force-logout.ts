@@ -56,5 +56,5 @@ export async function runForceLogout(formData: FormData): Promise<never> {
     updateOptions,
   );
 
-  throw buildReturnRedirect(redirectTo, '/respite');
+  throw buildReturnRedirect(redirectTo, '/play');
 }

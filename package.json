@@ -290,8 +290,7 @@
     "tslib": "catalog:",
     "tsrs": "catalog:",
     "turbo": "catalog:",
-    "typescript": "catalog:",
-    "zod": "catalog:"
+    "typescript": "catalog:"
   },
   "overrides": {
     "@azure/msal-node": "7.2.4",

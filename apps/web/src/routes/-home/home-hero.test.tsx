@@ -19,5 +19,5 @@ test('it welcomes a signed-in visitor with a link into the game', async () => {
   const welcome = await rendered.findByText('Welcome back, Demo Account.');
 
   expect(welcome).toBeVisible();
-  expect(rendered.getByText('Enter game').closest('a')).toHaveAttribute('href', '/respite');
+  expect(rendered.getByText('Enter game').closest('a')).toHaveAttribute('href', '/play');
 });

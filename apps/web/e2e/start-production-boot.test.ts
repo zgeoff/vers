@@ -80,27 +80,43 @@ test('it serves the favicon and the robots policy as static files', async ({ req
       'Disallow: /verify-otp',
       'Disallow: /reset-password',
       'Disallow: /account',
-      'Disallow: /activity',
-      'Disallow: /avatar',
-      'Disallow: /codex',
-      'Disallow: /explore',
-      'Disallow: /respite',
-      'Disallow: /settings',
-      'Disallow: /stash',
+      'Disallow: /play',
     ]),
   );
 
   expect(directives).not.toContain('Disallow: /');
 });
 
-test('it redirects anonymous Activity requests to login', async ({ request }) => {
-  const response = await request.get('/activity', { maxRedirects: 0 });
+test('it leads each address of the original game into the game', async ({ request }) => {
+  const paths = [
+    '/activity',
+    '/avatar',
+    '/avatars',
+    '/avatars/create',
+    '/codex',
+    '/explore',
+    '/explore/current',
+    '/explore/node/0_0',
+    '/market',
+    '/respite',
+    '/settings',
+    '/stash',
+  ];
 
-  expect(response.status()).toBe(307);
+  const opened = await Promise.all(
+    paths.map(async (path) => {
+      const response = await request.get(path);
+      const page = await response.text();
 
-  const location = new URL(response.headers()['location'] ?? '', response.url());
+      return {
+        path: new URL(response.url()).pathname,
+        status: response.status(),
+        isGame: page.includes('Loading your game…'),
+      };
+    }),
+  );
 
-  expect(location.origin).toBe(new URL(response.url()).origin);
-  expect(location.pathname).toBe('/login');
-  expect(location.searchParams.get('redirect')).toBe('/activity');
+  expect(opened).toStrictEqual(
+    paths.map((path) => ({ path: `/play${path}`, status: 200, isGame: true })),
+  );
 });

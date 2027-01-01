@@ -20,15 +20,7 @@ interface E2EEnvironment {
   readonly webServer: ReadonlyArray<WebServerEntry>;
 }
 
-interface LoadE2EEnvironmentOptions {
-  readonly appWebEnv?: Readonly<Record<string, string>>;
-
-  // a second artifact on this origin keeps the app's default env, for the specs that need what
-  // `appWebEnv` turns off
-  readonly defaultAppWebBaseURL?: string;
-}
-
-export function loadE2EEnvironment(options: Readonly<LoadE2EEnvironmentOptions>): E2EEnvironment {
+export function loadE2EEnvironment(): E2EEnvironment {
   // resolve the project root without relying on `__dirname`, which is unreliable when a config is
   // parsed for the task graph rather than run from its own directory
   const projectRoot = process.cwd().endsWith('apps/web')
@@ -70,10 +62,7 @@ export function loadE2EEnvironment(options: Readonly<LoadE2EEnvironmentOptions>)
         // the same override-then-default resolution the spawned listeners apply per service
         url: `${process.env['ACCOUNTS_SERVICE_URL'] ?? 'http://localhost:3002'}/health`,
       },
-      buildAppWebServer(projectRoot, baseURL, { ...signingEnv, ...options.appWebEnv }),
-      ...(options.defaultAppWebBaseURL === undefined
-        ? []
-        : [buildAppWebServer(projectRoot, options.defaultAppWebBaseURL, signingEnv)]),
+      buildAppWebServer(projectRoot, baseURL, signingEnv),
     ],
   };
 }

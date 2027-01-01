@@ -10,16 +10,15 @@ here writes game data, so drive it on `local`, `live` or `prod`.
   about the game below them. The page raises no console error while it loads.
 - Health endpoint: `/health` answers whether the server is up, and which commit it serves. A `local`
   run serves no commit.
-- RPC proxy, on `live` and `prod` alone: a call to an original service through `/api/rpc/` with no
-  session gets the contract's typed `UNAUTHORIZED` error, with the reason `missing-session`.
-- Game calls, on `live` and `local` alone: a call through `/api/game/` with no token reaches the
-  game, which refuses it with a 401.
+- Game calls: a call through `/api/game/` with no token reaches the game, which refuses it with
+  a 401.
+- Old addresses: a path such as `/respite` or `/explore` opens the same screen under `/play`.
 
 ## How a user reaches it
 
 - Open the site's root, `/`, signed out. A signed-in player who opens `/` gets a "Welcome back"
-  heading with their name instead, and no `Log in` link.
-- The page and the game call `/health`, `/api/rpc/` and `/api/game/`. No link leads there.
+  heading with their name instead, and an `Enter game` link to `/play` in place of `Log in`.
+- The page and the game call `/health` and `/api/game/`. No link leads there.
 
 ## How to drive it
 
@@ -32,24 +31,15 @@ bun verify browser snapshot
 bun verify http request --path /health
 ```
 
-On `live` or `prod`, also call an original service:
-
-```wringer
-bun verify http request --method POST --path /api/rpc/avatar/getAvatars --body '{"json":{}}'
-```
-
-On `live` or `local`, call the game:
+Call the game. Expect: status 401.
 
 ```wringer
 bun verify http request --method POST --path /api/game/listAvatars --body '{"json":{}}'
 ```
 
-`http request` prints the parsed body as `data.json`. oRPC wraps each body in a `json` field of its
-own, so the service's error sits under `data.json.json`.
-
 ## Gotchas
 
-- On `prod`, the only POST that `http request` sends is the anonymous `getAvatars` call above,
+- On `prod`, the only POST that `http request` sends is the anonymous `listAvatars` call above,
   because it only reads. The target refuses every other POST.
 - `browser goto /` returns before the page's network is idle, so it can miss a console error that a
   late request raises. Load the page with `load-page` when you check for errors.

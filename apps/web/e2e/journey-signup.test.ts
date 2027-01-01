@@ -1,83 +1,65 @@
 import { expect, test } from '../src/test-utils/test';
 import { buildAvatarName } from '../src/test-utils/verify/build-avatar-name';
-import { runSignUpIntoGame } from '../src/test-utils/verify/run-sign-up-into-game';
+import { runSignUp } from '../src/test-utils/verify/run-sign-up';
+import { startBuiltStack } from '../src/test-utils/verify/start-built-stack';
 import { waitForHoneypotWindow } from '../src/test-utils/verify/wait-for-honeypot-window';
 
-test('it signs up, creates an avatar, and can navigate the shell to settings and log out', async ({
+test('it leads a sign-up, a log-in and the front page into the game', async ({
   codeSource,
-  mockAccountsURL,
   page,
-  resendStubURL,
 }) => {
-  const runID = Date.now();
+  test.setTimeout(100_000);
 
-  await runSignUpIntoGame(page, {
-    avatarName: buildAvatarName(),
-    codeSource,
-    email: `e2e-signup-${runID}@vers.test`,
-    mockAccountsURL,
-    password: `e2e-password-${runID}`,
-    resendStubURL,
-    username: `e2esignup${runID}`,
-  });
+  const stack = await startBuiltStack(codeSource);
 
-  await expect(page.locator('canvas').first()).toBeVisible();
+  try {
+    const runID = Date.now();
+    const email = `e2e-signup-${runID}@vers.test`;
+    const password = `e2e-password-${runID}`;
+    const avatarName = buildAvatarName();
+    const avatarLink = page.getByRole('link', { name: `Switch avatar (${avatarName})` });
 
-  // a click fired while the main thread is blocked is silently dropped — the game shell's
-  // hydration always costs a variable stretch, and the canvas's scene setup adds more in suites
-  // that run with the renderer flag on — so retry until the nav visibly opens
-  await expect(async () => {
-    await page.getByRole('link', { exact: true, name: 'Settings' }).click();
+    await runSignUp(page, {
+      origin: stack.webURL,
+      codeSource: 'stack',
+      email,
+      mockAccountsURL: undefined,
+      password,
+      resendStubURL: stack.resendURL,
+      username: `e2esignup${runID}`,
+    });
 
-    await expect(page).toHaveURL(/\/settings$/u, { timeout: 1000 });
-  }).toPass({ timeout: 15_000 });
+    await expect(page).toHaveURL(`${stack.webURL}/play/avatars/create`);
 
-  await page.getByRole('link', { name: 'Open your account' }).click();
-  await page.getByRole('button', { name: 'Log out' }).click();
+    await page.getByRole('textbox', { name: 'Name' }).fill(avatarName);
+    await page.getByRole('button', { name: 'Create Avatar' }).click();
 
-  await expect(page).toHaveURL('/');
-  await expect(page.getByRole('link', { name: 'Log in' })).toBeVisible();
-});
+    // the page opens the map once the avatar is saved, which would close a screen opened before it
+    await expect(page.getByRole('link', { name: 'Clear the waves' })).toBeVisible();
 
-test('it logs a fresh account out and back in, landing signed in at respite', async ({
-  codeSource,
-  mockAccountsURL,
-  page,
-  resendStubURL,
-}) => {
-  const runID = Date.now();
-  const email = `e2e-login-${runID}@vers.test`;
-  const password = `e2e-password-${runID}`;
+    await page.getByRole('link', { name: 'Settings' }).click();
+    await page.getByRole('button', { name: 'Log out' }).click();
 
-  await runSignUpIntoGame(page, {
-    avatarName: buildAvatarName(),
-    codeSource,
-    email,
-    mockAccountsURL,
-    password,
-    resendStubURL,
-    username: `e2elogin${runID}`,
-  });
+    await expect(page).toHaveURL(`${stack.webURL}/`);
 
-  await expect(async () => {
-    await page.getByRole('link', { exact: true, name: 'Settings' }).click();
+    await page.locator('html[data-hydrated]').waitFor();
+    await page.getByRole('link', { name: 'Log in' }).click();
+    await page.getByLabel('Email').fill(email);
+    await page.getByLabel('Password').fill(password);
 
-    await expect(page).toHaveURL(/\/settings$/u, { timeout: 1000 });
-  }).toPass({ timeout: 15_000 });
+    await waitForHoneypotWindow(page);
 
-  await page.getByRole('link', { name: 'Open your account' }).click();
-  await page.getByRole('button', { name: 'Log out' }).click();
+    await page.getByRole('button', { exact: true, name: 'Login' }).click();
 
-  await expect(page).toHaveURL('/');
+    await expect(page).toHaveURL(/\/play(?:\/|$)/u);
+    await expect(avatarLink).toBeVisible();
 
-  await page.goto('/login');
-  await page.locator('html[data-hydrated]').waitFor();
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(password);
+    await page.goto(stack.webURL);
+    await page.getByRole('link', { name: 'Enter game' }).click();
 
-  await waitForHoneypotWindow(page);
-
-  await page.getByRole('button', { exact: true, name: 'Login' }).click();
-
-  await expect(page).toHaveURL(/\/respite$/u);
+    await expect(page).toHaveURL(/\/play(?:\/|$)/u);
+    await expect(avatarLink).toBeVisible();
+  } finally {
+    await stack.stop();
+  }
 });

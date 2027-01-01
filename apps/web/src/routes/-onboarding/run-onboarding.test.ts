@@ -164,7 +164,9 @@ test('it creates the account, signs the caller in, and clears the onboarding ses
         }),
       );
 
-      await expect(promise).rejects.toMatchObject({ options: { href: '/respite' } });
+      await expect(promise).rejects.toMatchObject({
+        options: { href: '/play', reloadDocument: true },
+      });
     },
   );
 
@@ -221,7 +223,9 @@ test('it signs in an already-created account when the retry carries its password
         }),
       );
 
-      await expect(promise).rejects.toMatchObject({ options: { href: '/respite' } });
+      await expect(promise).rejects.toMatchObject({
+        options: { href: '/play', reloadDocument: true },
+      });
     },
   );
 

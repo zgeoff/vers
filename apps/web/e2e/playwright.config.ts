@@ -4,24 +4,17 @@ import type { E2EOptions, MockActivityOptions } from '../src/test-utils/types';
 
 const CROSS_ENGINE_CORPUS_SPEC = /compat-cross-engine-corpus\.test\.ts/u;
 
-// Each spec draws the live map, so it needs a machine with nothing beside it. One that starts an
-// activity at a node also needs an artifact built with VITE_SIM_ENGINE_HASH set, as CI's e2e step
-// sets it, and journey-local-play starts servers of its own.
-const RENDERER_SPEC =
-  /(?:build-offline|enforce-offline-refusal|journey-(?:local-play|offline-navigation)|recover-offline-(?:engagement|opening|reload|run-end)|stop-offline)\.test\.ts/u;
+// each draws the live map, so it needs a machine with nothing beside it, and starts servers of its own
+const RENDERER_SPEC = /journey-(?:local-play|signup)\.test\.ts/u;
 
 // it calls the accounts service's own paths, which the mock services don't answer
 const STACK_SPEC = /journey-app-sign-in\.test\.ts/u;
-const RENDERER_BASE_URL = process.env['RENDERER_BASE_URL'] ?? 'http://localhost:3100';
 
-const environment = loadE2EEnvironment({
-  appWebEnv: {
-    // the live WebGPU/R3F canvas blocks the main thread long enough under CI's software-GL to
-    // drop nav clicks; the placeholder canvas keeps every canvas-lifecycle assertion valid
-    FEATURE_GAME_RENDERER: 'false',
-  },
-  defaultAppWebBaseURL: RENDERER_BASE_URL,
-});
+// each opens a screen of the original game, and the site answers that address with the game at /play
+const ORIGINAL_GAME_SPEC =
+  /(?:build-offline|compat-web-locks-fallback|enforce-offline-refusal|journey-(?:avatar-roster|offline-navigation)|recover-[\w-]+|runtime-(?:avatar-satellite|canvas-persistence|device-[\w-]+)|start-game|stop-offline)\.test\.ts/u;
+
+const environment = loadE2EEnvironment();
 
 export default defineConfig<E2EOptions & MockActivityOptions>({
   expect: {
@@ -35,19 +28,16 @@ export default defineConfig<E2EOptions & MockActivityOptions>({
   projects: [
     {
       name: 'chromium',
-      testIgnore: [RENDERER_SPEC, STACK_SPEC],
+      testIgnore: [RENDERER_SPEC, STACK_SPEC, ORIGINAL_GAME_SPEC],
       use: { ...devices['Desktop Chrome'] },
     },
     {
       // the live canvas's software GL starves whatever spec runs beside it, so this project waits
-      // for the placeholder specs to finish and runs its own specs one at a time
+      // for the other specs to finish and runs its own specs one at a time
       dependencies: ['chromium'],
       name: 'chromium-renderer',
       testMatch: RENDERER_SPEC,
-      use: {
-        ...devices['Desktop Chrome'],
-        baseURL: RENDERER_BASE_URL,
-      },
+      use: { ...devices['Desktop Chrome'] },
       workers: 1,
     },
     {
@@ -86,7 +76,6 @@ export default defineConfig<E2EOptions & MockActivityOptions>({
   },
   webServer: [...environment.webServer],
 
-  // CI runners have 4 cores shared with both webServers; more workers than this starves the
-  // canvas specs' software-GL rendering
+  // CI runners have 4 cores shared with the web server and the mock services
   ...(process.env['CI'] !== undefined && { workers: 2 }),
 });

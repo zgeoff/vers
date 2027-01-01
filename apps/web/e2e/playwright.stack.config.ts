@@ -11,7 +11,7 @@ export default defineConfig<E2EOptions>({
 
   // what a release must do with no part of the original game running
   testMatch:
-    /(?:enforce-account-form-limit|journey-(?:app-sign-in|local-play)|runtime-analytics-tracker|start-production-boot)\.test\.ts/u,
+    /(?:enforce-account-form-limit|journey-(?:app-sign-in|local-play|signup)|runtime-analytics-tracker|start-production-boot)\.test\.ts/u,
   projects: [
     {
       name: 'chromium',

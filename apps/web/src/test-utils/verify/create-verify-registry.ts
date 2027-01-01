@@ -24,7 +24,7 @@ const stackCheckDataSchema = z.strictObject({ healthy: z.array(z.string()) });
 const prodOrigin = 'https://versidle.com';
 const testAccountEmail = 'live-agent@qa.versidle.com';
 const testAccountPasswordEnv = 'VERS_TEST_ACCOUNT_PASSWORD';
-const anonymousRPCPath = '/api/rpc/avatar/getAvatars';
+const anonymousCallPath = '/api/game/listAvatars';
 
 const refusalHint =
   'This target refuses the command. Leave it undone, skip `done` for this feature, and report the command you needed.';
@@ -85,8 +85,8 @@ export function createVerifyRegistry(options: VerifyRegistryOptions): Wringer {
         http: () => ({
           healthPath: '/health',
 
-          // a read in all but method: an anonymous call answers the contract's typed UNAUTHORIZED
-          readOnly: { allow: [{ method: 'POST', path: anonymousRPCPath }] },
+          // a read in all but method: the game refuses a call with no token
+          readOnly: { allow: [{ method: 'POST', path: anonymousCallPath }] },
         }),
         game: () => ({}),
       },
