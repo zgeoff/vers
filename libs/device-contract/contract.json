@@ -367,6 +367,25 @@
                               },
                               "required": ["kind", "stageID", "frame", "end", "closeID", "hits"],
                               "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": { "type": "string", "const": "fight-started" },
+                                "openID": { "type": "string", "minLength": 1 },
+                                "nodeID": { "type": "string", "minLength": 1 }
+                              },
+                              "required": ["kind", "openID", "nodeID"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": { "type": "string", "const": "fight-won" },
+                                "openID": { "type": "string", "minLength": 1 }
+                              },
+                              "required": ["kind", "openID"],
+                              "additionalProperties": false
                             }
                           ]
                         },

@@ -536,6 +536,105 @@ test('it counts a page whose port closed as hidden, and ends its watch', async (
   expect({ rest, cutoffMs: absence?.cutoffMs }).toStrictEqual({ rest: [], cutoffMs: null });
 });
 
+test('it tells a page of a fight that the player started, and of its win once that is saved', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const host = createOneGameHost(ctx.ports);
+  const page = host.openPage();
+  const items = page.calls.watch({ avatarID: 'a' });
+
+  ctx.run(host);
+
+  await waitForDoing(items, 'idle');
+
+  await page.calls.startStage(ctx.start);
+
+  const started = await waitForItem(items, (item) => item.kind === 'fight-started');
+  const avatar = await page.calls.readAvatar({ avatarID: 'a' });
+
+  ctx.advance(5000 + 2600);
+
+  const won = await waitForItem(items, (item) => item.kind === 'fight-won');
+  const after = await page.calls.readAvatar({ avatarID: 'a' });
+
+  const openID = avatar?.play.openStage?.entryID;
+
+  invariant(openID !== undefined);
+
+  expect({ started, won, openAfter: after?.play.openStage }).toStrictEqual({
+    started: { kind: 'fight-started', openID, nodeID: '0_0' },
+    won: { kind: 'fight-won', openID },
+    openAfter: null,
+  });
+});
+
+test('it tells no second page of a fight, and of no start when a run repeats', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const host = createOneGameHost(ctx.ports);
+  const page = host.openPage();
+  const items = page.calls.watch({ avatarID: 'a' });
+  const others = host.openPage().calls.watch({ avatarID: 'a' });
+
+  ctx.run(host);
+
+  await waitForDoing(items, 'idle');
+  await waitForDoing(others, 'idle');
+
+  await page.calls.startStage(ctx.start);
+
+  ctx.advance(5000 + 2600);
+
+  await waitForItem(items, (item) => item.kind === 'fight-won');
+
+  ctx.advance(6000);
+
+  const told: Array<string> = [];
+  const seen: Array<string> = [];
+
+  // a page gets what it is told in order, so the next fight's frame comes after all of the first
+  await waitForItem(items, (item) => {
+    told.push(item.kind);
+
+    return item.kind === 'frame' && item.stageID === '0_0:1:0';
+  });
+
+  await waitForItem(others, (item) => {
+    seen.push(item.kind);
+
+    return item.kind === 'frame' && item.stageID === '0_0:1:0';
+  });
+
+  expect([...told, ...seen].filter((kind) => kind.startsWith('fight'))).toStrictEqual([]);
+});
+
+test('it tells a hidden page of a won fight when no other page shows', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const host = createOneGameHost(ctx.ports);
+  const page = host.openPage();
+  const items = page.calls.watch({ avatarID: 'a' });
+
+  ctx.run(host);
+
+  await waitForDoing(items, 'idle');
+
+  await page.calls.setVisible({ visible: false });
+  await page.calls.startStage(ctx.start);
+
+  ctx.advance(5000 + 2600);
+
+  const won = await waitForItem(items, (item) => item.kind === 'fight-won');
+
+  expect(won).toStrictEqual({ kind: 'fight-won', openID: expect.any(String) });
+});
+
 test('it sends a hidden page no frame, and plays on', async () => {
   const ctx = setupTest();
 

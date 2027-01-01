@@ -1,4 +1,5 @@
 import type { DeviceLink, DeviceOutputs, ShownItem } from '@vers/device-contract';
+import type { ProductEvent } from '@vers/product-events';
 import type { Clock } from '@zgeoff/std';
 import type { GameAddressSource } from '../address/types';
 
@@ -55,7 +56,13 @@ export interface GameParts {
 
   // tells whoever runs the app about a bug
   readonly recordFault: (cause: unknown) => void;
+
+  // tells whoever runs the app what the player did, once it has happened
+  readonly recordEvent: (event: GameEvent) => void;
 }
+
+// a new avatar ends the way in from the site, and counts there
+export type GameEvent = ProductEvent | { readonly name: 'avatar_created' };
 
 // how far the player's own sign-out has come. The device leaves the account, and the app then ends its
 // own session.

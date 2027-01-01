@@ -30,6 +30,11 @@ const watchedSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('status'), status: deviceStatusSchema }),
   z.strictObject({ kind: z.literal('changed') }),
   watchedFrameSchema,
+
+  // one page alone gets each of these, for the events that count what players do. openID is the entry
+  // that opened the fight.
+  z.strictObject({ kind: z.literal('fight-started'), openID: id, nodeID: id }),
+  z.strictObject({ kind: z.literal('fight-won'), openID: id }),
 ]);
 
 const listedAvatarSchema = z.strictObject({

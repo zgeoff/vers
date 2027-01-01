@@ -15,12 +15,13 @@ import { createBrowserSession, writeBrowserSession } from '@vers/device-browser'
 import { createPageAddress } from '@vers/game-client/address';
 import { mountGame } from '@vers/game-client/game';
 import { connectDevice, openWorkerPort } from '@vers/link-worker';
-import { createBackgroundWork, systemClock } from '@zgeoff/std';
+import { createBackgroundWork, ignoreRejection, systemClock } from '@zgeoff/std';
 import invariant from 'tiny-invariant';
 import { SAVE } from './play/constants';
 import { askServiceWorker } from './play/copy/ask-service-worker';
 import { createSavedCopy } from './play/copy/create-saved-copy';
 import { createAvatarChoice } from './play/create-avatar-choice';
+import { createEventSender } from './play/create-event-sender';
 import { createSignOutRequest } from './play/create-sign-out-request';
 import { endSiteSession } from './play/end-site-session';
 import { openSignIn } from './play/open-sign-in';
@@ -65,6 +66,30 @@ const copy = createSavedCopy({
   runLater: (task) => {
     background.run('follow the saved copy', task);
   },
+});
+
+const website = import.meta.env['VITE_UMAMI_WEBSITE_ID'];
+
+const sendEvent = createEventSender({
+  // a page that closes still sends it
+  post: (path, body) =>
+    fetch(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+      keepalive: true,
+    }),
+
+  // whoever turned off the site's count in this browser stays out of it here
+  readVisit: () =>
+    website === undefined || website === '' || localStorage.getItem('umami.disabled') !== null
+      ? null
+      : {
+          website,
+          hostname: location.hostname,
+          language: navigator.language,
+          screen: `${screen.width}x${screen.height}`,
+        },
 });
 
 await prepareSignIn({
@@ -124,6 +149,9 @@ mountGame(container, {
     ),
   copy,
   recordFault,
+  recordEvent: (event) => {
+    ignoreRejection(sendEvent(event), 'losing an event has no effect on the play that it is about');
+  },
 });
 
 background.run('save the game on this device', copy.start);

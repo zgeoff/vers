@@ -62,7 +62,12 @@ async function setupTest() {
             prepare: () => Promise.resolve({ kind: 'ready' }),
             load: () => Promise.resolve({ kind: 'loaded', rules }),
           },
-          screens: { publishFrame: () => {}, publishChange: () => {}, publishStatus: () => {} },
+          screens: {
+            publishFrame: () => {},
+            publishFight: () => {},
+            publishChange: () => {},
+            publishStatus: () => {},
+          },
           faults: { recordFault: () => {} },
         },
         frames: createFrameFeed({ publishFrame: () => {} }),

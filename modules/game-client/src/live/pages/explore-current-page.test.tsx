@@ -42,6 +42,52 @@ test('it starts a run on the node and takes the player to the fight, with no ste
   });
 });
 
+test('it tells of each node that the player opens, and of one whose run goes on already', async () => {
+  const stub = createStubDevice(buildMockFightingAvatar());
+  const game = openGame({ device: stub.device, path: '/explore' });
+
+  const start = await game.findByRole('link', { name: 'Click to start' });
+
+  await userEvent.click(start);
+
+  await waitFor(() => {
+    expect(game.readPath()).toBe('/activity');
+  });
+
+  expect(game.events).toStrictEqual([
+    { name: 'session_started', properties: {} },
+    { name: 'node_explored', properties: { nodeID: '0_0' } },
+  ]);
+});
+
+test('it tells of an opened node once, and of no fight, when the device refuses the start', async () => {
+  const startStage = mock((_: DeviceInputs['startStage']) =>
+    Promise.resolve({ kind: 'refused', reason: 'no-time-left' } as const),
+  );
+
+  const stub = createStubDevice(buildMockAvatar(), { startStage });
+  const game = openGame({ device: stub.device, path: '/explore' });
+
+  const start = await game.findByRole('link', { name: 'Click to start' });
+
+  await userEvent.click(start);
+
+  const retry = await game.findByTestId('start-activity-retry');
+
+  await userEvent.click(retry);
+
+  await waitFor(() => {
+    expect(startStage).toHaveBeenCalledTimes(2);
+  });
+
+  await game.findByTestId('start-activity-retry');
+
+  expect(game.events).toStrictEqual([
+    { name: 'session_started', properties: {} },
+    { name: 'node_explored', properties: { nodeID: '0_0' } },
+  ]);
+});
+
 test('it starts a run again on the node that the player just left', async () => {
   const startStage = mock((_: DeviceInputs['startStage']) =>
     Promise.resolve({ kind: 'written' } as const),

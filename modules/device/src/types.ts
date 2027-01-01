@@ -23,7 +23,7 @@ import type {
 import type { createDeviceWriter } from './create-device-writer';
 import type { GearCalls, RightChange, RightUses, SavedRight } from './gear/types';
 import type { FrameFeed } from './play/create-frame-feed';
-import type { RulesFiles } from './play/types';
+import type { FightNews, RulesFiles } from './play/types';
 
 type Stage = ReturnType<Rules['createStage']>;
 
@@ -119,6 +119,7 @@ interface WakeSource {
 export interface ScreenFeed {
   readonly publishChange: (avatarID: string) => void;
   readonly publishFrame: (avatarID: string, shown: ShownStage) => void;
+  readonly publishFight: (avatarID: string, news: FightNews) => void;
   readonly publishStatus: (status: DeviceStatus) => void;
 }
 
@@ -127,13 +128,11 @@ export interface ShownStage {
   readonly frame: ReturnType<Stage['readSnapshot']>;
   readonly end: ReturnType<Stage['readOutcome']>['end'];
   readonly closeID: string | null;
-  readonly hits: ReadonlyArray<ShownHit>;
-}
-
-interface ShownHit {
-  readonly by: string;
-  readonly to: string;
-  readonly lostMilli: number;
+  readonly hits: ReadonlyArray<{
+    readonly by: string;
+    readonly to: string;
+    readonly lostMilli: number;
+  }>;
 }
 
 interface FaultReporter {

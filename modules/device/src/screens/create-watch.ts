@@ -1,9 +1,11 @@
 import { stringifyCanonical } from '@vers/canonical-json';
+import type { FightNews } from '../play/types';
 import type { DeviceStatus, ShownStage } from '../types';
 import type { WatchedItem } from './types';
 
 // It holds at most one status, one change and a frame of each of two stages, in the order they came,
-// so nothing piles up here. A frame that a newer one replaces takes its hit numbers with it.
+// so they never pile up here. A frame that a newer one replaces takes its hit numbers with it. Each
+// fight that starts or is won counts, so none of those is dropped.
 export function createWatch(status: DeviceStatus | null) {
   const state = { isEnded: false };
   let lastRead = '';
@@ -41,6 +43,9 @@ export function createWatch(status: DeviceStatus | null) {
       if (!waiting.some((item) => item.kind === 'changed')) {
         setWaiting([...waiting, { kind: 'changed' }]);
       }
+    },
+    publishFight: (value: FightNews) => {
+      setWaiting([...waiting, value]);
     },
     end: () => {
       state.isEnded = true;

@@ -133,6 +133,7 @@ const deviceOptions: Parameters<typeof createDevice>[0] = {
     },
   },
   screens: {
+    publishFight: () => {},
     publishFrame: (_, shown) =>
       draw?.({
         ...shown.frame,

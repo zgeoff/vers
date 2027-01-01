@@ -1,5 +1,6 @@
 import type { Json } from '@vers/canonical-json';
 import type { FactReader, RecordReader, Slot, StatContent, WearFact, WornItems } from '@vers/rules';
+import type { FightNews } from '../play/types';
 import type {
   Device,
   DeviceStatus,
@@ -17,7 +18,8 @@ import type {
 export type WatchedItem =
   | { readonly kind: 'status'; readonly status: DeviceStatus }
   | { readonly kind: 'changed' }
-  | ({ readonly kind: 'frame' } & ShownStage);
+  | ({ readonly kind: 'frame' } & ShownStage)
+  | FightNews;
 
 export interface ListedAvatar extends Pick<SavedIdentity, 'avatarID' | 'name' | 'way'> {
   // null until a rules file that can read the avatar is saved here

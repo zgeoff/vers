@@ -32,6 +32,7 @@ export async function startSuiteWorld(
   const sessions = new Map([['simulator', services.session]]);
 
   const faults: Array<string> = [];
+  const events: Array<unknown> = [];
   const calls: Array<GameCallSeen> = [];
   let control: Control = { number: 0, offsetMs: 0, dieAt: null, isDiskFull: false };
   let isConnected = true;
@@ -173,6 +174,14 @@ export async function startSuiteWorld(
         });
       }
 
+      if (url.pathname === '/api/product-events') {
+        const event: unknown = await request.json();
+
+        events.push(event);
+
+        return new Response(null, { status: 204 });
+      }
+
       if (url.pathname.startsWith('/api/game/')) {
         return sendToGame(request, url.pathname.slice('/api/game/'.length));
       }
@@ -232,6 +241,7 @@ export async function startSuiteWorld(
     url: server.url,
     services,
     faults,
+    events,
     calls,
     apply,
     now: () => Date.now() + control.offsetMs,

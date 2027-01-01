@@ -228,16 +228,17 @@ metrics that make it observable.
 ## Analytics
 
 - When a player-facing flow's completion is an acquisition-funnel step, fire a curated Umami web
-  analytics event through `sendAnalyticsEvent`. Put no personal data and no user or avatar keys in
-  it.
+  analytics event: through the `recordEvent` part in the new game's client, and through
+  `sendAnalyticsEvent` elsewhere. Put no personal data and no user or avatar keys in it.
 - When a game flow's outcome feeds funnels, retention or progression analysis, fire a curated
-  Tinybird product event through `emitProductEvent`.
+  Tinybird product event: through the `recordEvent` part in the new game's client, and through
+  `emitProductEvent` in the original game.
 - Name a product event in snake_case `noun_pastparticiple`, such as `activity_started`. Make its
   properties the IDs of the entities it is about. The server stamps identity from the caller's
   session, so never put user or session keys in a client payload.
 - Land a new product event in one PR with its type and its schema in `@vers/product-events`, and any
   new column in `infra/tinybird/datasources/product_events.datasource`.
-- Never await `emitProductEvent`, and never gate a flow on it. Fire it only for something that has
+- Never await a product event, and never gate a flow on it. Fire it only for something that has
   already happened, such as a service response, a worker broadcast or a completed client transition,
   never for an intent.
 

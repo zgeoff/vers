@@ -421,6 +421,7 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
             show();
           },
           publishChange: show,
+          publishFight() {},
           publishStatus(value) {
             if (value.mustUpdate) {
               throw new Error('update requested');

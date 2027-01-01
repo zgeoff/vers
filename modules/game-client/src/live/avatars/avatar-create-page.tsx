@@ -17,7 +17,8 @@ type NewAvatar = Parameters<FormProps['onCreate']>[0];
 type SentAvatar = DeviceInputs['server']['createAvatar']['input'];
 
 export function AvatarCreatePage() {
-  const device = useGameParts().device;
+  const parts = useGameParts();
+  const device = parts.device;
   const accountID = useAccountID() ?? '';
   const queryClient = useQueryClient();
   const choice = useChooseAvatar();
@@ -63,6 +64,8 @@ export function AvatarCreatePage() {
       const answer = await device.server.createAvatar({ accountID, input });
 
       if (answer.kind === 'answered' && answer.value.kind === 'created') {
+        parts.recordEvent({ name: 'avatar_created' });
+
         await queryClient.invalidateQueries({ queryKey: [SERVER_KEY, 'listAvatars'] });
 
         setSent([]);
