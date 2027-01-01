@@ -26,12 +26,12 @@ export function createUserRouter(deps: CreateUserRouterDeps) {
       changePassword(deps.file, deps.clock, opts),
     ),
     createPasswordResetToken: os.createPasswordResetToken.handler((opts) =>
-      createPasswordResetToken(deps.file, opts),
+      createPasswordResetToken(deps.file, deps.clock, opts),
     ),
     createUser: os.createUser.handler((opts) => createUser(deps.file, deps.clock, opts)),
     getCurrentUser: os.getCurrentUser.handler((opts) => readCurrentUser(deps.file, opts)),
     getUser: os.getUser.handler((opts) => readUser(deps.file, opts)),
-    resetPassword: os.resetPassword.handler((opts) => resetPassword(deps.file, opts)),
+    resetPassword: os.resetPassword.handler((opts) => resetPassword(deps.file, deps.clock, opts)),
     updateEmail: os.updateEmail.handler((opts) => updateEmail(deps.file, deps.clock, opts)),
     updateUser: os.updateUser.handler((opts) => updateUser(deps.file, deps.clock, opts)),
     verifyPassword: os.verifyPassword.handler((opts) =>

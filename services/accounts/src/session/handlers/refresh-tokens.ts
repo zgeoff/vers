@@ -28,23 +28,21 @@ interface RefreshedTokens {
   readonly refreshToken: string;
 }
 
-interface RefreshTokensDeps extends SessionSigningDeps {
-  readonly now: () => Date;
-}
-
 interface RefreshCall {
-  readonly deps: RefreshTokensDeps;
+  readonly deps: SessionSigningDeps;
   readonly file: SQLiteFile;
   readonly opts: RefreshTokensOpts;
 }
 
 export async function refreshTokens(
   file: SQLiteFile,
-  deps: RefreshTokensDeps,
+  deps: SessionSigningDeps,
   opts: RefreshTokensOpts,
 ): Promise<RefreshedTokens> {
   const call: RefreshCall = { deps, file, opts };
-  const now = deps.now();
+
+  const now = new Date(deps.clock.now());
+
   const decision = classifyRefresh(readRefreshState(call), opts.input.refreshToken, now);
 
   if (decision.kind !== 'rotate') {
@@ -57,7 +55,7 @@ export async function refreshTokens(
     return rotated;
   }
 
-  const raceNow = deps.now();
+  const raceNow = new Date(deps.clock.now());
 
   return applyRefreshDecision(
     call,
@@ -160,7 +158,7 @@ async function rotateRefreshToken(
     }),
   ]);
 
-  const nowMs = call.deps.now().getTime();
+  const nowMs = call.deps.clock.now();
 
   const updated = call.file.run((tx) =>
     tx.all(

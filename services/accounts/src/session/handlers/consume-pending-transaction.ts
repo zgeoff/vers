@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import type { SecureAction } from '@vers/accounts-contract';
 import type { SQLiteFile } from '@vers/sqlite';
+import type { Clock } from '@zgeoff/std';
 import type { AccountsTables } from '../../tables/accounts.generated';
 import { queries } from '../../tables/queries';
 import { buildGrantTokenHash } from '../build-grant-token-hash';
@@ -31,10 +32,11 @@ interface ConsumePendingTransactionOpts {
 
 export function consumePendingTransaction(
   file: SQLiteFile,
+  clock: Clock,
   opts: ConsumePendingTransactionOpts,
 ): { token: string } {
   const token = randomBytes(32).toString('base64url');
-  const nowMs = Date.now();
+  const nowMs = clock.now();
 
   // the refusals are thrown after the transaction, because a throw inside it would bring the
   // removed row back

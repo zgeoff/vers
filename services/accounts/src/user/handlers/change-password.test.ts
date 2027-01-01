@@ -82,7 +82,7 @@ test('it signs out a device that signs in while the new password is being hashed
     input: { password: 'newpassword123', passwordVersion: 0 },
   });
 
-  createSession(ctx.file, {
+  createSession(ctx.file, systemClock, {
     errors: { PASSWORD_CHANGED: () => new Error('the sign-in lands before the change') },
     input: { ipAddress: '127.0.0.1', passwordVersion: 0, userID: created.user.id },
   });

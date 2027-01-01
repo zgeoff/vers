@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import type { AccountsContract } from '@vers/accounts-contract';
 import { createAnonymousViewer } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient, resolveTestJWTKeyPair } from '@vers/test-utils';
+import { systemClock } from '@zgeoff/std';
 import * as jose from 'jose';
 import { createTestAccounts } from '../../test-utils/create-test-accounts';
 import { readStoredPendingTransaction } from '../../test-utils/read-stored-pending-transaction';
@@ -190,14 +191,19 @@ test('it deletes a session that another sign-in writes while the tokens are bein
 
   const verifying = verifySession(
     ctx.file,
-    { apiIdentifier: 'vers-test', keyID: 'key-thumbprint', signingKey: keyPair.privateKey },
+    {
+      apiIdentifier: 'vers-test',
+      clock: systemClock,
+      keyID: 'key-thumbprint',
+      signingKey: keyPair.privateKey,
+    },
     {
       errors: { NOT_FOUND: () => new Error('not found') },
       input: { id: session.id },
     },
   );
 
-  createSession(ctx.file, {
+  createSession(ctx.file, systemClock, {
     errors: { PASSWORD_CHANGED: () => new Error('nothing changes the password') },
     input: {
       ipAddress: '127.0.0.1',

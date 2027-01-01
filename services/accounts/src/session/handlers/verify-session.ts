@@ -29,7 +29,7 @@ export async function verifySession(
     throw opts.errors.NOT_FOUND({ data: {} });
   }
 
-  const accessTokenExpiresAt = new Date(Date.now() + ACCESS_TOKEN_DURATION);
+  const accessTokenExpiresAt = new Date(deps.clock.now() + ACCESS_TOKEN_DURATION);
 
   const tokenPair = await Promise.all([
     createJWT({
@@ -59,7 +59,7 @@ export async function verifySession(
     const verified = tx.all(
       queries
         .updateTable('accounts_sessions')
-        .set({ refresh_token: tokenPair[0], updated_at_ms: Date.now(), verified: 1 })
+        .set({ refresh_token: tokenPair[0], updated_at_ms: deps.clock.now(), verified: 1 })
         .where('id', '=', session.id)
         .where('verified', '=', 0)
         .returning('id'),

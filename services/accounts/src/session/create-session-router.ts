@@ -2,7 +2,6 @@ import { implement } from '@orpc/server';
 import { sessionContract } from '@vers/accounts-contract';
 import type { SigningKeySet } from '@vers/accounts-contract';
 import type { SQLiteFile } from '@vers/sqlite';
-import type { CryptoKey } from 'jose';
 import type { ActingContext } from '../types';
 import { consumeGrant } from './handlers/consume-grant';
 import { consumePendingTransaction } from './handlers/consume-pending-transaction';
@@ -16,12 +15,10 @@ import { refreshTokens } from './handlers/refresh-tokens';
 import { removeSession } from './handlers/remove-session';
 import { reserveAttempt } from './handlers/reserve-attempt';
 import { verifySession } from './handlers/verify-session';
+import type { SessionSigningDeps } from './types';
 
-interface CreateSessionRouterDeps {
-  readonly apiIdentifier: string;
+interface CreateSessionRouterDeps extends SessionSigningDeps {
   readonly file: SQLiteFile;
-  readonly keyID: string;
-  readonly signingKey: CryptoKey;
   readonly signingKeySet: SigningKeySet;
 }
 
@@ -29,47 +26,32 @@ export function createSessionRouter(deps: Readonly<CreateSessionRouterDeps>) {
   const os = implement(sessionContract).$context<ActingContext>();
 
   return {
-    createSession: os.createSession.handler((opts) => createSession(deps.file, opts)),
+    createSession: os.createSession.handler((opts) => createSession(deps.file, deps.clock, opts)),
     deleteSession: os.deleteSession.handler((opts) => removeSession(deps.file, opts)),
     getSession: os.getSession.handler((opts) => readSession(deps.file, opts)),
     getSessions: os.getSessions.handler((opts) => readSessions(deps.file, opts)),
     getSigningKeys: os.getSigningKeys.handler(() => deps.signingKeySet),
-    refreshTokens: os.refreshTokens.handler((opts) =>
-      refreshTokens(
-        deps.file,
-        {
-          apiIdentifier: deps.apiIdentifier,
-          keyID: deps.keyID,
-          now: () => new Date(),
-          signingKey: deps.signingKey,
-        },
-        opts,
-      ),
-    ),
+    refreshTokens: os.refreshTokens.handler((opts) => refreshTokens(deps.file, deps, opts)),
     stepUp: {
-      consumeGrant: os.stepUp.consumeGrant.handler((opts) => consumeGrant(deps.file, opts)),
+      consumeGrant: os.stepUp.consumeGrant.handler((opts) =>
+        consumeGrant(deps.file, deps.clock, opts),
+      ),
       consumePendingTransaction: os.stepUp.consumePendingTransaction.handler((opts) =>
-        consumePendingTransaction(deps.file, opts),
+        consumePendingTransaction(deps.file, deps.clock, opts),
       ),
       createPendingTransaction: os.stepUp.createPendingTransaction.handler((opts) =>
-        createPendingTransaction(deps.file, opts),
+        createPendingTransaction(deps.file, deps.clock, opts),
       ),
       getPendingTransaction: os.stepUp.getPendingTransaction.handler((opts) =>
-        readPendingTransaction(deps.file, opts),
+        readPendingTransaction(deps.file, deps.clock, opts),
       ),
       recordFailedAttempt: os.stepUp.recordFailedAttempt.handler((opts) =>
-        recordFailedAttempt(deps.file, opts),
+        recordFailedAttempt(deps.file, deps.clock, opts),
       ),
       reserveAttempt: os.stepUp.reserveAttempt.handler((opts) =>
-        reserveAttempt(deps.file, { now: () => new Date() }, opts),
+        reserveAttempt(deps.file, deps.clock, opts),
       ),
     },
-    verifySession: os.verifySession.handler((opts) =>
-      verifySession(
-        deps.file,
-        { apiIdentifier: deps.apiIdentifier, keyID: deps.keyID, signingKey: deps.signingKey },
-        opts,
-      ),
-    ),
+    verifySession: os.verifySession.handler((opts) => verifySession(deps.file, deps, opts)),
   };
 }

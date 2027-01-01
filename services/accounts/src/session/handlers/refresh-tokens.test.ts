@@ -4,6 +4,7 @@ import { ROTATION_GRACE_DURATION } from '@vers/accounts-contract';
 import { createAnonymousViewer } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
 import { createInMemoryMetrics } from '@vers/test-utils/bun';
+import { systemClock } from '@zgeoff/std';
 import { makeAnswerQueue } from '@zgeoff/testing/mocks';
 import * as jose from 'jose';
 import invariant from 'tiny-invariant';
@@ -326,8 +327,8 @@ test('it starts the grace window once the rotated tokens are signed', async () =
     ctx.file,
     {
       apiIdentifier: 'vers-test',
+      clock: { ...systemClock, now: makeAnswerQueue([readAt.getTime(), signedAt.getTime()]) },
       keyID: 'key-thumbprint',
-      now: makeAnswerQueue([readAt, signedAt]),
       signingKey: keyPair.privateKey,
     },
     {

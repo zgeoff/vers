@@ -1,3 +1,4 @@
+import type { Clock } from '@zgeoff/std';
 import type { CryptoKey } from 'jose';
 
 export interface MissingSessionPayload {
@@ -10,6 +11,7 @@ export interface EmptyErrorPayload {
 
 export interface SessionSigningDeps {
   readonly apiIdentifier: string;
+  readonly clock: Clock;
   readonly keyID: string;
   readonly signingKey: CryptoKey;
 }

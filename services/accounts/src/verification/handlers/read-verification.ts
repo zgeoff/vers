@@ -1,5 +1,6 @@
 import type { VerificationData, VerificationType } from '@vers/accounts-contract';
 import type { SQLiteFile } from '@vers/sqlite';
+import type { Clock } from '@zgeoff/std';
 import { queries } from '../../tables/queries';
 import { toVerificationData } from './to-verification-data';
 
@@ -9,6 +10,7 @@ interface ReadVerificationOpts {
 
 export function readVerification(
   file: SQLiteFile,
+  clock: Clock,
   opts: ReadVerificationOpts,
 ): VerificationData | null {
   const [row] = file.read(
@@ -23,7 +25,7 @@ export function readVerification(
     return null;
   }
 
-  if (row.expires_at_ms !== null && row.expires_at_ms < Date.now()) {
+  if (row.expires_at_ms !== null && row.expires_at_ms < clock.now()) {
     file.run((tx) => {
       tx.all(queries.deleteFrom('accounts_verifications').where('id', '=', row.id));
     });

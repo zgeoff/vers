@@ -1,5 +1,6 @@
 import type { VerificationData } from '@vers/accounts-contract';
 import type { SQLiteFile } from '@vers/sqlite';
+import type { Clock } from '@zgeoff/std';
 import type { NewVerification } from '../types';
 import { createVerificationRow } from './create-verification-row';
 import { toVerificationData } from './to-verification-data';
@@ -11,9 +12,10 @@ interface CreateVerificationOpts {
 
 export async function createVerification(
   file: SQLiteFile,
+  clock: Clock,
   opts: CreateVerificationOpts,
 ): Promise<VerificationData & { expiresAt: Date | null; otp: string }> {
-  const created = await createVerificationRow(opts.input, Date.now());
+  const created = await createVerificationRow(opts.input, clock.now());
 
   const stored = file.run((tx) => writeNewVerification(tx, created.row));
 

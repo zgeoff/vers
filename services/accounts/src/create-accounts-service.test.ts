@@ -10,6 +10,7 @@ import { createServiceRoutes } from '@vers/service-http';
 import { createAnonymousViewer } from '@vers/service-test-utils/bun';
 import { openBunEngine } from '@vers/sqlite-bun';
 import { buildRPCTestClient, resolveTestJWTKeyPair } from '@vers/test-utils';
+import { systemClock } from '@zgeoff/std';
 import { updateEnv, waitFor } from '@zgeoff/testing';
 import * as jose from 'jose';
 import invariant from 'tiny-invariant';
@@ -98,7 +99,7 @@ test('it writes a verification to its file', async () => {
 
   await client.verification.createVerification({ target: 'wired@example.com', type: 'onboarding' });
 
-  const verification = readVerification(ctx.file, {
+  const verification = readVerification(ctx.file, systemClock, {
     input: { target: 'wired@example.com', type: 'onboarding' },
   });
 
@@ -298,7 +299,7 @@ test('it writes nothing for a call it rejects', async () => {
 
   expect(response.status).toBe(403);
 
-  const verification = readVerification(ctx.file, {
+  const verification = readVerification(ctx.file, systemClock, {
     input: { target: 'rejected@example.com', type: 'onboarding' },
   });
 

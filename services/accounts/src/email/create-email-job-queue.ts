@@ -52,7 +52,6 @@ export function createEmailJobQueue(
   config: Readonly<CreateEmailJobQueueConfig>,
 ): JobQueue<EmailJobPayloads> {
   const emailClient = config.emailClient;
-  const logger = config.logger;
   const templates = config.templates;
 
   // Passed as an object literal, not a separately-typed variable: `createJobQueue`'s handler map
@@ -73,7 +72,7 @@ export function createEmailJobQueue(
         });
       },
       'send-change-email-verification': async (payload, context) => {
-        if (checkPastDeadline(logger, 'send-change-email-verification', payload.usefulUntil)) {
+        if (checkPastDeadline(config, 'send-change-email-verification', payload.usefulUntil)) {
           return;
         }
 
@@ -121,7 +120,7 @@ export function createEmailJobQueue(
         });
       },
       'send-welcome': async (payload, context) => {
-        if (checkPastDeadline(logger, 'send-welcome', payload.usefulUntil)) {
+        if (checkPastDeadline(config, 'send-welcome', payload.usefulUntil)) {
           return;
         }
 
@@ -150,17 +149,17 @@ export function createEmailJobQueue(
 type DeadlineJobName = 'send-change-email-verification' | 'send-welcome';
 
 function checkPastDeadline(
-  logger: ServiceContext['logger'],
+  config: Pick<CreateEmailJobQueueConfig, 'clock' | 'logger'>,
   queue: DeadlineJobName,
   usefulUntil: Date,
 ): boolean {
-  if (!isPastDeadline(usefulUntil)) {
+  if (!isPastDeadline(usefulUntil, config.clock.now())) {
     return false;
   }
 
   recordExpiredSend(queue);
 
-  logger.warn('email skipped past its deadline', { queue, usefulUntil });
+  config.logger.warn('email skipped past its deadline', { queue, usefulUntil });
 
   return true;
 }

@@ -51,7 +51,7 @@ test('it reports a failed email delivery, then delivers it on the retry', async 
 
   const jobID = ctx.queue.send('send-welcome', {
     to: 'player@example.com',
-    usefulUntil: new Date(Date.now() + 60_000),
+    usefulUntil: new Date(ctx.clock.now() + 60_000),
     verificationCode: '123456',
     verificationURL: 'https://versidle.com/verify',
   });
@@ -76,7 +76,7 @@ test('it sends a welcome email whose deadline is in the future', async () => {
 
   ctx.queue.send('send-welcome', {
     to: 'deadline-future@example.com',
-    usefulUntil: new Date(Date.now() + 60_000),
+    usefulUntil: new Date(ctx.clock.now() + 60_000),
     verificationCode: '123456',
     verificationURL: 'https://versidle.com/verify',
   });
@@ -92,7 +92,7 @@ test('it skips a welcome email whose deadline has passed', async () => {
 
   ctx.queue.send('send-welcome', {
     to: 'deadline-past@example.com',
-    usefulUntil: new Date(Date.now() - 1000),
+    usefulUntil: new Date(ctx.clock.now() - 1000),
     verificationCode: '123456',
     verificationURL: 'https://versidle.com/verify',
   });
@@ -116,7 +116,7 @@ test('it skips a change-email verification whose deadline has passed', async () 
   ctx.queue.send('send-change-email-verification', {
     newEmail: 'deadline-past-new@example.com',
     to: 'deadline-past@example.com',
-    usefulUntil: new Date(Date.now() - 1000),
+    usefulUntil: new Date(ctx.clock.now() - 1000),
     verificationCode: '123456',
     verificationURL: 'https://versidle.com/verify',
   });
@@ -139,7 +139,7 @@ test('it logs a warn line for an email skipped past its deadline', async () => {
 
   ctx.queue.send('send-welcome', {
     to: 'deadline-past@example.com',
-    usefulUntil: new Date(Date.now() - 1000),
+    usefulUntil: new Date(ctx.clock.now() - 1000),
     verificationCode: '123456',
     verificationURL: 'https://versidle.com/verify',
   });
@@ -161,7 +161,7 @@ test('it keeps a logger below warn quiet for an email skipped past its deadline'
 
   ctx.queue.send('send-welcome', {
     to: 'deadline-past@example.com',
-    usefulUntil: new Date(Date.now() - 1000),
+    usefulUntil: new Date(ctx.clock.now() - 1000),
     verificationCode: '123456',
     verificationURL: 'https://versidle.com/verify',
   });

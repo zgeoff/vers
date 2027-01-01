@@ -1,4 +1,5 @@
 import type { SQLiteFile } from '@vers/sqlite';
+import type { Clock } from '@zgeoff/std';
 import { queries } from '../../tables/queries';
 import { MAX_TRANSACTION_ATTEMPTS } from '../constants';
 import type { EmptyErrorPayload } from '../types';
@@ -10,13 +11,9 @@ interface ReserveAttemptOpts {
   readonly input: { readonly id: string };
 }
 
-interface ReserveAttemptDeps {
-  readonly now: () => Date;
-}
-
 export function reserveAttempt(
   file: SQLiteFile,
-  deps: ReserveAttemptDeps,
+  clock: Clock,
   opts: ReserveAttemptOpts,
 ): { attemptsRemaining: number } {
   // The row stays at the cap: the last reserved attempt may still carry the correct code, which
@@ -28,7 +25,7 @@ export function reserveAttempt(
           .updateTable('accounts_pending_transactions')
           .set((eb) => ({ attempts: eb('attempts', '+', 1) }))
           .where('id', '=', opts.input.id)
-          .where('expires_at_ms', '>', deps.now().getTime())
+          .where('expires_at_ms', '>', clock.now())
           .where('attempts', '<', MAX_TRANSACTION_ATTEMPTS)
           .returning('attempts'),
       )[0],

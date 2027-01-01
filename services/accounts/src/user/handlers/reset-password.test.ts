@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import type { AccountsContract } from '@vers/accounts-contract';
 import { createAnonymousViewer } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
+import { systemClock } from '@zgeoff/std';
 import invariant from 'tiny-invariant';
 import { createSession } from '../../session/handlers/create-session';
 import { readSessions } from '../../session/handlers/read-sessions';
@@ -110,7 +111,7 @@ test('it deletes a session from a sign-in that lands while the new password is b
 
   const created = await seedUser(ctx, { resetToken: 'plaintext-token' });
 
-  const reset = resetPassword(ctx.file, {
+  const reset = resetPassword(ctx.file, systemClock, {
     errors: {
       INVALID_RESET_TOKEN: () => new Error('invalid reset token'),
       NOT_FOUND: () => new Error('not found'),
@@ -119,7 +120,7 @@ test('it deletes a session from a sign-in that lands while the new password is b
     input: { id: created.user.id, password: 'newpassword123', resetToken: 'plaintext-token' },
   });
 
-  createSession(ctx.file, {
+  createSession(ctx.file, systemClock, {
     errors: { PASSWORD_CHANGED: () => new Error('the sign-in lands before the reset') },
     input: {
       ipAddress: '127.0.0.1',
