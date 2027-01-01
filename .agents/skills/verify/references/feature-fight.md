@@ -11,8 +11,9 @@ each fight again, and the game pays its XP and items once the two match.
   with a `Click to start` link.
 - Fight screen: `/play/activity` shows the waves cleared, the enemies left, the XP so far, a plate
   for each fighter and an `END RUN` button.
-- Last fight: once a fight has ended, a `Last fight` panel under the plates shows its result, its XP
-  and what it dropped, through the whole next fight. The drops show once the game has paid.
+- Last fight: once a fight has ended, a `Last fight` panel beside the avatar's plate shows its
+  result, its XP and what it dropped, through the whole next fight. The drops show once the game has
+  paid.
 - Save line: while a run goes on, the top of each screen says how many of its fights wait to be
   sent.
 - End run: `END RUN` leaves the fight, stops the repeat and opens the map.

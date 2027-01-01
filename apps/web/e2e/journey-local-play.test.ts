@@ -13,8 +13,8 @@ test('it signs up, plays a fight on the new game and is paid for it', async ({
   codeSource,
   page,
 }) => {
-  // measured at 31 s on a host with 2 cores and no graphics card
-  test.setTimeout(75_000);
+  // measured at 53 s on a host with 2 cores and no graphics card
+  test.setTimeout(106_000);
 
   const stack = await startBuiltStack(codeSource);
 

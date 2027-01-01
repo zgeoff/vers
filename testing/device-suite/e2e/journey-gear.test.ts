@@ -22,7 +22,7 @@ async function setupTest() {
   const archetypes = content.encounter.archetypes.map((enemy) => ({
     ...enemy,
     baseLife: 60,
-    skills: enemy.skills.map((skill) => ({ ...skill, damageMilli: 1000 })),
+    skills: enemy.skills.map((skill) => ({ ...skill, leastMilli: 1000, mostMilli: 1000 })),
   }));
 
   await ctx.world.services.releaseContent({

@@ -341,9 +341,9 @@ test("it reads an open fight's titles and skills, and what the newest version st
       level: 1,
       lines: [
         { stat: 'fight/life', amount: 200_000 },
-        { stat: 'bleeding/damage', amount: 2000 },
+        { stat: 'fight/damage', amount: 1000 },
       ],
-      skills: [{ id: 'weapon', leastMilli: 10_000, mostMilli: 20_000, attackMs: 1250 }],
+      skills: [{ id: 'weapon', leastMilli: 14_000, mostMilli: 14_000, attackMs: 1250 }],
     },
   });
 });
