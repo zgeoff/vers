@@ -40,7 +40,7 @@ function setupTest() {
 
     const code = await runContractCLI({
       ...cliConfig,
-      client: createRouterClient(createOperatorRouter(() => holds)),
+      client: createRouterClient(createOperatorRouter(() => Promise.resolve(holds))),
       argv,
       version: '0',
       io: {

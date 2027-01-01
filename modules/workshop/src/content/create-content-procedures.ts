@@ -6,16 +6,16 @@ import { contract } from '@vers/workshop-contract';
 import invariant from 'tiny-invariant';
 import { match } from 'ts-pattern';
 import { checkContent } from '../input/check-content';
-import type { WorkshopParts } from '../types';
+import type { Game, WorkshopParts } from '../types';
 import { runContentCheck } from './run-content-check';
 
 const procedures = implement(contract).content;
 
 export function createContentProcedures(parts: WorkshopParts) {
-  const store = parts.content;
+  const pickGame = (isLive: boolean) => (isLive ? parts.liveGame : parts.game);
 
-  const loadRules = async (hash: string) => {
-    const rules = await parts.loadRulesFile(hash);
+  const loadRules = async (hash: string, game: Game) => {
+    const rules = await parts.loadRulesFile(hash, game);
 
     invariant(
       isRulesFile(rules),
@@ -26,13 +26,26 @@ export function createContentProcedures(parts: WorkshopParts) {
   };
 
   return {
+    status: procedures.status.handler(async (options) => {
+      const game = pickGame(options.input.live);
+
+      const live = await game.content.readLive();
+
+      return { game: game.name, contentVersion: live.contentVersion };
+    }),
     pull: procedures.pull.handler(async (options) => {
+      const game = pickGame(options.input.live);
+      const store = game.content;
+
       const live = await store.readLive();
       const answer = await store.readContent(options.input.contentVersion ?? live.contentVersion);
 
       if (answer.kind === 'not-found') {
         throw options.errors.VERSION_UNKNOWN({ data: { live: live.contentVersion } });
       }
+
+      // the answer is a file to edit, which has no place for the game's name
+      parts.writeNote(`Pulled from ${game.name}.\n`);
 
       return { ...answer.content, contentVersion: live.contentVersion };
     }),
@@ -53,14 +66,18 @@ export function createContentProcedures(parts: WorkshopParts) {
       };
     }),
     check: procedures.check.handler(async (options) => {
+      const game = pickGame(options.input.live);
+      const store = game.content;
+
       const live = await store.readLive();
       const fileHash = await parts.readFileHash();
-      const rules = await loadRules(fileHash);
+      const rules = await loadRules(fileHash, game);
       const published = await readPublished(store, live.contentVersion);
 
       const report = runContentCheck(rules, published, options.input.content);
 
       return {
+        game: game.name,
         rulesHash: fileHash,
         isLive: fileHash === live.fileHash,
         failures: report.failures,
@@ -69,6 +86,8 @@ export function createContentProcedures(parts: WorkshopParts) {
     }),
     publish: procedures.publish.handler(async (options) => {
       const errors = options.errors;
+      const game = pickGame(options.input.live);
+      const store = game.content;
       const content = options.input.content;
       const version = content['contentVersion'];
 
@@ -81,7 +100,7 @@ export function createContentProcedures(parts: WorkshopParts) {
         throw createStaleError(live.contentVersion);
       }
 
-      const rules = await loadRules(live.fileHash);
+      const rules = await loadRules(live.fileHash, game);
       const published = await readPublished(store, live.contentVersion);
 
       const report = runContentCheck(rules, published, content);
@@ -93,7 +112,7 @@ export function createContentProcedures(parts: WorkshopParts) {
       const answer = await store.publishContent(report.document, live.number);
 
       return match(answer)
-        .with({ kind: 'published' }, (added) => ({ version: added.version }))
+        .with({ kind: 'published' }, (added) => ({ game: game.name, version: added.version }))
         .with({ kind: 'stale' }, (stale) => {
           throw createStaleError(stale.live);
         })

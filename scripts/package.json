@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./bind-to-parent": "./src/utils/bind-to-parent.ts",
+    "./create-live-game": "./src/live-game/create-live-game.ts",
     "./import-rules": "./src/rules/import-rules.ts",
     "./read-changes-since": "./src/deploy/read-changes-since.ts",
     "./read-commit-relation": "./src/deploy/read-commit-relation.ts",
@@ -15,6 +16,7 @@
     "./run-rules-build": "./src/rules/run-rules-build.ts",
     "./run-walls": "./src/walls/run-walls.ts",
     "./start-game-proxy": "./src/live-game/start-game-proxy.ts",
+    "./test-utils/create-live-game-stubs": "./src/test-utils/create-live-game-stubs.ts",
     "./test-utils/start-stub-s3": "./src/test-utils/start-stub-s3.ts",
     "./update-parked-activities": "./src/engine-versions/update-parked-activities.ts"
   },
@@ -24,6 +26,7 @@
   "dependencies": {
     "@actions/expressions": "catalog:",
     "@dotenvx/dotenvx": "catalog:",
+    "@vers/caller": "workspace:*",
     "@vers/content-registry": "workspace:*",
     "@vers/content-version": "workspace:*",
     "@vers/contract-activity": "workspace:*",

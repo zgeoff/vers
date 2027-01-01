@@ -1,8 +1,10 @@
+import { useQuery } from '@tanstack/react-query';
 import { Button, Heading } from '@vers/design-system';
 import { css } from '@vers/styled-system/css';
 import type { Content } from '@vers/workshop-contract';
 import { useEffect, useState } from 'react';
 import { match } from 'ts-pattern';
+import { api } from '../api';
 import { ConfirmDialog } from '../common/confirm-dialog';
 import { Problems } from '../common/problems';
 import { Select } from '../common/select';
@@ -45,6 +47,7 @@ export function DraftBar(props: Props) {
   const name = useWorkshopStore((state) => state.draftName);
   const saved = useWorkshopStore((state) => state.savedContent);
   const [question, setQuestion] = useState<Question | null>(null);
+  const game = useQuery(api.content.status.queryOptions({ input: {}, staleTime: Infinity }));
   const content = props.content;
   const isUnsaved = saved !== null && !hasSameContent(content, saved);
 
@@ -85,6 +88,7 @@ export function DraftBar(props: Props) {
         />
         <output className={status}>
           Live version {String(props.live['contentVersion'])}
+          {game.data && ` in ${game.data.game}`}
           {formatDraftState(name, isUnsaved)}
         </output>
         {name !== null && (

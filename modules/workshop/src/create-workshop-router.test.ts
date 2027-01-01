@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { createRouterClient } from '@orpc/server';
+import { unbuilt } from '@vers/caller';
 import * as rules from '@vers/rules';
 import type { RulesFile } from '@vers/rules';
 import invariant from 'tiny-invariant';
@@ -12,6 +13,10 @@ import { createMemoryDrafts } from './test-utils/create-memory-drafts';
 function setupTest() {
   const content = { ...checkContent(buildWoodsContent()).document };
   const memory = createMemoryContent(content);
+  const liveMemory = createMemoryContent(content);
+
+  const notes = new Array<string>();
+
   const ownRules: Partial<RulesFile> = {};
   const loads = { asked: new Array<string>(), during: () => {}, ownRules };
 
@@ -19,7 +24,11 @@ function setupTest() {
     createWorkshopRouter({
       code: { commit: null, rulesHash: 'a'.repeat(64) },
       drafts: createMemoryDrafts(),
-      content: memory.store,
+      game: { name: 'the test game', content: memory.store, readRulesFile: unbuilt },
+      liveGame: { name: 'the live game', content: liveMemory.store, readRulesFile: unbuilt },
+      writeNote: (text) => {
+        notes.push(text);
+      },
       readFileHash: () => Promise.resolve('working-copy'),
       loadRulesFile: (hash) => {
         loads.asked.push(hash);
@@ -43,6 +52,7 @@ function setupTest() {
     content,
     buildWolf,
     store: memory.store,
+    notes,
     releaseRules: memory.releaseRules,
     loads,
   };
@@ -157,6 +167,7 @@ test('it checks the live content with no failures and no change in wins', async 
   const places = answer.places.map((place) => place.where);
 
   expect(answer).toStrictEqual({
+    game: 'the test game',
     rulesHash: 'working-copy',
     isLive: false,
     failures: [],
@@ -336,9 +347,31 @@ test('it publishes content on the rules that players have, then pulls it', async
   const published = await ctx.client.content.publish({ content: harder });
   const pulled = await ctx.client.content.pull({});
 
-  expect(published).toStrictEqual({ version: '2' });
+  expect(published).toStrictEqual({ game: 'the test game', version: '2' });
   expect(ctx.loads.asked).toStrictEqual(['released']);
   expect(pulled).toStrictEqual({ ...harder, contentVersion: '2' });
+});
+
+test('it reaches the live game only when a call asks for it, and names the game each time', async () => {
+  const ctx = setupTest();
+
+  const published = await ctx.client.content.publish({
+    content: ctx.buildWolf({ baseLife: 16 }),
+    live: true,
+  });
+
+  const checked = await ctx.client.content.check({ content: ctx.content, live: true });
+  const live = await ctx.client.content.status({ live: true });
+  const other = await ctx.client.content.status({});
+
+  await ctx.client.content.pull({ live: true });
+  await ctx.client.content.pull({});
+
+  expect(published).toStrictEqual({ game: 'the live game', version: '2' });
+  expect(checked.game).toBe('the live game');
+  expect(live).toStrictEqual({ game: 'the live game', contentVersion: '2' });
+  expect(other).toStrictEqual({ game: 'the test game', contentVersion: '1' });
+  expect(ctx.notes).toStrictEqual(['Pulled from the live game.\n', 'Pulled from the test game.\n']);
 });
 
 test('it pulls an older version that a publish accepts', async () => {
@@ -350,7 +383,7 @@ test('it pulls an older version that a publish accepts', async () => {
   const published = await ctx.client.content.publish({ content: older });
 
   expect(older).toStrictEqual({ ...ctx.content, contentVersion: '2' });
-  expect(published).toStrictEqual({ version: '3' });
+  expect(published).toStrictEqual({ game: 'the test game', version: '3' });
 });
 
 test('it refuses to pull a version that was never published', async () => {

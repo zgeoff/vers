@@ -15,7 +15,7 @@ function setupTest() {
   });
 
   const start = async () => {
-    const workshop = await startApp({ folder });
+    const workshop = await startApp(folder);
 
     return createRouterClient(workshop.router);
   };
@@ -43,6 +43,7 @@ test('it checks content with the rules file that the local game holds', async ()
   const liveOnly = { live: figures, checked: null, wonChange: null };
 
   expect(checked).toStrictEqual({
+    game: 'the game on this computer',
     rulesHash: expect.stringMatching(/^[0-9a-f]{64}$/u),
     isLive: true,
     failures: [],

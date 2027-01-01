@@ -1,57 +1,85 @@
 import { expect, test } from 'bun:test';
 import { resolve } from 'node:path';
+import { createLiveGameStubs } from '@vers/scripts/test-utils/create-live-game-stubs';
+import { createStubBin } from '@zgeoff/testing/bin';
+import { createTempDir } from '@zgeoff/testing/fs';
 import { exportPKCS8, generateKeyPair } from 'jose';
 
 function setupTest() {
   const main = resolve(import.meta.dir, 'main.ts');
+  const programs = createTempDir('programs').path;
 
-  const run = (flags: Array<string>, env: Record<string, string>) => {
-    const result = Bun.spawnSync([process.execPath, main, ...flags], {
-      env: { PATH: process.env['PATH'], ...env },
+  const run = async (flags: Array<string>) => {
+    const child = Bun.spawn([process.execPath, main, ...flags], {
+      env: { PATH: `${programs}:${process.env['PATH'] ?? ''}` },
+      stdout: 'pipe',
+      stderr: 'pipe',
     });
 
-    return {
-      code: result.exitCode,
-      stdout: result.stdout.toString(),
-      stderr: result.stderr.toString(),
-    };
+    const [stdout, stderr, code] = await Promise.all([
+      new Response(child.stdout).text(),
+      new Response(child.stderr).text(),
+      child.exited,
+    ]);
+
+    return { code, stdout, stderr };
   };
 
-  return { run };
+  return { programs, run };
 }
 
-test('it exits with the code for "try again" when the game sends no reply', async () => {
+test('it lists the held avatars of the live game, with the key from the vault', async () => {
   const ctx = setupTest();
 
   const pair = await generateKeyPair('EdDSA', { extractable: true });
-  const key = await exportPKCS8(pair.privateKey);
 
-  const result = ctx.run(['holds', 'list'], {
-    WORKSHOP_GAME_URL: 'http://127.0.0.1:1',
-    WORKSHOP_OPERATOR_KEY: key,
+  const calls = new Array<string>();
+
+  await using game = Bun.serve({
+    hostname: '127.0.0.1',
+    port: 0,
+    fetch: (request) => {
+      const path = new URL(request.url).pathname;
+
+      if (path === '/health') {
+        return Response.json({ service: 'game' });
+      }
+
+      calls.push(request.headers.get('authorization') ?? '');
+
+      return Response.json({ json: { holds: [] } });
+    },
   });
+
+  createLiveGameStubs(ctx.programs, {
+    url: game.url.href,
+    operatorKey: await exportPKCS8(pair.privateKey),
+  });
+
+  const result = await ctx.run(['holds', 'list']);
+
+  expect(result).toMatchObject({ code: 0, stdout: expect.stringMatching(/^\{\s*"holds"/u) });
+  expect(calls).toStrictEqual([expect.stringMatching(/^Bearer /u)]);
+});
+
+test('it exits with the code for "try again" when the vault gives no key', async () => {
+  const ctx = setupTest();
+
+  createStubBin(ctx.programs, 'op', { answers: [{ args: [], exitCode: 1 }] });
+
+  const result = await ctx.run(['holds', 'list']);
 
   expect(result).toStrictEqual({
     code: 3,
     stdout: '',
-    stderr: expect.stringContaining('game sent no reply'),
+    stderr: expect.stringContaining('Sign in with op'),
   });
 });
 
-test('it names the settings that are missing', () => {
+test('it says what a hold means in its help, and opens no game', async () => {
   const ctx = setupTest();
-  const result = ctx.run(['holds', 'list'], {});
 
-  expect(result).toStrictEqual({
-    code: 2,
-    stdout: '',
-    stderr: expect.stringContaining('WORKSHOP_OPERATOR_KEY'),
-  });
-});
-
-test('it says what a hold means in its help, with no settings', () => {
-  const ctx = setupTest();
-  const result = ctx.run(['holds', 'list', '--help'], {});
+  const result = await ctx.run(['holds', 'list', '--help']);
 
   expect(result).toStrictEqual({
     code: 0,

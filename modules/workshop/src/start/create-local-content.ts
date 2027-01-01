@@ -5,7 +5,8 @@ import { gameShape } from '@vers/play/tables';
 import { LOWEST_APP_NUMBER } from '@vers/rules/contract';
 import { openFile } from '@vers/sqlite';
 import invariant from 'tiny-invariant';
-import type { LocalContentParts, WorkshopGame } from './types';
+import type { Game } from '../types';
+import type { LocalContentParts } from './types';
 
 interface OpenGame {
   readonly game: RunningGame;
@@ -14,7 +15,7 @@ interface OpenGame {
 
 // Opening game.db a second time locks out the first opening, even in this process. So each call opens
 // the file, and the next call waits until it closes.
-export function createLocalContent(parts: LocalContentParts): WorkshopGame {
+export function createLocalContent(parts: LocalContentParts): Game {
   let last: Promise<unknown> = Promise.resolve();
   let isLive = false;
 
@@ -48,6 +49,7 @@ export function createLocalContent(parts: LocalContentParts): WorkshopGame {
   };
 
   return {
+    name: 'the game on this computer',
     content: {
       readLive: () => runNext((open) => open.game.content.readLive()),
       readContent: (version) => runNext((open) => open.game.content.readContent(version)),

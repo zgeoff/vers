@@ -1,22 +1,22 @@
 import { ORPCError } from '@orpc/client';
 import { NoReplyError } from '@vers/caller';
 import type { ToolCalls } from '@vers/play/contract';
-import type { WorkshopGame } from './types';
+import type { Game } from '../types';
 
-export function createLiveContent(
-  tools: Pick<ToolCalls, 'content' | 'readRulesFile'>,
-): WorkshopGame {
-  const content = tools.content;
+type Tools = Pick<ToolCalls, 'content' | 'readRulesFile'>;
 
+// Opens the live game at the first call, since most commands never reach it.
+export function createLiveContent(openTools: () => Promise<Tools>): Game {
   return {
+    name: 'the live game',
     content: {
-      readLive: () => waitForAnswer(content.readLive()),
-      readContent: (version) => waitForAnswer(content.readContent(version)),
+      readLive: () => callGame(openTools, (tools) => tools.content.readLive()),
+      readContent: (version) => callGame(openTools, (tools) => tools.content.readContent(version)),
       publishContent: (document, checkedAgainst) =>
-        waitForAnswer(content.publishContent(document, checkedAgainst)),
+        callGame(openTools, (tools) => tools.content.publishContent(document, checkedAgainst)),
     },
     readRulesFile: async (hash) => {
-      const file = await waitForAnswer(tools.readRulesFile(hash));
+      const file = await callGame(openTools, (tools) => tools.readRulesFile(hash));
 
       if (file.kind === 'not-found') {
         throw new Error(`The game has no rules file ${hash}`);
@@ -28,9 +28,14 @@ export function createLiveContent(
 }
 
 // the command line exits with its code for "try again" on this error, and with a bug's on any other
-async function waitForAnswer<Answer>(answer: Promise<Answer>) {
+async function callGame<Answer>(
+  openTools: () => Promise<Tools>,
+  call: (tools: Tools) => Promise<Answer>,
+) {
   try {
-    return await answer;
+    const tools = await openTools();
+
+    return await call(tools);
   } catch (error) {
     throw error instanceof NoReplyError
       ? new ORPCError('SERVICE_UNAVAILABLE', { message: error.message, cause: error })

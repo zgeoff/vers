@@ -4,35 +4,37 @@ import { createDiskDrafts } from '@vers/drafts-disk';
 import { createToolsClient } from '@vers/game-http';
 import { trustingReplay, yesSigner } from '@vers/local-game';
 import { isContentDocument } from '@vers/rules/contract';
+import { createLiveGame } from '@vers/scripts/create-live-game';
+import type { ReachedGame } from '@vers/scripts/create-live-game';
 import { importRules } from '@vers/scripts/import-rules';
 import { readWorkingCopy } from '@vers/scripts/read-working-copy';
 import { runRulesBuild } from '@vers/scripts/run-rules-build';
 import { openBunEngine } from '@vers/sqlite-bun';
 import { createLiveContent, startWorkshop } from '@vers/workshop/start';
-import type { LiveGame, WorkshopGame } from '@vers/workshop/start';
 import { systemClock } from '@zgeoff/std';
 
-interface AppOptions {
-  // holds the drafts and the local game's file, and is .workshop at the repo's root by default
-  readonly folder?: string | undefined;
+// The folder holds the drafts and the local game's file, and is .workshop at the repo's root by
+// default.
+export async function startApp(givenFolder: string | undefined) {
+  const folder = givenFolder ?? resolve(import.meta.dir, '../../../.workshop');
+  const live = createLiveGame();
 
-  // the game that content is published to, which is a local one in the folder by default
-  readonly game?: WorkshopGame;
+  const liveGame = createLiveContent(async () => {
+    const reached = await live.open();
 
-  // reaches a running game in place of the local one
-  readonly liveGame?: LiveGame | undefined;
-}
+    return createOperatorClient(reached);
+  });
 
-export async function startApp(options: AppOptions = {}) {
-  const folder = options.folder ?? resolve(import.meta.dir, '../../../.workshop');
-  const live = options.liveGame && createLiveContent(createOperatorClient(options.liveGame));
-
-  return startWorkshop({
+  const workshop = await startWorkshop({
     code: await readWorkingCopy(),
     drafts: createDiskDrafts(join(folder, 'drafts')),
     runRulesBuild,
     importRules,
-    game: options.game ?? live,
+    game: undefined,
+    liveGame,
+    writeNote: (text) => {
+      process.stderr.write(text);
+    },
     local: {
       openEngine: () => {
         mkdirSync(folder, { recursive: true });
@@ -45,9 +47,11 @@ export async function startApp(options: AppOptions = {}) {
       clock: systemClock,
     },
   });
+
+  return { ...workshop, stop: live.stop };
 }
 
-function createOperatorClient(game: LiveGame) {
+function createOperatorClient(game: ReachedGame) {
   return createToolsClient(
     {
       from: 'operator',

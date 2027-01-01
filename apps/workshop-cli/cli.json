@@ -11,6 +11,16 @@
           "repeated": false,
           "required": true,
           "type": "json"
+        },
+        {
+          "description": "Reach the live game in place of the game on this computer",
+          "field": "live",
+          "flag": "live",
+          "fromFile": false,
+          "positional": false,
+          "repeated": false,
+          "required": false,
+          "type": "boolean"
         }
       ],
       "output": {
@@ -54,6 +64,10 @@
               "type": "object"
             },
             "type": "array"
+          },
+          "game": {
+            "description": "The game that this reached",
+            "type": "string"
           },
           "isLive": {
             "description": "Whether players have these rules",
@@ -562,11 +576,11 @@
             "type": "string"
           }
         },
-        "required": ["rulesHash", "isLive", "failures", "places"],
+        "required": ["game", "rulesHash", "isLive", "failures", "places"],
         "type": "object"
       },
       "path": "content.check",
-      "usage": "workshop content check (--content <json> | --content-file <path>)"
+      "usage": "workshop content check (--content <json> | --content-file <path>) [--live | --no-live]"
     },
     "content publish": {
       "flags": [
@@ -579,21 +593,35 @@
           "repeated": false,
           "required": true,
           "type": "json"
+        },
+        {
+          "description": "Reach the live game in place of the game on this computer",
+          "field": "live",
+          "flag": "live",
+          "fromFile": false,
+          "positional": false,
+          "repeated": false,
+          "required": false,
+          "type": "boolean"
         }
       ],
       "output": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
         "properties": {
+          "game": {
+            "description": "The game that this reached",
+            "type": "string"
+          },
           "version": {
             "type": "string"
           }
         },
-        "required": ["version"],
+        "required": ["game", "version"],
         "type": "object"
       },
       "path": "content.publish",
-      "usage": "workshop content publish (--content <json> | --content-file <path>)"
+      "usage": "workshop content publish (--content <json> | --content-file <path>) [--live | --no-live]"
     },
     "content pull": {
       "flags": [
@@ -606,6 +634,16 @@
           "repeated": false,
           "required": false,
           "type": "string"
+        },
+        {
+          "description": "Reach the live game in place of the game on this computer",
+          "field": "live",
+          "flag": "live",
+          "fromFile": false,
+          "positional": false,
+          "repeated": false,
+          "required": false,
+          "type": "boolean"
         }
       ],
       "output": {
@@ -615,7 +653,7 @@
         "type": "object"
       },
       "path": "content.pull",
-      "usage": "workshop content pull [--content-version <string>]"
+      "usage": "workshop content pull [--content-version <string>] [--live | --no-live]"
     },
     "content show": {
       "flags": [
@@ -744,6 +782,37 @@
       },
       "path": "content.show",
       "usage": "workshop content show (--content <json> | --content-file <path>)"
+    },
+    "content status": {
+      "flags": [
+        {
+          "description": "Reach the live game in place of the game on this computer",
+          "field": "live",
+          "flag": "live",
+          "fromFile": false,
+          "positional": false,
+          "repeated": false,
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "contentVersion": {
+            "type": "string"
+          },
+          "game": {
+            "description": "The game that this reached",
+            "type": "string"
+          }
+        },
+        "required": ["game", "contentVersion"],
+        "type": "object"
+      },
+      "path": "content.status",
+      "usage": "workshop content status [--live | --no-live]"
     },
     "draft list": {
       "flags": [],
@@ -2691,7 +2760,7 @@
       "usage": "workshop fight sweep (--content <json> | --content-file <path>) --build <json> --pool <string> --difficulty <integer> [--activity <string>] [--seed <string>] [--fights <integer>] --change <json>"
     },
     "page": {
-      "usage": "workshop page"
+      "usage": "workshop page [--live]"
     }
   },
   "skipped": []

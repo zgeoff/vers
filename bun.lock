@@ -1725,6 +1725,7 @@
       "dependencies": {
         "@actions/expressions": "catalog:",
         "@dotenvx/dotenvx": "catalog:",
+        "@vers/caller": "workspace:*",
         "@vers/content-registry": "workspace:*",
         "@vers/content-version": "workspace:*",
         "@vers/contract-activity": "workspace:*",

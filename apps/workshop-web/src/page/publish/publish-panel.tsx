@@ -58,8 +58,8 @@ export function PublishPanel(props: Props) {
       <Problems error={checked.error ?? publishing.error} />
       {publish.data && !isChanged && (
         <output className={done}>
-          Version {publish.data.version} is live. Fights that start now use it, and an open fight
-          keeps the numbers it began with.
+          Version {publish.data.version} is live. This reached {publish.data.game}. Fights that
+          start now use it, and an open fight keeps the numbers it began with.
         </output>
       )}
       {!publish.data && !isChanged && <Note>The draft holds the live numbers.</Note>}
@@ -102,10 +102,7 @@ export function PublishPanel(props: Props) {
               numbers again on theirs.
             </Note>
           )}
-          <Note>
-            This publishes to the game on this computer. The live game takes no content from the
-            workshop yet.
-          </Note>
+          <Note>This publishes to {answer.game}.</Note>
           <div className={row}>
             <Button
               disabled={(answer.isLive && answer.failures.length > 0) || publish.isPending}
