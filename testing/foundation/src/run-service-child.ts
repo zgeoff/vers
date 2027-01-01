@@ -1,7 +1,7 @@
-import { existsSync, readFileSync } from 'node:fs';
 import { buildGoldContent } from '@vers/rules/fixtures';
 import { readSettings } from '@vers/service-http';
 import type { Settings } from '@vers/service-http';
+import { createExampleClock } from './example-clock/create-example-clock';
 
 type ChildService = Exclude<Settings['service'], 'accounts'>;
 
@@ -60,10 +60,7 @@ const content = process.argv[4] === 'recorded' ? buildGoldContent() : undefined;
 const running = await entry.main(
   {
     hostname: '127.0.0.1',
-    clock: {
-      now: () =>
-        existsSync('example-time') ? Number(readFileSync('example-time', 'utf8')) : Date.now(),
-    },
+    clock: createExampleClock('.'),
     settings: parsed.settings,
   },
   random,

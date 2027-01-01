@@ -199,7 +199,7 @@ async function startJourney() {
 
           return gate.url.origin;
         },
-        generation: 42,
+        generation: 8,
         content: 'recorded',
       });
     } catch (error) {

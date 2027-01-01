@@ -241,13 +241,15 @@ export function createLoop(
       bookUse(fighter, (index + 1) % fighter.skills.length);
 
       const by = fighter.id;
+      const to = target.id;
+      const rolledMilli = rolls.rollDamage({ by, to }, skill);
 
       const hit = {
         id: ++hitID,
         by,
-        to: target.id,
+        to,
         skill: skill.id,
-        damageMilli: Math.max(0, skill.damageMilli + (fighter.stats.get('fight/damage') ?? 0)),
+        damageMilli: Math.max(0, rolledMilli + (fighter.stats.get('fight/damage') ?? 0)),
       };
 
       onMoment?.({ kind: 'skill-used', by, skill: skill.id, atUs });

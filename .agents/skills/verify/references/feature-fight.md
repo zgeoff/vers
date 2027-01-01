@@ -2,7 +2,7 @@
 
 A player picks a node on the map and starts a fight. A worker in the browser plays it, saves it on
 the device, and sends it to the game. When the avatar wins, the next fight starts on the same node
-after a few seconds, until the avatar falls or the player ends the run. The replay service plays
+about a second later, until the avatar falls or the player ends the run. The replay service plays
 each fight again, and the game pays its XP and items once the two match.
 
 ## Sub-features
@@ -11,6 +11,9 @@ each fight again, and the game pays its XP and items once the two match.
   with a `Click to start` link.
 - Fight screen: `/play/activity` shows the waves cleared, the enemies left, the XP so far, a plate
   for each fighter and an `END RUN` button.
+- Last fight: once a fight has ended, a `Last fight` panel beside the avatar's plate shows its
+  result, its XP and what it dropped, through the whole next fight. The drops show once the game has
+  paid.
 - Save line: while a run goes on, the top of each screen says how many of its fights wait to be
   sent.
 - End run: `END RUN` leaves the fight, stops the repeat and opens the map.
@@ -45,10 +48,11 @@ bun verify action query-file --service game --query "select name, level, xp from
 
 ## Gotchas
 
-- The next fight starts a few seconds after a win, so a snapshot can show its waves at 0.
+- The next fight starts about a second after a win, so a snapshot can show its waves at 0. In that
+  second, "The next fight is about to start" stands in place of the enemies left.
 - The XP on the screen counts fights that the game hasn't paid yet, so read the `xp` column for what
   it paid.
-- A new avatar often loses, and can fall while you read a snapshot. The screen then says "Your
-  avatar fell", with `Retry` and `Back to map` in place of `END RUN`.
+- A new avatar normally wins on the first node, and falls more often on nodes further out. When it
+  falls, the screen says "Your avatar fell", with `Retry` and `Back to map` in place of `END RUN`.
 - Switching to another avatar leaves the fight.
 - `browser click` can't reach a node on the canvas, as in the conventions.

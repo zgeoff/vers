@@ -527,7 +527,7 @@ test('it keeps the steps and the build of a stage through a choice, and reports 
   });
 
   const key = { kind: 'build', id: 'build' };
-  const value = { shape: 4, worn: {}, skillID: 'heavy-swing' };
+  const value = { shape: 5, worn: {}, skillID: 'heavy-swing' };
 
   const choice = buildEntry({
     ...fields,

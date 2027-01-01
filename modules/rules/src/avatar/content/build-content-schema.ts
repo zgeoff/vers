@@ -1,7 +1,9 @@
 import { MAX_ENTRY_BYTES } from '@vers/chain';
 import { MAX_WORN } from '@vers/report';
 import type { StatName } from '@vers/stats';
+import { MAX_DIFFICULTY } from '@vers/worldmap';
 import { z } from 'zod/mini';
+import { buildProgress } from '../build-progress';
 import { MAX_XP } from '../constants';
 import { isSlotID } from '../is-slot-id';
 import { buildEnemy } from '../map/build-enemy';
@@ -46,12 +48,13 @@ export function buildContentSchema(
 
   const skillShape = {
     id: id.check(z.refine((value) => value !== 'none')),
-    damageMilli: buildRange(0, amount),
+    leastMilli: buildRange(0, amount),
+    mostMilli: buildRange(0, amount),
     attackMs: buildRange(25, 7_200_000),
   };
 
-  const skill = z.strictObject(skillShape);
-  const titledSkill = z.strictObject({ ...skillShape, title });
+  const skill = z.strictObject(skillShape).check(z.refine(isDamageOrdered));
+  const titledSkill = z.strictObject({ ...skillShape, title }).check(z.refine(isDamageOrdered));
   const fits = z.array(name).check(z.minLength(1), z.refine(isUnique));
 
   const stat = z.custom<StatName>(
@@ -85,9 +88,17 @@ export function buildContentSchema(
       waveCountMax: waveCount,
       waveSizeMin: waveSize,
       waveSizeMax: waveSize,
-      difficultyScalingFactor: buildRange(1),
+      growthPercent: buildRange(0, amount),
     }),
   });
+
+  const avatarLine = z.strictObject({
+    stat,
+    amount: buildRange(-amount, amount),
+    perLevel: buildRange(-amount, amount),
+  });
+
+  const avatarLines = z.array(avatarLine).check(z.maxLength(10));
 
   // the opening entry holds the lines of each worn item twice
   const gearLines = lines.check(z.maxLength(10));
@@ -159,6 +170,7 @@ export function buildContentSchema(
     .strictObject({
       contentVersion: title,
       encounter,
+      avatar: z.strictObject({ lines: avatarLines }),
       activities: z.array(activity),
       stats: z.array(titledStat),
       items: z.strictObject({
@@ -196,6 +208,12 @@ function buildRange(low: number, high = Number.MAX_SAFE_INTEGER) {
   return z.int().check(z.minimum(low), z.maximum(high));
 }
 
+function isDamageOrdered(
+  skill: Pick<ContentDocument['gear']['skills'][number], 'leastMilli' | 'mostMilli'>,
+) {
+  return skill.leastMilli <= skill.mostMilli;
+}
+
 function isUnique(values: ReadonlyArray<string>) {
   return new Set(values).size === values.length;
 }
@@ -211,7 +229,10 @@ function isEncounterValid(content: ContentDocument) {
   const archetypes = encounter.archetypes;
   const pools = encounter.pools;
   const tuning = encounter.tuning;
-  const max = 100 * tuning.difficultyScalingFactor;
+  const growthPercent = tuning.growthPercent;
+
+  // the most that the hardest difficulty multiplies a number by, rounded up
+  const max = Math.ceil((100 + (MAX_DIFFICULTY - 1) * growthPercent) / 100);
 
   const counts = activities.map((activity) =>
     activity.encounter.kind === 'arrivals' ? countArrivals(activity.encounter) : 0,
@@ -235,10 +256,10 @@ function isEncounterValid(content: ContentDocument) {
     archetypes.every(
       (enemy) =>
         enemy.baseLife * max * 1000 <= amount &&
-        areTotalsValid(enemy.lines, enemy.baseLife * tuning.difficultyScalingFactor * 1000) &&
+        areTotalsValid(enemy.lines, enemy.baseLife * 1000) &&
         areTotalsValid(enemy.lines, enemy.baseLife * max * 1000) &&
         enemy.baseXP * max * mostEnemies <= Number.MAX_SAFE_INTEGER - MAX_XP &&
-        enemy.skills.every((skill) => skill.damageMilli * max <= amount),
+        enemy.skills.every((skill) => skill.mostMilli * max <= amount),
     ) &&
     pools.every(
       (pool) =>
@@ -252,7 +273,9 @@ function isEncounterValid(content: ContentDocument) {
 
           // A pool can fill every slot with its largest enemy. Count brackets and commas
           // without allocating the enemies. buildEntry checks the complete envelope.
-          const bytes = new TextEncoder().encode(JSON.stringify(buildEnemy(enemy, max))).length;
+          const largest = buildEnemy(enemy, MAX_DIFFICULTY, growthPercent);
+
+          const bytes = new TextEncoder().encode(JSON.stringify(largest)).length;
 
           const wave = 1 + tuning.waveSizeMax * (bytes + 1);
 
@@ -331,24 +354,36 @@ function isGearValid(content: ContentDocument) {
 
   const classes = new Set(gear.slots.flatMap((slot) => slot.takes));
 
+  const emptyLines = gear.slots.flatMap((slot) => slot.emptyLines);
+  const levelsGained = buildProgress(MAX_XP).level - 1;
+
   return (
     isUnique(gear.slots.map((slot) => slot.id)) &&
     isUnique(gear.skills.map((skill) => skill.id)) &&
     content.items.bases.every((base) => classes.has(base.class)) &&
-    areTotalsValid(
-      gear.slots.flatMap((slot) => slot.emptyLines),
-      0,
+    [0, levelsGained].every((levels) =>
+      areTotalsValid(
+        [
+          ...content.avatar.lines.map((line) => ({
+            stat: line.stat,
+            amount: line.amount + levels * line.perLevel,
+          })),
+          ...emptyLines,
+        ],
+        0,
+      ),
     )
   );
 }
 
-// a player reads each line of an item, and of a slot while it is empty
+// a player reads each line of the avatar, of an item, and of a slot while it is empty
 function areStatsTitled(content: ContentDocument) {
   const items = content.items;
 
   const titled = new Set(content.stats.map((stat) => stat.name));
 
   const shown = [
+    ...content.avatar.lines,
     ...items.bases.flatMap((base) => base.lines),
     ...items.affixes.map((affix) => affix.line),
     ...content.gear.slots.flatMap((slot) => slot.emptyLines),

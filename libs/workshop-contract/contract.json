@@ -270,7 +270,12 @@
                           "type": "object",
                           "properties": {
                             "id": { "type": "string", "pattern": "^[a-zA-Z0-9_-]+$" },
-                            "damageMilli": {
+                            "leastMilli": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "mostMilli": {
                               "type": "integer",
                               "minimum": -9007199254740991,
                               "maximum": 9007199254740991
@@ -281,14 +286,14 @@
                               "maximum": 9007199254740991
                             }
                           },
-                          "required": ["id", "damageMilli", "attackMs"],
+                          "required": ["id", "leastMilli", "mostMilli", "attackMs"],
                           "additionalProperties": false
                         }
                       }
                     },
                     "required": ["level"],
                     "additionalProperties": false,
-                    "description": "JSON such as {\"level\":1}. Add lines in stat units, or replace skills with id, damageMilli and attackMs. XP starts halfway into the level unless you set intoLevelPercent (0–99)."
+                    "description": "JSON such as {\"level\":1}. Add lines in stat units, or replace skills with id, leastMilli, mostMilli and attackMs. XP starts halfway into the level unless you set intoLevelPercent (0–99)."
                   },
                   "pool": { "type": "string", "description": "Enemy pool ID, such as woods" },
                   "difficulty": {
@@ -616,7 +621,12 @@
                           "type": "object",
                           "properties": {
                             "id": { "type": "string", "pattern": "^[a-zA-Z0-9_-]+$" },
-                            "damageMilli": {
+                            "leastMilli": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "mostMilli": {
                               "type": "integer",
                               "minimum": -9007199254740991,
                               "maximum": 9007199254740991
@@ -627,14 +637,14 @@
                               "maximum": 9007199254740991
                             }
                           },
-                          "required": ["id", "damageMilli", "attackMs"],
+                          "required": ["id", "leastMilli", "mostMilli", "attackMs"],
                           "additionalProperties": false
                         }
                       }
                     },
                     "required": ["level"],
                     "additionalProperties": false,
-                    "description": "JSON such as {\"level\":1}. Add lines in stat units, or replace skills with id, damageMilli and attackMs. XP starts halfway into the level unless you set intoLevelPercent (0–99)."
+                    "description": "JSON such as {\"level\":1}. Add lines in stat units, or replace skills with id, leastMilli, mostMilli and attackMs. XP starts halfway into the level unless you set intoLevelPercent (0–99)."
                   },
                   "pool": { "type": "string", "description": "Enemy pool ID, such as woods" },
                   "difficulty": {
@@ -702,7 +712,12 @@
                           "type": "object",
                           "properties": {
                             "id": { "type": "string", "pattern": "^[a-zA-Z0-9_-]+$" },
-                            "damageMilli": {
+                            "leastMilli": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "mostMilli": {
                               "type": "integer",
                               "minimum": -9007199254740991,
                               "maximum": 9007199254740991
@@ -713,14 +728,14 @@
                               "maximum": 9007199254740991
                             }
                           },
-                          "required": ["id", "damageMilli", "attackMs"],
+                          "required": ["id", "leastMilli", "mostMilli", "attackMs"],
                           "additionalProperties": false
                         }
                       }
                     },
                     "required": ["level"],
                     "additionalProperties": false,
-                    "description": "JSON such as {\"level\":1}. Add lines in stat units, or replace skills with id, damageMilli and attackMs. XP starts halfway into the level unless you set intoLevelPercent (0–99)."
+                    "description": "JSON such as {\"level\":1}. Add lines in stat units, or replace skills with id, leastMilli, mostMilli and attackMs. XP starts halfway into the level unless you set intoLevelPercent (0–99)."
                   }
                 },
                 "required": ["content", "build", "pool", "difficulty"],
@@ -1238,7 +1253,12 @@
                           "type": "object",
                           "properties": {
                             "id": { "type": "string", "pattern": "^[a-zA-Z0-9_-]+$" },
-                            "damageMilli": {
+                            "leastMilli": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "mostMilli": {
                               "type": "integer",
                               "minimum": -9007199254740991,
                               "maximum": 9007199254740991
@@ -1249,14 +1269,14 @@
                               "maximum": 9007199254740991
                             }
                           },
-                          "required": ["id", "damageMilli", "attackMs"],
+                          "required": ["id", "leastMilli", "mostMilli", "attackMs"],
                           "additionalProperties": false
                         }
                       }
                     },
                     "required": ["level"],
                     "additionalProperties": false,
-                    "description": "JSON such as {\"level\":1}. Add lines in stat units, or replace skills with id, damageMilli and attackMs. XP starts halfway into the level unless you set intoLevelPercent (0–99)."
+                    "description": "JSON such as {\"level\":1}. Add lines in stat units, or replace skills with id, leastMilli, mostMilli and attackMs. XP starts halfway into the level unless you set intoLevelPercent (0–99)."
                   },
                   "pool": { "type": "string", "description": "Enemy pool ID, such as woods" },
                   "difficulty": {
@@ -1538,7 +1558,12 @@
                           "type": "object",
                           "properties": {
                             "id": { "type": "string", "pattern": "^[a-zA-Z0-9_-]+$" },
-                            "damageMilli": {
+                            "leastMilli": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "mostMilli": {
                               "type": "integer",
                               "minimum": -9007199254740991,
                               "maximum": 9007199254740991
@@ -1549,14 +1574,14 @@
                               "maximum": 9007199254740991
                             }
                           },
-                          "required": ["id", "damageMilli", "attackMs"],
+                          "required": ["id", "leastMilli", "mostMilli", "attackMs"],
                           "additionalProperties": false
                         }
                       }
                     },
                     "required": ["level"],
                     "additionalProperties": false,
-                    "description": "JSON such as {\"level\":1}. Add lines in stat units, or replace skills with id, damageMilli and attackMs. XP starts halfway into the level unless you set intoLevelPercent (0–99)."
+                    "description": "JSON such as {\"level\":1}. Add lines in stat units, or replace skills with id, leastMilli, mostMilli and attackMs. XP starts halfway into the level unless you set intoLevelPercent (0–99)."
                   },
                   "pool": { "type": "string", "description": "Enemy pool ID, such as woods" },
                   "difficulty": {

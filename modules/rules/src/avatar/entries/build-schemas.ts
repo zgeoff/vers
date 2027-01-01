@@ -32,7 +32,8 @@ export function buildSchemas() {
 
   const SkillSchema = z.strictObject({
     id: IDSchema,
-    damageMilli: TimeSchema,
+    leastMilli: TimeSchema,
+    mostMilli: TimeSchema,
     attackMs: TimeSchema,
   });
 

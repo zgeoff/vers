@@ -83,7 +83,7 @@ test('it fails a pool with an enemy too rare to roll that has no life', () => {
 
   invariant(wolf);
 
-  const lines = [{ stat: 'fight/life', amount: -15_000 }] as const;
+  const lines = [{ stat: 'fight/life', amount: -1000 * wolf.baseLife }] as const;
 
   const played = ctx.play(
     {},

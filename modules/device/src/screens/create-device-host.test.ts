@@ -163,7 +163,7 @@ test('it reads the avatar, its level, its build and its map from the save alone'
         { stat: 'fight/life', amount: 200_000 },
         { stat: 'fight/damage', amount: 1000 },
       ],
-      skills: [{ id: 'weapon', damageMilli: 14_000, attackMs: 1250 }],
+      skills: [{ id: 'weapon', leastMilli: 14_000, mostMilli: 14_000, attackMs: 1250 }],
     },
     sent: { lastStoredID: null, newsAtMs: 1_000_000, endedBy: null, planNumber: 0 },
     map: [
@@ -239,8 +239,20 @@ test('it reads the titles of the content, and what the avatar can start', async 
       { stat: 'bleeding/chance', title: 'bleeding chance', unit: 'chance' },
     ],
     skills: [
-      { skillID: 'weapon', title: 'Swing', damageMilli: 14_000, attackMs: 1250 },
-      { skillID: 'heavy-swing', title: 'Heavy swing', damageMilli: 30_000, attackMs: 2500 },
+      {
+        skillID: 'weapon',
+        title: 'Swing',
+        leastMilli: 14_000,
+        mostMilli: 14_000,
+        attackMs: 1250,
+      },
+      {
+        skillID: 'heavy-swing',
+        title: 'Heavy swing',
+        leastMilli: 30_000,
+        mostMilli: 30_000,
+        attackMs: 2500,
+      },
     ],
     slots: [
       { slot: 'weapon', title: 'Weapon', takes: ['sword'] },
@@ -285,7 +297,7 @@ test("it reads an open fight's titles and skills, and what the newest version st
               ...content.gear,
               slots: [],
               skills: [
-                { id: 'old-swing', title: 'Old swing', damageMilli: 1, attackMs: 1 },
+                { id: 'old-swing', title: 'Old swing', leastMilli: 1, mostMilli: 1, attackMs: 1 },
               ] as const,
             },
           }
@@ -320,7 +332,9 @@ test("it reads an open fight's titles and skills, and what the newest version st
         { stat: 'fight/life', title: 'life', unit: 'points' },
         { stat: 'bleeding/chance', title: 'bleeding chance', unit: 'chance' },
       ],
-      skills: [{ skillID: 'old-swing', title: 'Old swing', damageMilli: 1, attackMs: 1 }],
+      skills: [
+        { skillID: 'old-swing', title: 'Old swing', leastMilli: 1, mostMilli: 1, attackMs: 1 },
+      ],
       slots: [],
     },
     build: {
@@ -329,7 +343,7 @@ test("it reads an open fight's titles and skills, and what the newest version st
         { stat: 'fight/life', amount: 200_000 },
         { stat: 'fight/damage', amount: 1000 },
       ],
-      skills: [{ id: 'weapon', damageMilli: 14_000, attackMs: 1250 }],
+      skills: [{ id: 'weapon', leastMilli: 14_000, mostMilli: 14_000, attackMs: 1250 }],
     },
   });
 });

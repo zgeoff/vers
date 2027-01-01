@@ -14,10 +14,10 @@ A start at a revealed node costs the activity's start time. The node must be the
 node or a neighbour of a cleared node. A start over an open stage leaves that stage unpaid. Both
 starts count, so the next fight gets its own seed.
 
-A start names the item in each slot. The build takes the lines of the avatar's level, then those of
-each slot in the content's order, and the skill that the avatar chose. An empty slot gives the lines
-that the content sets for it, such as the starting weapon's. A skill that the content no longer has
-gives the content's first skill. The build then holds until the stage closes.
+A start names the item in each slot. The build takes the avatar's own lines from the content at its
+level, then those of each slot in the content's order, and the skill that the avatar chose. An empty
+slot gives the lines that the content sets for it, such as the starting weapon's. A skill that the
+content no longer has gives the content's first skill. The build then holds until the stage closes.
 
 An item whose slot is gone, or no longer takes its class, gives no lines, and the start takes it
 off. The `helmet-and-two-rings` chain covers slots that only the content names, and

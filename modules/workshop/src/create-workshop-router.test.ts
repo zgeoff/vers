@@ -1,16 +1,16 @@
 import { expect, test } from 'bun:test';
 import { createRouterClient } from '@orpc/server';
-import woods from '@vers/play/starting-content.json';
 import * as rules from '@vers/rules';
 import type { RulesFile } from '@vers/rules';
 import invariant from 'tiny-invariant';
 import { createWorkshopRouter } from './create-workshop-router';
 import { checkContent } from './input/check-content';
+import { buildWoodsContent } from './test-utils/build-woods-content';
 import { createMemoryContent } from './test-utils/create-memory-content';
 import { createMemoryDrafts } from './test-utils/create-memory-drafts';
 
 function setupTest() {
-  const content = { ...checkContent(woods).document };
+  const content = { ...checkContent(buildWoodsContent()).document };
   const memory = createMemoryContent(content);
   const ownRules: Partial<RulesFile> = {};
   const loads = { asked: new Array<string>(), during: () => {}, ownRules };

@@ -1,17 +1,19 @@
 import { expect, test } from 'bun:test';
 import { createRouterClient } from '@orpc/server';
-import content from '@vers/play/starting-content.json';
 import invariant from 'tiny-invariant';
+import { buildWoodsContent } from '../test-utils/build-woods-content';
 import { createFightProcedures } from './create-fight-procedures';
 
 function setupTest() {
+  const content = buildWoodsContent();
+
   const fight = createRouterClient(
     createFightProcedures({ commit: null, rulesHash: 'a'.repeat(64) }),
   );
 
   const input = { content, build: { level: 1 }, pool: 'woods', difficulty: 1 };
 
-  return { fight, input };
+  return { content, fight, input };
 }
 
 test('it plays one thousand fights by default and lists numbers to replay', async () => {
@@ -40,13 +42,13 @@ test('it plays one thousand fights by default and lists numbers to replay', asyn
 
 test('it shows a clear loss of wins after doubling the wolf life', async () => {
   const ctx = setupTest();
-  const encounter = structuredClone(content.encounter);
+  const encounter = structuredClone(ctx.content.encounter);
 
   for (const wolf of encounter.archetypes) {
     wolf.baseLife *= 2;
   }
 
-  const secondContent = { ...content, encounter };
+  const secondContent = { ...ctx.content, encounter };
 
   const answer = await ctx.fight.compare({ ...ctx.input, secondContent });
 
@@ -60,7 +62,7 @@ test('it shows a clear loss of wins after doubling the wolf life', async () => {
 
 test('it reports no change for equal copies of content with reordered keys', async () => {
   const ctx = setupTest();
-  const { drops, ...rest } = structuredClone(content);
+  const { drops, ...rest } = structuredClone(ctx.content);
 
   const answer = await ctx.fight.compare({
     ...ctx.input,
@@ -80,7 +82,7 @@ test('it bounds win share and drop rate when every fight times out', async () =>
   const ctx = setupTest();
 
   const document = {
-    ...content,
+    ...ctx.content,
     activities: [
       { id: 'short', startCostMs: 990, maximumMs: 10, encounter: { kind: 'waves' as const } },
     ],
@@ -157,7 +159,7 @@ test('it keeps only the requested tail without losing arrivals and damage totals
       level: 5,
       intoLevelPercent: 10,
       lines: [{ stat: 'fight/life', amount: 50_000 }],
-      skills: [{ id: 'jab', damageMilli: 30_000, attackMs: 1200 }],
+      skills: [{ id: 'jab', leastMilli: 30_000, mostMilli: 30_000, attackMs: 1200 }],
     },
   };
 
@@ -176,7 +178,7 @@ test('it withholds comparisons of winning figures when neither build won', async
   const ctx = setupTest();
 
   const document = {
-    ...content,
+    ...ctx.content,
     activities: [
       { id: 'short', startCostMs: 990, maximumMs: 10, encounter: { kind: 'waves' as const } },
     ],
@@ -200,14 +202,14 @@ test('it withholds comparisons of winning figures when neither build won', async
 
 test('it refuses a rare enemy with no life even when no fight rolled that enemy', async () => {
   const ctx = setupTest();
-  const [wolf] = content.encounter.archetypes;
+  const [wolf] = ctx.content.encounter.archetypes;
 
   invariant(wolf);
 
   const rare = { ...wolf, id: 'rare', lines: [{ stat: 'fight/life', amount: -15_000 }] };
 
   const encounter = {
-    ...content.encounter,
+    ...ctx.content.encounter,
     archetypes: [wolf, rare],
     pools: [
       {
@@ -221,7 +223,7 @@ test('it refuses a rare enemy with no life even when no fight rolled that enemy'
   };
 
   await expect(
-    ctx.fight.play({ ...ctx.input, content: { ...content, encounter }, fights: 100 }),
+    ctx.fight.play({ ...ctx.input, content: { ...ctx.content, encounter }, fights: 100 }),
   ).rejects.toMatchObject({ code: 'FIGHT_REFUSED' });
 });
 
@@ -255,12 +257,12 @@ test('it shows fewer wins as a wolf gains life, and each point equals play', asy
     change: { path, from: 10, to: 30, steps: 3 },
   });
 
-  const [wolf] = content.encounter.archetypes;
+  const [wolf] = ctx.content.encounter.archetypes;
 
   const plays = await Promise.all(
     [10, 20, 30].map(async (baseLife) => {
-      const encounter = { ...content.encounter, archetypes: [{ ...wolf, baseLife }] };
-      const input = { ...ctx.input, fights: 200, content: { ...content, encounter } };
+      const encounter = { ...ctx.content.encounter, archetypes: [{ ...wolf, baseLife }] };
+      const input = { ...ctx.input, fights: 200, content: { ...ctx.content, encounter } };
 
       const play = await ctx.fight.play(input);
 
@@ -290,13 +292,13 @@ test('it sweeps a number of the build that takes its default value', async () =>
 
 test('it sweeps away from a number that no fight can use', async () => {
   const ctx = setupTest();
-  const [wolf] = content.encounter.archetypes;
+  const [wolf] = ctx.content.encounter.archetypes;
   const lines = [{ stat: 'fight/life', amount: -15_000 }];
-  const encounter = { ...content.encounter, archetypes: [{ ...wolf, lines }] };
+  const encounter = { ...ctx.content.encounter, archetypes: [{ ...wolf, lines }] };
 
   const sweep = await ctx.fight.sweep({
     ...ctx.input,
-    content: { ...content, encounter },
+    content: { ...ctx.content, encounter },
     fights: 100,
     change: { path: 'encounter.archetypes.wolf.baseLife', from: 20, to: 21, steps: 2 },
   });
@@ -340,7 +342,7 @@ test.each([
 
 test('it names the side with the wrong content in a comparison', async () => {
   const ctx = setupTest();
-  const secondContent = { ...content, extra: true };
+  const secondContent = { ...ctx.content, extra: true };
 
   await expect(ctx.fight.compare({ ...ctx.input, secondContent })).rejects.toMatchObject({
     code: 'BAD_REQUEST',

@@ -36,7 +36,7 @@ function setupTest(role: 'opens' | 'closes' = 'closes', keyAvailable = true) {
         contentVersion: 'v',
         gear: {
           slots: [],
-          skills: [{ id: 'weapon', title: 'Swing', damageMilli: 1, attackMs: 1 }],
+          skills: [{ id: 'weapon', title: 'Swing', leastMilli: 1, mostMilli: 1, attackMs: 1 }],
         },
         stats: [],
         activities: [],
@@ -52,9 +52,10 @@ function setupTest(role: 'opens' | 'closes' = 'closes', keyAvailable = true) {
             waveCountMax: 1,
             waveSizeMin: 1,
             waveSizeMax: 1,
-            difficultyScalingFactor: 1,
+            growthPercent: 100,
           },
         },
+        avatar: { lines: [] },
       },
     },
   };

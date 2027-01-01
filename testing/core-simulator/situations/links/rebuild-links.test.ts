@@ -40,7 +40,11 @@ test.each([
     name: 'a stronger build',
     role: 'opens',
     change: {
-      body: { build: { skills: [{ id: 'weapon', damageMilli: 15_001, attackMs: 1250 }] } },
+      body: {
+        build: {
+          skills: [{ id: 'weapon', leastMilli: 15_001, mostMilli: 15_001, attackMs: 1250 }],
+        },
+      },
     },
   },
 ])('it holds a fight that states $name, and pays nothing for it', async (row) => {

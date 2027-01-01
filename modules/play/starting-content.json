@@ -3,7 +3,7 @@
   "activities": [
     {
       "id": "map-fight",
-      "startCostMs": 5000,
+      "startCostMs": 1000,
       "maximumMs": 1800000,
       "encounter": {
         "kind": "waves"
@@ -11,7 +11,7 @@
     },
     {
       "id": "map-holdout",
-      "startCostMs": 5000,
+      "startCostMs": 1000,
       "maximumMs": 60000,
       "encounter": {
         "kind": "arrivals",
@@ -27,14 +27,15 @@
         "id": "wolf",
         "name": "Wolf",
         "baseLevel": 1,
-        "baseLife": 15,
+        "baseLife": 40,
         "baseXP": 10,
         "lines": [],
         "skills": [
           {
             "id": "weapon",
-            "damageMilli": 10000,
-            "attackMs": 1000
+            "leastMilli": 2000,
+            "mostMilli": 4000,
+            "attackMs": 1500
           }
         ]
       }
@@ -51,12 +52,26 @@
       }
     ],
     "tuning": {
-      "waveCountMin": 1,
-      "waveCountMax": 5,
+      "waveCountMin": 2,
+      "waveCountMax": 4,
       "waveSizeMin": 1,
-      "waveSizeMax": 4,
-      "difficultyScalingFactor": 1
+      "waveSizeMax": 3,
+      "growthPercent": 50
     }
+  },
+  "avatar": {
+    "lines": [
+      {
+        "stat": "fight/life",
+        "amount": 200000,
+        "perLevel": 20000
+      },
+      {
+        "stat": "bleeding/damage",
+        "amount": 2000,
+        "perLevel": 0
+      }
+    ]
   },
   "stats": [
     {
@@ -73,6 +88,11 @@
       "name": "bleeding/chance",
       "title": "bleeding chance",
       "unit": "chance"
+    },
+    {
+      "name": "bleeding/damage",
+      "title": "bleeding damage",
+      "unit": "points"
     }
   ],
   "items": {
@@ -108,7 +128,7 @@
         "lines": [
           {
             "stat": "fight/damage",
-            "amount": 2000
+            "amount": 8000
           }
         ]
       },
@@ -134,8 +154,8 @@
         "fits": ["sword"],
         "line": {
           "stat": "bleeding/chance",
-          "least": 50000,
-          "most": 100000
+          "least": 200000,
+          "most": 400000
         }
       },
       {
@@ -146,8 +166,8 @@
         "fits": ["sword"],
         "line": {
           "stat": "fight/damage",
-          "least": 500,
-          "most": 1000
+          "least": 2000,
+          "most": 4000
         }
       },
       {
@@ -171,12 +191,7 @@
         "id": "weapon",
         "title": "Weapon",
         "takes": ["sword"],
-        "emptyLines": [
-          {
-            "stat": "fight/damage",
-            "amount": 1000
-          }
-        ]
+        "emptyLines": []
       },
       {
         "id": "body-armour",
@@ -189,13 +204,15 @@
       {
         "id": "weapon",
         "title": "Swing",
-        "damageMilli": 14000,
+        "leastMilli": 10000,
+        "mostMilli": 20000,
         "attackMs": 1250
       },
       {
         "id": "heavy-swing",
         "title": "Heavy swing",
-        "damageMilli": 30000,
+        "leastMilli": 28000,
+        "mostMilli": 48000,
         "attackMs": 2500
       }
     ]

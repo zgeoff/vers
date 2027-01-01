@@ -81,8 +81,8 @@ test('it restarts the avatar when a wolf arrives and no other was living', () =>
   const stage = createStage(
     [],
     ctx.buildInput({}, [
-      { id: 'strike', damageMilli: 100_000, attackMs: 1000 },
-      { id: 'wait', damageMilli: 0, attackMs: 600 },
+      { id: 'strike', leastMilli: 100_000, mostMilli: 100_000, attackMs: 1000 },
+      { id: 'wait', leastMilli: 0, mostMilli: 0, attackMs: 600 },
     ]),
   );
 
@@ -99,7 +99,7 @@ test('it restarts the avatar when a wolf arrives and no other was living', () =>
 
 test('it drops a wolf from the snapshot when it dies after a later one arrived', () => {
   const ctx = setupTest();
-  const strike = { id: 'strike', damageMilli: 50_000, attackMs: 1000 };
+  const strike = { id: 'strike', leastMilli: 50_000, mostMilli: 50_000, attackMs: 1000 };
   const stage = createStage([], ctx.buildInput({}, [strike]));
 
   stage.advance(2100);
@@ -112,7 +112,7 @@ test('it drops a wolf from the snapshot when it dies after a later one arrived',
 
 test('it counts a kill that lands at the moment the time runs out', () => {
   const ctx = setupTest();
-  const strike = { id: 'strike', damageMilli: 100_000, attackMs: 1000 };
+  const strike = { id: 'strike', leastMilli: 100_000, mostMilli: 100_000, attackMs: 1000 };
   const stage = createStage([], ctx.buildInput({ lastsMs: 1000 }, [strike]));
 
   stage.advance(2000);
@@ -199,7 +199,7 @@ test('it wins when its time is also the longest time of the stage', () => {
 
 test('it still lasts its whole time once every wolf has come and died', () => {
   const ctx = setupTest();
-  const strike = { id: 'strike', damageMilli: 100_000, attackMs: 1000 };
+  const strike = { id: 'strike', leastMilli: 100_000, mostMilli: 100_000, attackMs: 1000 };
   const stage = createStage([], ctx.buildInput({}, [strike]), ctx.options);
 
   stage.advance(20_000);

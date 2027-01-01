@@ -1,8 +1,9 @@
 import { expect, mock, test } from 'bun:test';
-import { waitFor } from '@testing-library/react';
+import { waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { DeviceInputs } from '@vers/device-contract';
 import { buildMockAvatar } from '../../test-utils/build-mock-avatar';
+import { buildMockClose } from '../../test-utils/build-mock-close';
 import { buildMockFightingAvatar } from '../../test-utils/build-mock-fighting-avatar';
 import { buildMockFrame } from '../../test-utils/build-mock-frame';
 import { createStubDevice } from '../../test-utils/create-stub-device';
@@ -22,6 +23,99 @@ test('it shows a fight that only this device knows of', async () => {
   expect(enemy).toBeInTheDocument();
   expect(game.getByText('0 of 2 waves cleared · 1 enemies left')).toBeInTheDocument();
   expect(game.getByText('+5 XP')).toBeInTheDocument();
+});
+
+test('it says between two fights that the next one starts, and what the last one gave', async () => {
+  const rewards = mock(() =>
+    Promise.resolve({
+      kind: 'answered',
+      value: {
+        kind: 'page',
+        nextCursor: null,
+        rewards: [
+          { entryID: 'close', xp: 15, items: [], counts: [{ name: 'gold', amount: 7 }] },
+          { entryID: 'earlier', xp: 5, items: [], counts: [{ name: 'gold', amount: 3 }] },
+        ],
+      },
+    } as const),
+  );
+
+  const stub = createStubDevice(buildMockFightingAvatar(), { server: { readRewards: rewards } });
+  const game = openGame({ device: stub.device, path: '/activity' });
+
+  await game.findByRole('heading', { name: 'Engagement' });
+
+  const close = buildMockClose({ absenceID: null, state: 'stored', xp: 15 });
+  const waiting = buildMockFightingAvatar({ openStage: null, tipEntryID: 'close' });
+
+  stub.writeSave({ ...waiting, summary: { ...waiting.summary, closes: [close] } });
+  stub.send(buildMockFrame({ end: 'won', closeID: 'close' }));
+
+  stub.send({
+    kind: 'status',
+    status: {
+      mustSignIn: false,
+      mustUpdate: false,
+      isOffline: false,
+      playsUntilMs: null,
+      doing: { kind: 'idle' },
+    },
+  });
+
+  const panel = await game.findByRole('region', { name: 'Last fight' });
+
+  const last = within(panel);
+
+  const wait = await game.findByText(/The next fight is about to start/u);
+
+  await last.findByText('+15 XP');
+
+  const check = await last.findByText(/being checked/u);
+
+  const callsBefore = rewards.mock.calls.length;
+
+  // the next fight goes on while the last one is paid
+  stub.writeSave(
+    buildMockFightingAvatar({
+      tipEntryID: 'next',
+      openStage: {
+        entryID: 'next',
+        stageID: '0_0:1:0',
+        version: {
+          number: 1,
+          fileHash: 'a'.repeat(64),
+          contentVersion: '1',
+          lowestAppNumber: 1,
+          goodForMs: 1000,
+        },
+      },
+    }),
+  );
+
+  stub.send(buildMockFrame({ stageID: '0_0:1:0' }));
+
+  stub.send({
+    kind: 'status',
+    status: {
+      mustSignIn: false,
+      mustUpdate: false,
+      isOffline: false,
+      playsUntilMs: null,
+      doing: { kind: 'playing' },
+    },
+  });
+
+  const gold = await last.findByText('7 × gold');
+
+  await waitFor(() => {
+    expect(wait).toHaveTextContent('0 of 2 waves cleared · 1 enemies left');
+  });
+
+  expect(callsBefore).toBe(0);
+  expect(gold).toBeInTheDocument();
+  expect(check).not.toBeInTheDocument();
+  expect(last.getByText('+15 XP')).toBeInTheDocument();
+  expect(last.queryByText('3 × gold')).toBeNull();
 });
 
 test('it leaves the fight and goes back to the map when the player ends the run', async () => {

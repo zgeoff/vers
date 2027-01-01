@@ -10,6 +10,7 @@ export function setActiveAvatar(avatarID: string | null) {
           activeAvatarID: avatarID,
           choice: 'waiting',
           watched: null,
+          ended: null,
           swings: new Map(),
           hits: [],
           startNodeID: null,

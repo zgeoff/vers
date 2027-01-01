@@ -5,6 +5,7 @@ import type { ApplyInput, RevealedNode, RuleAnswer } from '@vers/rules';
 import { createFakeRulesFiles } from '@vers/rules-file/fake';
 import { buildContent, isJson } from '@vers/rules/fixtures';
 import { sendPlayerCall } from './calls/send-player-call';
+import { passExampleTime } from './example-clock/pass-example-time';
 import type { startProcesses } from './start-processes';
 
 type Services = Awaited<ReturnType<typeof startProcesses>>;
@@ -359,7 +360,7 @@ export async function runJourney(journey: Journey) {
     }
 
     for (let send = 0; send < 2; send++) {
-      const reply = await call('deliver', delivery);
+      const reply = await deliverInTime(services, () => call('deliver', delivery));
 
       assert.ok(isRow(reply) && isRow(reply['outcome']));
       assert.equal(reply['outcome']['kind'], 'landed');
@@ -472,6 +473,26 @@ export async function runJourney(journey: Journey) {
   }
 
   throw new Error('No paid item after 12 settled fights');
+}
+
+// The game takes no more play than the time that has passed, and a journey sends whole fights at once.
+// So this moves the services' clock on by what the game asks it to wait.
+async function deliverInTime(services: Services, deliver: () => Promise<unknown>) {
+  const reply = await deliver();
+
+  const outcome = isRow(reply) ? reply['outcome'] : null;
+
+  if (
+    !isRow(outcome) ||
+    outcome['reason'] !== 'not-enough-time' ||
+    typeof outcome['retryAfterMs'] !== 'number'
+  ) {
+    return reply;
+  }
+
+  passExampleTime(services.directory, outcome['retryAfterMs']);
+
+  return deliver();
 }
 
 function isRow(value: unknown): value is Record<string, unknown> {

@@ -1,8 +1,8 @@
 import { Button, Heading, Text } from '@vers/design-system';
 import { css } from '@vers/styled-system/css';
-import { match } from 'ts-pattern';
-import { ItemEntry } from '../items';
-import type { ItemWords } from '../items';
+import { FightRewards } from './fight-rewards';
+import { formatXP } from './format-xp';
+import type { FightOutcome } from './types';
 
 const panel = css({
   backgroundColor: 'bg.panel',
@@ -16,25 +16,11 @@ const panel = css({
   padding: '4',
 });
 
-type RunRewards =
-  | { readonly kind: 'reading' }
-  | { readonly kind: 'failed' }
-  | { readonly kind: 'lost' | 'stored' | 'unsent' }
-  | { readonly kind: 'read'; readonly items: ReadonlyArray<ItemWords> };
-
 interface RunOutcomePanelProps {
   readonly isRetryPending?: boolean;
   readonly onBackToMap: () => void;
   readonly onRetry?: () => void;
-  readonly outcome:
-    | { readonly kind: 'refused' }
-    | {
-        readonly kind: 'cleared' | 'fell';
-
-        // null until it is known
-        readonly xp: number | null;
-        readonly rewards: RunRewards;
-      };
+  readonly outcome: { readonly kind: 'refused' } | FightOutcome;
 }
 
 export function RunOutcomePanel(props: Readonly<RunOutcomePanelProps>) {
@@ -63,7 +49,7 @@ export function RunOutcomePanel(props: Readonly<RunOutcomePanelProps>) {
       </Text>
       {props.outcome.xp !== null && <Text bold>{formatXP(props.outcome.xp)}</Text>}
       <Heading level={3}>Rewards</Heading>
-      {renderRewards(props.outcome.rewards)}
+      <FightRewards emptyText="No rewards revealed yet." rewards={props.outcome.rewards} />
       {renderActions(props)}
     </section>
   );
@@ -88,42 +74,4 @@ function renderActions(props: Readonly<RunOutcomePanelProps>) {
       </Button>
     </div>
   );
-}
-
-// a defeat can cost more than the kills gave
-function formatXP(xp: number) {
-  return xp < 0 ? `${xp} XP` : `+${xp} XP`;
-}
-
-const rewardList = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '2',
-});
-
-function renderRewards(rewards: RunRewards) {
-  return match(rewards)
-    .with({ kind: 'reading' }, () => <Text>Reading rewards…</Text>)
-    .with({ kind: 'failed' }, () => <Text>Rewards could not be loaded.</Text>)
-    .with({ kind: 'unsent' }, () => (
-      <Text>This fight waits to be sent. Its rewards come after that.</Text>
-    ))
-    .with({ kind: 'stored' }, () => (
-      <Text>This fight is being checked. Its rewards come after that.</Text>
-    ))
-    .with({ kind: 'lost' }, () => <Text>This fight was lost, so it pays nothing.</Text>)
-    .with({ kind: 'read' }, (read) =>
-      read.items.length === 0 ? (
-        <Text>No rewards revealed yet.</Text>
-      ) : (
-        <ul className={rewardList}>
-          {read.items.map((item) => (
-            <li key={item.id}>
-              <ItemEntry item={item} />
-            </li>
-          ))}
-        </ul>
-      ),
-    )
-    .exhaustive();
 }

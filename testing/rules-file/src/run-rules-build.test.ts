@@ -12,8 +12,8 @@ test('it builds the same single portable file twice', async () => {
 });
 
 test.each([
-  ['rules/src/avatar/pick-build.ts', '200_000', '200_001'],
-  ['rules/src/avatar/pick-build.ts', '20_000', '20_001'],
+  ['rules/src/avatar/pick-build.ts', 'level - 1', 'level - 2'],
+  ['rules/src/avatar/map/build-enemy.ts', 'difficulty - 1', 'difficulty - 2'],
   ['rules/src/avatar/build-win-xp.ts', '25', '26'],
   ['worldmap/src/consts.ts', '2.9', '2.8'],
   ['rules/src/avatar/map/build-encounter.ts', 'waveCountMin', 'waveCountMax'],

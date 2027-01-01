@@ -16,7 +16,8 @@
         "skills": [
           {
             "id": "weapon",
-            "damageMilli": 14000,
+            "leastMilli": 14000,
+            "mostMilli": 14000,
             "attackMs": 1250
           }
         ]
@@ -44,7 +45,8 @@
             {
               "id": "weapon",
               "attackMs": 1000,
-              "damageMilli": 10000
+              "leastMilli": 10000,
+              "mostMilli": 10000
             }
           ]
         },
@@ -62,7 +64,8 @@
             {
               "id": "weapon",
               "attackMs": 1000,
-              "damageMilli": 10000
+              "leastMilli": 10000,
+              "mostMilli": 10000
             }
           ]
         },
@@ -80,7 +83,8 @@
             {
               "id": "weapon",
               "attackMs": 1000,
-              "damageMilli": 10000
+              "leastMilli": 10000,
+              "mostMilli": 10000
             }
           ]
         },
@@ -98,7 +102,8 @@
             {
               "id": "weapon",
               "attackMs": 1000,
-              "damageMilli": 10000
+              "leastMilli": 10000,
+              "mostMilli": 10000
             }
           ]
         }
@@ -118,7 +123,8 @@
             {
               "id": "weapon",
               "attackMs": 1000,
-              "damageMilli": 10000
+              "leastMilli": 10000,
+              "mostMilli": 10000
             }
           ]
         }
@@ -138,7 +144,8 @@
             {
               "id": "weapon",
               "attackMs": 1000,
-              "damageMilli": 10000
+              "leastMilli": 10000,
+              "mostMilli": 10000
             }
           ]
         },
@@ -156,7 +163,8 @@
             {
               "id": "weapon",
               "attackMs": 1000,
-              "damageMilli": 10000
+              "leastMilli": 10000,
+              "mostMilli": 10000
             }
           ]
         },
@@ -174,7 +182,8 @@
             {
               "id": "weapon",
               "attackMs": 1000,
-              "damageMilli": 10000
+              "leastMilli": 10000,
+              "mostMilli": 10000
             }
           ]
         }
@@ -194,7 +203,8 @@
             {
               "id": "weapon",
               "attackMs": 1000,
-              "damageMilli": 10000
+              "leastMilli": 10000,
+              "mostMilli": 10000
             }
           ]
         }
@@ -214,7 +224,8 @@
             {
               "id": "weapon",
               "attackMs": 1000,
-              "damageMilli": 10000
+              "leastMilli": 10000,
+              "mostMilli": 10000
             }
           ]
         },
@@ -232,7 +243,8 @@
             {
               "id": "weapon",
               "attackMs": 1000,
-              "damageMilli": 10000
+              "leastMilli": 10000,
+              "mostMilli": 10000
             }
           ]
         },
@@ -250,7 +262,8 @@
             {
               "id": "weapon",
               "attackMs": 1000,
-              "damageMilli": 10000
+              "leastMilli": 10000,
+              "mostMilli": 10000
             }
           ]
         }

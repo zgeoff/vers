@@ -148,6 +148,6 @@ function buildSlowEnemy(enemy: Enemy): Enemy {
   return {
     ...enemy,
     baseLife: 10_000,
-    skills: [{ id: 'weapon', attackMs: 300_000, damageMilli: 70_000 }],
+    skills: [{ id: 'weapon', attackMs: 300_000, leastMilli: 70_000, mostMilli: 70_000 }],
   };
 }

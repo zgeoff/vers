@@ -75,6 +75,9 @@ declare function readItemLines(item: Item): ReadonlyArray<StatLine>;
 Find [the engine's stat line](./engine-effects.md#a-stat-line) in `modules/stats` and `Name`,
 `ItemID` and `ItemClass` in `libs/ledger-contract`.
 
+`jagged` gives a chance to bleed, and no damage. The damage of each tick is `bleeding/damage`, one
+of [the avatar's own lines](./avatar-rules.md#the-build) in the content.
+
 ### What the content says
 
 ```ts

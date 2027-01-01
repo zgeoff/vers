@@ -40,7 +40,7 @@ export function buildChains(): ReadonlyArray<SharedChain> {
       ...encounter,
       archetypes: encounter.archetypes.map((enemy) => ({
         ...enemy,
-        skills: [{ id: 'weapon', attackMs: 1000, damageMilli: 70_000 }],
+        skills: [{ id: 'weapon', attackMs: 1000, leastMilli: 70_000, mostMilli: 70_000 }],
       })),
       tuning: { ...encounter.tuning, waveSizeMin: 2, waveSizeMax: 2 },
     },
@@ -56,6 +56,28 @@ export function buildChains(): ReadonlyArray<SharedChain> {
         encounter: { kind: 'arrivals', everyMs: 2000, lastsMs: 9000 },
       },
     ],
+  };
+
+  // odd ranges, so that an engine that rounds another way rolls another hit
+  const ranged: ContentDocument = {
+    ...content,
+    encounter: {
+      ...encounter,
+      archetypes: [
+        {
+          ...wolf,
+          baseLife: 41,
+          skills: [{ id: 'weapon', attackMs: 1000, leastMilli: 2001, mostMilli: 4447 }],
+        },
+      ],
+      tuning: { ...encounter.tuning, waveSizeMax: 3, growthPercent: 37 },
+    },
+    gear: {
+      ...content.gear,
+      skills: [
+        { id: 'weapon', title: 'Swing', leastMilli: 10_003, mostMilli: 20_011, attackMs: 1250 },
+      ],
+    },
   };
 
   const start = {
@@ -172,6 +194,7 @@ export function buildChains(): ReadonlyArray<SharedChain> {
   return [
     chain('win', [start, close]),
     chain('weighted', [start, close], { content: varied }),
+    chain('ranged-hits', [start, close], { content: ranged }),
     chain('defeat-at-cap', [start, close], {
       from: buildFrom(999_999_999_995),
       content: {
@@ -180,7 +203,9 @@ export function buildChains(): ReadonlyArray<SharedChain> {
           ...defeat.encounter,
           archetypes: defeat.encounter.archetypes.map((enemy) => ({
             ...enemy,
-            skills: [{ id: 'weapon', attackMs: 1000, damageMilli: 700_000_000 }],
+            skills: [
+              { id: 'weapon', attackMs: 1000, leastMilli: 700_000_000, mostMilli: 700_000_000 },
+            ],
           })),
         },
       },
@@ -271,7 +296,7 @@ export function buildChains(): ReadonlyArray<SharedChain> {
           ...start.body,
           build: {
             level: 1,
-            skills: [{ id: 'weapon', damageMilli: 14_000, attackMs: 1250 }],
+            skills: [{ id: 'weapon', leastMilli: 14_000, mostMilli: 14_000, attackMs: 1250 }],
             lines: [
               { stat: 'fight/life', amount: 200_000 },
               { stat: 'fight/damage', amount: 1000 },
@@ -358,11 +383,11 @@ export function buildChains(): ReadonlyArray<SharedChain> {
 }
 
 function buildFrom(xp: number) {
-  return { core: { shape: 4, xp, playedMs: 0, openStage: null }, puts: [], pay: null };
+  return { core: { shape: 5, xp, playedMs: 0, openStage: null }, puts: [], pay: null };
 }
 
 function buildWorn(worn: Readonly<Record<string, string>>) {
-  return { key: { kind: 'build', id: 'build' }, value: { shape: 4, worn, skillID: null } };
+  return { key: { kind: 'build', id: 'build' }, value: { shape: 5, worn, skillID: null } };
 }
 
 // a stage that version 7 opened
@@ -370,7 +395,7 @@ function buildFromStage(avatarID: string) {
   return {
     ...buildFrom(0),
     core: {
-      shape: 4,
+      shape: 5,
       xp: 0,
       playedMs: 5000,
       openStage: {
@@ -389,7 +414,7 @@ function buildFromStage(avatarID: string) {
                   { stat: 'fight/life', amount: 200_000 },
                   { stat: 'fight/damage', amount: 1000 },
                 ],
-                skills: [{ id: 'weapon', damageMilli: 14_000, attackMs: 1250 }],
+                skills: [{ id: 'weapon', leastMilli: 14_000, mostMilli: 14_000, attackMs: 1250 }],
               },
               condition: { lifeMilli: 200_000 },
             },
@@ -405,7 +430,7 @@ function buildFromStage(avatarID: string) {
                   level: 1,
                   xp: 10,
                   lines: [{ stat: 'fight/life', amount: 15_000 }],
-                  skills: [{ id: 'weapon', damageMilli: 10_000, attackMs: 1000 }],
+                  skills: [{ id: 'weapon', leastMilli: 10_000, mostMilli: 10_000, attackMs: 1000 }],
                 },
               ],
             ],

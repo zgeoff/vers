@@ -27,10 +27,10 @@ test.each([
 
   const last = runChain(rules, input).last;
 
-  expect(last.core).toStrictEqual({ shape: 4, xp, playedMs, openStage: null });
+  expect(last.core).toStrictEqual({ shape: 5, xp, playedMs, openStage: null });
 
   expect(last.puts).toStrictEqual([
-    { key: { kind: 'node', id: '0_0' }, value: { shape: 4, starts: 1, isCleared } },
+    { key: { kind: 'node', id: '0_0' }, value: { shape: 5, starts: 1, isCleared } },
   ]);
 });
 
@@ -138,10 +138,10 @@ test.each([
   const last = runChain(rules, input).last;
 
   expect({ core: last.core, puts: new Set(last.puts) }).toStrictEqual({
-    core: { shape: 4, ...totals, openStage: null },
+    core: { shape: 5, ...totals, openStage: null },
     puts: new Set([
-      { key: { kind: 'build', id: 'build' }, value: { shape: 4, ...choices } },
-      { key: { kind: 'node', id: '0_0' }, value: { shape: 4, starts, isCleared: true } },
+      { key: { kind: 'build', id: 'build' }, value: { shape: 5, ...choices } },
+      { key: { kind: 'node', id: '0_0' }, value: { shape: 5, starts, isCleared: true } },
     ]),
   });
 });
@@ -165,7 +165,7 @@ test('it opens a fight with the lines of both items and names them for the repor
             { stat: 'fight/damage', amount: 739 },
             { stat: 'fight/life', amount: 5000 },
           ],
-          skills: [{ id: 'weapon', damageMilli: 14_000, attackMs: 1250 }],
+          skills: [{ id: 'weapon', leastMilli: 14_000, mostMilli: 14_000, attackMs: 1250 }],
         },
         condition: { lifeMilli: 205_000 },
       },
@@ -223,7 +223,7 @@ test('it frees what a start names in a slot that the content took away or gave a
     builds: [
       {
         key: { kind: 'build', id: 'build' },
-        value: { shape: 4, worn: { 'ring-1': `${'a'.repeat(64)}:6:band` }, skillID: null },
+        value: { shape: 5, worn: { 'ring-1': `${'a'.repeat(64)}:6:band` }, skillID: null },
       },
     ],
   });
@@ -240,7 +240,7 @@ test.each([
   const last = runChain(rules, { ...input, drafts: input.drafts.slice(0, drafts) }).last;
 
   expect(last.puts).toStrictEqual([
-    { key: { kind: 'build', id: 'build' }, value: { shape: 4, worn, skillID: null } },
+    { key: { kind: 'build', id: 'build' }, value: { shape: 5, worn, skillID: null } },
   ]);
 });
 
@@ -277,8 +277,8 @@ test('it pays five XP at the cap after a ten XP kill and defeat in the same wave
   const last = runChain(rules, input).last;
 
   expect(last).toStrictEqual({
-    core: { shape: 4, xp: 1_000_000_000_000, playedMs: 7001, openStage: null },
-    puts: [{ key: { kind: 'node', id: '0_0' }, value: { shape: 4, starts: 1, isCleared: false } }],
+    core: { shape: 5, xp: 1_000_000_000_000, playedMs: 7001, openStage: null },
+    puts: [{ key: { kind: 'node', id: '0_0' }, value: { shape: 5, starts: 1, isCleared: false } }],
     pay: {
       drops: [{ enemy: 'wolf', count: 1 }],
       marks: [],
@@ -393,7 +393,7 @@ test('it opens a fight in ten items of twenty lines each, with every mark and th
     facts: [node, ...charms],
     from: {
       ...chain.from,
-      puts: [{ key: { kind: 'build', id: 'build' }, value: { shape: 4, worn, skillID: null } }],
+      puts: [{ key: { kind: 'build', id: 'build' }, value: { shape: 5, worn, skillID: null } }],
     },
     drafts: [{ ...start, body }, ...chain.drafts.slice(1)],
   });

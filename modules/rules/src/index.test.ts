@@ -121,7 +121,7 @@ test('it names the origin and neighbours and completes a level two start', () =>
           { stat: 'fight/life', amount: 220_000 },
           { stat: 'fight/damage', amount: 1000 },
         ],
-        skills: [{ id: 'weapon', damageMilli: 14_000, attackMs: 1250 }],
+        skills: [{ id: 'weapon', leastMilli: 14_000, mostMilli: 14_000, attackMs: 1250 }],
       },
       condition: { lifeMilli: 220_000 },
     },
@@ -149,7 +149,7 @@ test('it lets a player start exactly where the world map lets them travel', () =
       mapSeed,
       records: {
         read: (key) =>
-          key.kind === 'node' ? { shape: 4, starts: 0, isCleared: cleared.has(key.id) } : undefined,
+          key.kind === 'node' ? { shape: 5, starts: 0, isCleared: cleared.has(key.id) } : undefined,
       },
     };
 
@@ -205,9 +205,9 @@ test('it pays once and uses the same outcome from a running stage and a fresh re
 
   expect(answer).toStrictEqual({
     kind: 'applied',
-    core: { shape: 4, xp: 45, playedMs: 7501, openStage: null },
+    core: { shape: 5, xp: 45, playedMs: 7501, openStage: null },
     playedMs: 2501,
-    puts: [{ key: { kind: 'node', id: '0_0' }, value: { shape: 4, starts: 1, isCleared: true } }],
+    puts: [{ key: { kind: 'node', id: '0_0' }, value: { shape: 5, starts: 1, isCleared: true } }],
     pay: {
       marks: [],
       drops: [{ enemy: 'wolf', count: 2 }],
@@ -290,7 +290,7 @@ test('it never writes unreadable start counts or played time', () => {
   const max = Number.MAX_SAFE_INTEGER;
 
   const records: ApplyInput['records'] = {
-    read: (key) => (key.kind === 'node' ? { shape: 4, starts: max, isCleared: false } : undefined),
+    read: (key) => (key.kind === 'node' ? { shape: 5, starts: max, isCleared: false } : undefined),
   };
 
   expect(() => rules.applyEntry({ ...input, records }, core, body)).toThrow(RangeError);

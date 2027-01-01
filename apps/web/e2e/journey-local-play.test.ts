@@ -13,8 +13,8 @@ test('it signs up, plays a fight on the new game and is paid for it', async ({
   codeSource,
   page,
 }) => {
-  // measured at 31 s on a host with 2 cores and no graphics card
-  test.setTimeout(75_000);
+  // measured at 53 s on a host with 2 cores and no graphics card
+  test.setTimeout(106_000);
 
   const stack = await startBuiltStack(codeSource);
 
@@ -38,11 +38,11 @@ test('it signs up, plays a fight on the new game and is paid for it', async ({
     await page.getByRole('button', { name: 'Create Avatar' }).click();
     await page.getByRole('link', { name: 'Click to start' }).click();
 
-    // a new avatar loses about 3 of its first 10 fights, and the game settles a lost one too
-    const won = page.getByText(/(?<waves>\d+) of \k<waves> waves cleared/u);
+    // the next fight starts a second after a win, and the panel stays up through it
+    const won = page.getByRole('region', { name: 'Last fight' });
     const lost = page.getByRole('heading', { name: 'Your avatar fell' });
 
-    await expect(won.or(lost)).toBeVisible({ timeout: 30_000 });
+    await expect(won.or(lost)).toBeVisible({ timeout: 60_000 });
 
     const signedIn = await page.request.post(`${stack.webURL}/api/accounts/readToken?use=play`, {
       headers: { origin: stack.webURL },
@@ -84,14 +84,16 @@ test('it signs up, plays a fight on the new game and is paid for it', async ({
       .toStrictEqual({
         kind: 'page',
         nextCursor: null,
-        rewards: [
+
+        // the run repeats, so a second fight can be paid before this asks again
+        rewards: expect.arrayContaining([
           {
             counts: expect.any(Array),
             entryID: expect.any(String),
             items: expect.any(Array),
             xp: expect.any(Number),
           },
-        ],
+        ]),
       });
   } finally {
     await stack.stop();

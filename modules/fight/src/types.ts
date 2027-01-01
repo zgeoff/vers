@@ -124,7 +124,10 @@ export type FighterID = string;
 
 export interface Skill {
   readonly id: string;
-  readonly damageMilli: number;
+
+  // each use rolls its damage between the two, both included
+  readonly leastMilli: number;
+  readonly mostMilli: number;
   readonly attackMs: number;
 }
 

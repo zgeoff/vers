@@ -67,6 +67,7 @@ test.each([
   ['before a device kept rights', 10],
   ['before the content named the slots', 11],
   ['before the content titled its stats', 12],
+  ['before a hit had a range', 13],
 ])(
   'it empties a save from %s, and keeps the versions, the avatars and the sign-ins',
   (_, migrated) => {

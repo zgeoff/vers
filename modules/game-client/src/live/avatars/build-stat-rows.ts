@@ -1,6 +1,7 @@
 import type { StatRow } from '../../avatar';
 import { formatAmount } from '../items/format-amount';
 import type { ContentWords } from '../items/types';
+import { formatDamage } from './format-damage';
 import type { Build } from './types';
 
 const LIFE = 'fight/life';
@@ -27,7 +28,7 @@ export function buildStatRows(
 
   return [
     buildRow(pickLabel(stats, LIFE, 'life'), formatLife),
-    buildRow(pickLabel(stats, DAMAGE, 'damage'), formatDamage),
+    buildRow(pickLabel(stats, DAMAGE, 'damage'), formatBuildDamage),
     buildRow('Attack time', (build) => `${(build.skills[0]?.attackMs ?? 0) / 1000} s`),
     ...others.map((stat) =>
       buildRow(pickLabel(stats, stat.stat, stat.stat), (build) =>
@@ -37,7 +38,7 @@ export function buildStatRows(
   ];
 }
 
-// content titles a stat only when an item or an empty slot gives it, and every fighter has life
+// content need not title a stat that nothing in it gives, and every fighter has life and damage
 function pickLabel(stats: ContentWords['stats'], name: string, untitled: string) {
   const title = stats.find((stat) => stat.stat === name)?.title ?? untitled;
 
@@ -58,8 +59,10 @@ function calculateTotal(build: Build, stat: string) {
     .reduce((total, line) => total + line.amount, 0);
 }
 
-function formatDamage(build: Build) {
-  return formatTotal((build.skills[0]?.damageMilli ?? 0) + calculateTotal(build, DAMAGE), 'points');
+function formatBuildDamage(build: Build) {
+  const skill = build.skills[0] ?? { leastMilli: 0, mostMilli: 0 };
+
+  return formatDamage(skill, calculateTotal(build, DAMAGE));
 }
 
 // no total counts below nothing in a fight

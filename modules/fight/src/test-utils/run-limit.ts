@@ -9,7 +9,11 @@ export function runLimit(limit: 'entries' | 'calls') {
     return defineEffect({ id, stats: [`${id}/chance`], start: 0, react: () => null });
   });
 
-  const build = { level: 1, lines: [], skills: [{ id: 'weapon', damageMilli: 0, attackMs: 25 }] };
+  const build = {
+    level: 1,
+    lines: [],
+    skills: [{ id: 'weapon', leastMilli: 0, mostMilli: 0, attackMs: 25 }],
+  };
 
   const run = createLoop(effects, {
     avatars: [{ build, condition: { lifeMilli: 1000 } }],

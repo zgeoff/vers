@@ -53,7 +53,10 @@ const statSchema = z.strictObject({ stat: id, title: id, unit: z.enum(['chance',
 const skillSchema = z.strictObject({
   skillID: id,
   title: id,
-  damageMilli: z.int(),
+
+  // each use rolls its damage between these, both among them
+  leastMilli: z.int(),
+  mostMilli: z.int(),
   attackMs: z.int().positive(),
 });
 

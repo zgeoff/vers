@@ -71,7 +71,10 @@ test('it keeps the first tick due through ten hits a second', () => {
       avatars: [
         {
           ...avatar,
-          build: { ...avatar.build, skills: [{ id: 'fast', attackMs: 100, damageMilli: 0 }] },
+          build: {
+            ...avatar.build,
+            skills: [{ id: 'fast', attackMs: 100, leastMilli: 0, mostMilli: 0 }],
+          },
         },
       ],
     },

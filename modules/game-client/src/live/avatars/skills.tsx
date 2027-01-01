@@ -1,7 +1,7 @@
 import { Button, Text } from '@vers/design-system';
 import type { DeviceOutputs, ShownAvatar } from '@vers/device-contract';
 import { ItemEntry } from '../../items';
-import { formatAmount } from '../items/format-amount';
+import { formatDamage } from './format-damage';
 import { useChoice } from './use-choice';
 
 interface SkillsProps {
@@ -23,7 +23,7 @@ export function Skills(props: Readonly<SkillsProps>) {
           item={{
             name: skill.title,
             lines: [
-              { id: 'damage', text: `${formatAmount(skill.damageMilli, 'points')} damage` },
+              { id: 'damage', text: `${formatDamage(skill, 0)} damage` },
               { id: 'time', text: `${skill.attackMs / 1000} s attack time` },
             ],
           }}

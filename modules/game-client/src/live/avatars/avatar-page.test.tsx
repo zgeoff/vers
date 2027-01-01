@@ -211,7 +211,7 @@ test('it shows the next fight beside the running one', async () => {
   const running = {
     level: 1,
     lines: [{ stat: 'fight/life', amount: 200_000 }],
-    skills: [{ id: 'weapon', damageMilli: 14_000, attackMs: 1250 }],
+    skills: [{ id: 'weapon', leastMilli: 14_000, mostMilli: 14_000, attackMs: 1250 }],
   };
 
   const stub = createStubDevice(

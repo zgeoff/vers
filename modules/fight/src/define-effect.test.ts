@@ -155,7 +155,7 @@ test('it counts a replaced timer but wakes only its replacement before event del
       'hit-finished',
       'woke',
     ],
-    work: { entries: 10, calls: 12, sequences: 0 },
+    work: { entries: 10, calls: 12, sequences: 2 },
   });
 });
 

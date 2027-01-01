@@ -23,7 +23,14 @@ async function readFile(path: string, hash: string) {
 }
 
 const line = z.strictObject({ stat: z.literal('fight/life'), amount: z.int() });
-const skill = z.strictObject({ id: z.string(), damageMilli: z.int(), attackMs: z.int() });
+
+const skill = z.strictObject({
+  id: z.string(),
+  leastMilli: z.int(),
+  mostMilli: z.int(),
+  attackMs: z.int(),
+});
+
 const fighter = z.strictObject({ level: z.int(), lines: z.array(line), skills: z.array(skill) });
 const enemy = fighter.extend({ kind: z.string(), xp: z.int() });
 const condition = z.strictObject({ lifeMilli: z.int() });
