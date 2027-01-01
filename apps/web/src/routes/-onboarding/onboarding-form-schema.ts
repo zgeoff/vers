@@ -13,5 +13,3 @@ export const OnboardingFormSchema = z
     username: UsernameSchema,
   })
   .and(ConfirmPasswordSchema);
-
-export type OnboardingFormInput = z.infer<typeof OnboardingFormSchema>;

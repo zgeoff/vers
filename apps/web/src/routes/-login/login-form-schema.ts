@@ -7,5 +7,3 @@ export const LoginFormSchema = z.object({
   redirectTo: z.string().optional(),
   rememberMe: z.boolean().default(false),
 });
-
-export type LoginFormInput = z.infer<typeof LoginFormSchema>;

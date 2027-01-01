@@ -28,7 +28,6 @@
     "test": "bun test --randomize"
   },
   "dependencies": {
-    "@faker-js/faker": "catalog:",
     "@orpc/contract": "catalog:",
     "@react-hookz/web": "catalog:",
     "@react-spring/rafz": "catalog:",
@@ -53,6 +52,7 @@
     "zustand": "catalog:"
   },
   "devDependencies": {
+    "@faker-js/faker": "catalog:",
     "@happy-dom/global-registrator": "catalog:",
     "@react-three/test-renderer": "catalog:",
     "@testing-library/jest-dom": "catalog:",

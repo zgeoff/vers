@@ -166,5 +166,3 @@ export const userContract = {
     .input(z.object({ email: z.string(), password: z.string() }))
     .output(VerifyPasswordOutputSchema),
 };
-
-export type UserContract = typeof userContract;

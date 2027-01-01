@@ -4,7 +4,7 @@ import { registerSatellite } from '../rendering';
 import { SatelliteStack } from './satellite-stack';
 
 test('it renders every registered satellite inside its fixed card stack', () => {
-  registerSatellite('avatar-viewer', { element: <span>viewer content</span>, keepAlive: false });
+  registerSatellite('avatar-viewer', <span>viewer content</span>);
 
   const rendered = render(<SatelliteStack />);
 

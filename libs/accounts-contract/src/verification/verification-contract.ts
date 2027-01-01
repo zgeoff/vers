@@ -87,5 +87,3 @@ export const verificationContract = {
       }),
     ),
 };
-
-export type VerificationContract = typeof verificationContract;

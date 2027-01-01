@@ -7,7 +7,3 @@ export const SendChangeEmailVerificationInputSchema = z.object({
   verificationCode: z.string(),
   verificationURL: z.url(),
 });
-
-export type SendChangeEmailVerificationInput = z.infer<
-  typeof SendChangeEmailVerificationInputSchema
->;

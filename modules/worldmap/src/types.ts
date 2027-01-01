@@ -27,7 +27,7 @@ export interface Viewport {
 
 export type RevealedCells = ReadonlyArray<number>;
 
-export interface ReadonlyFloatArray {
+interface ReadonlyFloatArray {
   readonly length: number;
   readonly [index: number]: number;
 }
@@ -38,7 +38,7 @@ export interface RevealDistanceField {
   readonly values: ReadonlyFloatArray;
 }
 
-export interface ReadonlyUint8Array {
+interface ReadonlyUint8Array {
   readonly length: number;
   readonly [index: number]: number;
 }

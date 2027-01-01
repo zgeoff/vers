@@ -1,6 +1,6 @@
 import { cva } from '@vers/styled-system/css';
 
-export type StatusKind = 'buff' | 'debuff';
+type StatusKind = 'buff' | 'debuff';
 
 const pill = cva({
   base: {
@@ -15,7 +15,6 @@ const pill = cva({
     height: '[20px]',
     justifyContent: 'center',
     letterSpacing: '[0.02em]',
-    position: 'relative',
     width: '[20px]',
   },
   variants: {
@@ -26,37 +25,15 @@ const pill = cva({
   },
 });
 
-const stackBadge = cva({
-  base: {
-    fontFamily: 'mono',
-    fontSize: '[7.5px]',
-    fontWeight: 'bold',
-    lineHeight: '[1]',
-    position: 'absolute',
-    right: '[1px]',
-    top: '[0px]',
-  },
-  variants: {
-    kind: {
-      buff: { color: 'accent.world' },
-      debuff: { color: 'accent.enemy' },
-    },
-  },
-});
-
 interface StatusPillProps {
   readonly kind: StatusKind;
   readonly name: string;
-  readonly stacks?: number;
 }
 
 export function StatusPill(props: Readonly<StatusPillProps>) {
-  const stacked = props.stacks !== undefined && props.stacks > 1;
-
   return (
     <span className={pill({ kind: props.kind })} title={props.name}>
       {toGlyph(props.name)}
-      {stacked ? <span className={stackBadge({ kind: props.kind })}>{props.stacks}</span> : null}
     </span>
   );
 }

@@ -9,7 +9,5 @@ export function SatelliteHost(): ReactNode {
     return null;
   }
 
-  return [...satellites.entries()].map(([id, entry]) => (
-    <Fragment key={id}>{entry.element}</Fragment>
-  ));
+  return [...satellites.entries()].map(([id, element]) => <Fragment key={id}>{element}</Fragment>);
 }

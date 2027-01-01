@@ -1,8 +1,8 @@
-import type { SatelliteEntry } from './types';
+import type { ReactNode } from 'react';
 import { useSatelliteStore } from './use-satellite-store';
 
-export function registerSatellite(id: string, entry: Readonly<SatelliteEntry>): void {
+export function registerSatellite(id: string, element: ReactNode): void {
   useSatelliteStore.setState((state) => ({
-    satellites: new Map(state.satellites).set(id, entry),
+    satellites: new Map(state.satellites).set(id, element),
   }));
 }

@@ -5,5 +5,3 @@ import { ConfirmPasswordSchema } from '../../lib/validation/confirm-password-sch
 export const ChangePasswordFormSchema = z
   .object({ currentPassword: PasswordSchema })
   .and(ConfirmPasswordSchema);
-
-export type ChangePasswordFormInput = z.infer<typeof ChangePasswordFormSchema>;

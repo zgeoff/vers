@@ -7,7 +7,6 @@ import { Icon } from '../icon/icon';
 import { Spinner } from '../spinner/spinner';
 
 type Props = ButtonProps & {
-  spinDelay?: number;
   status: StatusButtonStatus;
 };
 

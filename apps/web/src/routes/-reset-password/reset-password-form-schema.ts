@@ -8,5 +8,3 @@ export const ResetPasswordFormSchema = z
     resetToken: z.string(),
   })
   .and(ConfirmPasswordSchema);
-
-export type ResetPasswordFormInput = z.infer<typeof ResetPasswordFormSchema>;

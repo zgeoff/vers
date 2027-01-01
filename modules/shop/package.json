@@ -3,8 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts",
-    "./examples": "./src/examples.ts"
+    ".": "./src/index.ts"
   },
   "scripts": {
     "test": "bun test --randomize"

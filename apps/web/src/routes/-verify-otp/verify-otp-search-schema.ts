@@ -6,5 +6,3 @@ export const VerifyOTPSearchSchema = z.object({
   target: z.string().optional(),
   type: z.string().optional(),
 });
-
-export type VerifyOTPSearch = z.infer<typeof VerifyOTPSearchSchema>;

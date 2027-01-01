@@ -3,17 +3,15 @@ import type { ReactNode } from 'react';
 import { registerSatellite } from './register-satellite';
 import { removeSatellite } from './remove-satellite';
 
-export function useSatellite(id: string, element: ReactNode, keepAlive = false): void {
+export function useSatellite(id: string, element: ReactNode): void {
   useEffect(() => {
-    registerSatellite(id, { element, keepAlive });
+    registerSatellite(id, element);
   });
 
   useEffect(
     () => () => {
-      if (!keepAlive) {
-        removeSatellite(id);
-      }
+      removeSatellite(id);
     },
-    [id, keepAlive],
+    [id],
   );
 }
