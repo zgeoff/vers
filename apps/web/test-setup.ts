@@ -25,6 +25,8 @@ process.env['SERVICE_AUTH_PRIVATE_KEY'] = `-----BEGIN PRIVATE KEY-----
 MC4CAQAwBQYDK2VwBCIEIBMom57erggdVdDCIdRWS+NKMykK+I5BUKpuHziAq+0W
 -----END PRIVATE KEY-----`;
 
+process.env['SIGNING_KEY'] = process.env['SERVICE_AUTH_PRIVATE_KEY'];
+
 // a fixed seed keeps faker-defaulted mock rows reproducible run-to-run
 faker.seed(1);
 

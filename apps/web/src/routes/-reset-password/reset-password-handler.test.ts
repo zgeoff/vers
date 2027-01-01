@@ -184,6 +184,7 @@ test('it throws when the reset fails to run, rather than reporting the link as i
   const mockUser = buildContractMock({
     baseUrl: SERVICE_URLS.accounts,
     contract: accountsContract,
+    prefix: '/services',
     resolveContext: () => ({ actingUserID: null }),
   }).user;
 
@@ -211,6 +212,7 @@ test('it throws the same error for an unknown email when the reset fails to run'
   const mockUser = buildContractMock({
     baseUrl: SERVICE_URLS.accounts,
     contract: accountsContract,
+    prefix: '/services',
     resolveContext: () => ({ actingUserID: null }),
   }).user;
 

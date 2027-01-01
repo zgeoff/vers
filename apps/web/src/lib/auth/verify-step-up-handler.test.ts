@@ -187,6 +187,7 @@ test('it throws and counts the attempt when the code check fails to run', async 
   const mockVerification = buildContractMock({
     baseUrl: SERVICE_URLS.accounts,
     contract: accountsContract,
+    prefix: '/services',
     resolveContext: () => ({ actingUserID: null }),
   }).verification;
 
@@ -222,6 +223,7 @@ test('it reports a used code apart from a wrong one, with the remaining count', 
   const mockVerification = buildContractMock({
     baseUrl: SERVICE_URLS.accounts,
     contract: accountsContract,
+    prefix: '/services',
     resolveContext: () => ({ actingUserID: null }),
   }).verification;
 
@@ -290,6 +292,7 @@ test("it checks no code for a target other than the caller's own", async () => {
   const mockVerification = buildContractMock({
     baseUrl: SERVICE_URLS.accounts,
     contract: accountsContract,
+    prefix: '/services',
     resolveContext: () => ({ actingUserID: null }),
   }).verification;
 
@@ -325,6 +328,7 @@ test('it checks at most five codes for ten submissions sent at once', async () =
   const mockVerification = buildContractMock({
     baseUrl: SERVICE_URLS.accounts,
     contract: accountsContract,
+    prefix: '/services',
     resolveContext: () => ({ actingUserID: null }),
   }).verification;
 

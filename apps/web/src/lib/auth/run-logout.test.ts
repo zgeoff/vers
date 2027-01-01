@@ -44,7 +44,9 @@ test('it fails and keeps the player signed in when the session cannot be deleted
   const signedIn = await createSignedInUser();
 
   network.use(
-    http.post(`${SERVICE_URLS.accounts}/rpc/session/deleteSession`, () => HttpResponse.error()),
+    http.post(`${SERVICE_URLS.accounts}/services/session/deleteSession`, () =>
+      HttpResponse.error(),
+    ),
   );
 
   const outcome = await withRequestContext({ cookies: signedIn.cookies }, async () => {

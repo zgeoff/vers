@@ -8,6 +8,7 @@ export function buildAccountsMockHandlers(baseUrl: string): Array<HttpHandler> {
   return buildMockService({
     baseUrl,
     contract: accountsContract,
+    prefix: '/services',
     resolveContext: resolveSessionContext,
     router: accountsRouter,
   });

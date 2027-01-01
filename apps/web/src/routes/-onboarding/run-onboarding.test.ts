@@ -113,6 +113,7 @@ test('it reports a generic form-level error when account creation fails', async 
   const mockUser = buildContractMock({
     baseUrl: SERVICE_URLS.accounts,
     contract: accountsContract,
+    prefix: '/services',
     resolveContext: () => ({ actingUserID: null }),
   }).user;
 
@@ -242,7 +243,7 @@ test('it refuses the old password when a reset lands before the session is creat
 
   // a handler that returns nothing hands the request on to the mock service
   network.use(
-    http.post(`${SERVICE_URLS.accounts}/rpc/session/createSession`, async () => {
+    http.post(`${SERVICE_URLS.accounts}/services/session/createSession`, async () => {
       await db.userCollection.update(user, {
         data(record) {
           record.password = 'new-password';

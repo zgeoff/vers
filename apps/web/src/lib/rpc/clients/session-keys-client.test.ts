@@ -10,6 +10,7 @@ test('it attaches a traceparent header to the outbound getSigningKeys call', asy
   const mockSession = buildContractMock({
     baseUrl: SERVICE_URLS.accounts,
     contract: accountsContract,
+    prefix: '/services',
     resolveContext: () => ({}),
   }).session;
 

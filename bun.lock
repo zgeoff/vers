@@ -45,7 +45,9 @@
         "@orpc/contract": "catalog:",
         "@vers/accounts-contract": "workspace:*",
         "@vers/caller": "workspace:*",
+        "@vers/contract-base": "workspace:*",
         "@vers/play": "workspace:*",
+        "@vers/trace": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -53,6 +55,7 @@
         "@zgeoff/bun-test-extended": "catalog:",
         "@zgeoff/testing": "catalog:",
         "jose": "catalog:",
+        "tiny-invariant": "catalog:",
         "typescript": "catalog:",
       },
     },

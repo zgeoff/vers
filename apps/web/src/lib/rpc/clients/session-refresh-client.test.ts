@@ -13,6 +13,7 @@ test('it attaches a traceparent header to the outbound refreshTokens call', asyn
   const mockSession = buildContractMock({
     baseUrl: SERVICE_URLS.accounts,
     contract: accountsContract,
+    prefix: '/services',
     resolveContext: () => ({}),
   }).session;
 

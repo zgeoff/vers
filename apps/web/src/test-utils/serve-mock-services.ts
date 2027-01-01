@@ -75,7 +75,7 @@ for (const service of SERVICES) {
 
     const handled = await rpcHandler.handle(request, {
       context: resolveSessionContext(request),
-      prefix: '/rpc',
+      prefix: service === 'accounts' ? '/services' : '/rpc',
     });
 
     return handled.matched ? handled.response : new Response(null, { status: 404 });

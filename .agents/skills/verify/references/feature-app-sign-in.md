@@ -47,5 +47,4 @@ bun verify browser goto /play
 
 - The web app has no `/back` page, so the browser shows "This page does not exist." there. Read the
   code from the URL.
-- `/app-sign-in` answers 404 when the web server has no `SIGNING_KEY`. The local stack sets one.
 - A swap with a wrong verifier answers `refused`, and the code still works.

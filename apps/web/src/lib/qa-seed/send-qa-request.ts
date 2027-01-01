@@ -1,6 +1,8 @@
+import { signServiceToken } from '@vers/caller';
+import { systemClock } from '@zgeoff/std';
 import { match } from 'ts-pattern';
+import { env } from '../../server/env';
 import { recordQARequestRefusal } from '../metrics/record-qa-request-refusal';
-import { createEdgeServiceToken } from '../rpc/create-edge-service-token';
 import { forwardServiceRequest } from '../rpc/forward-service-request';
 import { SERVICE_URLS } from '../rpc/service-urls';
 import type { AttemptClock } from '../rpc/types';
@@ -61,17 +63,18 @@ async function sendAccountsRequest(
   procedure: string,
   options: Readonly<SendQARequestOptions>,
 ): Promise<Response> {
-  const token = await createEdgeServiceToken({
-    actingUserID: null,
-    audience: 'accounts',
-    scope: 'qa:seed',
+  const token = await signServiceToken({
+    from: 'web',
+    to: 'accounts',
+    privateKey: env.SIGNING_KEY,
+    nowMs: systemClock.now(),
   });
 
   return forwardServiceRequest(request, {
     ...(options.clock !== undefined && { clock: options.clock }),
     retryable: false,
     service: 'accounts',
-    target: new URL(`/rpc/${procedure}`, SERVICE_URLS.accounts),
+    target: new URL(`/services/${procedure}`, SERVICE_URLS.accounts),
     token,
   });
 }

@@ -178,9 +178,9 @@ interface PublicKeys {
 - An adapter sends each call once and never retries. The loop that asked retries, and a player's
   call passes `unknown` back, so that the device sends the same key again.
 - An adapter gives up when it can't connect, and after 2 seconds with no reply from `keys`, 5 from
-  the game and 35 from the replay service. The replay service plays a fight that differs twice, and
-  gives each run 15 seconds. The operator and the release give the game 40 seconds, because it waits
-  for the replay service before it adds a version.
+  the game or accounts, and 35 from the replay service. The replay service plays a fight that
+  differs twice, and gives each run 15 seconds. The operator and the release give the game 40
+  seconds, because it waits for the replay service before it adds a version.
 - An adapter throws when the other service refuses its token or its input. That is a bug or a wrong
   setting, so an agent hears of it.
 - The replay service loads a rules file only when its bytes match its hash, and keeps it for the

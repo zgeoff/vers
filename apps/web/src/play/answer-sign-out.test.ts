@@ -68,7 +68,9 @@ test('it keeps the player signed in when the session cannot be deleted', async (
   const ctx = await setupTest();
 
   network.use(
-    http.post(`${SERVICE_URLS.accounts}/rpc/session/deleteSession`, () => HttpResponse.error()),
+    http.post(`${SERVICE_URLS.accounts}/services/session/deleteSession`, () =>
+      HttpResponse.error(),
+    ),
   );
 
   await expect(ctx.signOut(ctx.user.id)).rejects.toBeInstanceOf(Error);

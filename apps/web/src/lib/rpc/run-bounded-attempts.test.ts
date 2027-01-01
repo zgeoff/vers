@@ -6,7 +6,7 @@ import { SimulatedClock } from 'xstate';
 import { makeHungAttempt } from '../../test-utils/make-hung-attempt';
 import { runBoundedAttempts } from './run-bounded-attempts';
 
-test('it aborts a retryable call at 10s and delivers the second attempt', async () => {
+test('it aborts a retryable call at 5s and delivers the second attempt', async () => {
   const inMemoryMetrics = createInMemoryMetrics();
 
   const clock = new SimulatedClock();
@@ -29,7 +29,7 @@ test('it aborts a retryable call at 10s and delivers the second attempt', async 
     expect(sendAttempt).toHaveBeenCalledTimes(1);
   });
 
-  clock.increment(9999);
+  clock.increment(4999);
 
   const [first] = sendAttempt.mock.calls;
 
@@ -69,13 +69,13 @@ test('it fails under the timeout reason once the second attempt runs out of time
     expect(sendAttempt).toHaveBeenCalledTimes(1);
   });
 
-  clock.increment(10_000);
+  clock.increment(5000);
 
   await waitFor(() => {
     expect(sendAttempt).toHaveBeenCalledTimes(2);
   });
 
-  clock.increment(10_000);
+  clock.increment(5000);
 
   const outcome = await pending;
 
@@ -91,7 +91,7 @@ test('it fails under the timeout reason once the second attempt runs out of time
   ]);
 });
 
-test('it gives a non-retryable call one attempt of 20s', async () => {
+test('it gives a non-retryable call one attempt of 5s', async () => {
   const inMemoryMetrics = createInMemoryMetrics();
 
   const clock = new SimulatedClock();
@@ -107,7 +107,7 @@ test('it gives a non-retryable call one attempt of 20s', async () => {
     expect(sendAttempt).toHaveBeenCalledOnce();
   });
 
-  clock.increment(19_999);
+  clock.increment(4999);
 
   const [first] = sendAttempt.mock.calls;
 
