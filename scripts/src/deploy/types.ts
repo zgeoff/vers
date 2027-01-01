@@ -48,6 +48,9 @@ interface HTTPProbe {
   readonly kind: 'http';
   readonly url: string;
   readonly expectStatus: number;
+
+  // a GET when unset
+  readonly method?: 'POST';
 }
 
 interface JSONPostProbe {
