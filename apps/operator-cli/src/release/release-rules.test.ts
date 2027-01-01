@@ -1,4 +1,7 @@
 import { expect, test } from 'bun:test';
+import startingContent from '@vers/play/starting-content.json';
+import { isContentDocument } from '@vers/rules/contract';
+import invariant from 'tiny-invariant';
 import { checkRelease, releaseRules } from './release-rules';
 import type { ReleaseParts } from './release-rules';
 
@@ -6,6 +9,9 @@ type AddAnswer = Awaited<ReturnType<ReleaseParts['addVersion']>>;
 
 function setupTest() {
   const calls: Array<string> = [];
+  const content: object = startingContent;
+
+  invariant(isContentDocument(content));
 
   const buildParts = (answers: ReadonlyArray<AddAnswer>): ReleaseParts => {
     const waiting = [...answers];
@@ -19,11 +25,11 @@ function setupTest() {
       },
       readLive: () =>
         Promise.resolve({ number: number++, fileHash: 'old', contentVersion: String(number) }),
-      pullLiveContent: () => Promise.resolve({ gear: {} }),
+      readPublished: () => Promise.resolve({ live: content, earlier: [] }),
       checkContent: () => {
         calls.push('check');
 
-        return Promise.resolve({ failures: [] });
+        return [];
       },
       addVersion: (checkedAgainst) => {
         calls.push(`add over ${checkedAgainst}`);
@@ -59,7 +65,7 @@ test('it adds nothing when the live content fails on the rules', async () => {
 
   const answer = await releaseRules({
     ...ctx.buildParts([]),
-    checkContent: () => Promise.resolve({ failures }),
+    checkContent: () => failures,
   });
 
   expect({ answer, calls: ctx.calls }).toStrictEqual({
@@ -70,15 +76,18 @@ test('it adds nothing when the live content fails on the rules', async () => {
 
 test('it checks content published before gear as the migration leaves it', async () => {
   const ctx = setupTest();
-  const checked: Array<Record<string, unknown>> = [];
+  const checked: Array<object> = [];
+  const live: object = { contentVersion: '2', counted: [] };
+
+  invariant(isContentDocument(live));
 
   await checkRelease({
     ...ctx.buildParts([]),
-    pullLiveContent: () => Promise.resolve({ contentVersion: '2', counted: [] }),
-    checkContent: (content) => {
+    readPublished: () => Promise.resolve({ live, earlier: [] }),
+    checkContent: (_, content) => {
       checked.push(content);
 
-      return Promise.resolve({ failures: [] });
+      return [];
     },
   });
 

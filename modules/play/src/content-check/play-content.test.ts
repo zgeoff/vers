@@ -1,0 +1,68 @@
+import { expect, test } from 'bun:test';
+import * as rules from '@vers/rules';
+import type { Rules } from '@vers/rules';
+import invariant from 'tiny-invariant';
+import woods from '../../starting-content.json';
+import { parseContent } from './parse-content';
+import { playContent } from './play-content';
+
+function setupTest() {
+  const parsed = parseContent(woods);
+
+  invariant(parsed.kind === 'parsed');
+
+  const content = parsed.document;
+
+  const play = (value: unknown, changes: Partial<Rules> = {}) =>
+    playContent({ ...rules, ...changes }, { live: content, earlier: [] }, value);
+
+  return { content, play };
+}
+
+test('it passes the starting content', () => {
+  const ctx = setupTest();
+
+  expect(ctx.play(ctx.content)).toStrictEqual({ document: ctx.content, failures: [] });
+});
+
+test('it names the field that no fight can use', () => {
+  const ctx = setupTest();
+  const play = ctx.play({ ...ctx.content, drops: 'none' });
+
+  expect(play).toStrictEqual({
+    document: null,
+    failures: [{ where: null, reason: expect.stringMatching(/^drops: /u) }],
+  });
+});
+
+test('it fails content with no fight to start', () => {
+  const ctx = setupTest();
+  const content = { ...ctx.content, activities: [] };
+
+  expect(ctx.play(content)).toStrictEqual({
+    document: content,
+    failures: [
+      { where: null, reason: 'The content has no activities, so there is no fight to start.' },
+    ],
+  });
+});
+
+test('it names each place that the rules refuse', () => {
+  const ctx = setupTest();
+
+  const play = ctx.play(ctx.content, {
+    applyEntry: (input, core, draft) =>
+      input.content.activities.length > 0 && draft.kind === 'close-stage'
+        ? { kind: 'refused', reason: 'stage-not-over' }
+        : rules.applyEntry(input, core, draft),
+  });
+
+  const reason = 'The rules refuse fight 0: stage-not-over';
+
+  expect(play.failures).toStrictEqual([
+    { where: { activity: 'map-fight', pool: 'woods', difficulty: 1 }, reason },
+    { where: { activity: 'map-fight', pool: 'woods', difficulty: 100 }, reason },
+    { where: { activity: 'map-holdout', pool: 'woods', difficulty: 1 }, reason },
+    { where: { activity: 'map-holdout', pool: 'woods', difficulty: 100 }, reason },
+  ]);
+});

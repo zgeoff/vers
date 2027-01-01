@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { buildContentSchema } from '@vers/rules/content';
-import { resolveEffectStats } from '@vers/rules/workshop';
+import { resolveEffectStats } from '@vers/rules/contract';
 import { image } from '../tmp/image';
 import { faucets } from './faucets.generated';
 

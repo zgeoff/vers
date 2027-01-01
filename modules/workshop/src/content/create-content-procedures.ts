@@ -1,35 +1,18 @@
 import { implement } from '@orpc/server';
+import { readPublished } from '@vers/play/content-check';
 import type { ContentDocument } from '@vers/rules';
 import { isRules } from '@vers/rules/contract';
 import { contract } from '@vers/workshop-contract';
 import invariant from 'tiny-invariant';
 import { match } from 'ts-pattern';
 import { checkContent } from '../input/check-content';
-import type { PublishedContent, WorkshopParts } from '../types';
+import type { WorkshopParts } from '../types';
 import { runContentCheck } from './run-content-check';
 
 const procedures = implement(contract).content;
 
 export function createContentProcedures(parts: WorkshopParts) {
   const store = parts.content;
-
-  const readStored = async (version: string) => {
-    const answer = await store.readContent(version);
-
-    invariant(answer.kind === 'found', `The game has no content ${version}`);
-
-    return answer.content;
-  };
-
-  // the game numbers its content from 1
-  const readPublished = async (liveVersion: string): Promise<PublishedContent> => {
-    const versions = Array.from({ length: Number(liveVersion) - 1 }, (_, index) => index + 1);
-
-    const earlier = await Promise.all(versions.map((version) => readStored(String(version))));
-    const live = await readStored(liveVersion);
-
-    return { live, earlier };
-  };
 
   const loadRules = async (hash: string) => {
     const rules = await parts.loadRulesFile(hash);
@@ -65,7 +48,7 @@ export function createContentProcedures(parts: WorkshopParts) {
       const live = await store.readLive();
       const fileHash = await parts.readFileHash();
       const rules = await loadRules(fileHash);
-      const published = await readPublished(live.contentVersion);
+      const published = await readPublished(store, live.contentVersion);
 
       const report = runContentCheck(rules, published, options.input.content);
 
@@ -91,7 +74,7 @@ export function createContentProcedures(parts: WorkshopParts) {
       }
 
       const rules = await loadRules(live.fileHash);
-      const published = await readPublished(live.contentVersion);
+      const published = await readPublished(store, live.contentVersion);
 
       const report = runContentCheck(rules, published, content);
 

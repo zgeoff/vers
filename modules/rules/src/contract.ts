@@ -1,8 +1,11 @@
 export * from './avatar/content/is-content-document';
+export * from './avatar/content/resolve-effect-stats';
 export * from './avatar/hash-read-fact';
 export * from './avatar/is-wear-fact';
 export * from './avatar/parse-build-record';
 export * from './avatar/parse-record-key';
+export * from './avatar/resolve-threshold';
 export { LOWEST_APP_NUMBER, PLAY_FORMAT } from './constants';
+export * from './is-json';
 export * from './is-rules';
 export * from './run-chain';

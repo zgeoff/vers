@@ -2,8 +2,7 @@ import { ORPCError, implement } from '@orpc/server';
 import { contract } from '@vers/game-contract';
 import type { ToolCalls } from '@vers/play';
 import { buildContentSchema } from '@vers/rules/content';
-import { isContentDocument } from '@vers/rules/contract';
-import { resolveEffectStats } from '@vers/rules/workshop';
+import { isContentDocument, resolveEffectStats } from '@vers/rules/contract';
 import { faucets } from './faucets.generated';
 
 const paidNames = Object.values(faucets).flatMap((rows) => rows.map((row) => row.name));
@@ -25,7 +24,7 @@ export function createToolsRouter(tools: ToolCalls) {
 
       const previous = live.kind === 'found' ? [live.content] : [];
 
-      // the workshop checks its fights, and only the game knows what its features pay out
+      // whoever publishes has played its fights, and only the game knows what its features pay out
       const schema = buildContentSchema(effectStats, [], { faucets: paidNames, previous });
       const issue = schema.safeParse(content, { jitless: true }).error?.issues[0];
 

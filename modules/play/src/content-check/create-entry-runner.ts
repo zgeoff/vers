@@ -2,7 +2,7 @@ import { buildEntry, formatStageID, hashFact } from '@vers/chain';
 import type { Entry, Stated } from '@vers/chain';
 import type { StageInput, StageOutcome } from '@vers/fight';
 import type { ApplyInput, AvatarCore, ContentDocument, RuleAnswer, Rules } from '@vers/rules';
-import { isJson, resolveThreshold } from '@vers/rules/workshop';
+import { isJson, resolveThreshold } from '@vers/rules/contract';
 import { getDifficulty } from '@vers/worldmap';
 import invariant from 'tiny-invariant';
 

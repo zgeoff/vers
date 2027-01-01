@@ -12,9 +12,13 @@
     "@vers/game-contract": "workspace:*",
     "@vers/game-http": "workspace:*",
     "@vers/play": "workspace:*",
+    "@vers/rules": "workspace:*",
+    "@vers/scripts": "workspace:*",
     "@zgeoff/orpc-cli": "catalog:",
     "@zgeoff/std": "catalog:",
-    "ts-pattern": "catalog:"
+    "tiny-invariant": "catalog:",
+    "ts-pattern": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@types/bun": "catalog:",

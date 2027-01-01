@@ -1,4 +1,4 @@
-import { resolveEffectStats } from '@vers/rules/workshop';
+import { resolveEffectStats } from '@vers/rules/contract';
 import type { StatName } from '@vers/stats';
 import type { WorkshopBuild } from '@vers/workshop-contract';
 import { createInputError } from './create-input-error';

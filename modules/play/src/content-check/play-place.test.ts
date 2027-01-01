@@ -1,13 +1,17 @@
 import { expect, test } from 'bun:test';
-import woods from '@vers/play/starting-content.json';
 import * as rules from '@vers/rules';
 import type { ContentDocument, Rules } from '@vers/rules';
 import invariant from 'tiny-invariant';
-import { checkContent } from '../input/check-content';
+import woods from '../../starting-content.json';
+import { parseContent } from './parse-content';
 import { playPlace } from './play-place';
 
 function setupTest() {
-  const content = checkContent(woods).document;
+  const parsed = parseContent(woods);
+
+  invariant(parsed.kind === 'parsed');
+
+  const content = parsed.document;
   const place = { activity: 'map-fight', pool: 'woods', difficulty: 1 };
 
   const play = (changes: Partial<Rules>, played: ContentDocument = content) =>
@@ -28,9 +32,7 @@ test('it plays every fight of a place through a start and a close', () => {
     },
   });
 
-  invariant(played.kind === 'played');
-
-  expect(played.samples).toHaveLength(200);
+  expect(played).toStrictEqual({ kind: 'played' });
 
   expect(kinds).toStrictEqual(
     Array.from({ length: 200 }, () => ['open-stage', 'close-stage']).flat(),
@@ -109,11 +111,10 @@ test('it fails a pool with an enemy too rare to roll that has no life', () => {
   });
 });
 
-test('it fails a place where only the fight of a device reaches the longest time', () => {
+test('it fails a place whose fights reach the longest time', () => {
   const ctx = setupTest();
 
   const played = ctx.play({
-    // the sample ends on its own, and the stage that an entry opens never does
     createStage: (input, options) => rules.createStage({ ...input, maximumMs: 10 }, options),
     applyEntry: (input, core, draft) => rules.applyEntry({ ...input, stage: null }, core, draft),
   });

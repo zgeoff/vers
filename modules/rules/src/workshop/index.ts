@@ -1,16 +1,11 @@
 import type { Build, FightMoment } from '@vers/fight';
 import { buildStartingAvatar, createCore, pickLevel } from '../avatar/index';
+import { resolveThreshold } from '../avatar/resolve-threshold';
 import { createStage } from '../create-stage';
-import { createEffects } from '../effects.generated';
 import { runSample } from '../run-fight-sample';
-import type { FightSample, FightSampleInput, Rules } from '../types';
+import type { FightSample, FightSampleInput } from '../types';
 
-export { isJson } from '../is-json';
 export { runFightSample as buildFightSample, hasPlayableEnemies } from '../run-fight-sample';
-
-export function resolveEffectStats() {
-  return createEffects().flatMap((effect) => effect.stats);
-}
 
 interface WorkshopBuild {
   readonly level: number;
@@ -64,25 +59,6 @@ export function runWorkshopSample(
     onMoment,
     start: startWorkshopStage,
   });
-}
-
-// the XP at which a level starts, by the rules that play it
-export function resolveThreshold(level: number, rules: Pick<Rules, 'createCore' | 'pickLevel'>) {
-  const core = rules.createCore();
-  let low = 0;
-  let high = 1_000_000_000_000;
-
-  while (low < high) {
-    const xp = Math.floor((low + high) / 2);
-
-    if (rules.pickLevel({ ...core, xp }) < level) {
-      low = xp + 1;
-    } else {
-      high = xp;
-    }
-  }
-
-  return rules.pickLevel({ ...core, xp: low }) === level ? low : undefined;
 }
 
 function startWorkshopStage(...args: Parameters<typeof createStage>) {
