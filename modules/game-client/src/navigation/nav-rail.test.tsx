@@ -30,11 +30,7 @@ test('it links every rail destination to its route, with each feature below the 
 });
 
 test("it draws the chosen destination's label in one colour, against its fill", () => {
-  const rendered = renderWithAddress(
-    <NavRail avatarName="Karnak" hasActivity hasMarket />,
-    '/stash',
-  );
-
+  const rendered = renderWithAddress(<NavRail avatarName="Karnak" hasActivity />, '/stash');
   const classes = [...rendered.getByRole('link', { name: 'Stash' }).classList];
 
   expect(classes.filter((name) => /^(?:hover:)?(?:bg-c|c)_/u.test(name))).toIncludeSameMembers([
