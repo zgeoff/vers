@@ -2,7 +2,6 @@ export type {
   BaseWrite,
   Device,
   DeviceFault,
-  DeviceRefusal,
   DeviceStatus,
   GameAnswer,
   GameClient,
@@ -35,4 +34,4 @@ export { createDevice } from './create-device';
 export { createRulesSource } from './play/create-rules-source';
 export { createDeviceHost } from './screens/create-device-host';
 export type { DeviceHost } from './screens/create-device-host';
-export type { Page, PageCalls, ShownAvatar, WatchedItem } from './screens/types';
+export type { Page, PageCalls } from './screens/types';

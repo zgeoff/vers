@@ -1,3 +1,4 @@
+import type { ShownItem } from '@vers/device-contract';
 import type { RulesVersion } from '@vers/play/contract';
 import type { Rules } from '@vers/rules';
 import type { ChoiceTap } from '../gear/types';
@@ -14,9 +15,7 @@ export type BoundTap = PlayTap & {
 };
 
 // what the player did, named by the entry that opened the fight
-export type FightNews =
-  | { readonly kind: 'fight-started'; readonly openID: string; readonly nodeID: string }
-  | { readonly kind: 'fight-won'; readonly openID: string };
+export type FightNews = Extract<ShownItem, { kind: 'fight-started' | 'fight-won' }>;
 
 export interface RulesFiles {
   readonly prepare: (

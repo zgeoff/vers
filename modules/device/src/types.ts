@@ -1,13 +1,13 @@
 import type { Json } from '@vers/canonical-json';
 import type {
-  ChainLink,
-  DeliverReply,
-  News,
-  OpenedAvatar,
-  Plan,
-  PlayerCalls,
-  RulesVersion,
-} from '@vers/play/contract';
+  DeviceCalls,
+  DeviceInputs,
+  DeviceOutputs,
+  FrameItem,
+  ShownAvatar,
+  ShownStatus,
+} from '@vers/device-contract';
+import type { ChainLink, DeliverReply, News, Plan, PlayerCalls } from '@vers/play/contract';
 import type {
   ContentDocument,
   Fact,
@@ -15,17 +15,13 @@ import type {
   FactReader,
   RecordKey,
   RecordReader,
-  RefusalReason,
   RevealedNode,
-  Rules,
   WearFact,
 } from '@vers/rules';
 import type { createDeviceWriter } from './create-device-writer';
 import type { GearCalls, RightChange, RightUses, SavedRight } from './gear/types';
 import type { FrameFeed } from './play/create-frame-feed';
 import type { FightNews, RulesFiles } from './play/types';
-
-type Stage = ReturnType<Rules['createStage']>;
 
 interface Clock {
   readonly now: () => number;
@@ -42,36 +38,7 @@ export type GameClient = {
     : never;
 };
 
-export type DeviceRefusal =
-  | RefusalReason
-  | 'another-avatar-is-playing'
-  | 'another-fight-is-open'
-  | 'needs-connection'
-  | 'no-avatar-chosen'
-  | 'no-time-left'
-  | 'other-tab-plays'
-  | 'signed-out'
-  | 'update-needed'
-  | 'waiting-for-server';
-
-export interface DeviceStatus {
-  readonly mustSignIn: boolean;
-  readonly mustUpdate: boolean;
-  readonly isOffline: boolean;
-
-  // play goes on at least until then with no delivery. Null with no run or no limit
-  readonly playsUntilMs: number | null;
-  readonly doing:
-    | { readonly kind: 'idle' | 'other-tab-plays' | 'playing' | 'signed-out' }
-    | { readonly kind: 'fight-starts'; readonly atMs: number }
-    | {
-        readonly kind: 'catching-up';
-        readonly fromMs: number;
-        readonly atMs: number;
-        readonly toMs: number;
-      }
-    | { readonly kind: 'stopped'; readonly reason: DeviceRefusal | 'cannot-save' | 'step-differs' };
-}
+export type DeviceStatus = ShownStatus;
 
 export interface PlayPorts {
   readonly clock: Clock;
@@ -123,17 +90,7 @@ export interface ScreenFeed {
   readonly publishStatus: (status: DeviceStatus) => void;
 }
 
-export interface ShownStage {
-  readonly stageID: string;
-  readonly frame: ReturnType<Stage['readSnapshot']>;
-  readonly end: ReturnType<Stage['readOutcome']>['end'];
-  readonly closeID: string | null;
-  readonly hits: ReadonlyArray<{
-    readonly by: string;
-    readonly to: string;
-    readonly lostMilli: number;
-  }>;
-}
+export type ShownStage = Omit<FrameItem, 'kind'>;
 
 interface FaultReporter {
   readonly recordFault: (fault: DeviceFault) => void;
@@ -143,58 +100,27 @@ export type DeviceFault =
   | { readonly kind: 'cannot-save'; readonly cause: unknown }
   | { readonly kind: 'step-differs'; readonly openEntryID: string; readonly version: number };
 
-export interface StartTap {
-  readonly avatarID: string;
-  readonly run: NonNullable<Plan['repeats']>;
-  readonly leavesStageID: string | null;
-}
+export type StartTap = DeviceInputs['startStage'];
 
-export interface LeaveTap {
-  readonly avatarID: string;
-  readonly stageID: string;
-}
+export type LeaveTap = DeviceInputs['leaveStage'];
 
-export type TapAnswer =
-  | { readonly kind: 'written' }
-  | { readonly kind: 'refused'; readonly reason: DeviceRefusal }
-  | { readonly kind: 'stopped'; readonly reason: 'cannot-save' };
+export type TapAnswer = DeviceOutputs['startStage'];
 
-interface SignOutWarning {
-  // whose fights they were. Another tab may have signed another account in since
-  readonly accountID: string;
+type OwnCalls = Pick<
+  DeviceCalls,
+  'askForNews' | 'leaveStage' | 'sendAll' | 'signIn' | 'signOut' | 'startStage'
+>;
 
-  // how many fights the player was told they would lose
-  readonly unsentFights: number;
-}
-
-export interface Device extends GearCalls {
+export interface Device extends GearCalls, OwnCalls {
   readonly writeAbsence: PlayStore['writeAbsence'];
   readonly writeReturn: (from: PlayPoint, nowMs: number) => Promise<StoreAnswer>;
   readonly acknowledgeCloses: PlayStore['acknowledgeCloses'];
   readonly run: (signal: AbortSignal) => Promise<void>;
-  readonly signIn: () => Promise<
-    | { readonly kind: 'signed-in' | 'later-sign-in-won' }
-    | { readonly kind: 'stopped'; readonly reason: DeviceRefusal | 'cannot-save' }
-  >;
-  readonly signOut: (
-    warned: SignOutWarning,
-  ) => Promise<
-    | { readonly kind: 'signed-out' | 'signed-in-since' | 'no-answer' }
-    | { readonly kind: 'more-unsent'; readonly unsent: LostPlay }
-  >;
-  readonly chooseAvatar: (
-    avatarID: string,
-  ) => Promise<
-    { readonly kind: 'chosen' } | { readonly kind: 'refused'; readonly reason: DeviceRefusal }
-  >;
-  readonly startStage: (tap: StartTap) => Promise<TapAnswer>;
-  readonly leaveStage: (tap: LeaveTap) => Promise<TapAnswer>;
+  readonly chooseAvatar: (avatarID: string) => Promise<DeviceOutputs['chooseAvatar']>;
   readonly setAfterDefeat: (afterDefeat: Plan['afterDefeat']) => Promise<StoreAnswer>;
   readonly dismissNotice: (noticeID: string) => Promise<StoreAnswer>;
   readonly writeName: (avatarID: string, name: string) => Promise<StoreAnswer>;
   readonly setOffline: (isOffline: boolean) => void;
-  readonly askForNews: () => Promise<void>;
-  readonly sendAll: () => Promise<{ readonly kind: 'sent' | 'no-answer' }>;
   readonly readStatus: () => DeviceStatus;
 }
 
@@ -204,10 +130,7 @@ type SavedEntry = Extract<ChainLink, { kind: 'entry' }>['entry'];
 
 type Stated = SavedEntry['stated'];
 
-export interface LostPlay {
-  readonly fights: number;
-  readonly playedMs: number;
-}
+export type LostPlay = Omit<DeviceOutputs['readUnsent'], 'accountID'>;
 
 export interface UnsentFight {
   readonly entryID: string;
@@ -307,9 +230,7 @@ export interface SavedNode {
   readonly record: Json | undefined;
 }
 
-export interface StoreAnswer {
-  readonly kind: 'cannot-save' | 'ended' | 'moved' | 'saved';
-}
+export type StoreAnswer = DeviceOutputs['dismissNotice'];
 
 export interface PlayPoint {
   readonly generation?: number;
@@ -382,13 +303,7 @@ export interface SavedAccount {
   readonly isLeaving: boolean;
 }
 
-export interface PlayNotice {
-  readonly id: string;
-  readonly accountID: string;
-  readonly avatarID: string | null;
-  readonly reason: string;
-  readonly lost: LostPlay | null;
-}
+export type PlayNotice = DeviceOutputs['readNotices'][number];
 
 export interface PaidWrite {
   readonly accountID: string;
@@ -398,31 +313,9 @@ export interface PaidWrite {
   readonly paidEntryIDs: ReadonlyArray<string>;
 }
 
-export interface SavedSummary {
-  readonly absence: SavedAbsence | null;
-  readonly generation: number;
-  readonly closes: ReadonlyArray<SavedClose>;
-}
+export type SavedSummary = Omit<ShownAvatar['summary'], 'levelUps'>;
 
-interface SavedAbsence {
-  readonly id: string;
-  readonly fromMs: number;
-  readonly cutoffMs: number | null;
-
-  // the time away that the account doesn't cover, so nothing played in it
-  readonly skippedMs: number;
-}
-
-export interface SavedClose {
-  readonly entryID: string;
-  readonly historyID: string;
-  readonly position: number;
-  readonly absenceID: string | null;
-  readonly xp: number;
-  readonly kills: number;
-  readonly seen: boolean;
-  readonly state: 'unsent' | 'stored' | 'paid' | 'lost';
-}
+export type SavedClose = SavedSummary['closes'][number];
 
 export interface SavedAvatar {
   readonly summary: SavedSummary;
@@ -431,35 +324,12 @@ export interface SavedAvatar {
   readonly sent: SavedSent;
 }
 
-export interface SavedPlay {
-  readonly lastLinkID: string | null;
-  readonly tipEntryID: string | null;
-  readonly openStage: {
-    readonly entryID: string;
-    readonly stageID?: string;
-    readonly version: RulesVersion;
-  } | null;
-  readonly core: Json | null;
-  readonly plan: Plan | null;
-  readonly playedUntilMs: number;
-}
+export type SavedPlay = ShownAvatar['play'];
 
-export interface SavedIdentity {
-  readonly avatarID: string;
-  readonly accountID: string;
-  readonly name: string;
-  readonly way: OpenedAvatar['way'];
-  readonly mapSeed: number;
-  readonly historyID: string;
-  readonly historyAfterID: string | null;
-}
+export type SavedIdentity = ShownAvatar['identity'];
 
-export interface SavedSent {
-  readonly lastStoredID: string | null;
-  readonly planNumber: number;
+export interface SavedSent extends Omit<ShownAvatar['sent'], 'settledID'> {
   readonly news: News | null;
-  readonly newsAtMs: number;
-  readonly endedBy: string | null;
 }
 
 export interface Place {

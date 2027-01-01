@@ -58,6 +58,8 @@ await device.signIn(); // the screens' side calls it after every login. → { ki
 await device.signOut({ accountID, unsentFights: 2 }); // what the player was shown and agreed to lose, from readUnsent
 // → { kind: 'signed-out' | 'signed-in-since' | 'no-answer' } | { kind: 'more-unsent', unsent: LostPlay }
 
+// libs/device-contract holds the schemas of the two types below
+
 type DeviceRefusal =
   | RefusalReason // from the rules
   | 'another-avatar-is-playing'

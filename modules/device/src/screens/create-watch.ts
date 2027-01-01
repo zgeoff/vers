@@ -1,7 +1,7 @@
 import { stringifyCanonical } from '@vers/canonical-json';
+import type { ShownItem } from '@vers/device-contract';
 import type { FightNews } from '../play/types';
 import type { DeviceStatus, ShownStage } from '../types';
-import type { WatchedItem } from './types';
 
 // It holds at most one status, one change and a frame of each of two stages, in the order they came,
 // so they never pile up here. A frame that a newer one replaces takes its hit numbers with it. Each
@@ -9,10 +9,10 @@ import type { WatchedItem } from './types';
 export function createWatch(status: DeviceStatus | null) {
   const state = { isEnded: false };
   let lastRead = '';
-  let waiting: ReadonlyArray<WatchedItem> = status ? [{ kind: 'status', status }] : [];
+  let waiting: ReadonlyArray<ShownItem> = status ? [{ kind: 'status', status }] : [];
   let gate = Promise.withResolvers<void>();
 
-  const setWaiting = (items: ReadonlyArray<WatchedItem>) => {
+  const setWaiting = (items: ReadonlyArray<ShownItem>) => {
     waiting = items;
 
     gate.resolve();
@@ -52,7 +52,7 @@ export function createWatch(status: DeviceStatus | null) {
 
       setWaiting([]);
     },
-    read: async function* read(): AsyncGenerator<WatchedItem> {
+    read: async function* read(): AsyncGenerator<ShownItem> {
       while (!state.isEnded) {
         const next = gate.promise;
         const [item, ...rest] = waiting;

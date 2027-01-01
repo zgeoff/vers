@@ -1,7 +1,8 @@
 import type { Json } from '@vers/canonical-json';
+import type { ShownAvatar } from '@vers/device-contract';
 import type { SavedAvatar } from '../types';
 import type { SavedRules } from './read-saved-rules';
-import type { SavedGear, ShownAvatar, ShownLevelUps } from './types';
+import type { SavedGear, ShownLevelUps } from './types';
 
 interface ShownParts {
   readonly gear: SavedGear;
