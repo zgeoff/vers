@@ -232,6 +232,40 @@ jobs:
       - name: Check the workshop page
         run: bun run --cwd apps/workshop-web test:page
 
+  # Removes each feature and each effect from a copy of the repo, one at a time, and runs every test
+  # that is left. It starts the Postgres test container and installs Litestream by itself.
+  removal:
+    needs: [pick-tests, checks, checks-web]
+    if: ${{ fromJSON(needs.pick-tests.outputs.runs)['removal'] }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      LEFTHOOK: 0
+    concurrency:
+      group: ${{ github.workflow }}-removal-${{ github.sha }}
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.23.0
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+
+      - name: Install Dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Remove each feature and effect in turn
+        run: bun run walls --delete-each
+
   e2e:
     needs: [pick-tests, checks, checks-web]
     if: ${{ fromJSON(needs.pick-tests.outputs.runs)['e2e'] }}
@@ -518,6 +552,7 @@ jobs:
         desktop,
         simulator,
         workshop-page,
+        removal,
         images,
         images-check,
         manifest,
@@ -579,6 +614,7 @@ jobs:
         desktop,
         simulator,
         workshop-page,
+        removal,
         images,
         images-check,
       ]
@@ -663,6 +699,7 @@ jobs:
         desktop,
         simulator,
         workshop-page,
+        removal,
         images,
         images-check,
       ]
@@ -726,6 +763,7 @@ jobs:
         desktop,
         simulator,
         workshop-page,
+        removal,
         images,
         images-check,
         manifest,
@@ -813,6 +851,7 @@ jobs:
         desktop,
         simulator,
         workshop-page,
+        removal,
         images,
         images-check,
         migrate,
@@ -897,6 +936,7 @@ jobs:
         desktop,
         simulator,
         workshop-page,
+        removal,
         images,
         images-check,
         migrate,
@@ -963,6 +1003,7 @@ jobs:
         desktop,
         simulator,
         workshop-page,
+        removal,
         images,
         images-check,
         migrate,
@@ -1026,6 +1067,7 @@ jobs:
         desktop,
         simulator,
         workshop-page,
+        removal,
         images,
         images-check,
         migrate,
@@ -1131,6 +1173,7 @@ jobs:
         desktop,
         simulator,
         workshop-page,
+        removal,
         images,
         images-check,
         manifest,
@@ -1279,6 +1322,7 @@ jobs:
         desktop,
         simulator,
         workshop-page,
+        removal,
         images,
         images-check,
         migrate,
@@ -1326,12 +1370,13 @@ jobs:
             checks-web=${{ needs.checks-web.result }}, python=${{ needs.python.result }}, e2e=${{
             needs.e2e.result }}, offline=${{ needs.offline.result }}, desktop=${{
             needs.desktop.result }}, simulator=${{ needs.simulator.result }}, workshop-page=${{
-            needs.workshop-page.result }}, images=${{ needs.images.result }}, images-check=${{
-            needs.images-check.result }}, migrate=${{ needs.migrate.result }}, manifest=${{
-            needs.manifest.result }}, preflight=${{ needs.preflight.result }}, full-stack-e2e=${{
-            needs.full-stack-e2e.result }}, deploy=${{ needs.deploy.result }}, engine-versions=${{
-            needs.engine-versions.result }}, rules=${{ needs.rules.result }}, verify=${{
-            needs.verify.result }}, infra=${{ needs.infra.result }}
+            needs.workshop-page.result }}, removal=${{ needs.removal.result }}, images=${{
+            needs.images.result }}, images-check=${{ needs.images-check.result }}, migrate=${{
+            needs.migrate.result }}, manifest=${{ needs.manifest.result }}, preflight=${{
+            needs.preflight.result }}, full-stack-e2e=${{ needs.full-stack-e2e.result }}, deploy=${{
+            needs.deploy.result }}, engine-versions=${{ needs.engine-versions.result }}, rules=${{
+            needs.rules.result }}, verify=${{ needs.verify.result }}, infra=${{ needs.infra.result
+            }}
           CANCELLED_NEED: ${{ contains(needs.*.result, 'cancelled') }}
           GITHUB_TOKEN: ${{ github.token }}
         run: bun run ci:discord-alert

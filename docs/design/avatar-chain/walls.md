@@ -27,6 +27,7 @@ flowchart LR
 | `bun run walls --write`                 | Writes the generated lists, the packages that need each feature or effect, and `walls.json`     |
 | `bun run walls --delete <name>`         | [Removes one feature or effect](#take-each-feature-out) from a copy of the repo, and tests that |
 | `bun run walls --delete <name> --apply` | Removes it from your working copy, and lists the content lines still to edit                    |
+| `bun run walls --delete-each`           | Removes and tests every feature and effect in turn, each from a copy of its own                 |
 
 ## Import rules
 
@@ -58,11 +59,15 @@ These entries refine them:
 - A module's test files and `test-utils/` import a SQLite adapter to open a file. They can't get it
   from `testing/sqlite-test`, which imports each module that owns tables.
 - A type check with no browser types and no Bun types covers the device and the rules.
-- A check keeps feature names out of the core and the workshop's name out of the game, and a lint
-  rule refuses another package's name in a string. They stop a guild tied into the shop with no
-  import to show it.
-- Only a generated list imports an effect. Only a generated list, or a module that joins two
-  features, imports a feature.
+- [Checks 9 and 10](#the-checks-that-vers-keeps) keep the workshop's name out of the game, and each
+  feature's and effect's name out of the core and the others. They stop a guild tied into the shop
+  with no import to show it.
+- Only a generated list, or a file in `testing/`, imports an effect. A module that joins two
+  features imports a feature too. The tests of the core import neither, so they still pass when it
+  goes.
+- From the core, a feature imports only the kit and `item`, and an effect only `fight`. Lint takes
+  each module that `.oxlintrc.json` doesn't list as core for a feature or an effect. A test keeps
+  that list equal to `core` in `walls.json`.
 
 `zgeoff/no-unported-call` stays on for apps and services. Give no package a `turbo.json` tag. Turbo
 counts test dependencies and follows every chain, so it would refuse a module whose tests use a real
@@ -107,8 +112,11 @@ can make replay diverge and leave the fight unpaid. Enforce the list with one li
 9. **Game code never names the workshop.** No file in `modules`, `services` or `libs` holds the word
    or has it in its path, except in `modules/workshop` and `libs/workshop-contract`. This stops an
    export that only the workshop calls, which no import rule sees.
+10. **Only its own folders name a feature or an effect.** No other file in `modules`, `services`,
+    `libs` or `adapters` holds the name, in a string, an identifier or a comment. The generated
+    lists, the tests and the original game are left out.
 
-Checks 1 to 6 and check 9 run in `bun run walls` on every pull request. Each contract lib commits a
+Checks 1 to 6, 9 and 10 run in `bun run walls` on every pull request. Each contract lib commits a
 snapshot of its calls, and CI fails when the snapshot is stale.
 
 ### Generated lists
@@ -164,8 +172,7 @@ fails when another feature or the core needs an edit. It runs no browser suite. 
 the command removes the feature or effect from your working copy, and lists the content lines still
 to edit.
 
-Before you run a removal yourself, start the database that the tests use with
-`bun run pg:test-container:start`.
+The tests need Docker, and the command starts the database that they use.
 
 - Remove the shop. Fights still pay XP and drops, online and offline.
 - Remove the guild. Two players still trade.
@@ -192,7 +199,8 @@ rule has no planted fault.
 | A screen imports `modules/device`                     | The rule on the client  |
 | The shop's screen imports the accounts contract       | The entry for screens   |
 | `Date.now()` in an effect, and `Math.random()`        | The rule on the fight   |
-| `shop` compares `report.stream` with `'quests'`       | The rule on names       |
+| `play` imports `quests`, and an effect `stats`        | The entries for the kit |
+| `shop` compares `report.stream` with `'quests'`       | Check 10                |
 | A call that takes `{ base, affixes }`                 | Check 3                 |
 | An effect whose example ends the same without it      | Check 5                 |
 

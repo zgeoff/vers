@@ -39,6 +39,8 @@ export async function runCopyChecks(copy: string, run: Run) {
     ['scripts/src/bin/write-game-image.ts'],
     ['run', 'walls'],
     ['run', 'typecheck'],
+    ['run', 'pg:test-container:start'],
+    ['run', 'litestream:install'],
     ['run', 'test', `--concurrency=${tasks}`],
     ['testing/foundation/src/bin/pay-fight.ts'],
   ]) {
