@@ -48,7 +48,7 @@ export function useStartRun(avatar: ShownAvatar): StartRun {
       if (answer.kind === 'refused' && answer.reason === 'another-fight-is-open') {
         const latest = await device.readAvatar({ avatarID: input.avatar.identity.avatarID });
 
-        if (latest && parts.address.read() === path) {
+        if (latest && !('kind' in latest) && parts.address.read() === path) {
           answer = await startStage(device, { ...input, avatar: latest });
         }
       }
