@@ -92,7 +92,7 @@
         "bench/*.spec.ts"
       ]
     },
-    "libs/testing/qa-account": {
+    "testing/test-accounts": {
       "entry": ["src/bin/*.ts"]
     },
     "testing/service-test-utils": {

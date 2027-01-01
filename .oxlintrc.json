@@ -547,7 +547,6 @@
           "modules/worldmap",
           "testing/load-harness",
           "testing/mock-services",
-          "libs/testing/qa-account",
           "services/activity",
           "services/replay-old"
         ]
@@ -700,9 +699,7 @@
         "libs/data/db/src/test-support/resolve-test-db-target.ts",
         "libs/data/db/test-setup.ts",
         "libs/game/idle-client/test-setup.ts",
-        "libs/service/service-utils/src/otel/read-telemetry-resource.ts",
-        "libs/testing/qa-account/src/env.ts",
-        "libs/testing/qa-account/src/require-env-var.ts"
+        "libs/service/service-utils/src/otel/read-telemetry-resource.ts"
       ],
       "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["process.env"] }] }
     },
@@ -775,13 +772,6 @@
     {
       "files": ["libs/service/service-runtime/src/logging/configure-logging.ts"],
       "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["process.stdout"] }] }
-    },
-    {
-      "files": [
-        "libs/testing/qa-account/src/bin/qa-reset.ts",
-        "libs/testing/qa-account/src/bin/qa-seed.ts"
-      ],
-      "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["process.argv", "process.exit"] }] }
     },
     {
       // kysely-ctl names a migration or a seed `<timestamp>_<name>.ts` and loads it

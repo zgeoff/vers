@@ -85,7 +85,7 @@ libs/       device-contract  game-contract  ledger-contract  replay-contract
             caller  canonical-json  report  trace
 testing/    core-simulator  foundation  ledger-checks  rules-file  sqlite-test
             device-suite  device-browser-test  contract-snapshot  test-signer
-            qa-account  mock-services  service-test-utils  client-test-utils  test-utils
+            test-accounts  mock-services  service-test-utils  client-test-utils  test-utils
 infra/  scripts/  docs/  patches/
 ```
 
@@ -97,6 +97,7 @@ Here is what the packages with the least obvious names are for.
 | `libs/chain-contract`         | The shapes of a chain's entries and steps, with the content as JSON |
 | `testing/foundation`          | Starts keys, replay, game and features together, for tests          |
 | `testing/device-browser-test` | Runs the device's store in real browsers                            |
+| `testing/test-accounts`       | Holds the commands that make and reset a test account               |
 | `testing/contract-snapshot`   | Writes the `contract.json` that a lib commits for its oRPC contract |
 | `testing/service-test-utils`  | Gives a service's tests their callers, tokens and test database     |
 

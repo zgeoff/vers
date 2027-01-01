@@ -14,12 +14,6 @@ export interface SeedEntropy {
   readonly userSeed: number;
 }
 
-export interface HostTarget {
-  readonly host: string;
-  readonly isLoopback: boolean;
-  readonly protocol: string;
-}
-
 export type QAUserParse =
   | { readonly kind: 'parsed'; readonly user: QAUser }
   | { readonly kind: 'refused'; readonly reason: QAAccountNameInvalidReason };

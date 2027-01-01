@@ -1,18 +1,18 @@
 import { randomBytes } from 'node:crypto';
 import { isDefinedError, safe } from '@orpc/client';
 import { CreateQAAccountInputSchema } from '@vers/contract-activity';
+import { parseQAUser } from '@vers/qa-account/parse-qa-user';
 import { runCommandLine } from '@vers/scripts';
 import { define } from 'gunshi';
 import * as z from 'zod';
 import { buildPasswordFromBytes } from '../build-password-from-bytes';
 import { createQAClient } from '../create-qa-client';
-import { findOriginRefusal } from '../find-origin-refusal';
 import { formatQARequestError } from '../format-qa-request-error';
 import { formatQAUserRefusal } from '../format-qa-user-refusal';
-import { parseHostTarget } from '../parse-host-target';
-import { parseQAUser } from '../parse-qa-user';
 import { QA_SEED_ARGS } from '../qa-seed-args';
 import { requireEnvVar } from '../require-env-var';
+import { findOriginRefusal } from '../target/find-origin-refusal';
+import { parseHostTarget } from '../target/parse-host-target';
 
 const PASSWORD_ENTROPY_BYTES = 20;
 
