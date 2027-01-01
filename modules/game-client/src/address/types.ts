@@ -1,3 +1,5 @@
+import type { screens } from '../screens.generated';
+
 export type GamePath =
   | '/activity'
   | '/avatar'
@@ -7,11 +9,10 @@ export type GamePath =
   | '/explore'
   | '/explore/current'
   | `/explore/node/${string}`
-  | '/market'
-  | `/market/listing/${string}`
   | '/respite'
   | '/settings'
-  | '/stash';
+  | '/stash'
+  | `/${keyof typeof screens}`;
 
 // the app that hosts the screens owns the address, and says where each path lives in it
 export interface GameAddress {

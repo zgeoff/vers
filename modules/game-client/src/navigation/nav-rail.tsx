@@ -1,39 +1,35 @@
 import { Icon } from '@vers/design-system';
 import { css, cx } from '@vers/styled-system/css';
+import type { ComponentType } from 'react';
+import type { GamePath } from '../address';
 import { GameLink } from '../address/game-link';
 import { isWithinPath } from '../address/is-within-path';
 import { useAddress } from '../address/use-address';
 import { AvatarChip } from './avatar-chip';
 
-type RailTarget =
-  | '/activity'
-  | '/avatar'
-  | '/codex'
-  | '/explore'
-  | '/market'
-  | '/respite'
-  | '/settings'
-  | '/stash';
-
 interface RailItem {
-  readonly Glyph: typeof Icon.Respite;
+  readonly Glyph: ComponentType<{ readonly className?: string }>;
   readonly label: string;
-  readonly to: RailTarget;
+  readonly to: GamePath;
 }
 
-const RAIL_GROUPS: ReadonlyArray<ReadonlyArray<RailItem>> = [
-  [{ Glyph: Icon.Encounter, label: 'Engage', to: '/activity' }],
-  [
-    { Glyph: Icon.Respite, label: 'Respite', to: '/respite' },
-    { Glyph: Icon.Explore, label: 'Explore', to: '/explore' },
-  ],
-  [
-    { Glyph: Icon.Avatar, label: 'Avatar', to: '/avatar' },
-    { Glyph: Icon.Stash, label: 'Stash', to: '/stash' },
-    { Glyph: Icon.Market, label: 'Market', to: '/market' },
-    { Glyph: Icon.Wiki, label: 'Codex', to: '/codex' },
-    { Glyph: Icon.Account, label: 'Settings', to: '/settings' },
-  ],
+const PLAY_GROUP: ReadonlyArray<RailItem> = [
+  { Glyph: Icon.Encounter, label: 'Engage', to: '/activity' },
+];
+
+const PLACE_GROUP: ReadonlyArray<RailItem> = [
+  { Glyph: Icon.Respite, label: 'Respite', to: '/respite' },
+  { Glyph: Icon.Explore, label: 'Explore', to: '/explore' },
+];
+
+const OWN_ITEMS: ReadonlyArray<RailItem> = [
+  { Glyph: Icon.Avatar, label: 'Avatar', to: '/avatar' },
+  { Glyph: Icon.Stash, label: 'Stash', to: '/stash' },
+];
+
+const HELP_ITEMS: ReadonlyArray<RailItem> = [
+  { Glyph: Icon.Wiki, label: 'Codex', to: '/codex' },
+  { Glyph: Icon.Account, label: 'Settings', to: '/settings' },
 ];
 
 const rail = css({
@@ -60,20 +56,26 @@ const divider = css({
 
 interface NavRailProps {
   readonly avatarName: string | null;
+
+  // a button for each feature, below the stash
+  readonly features?: ReadonlyArray<RailItem>;
   readonly hasActivity: boolean;
-  readonly hasMarket: boolean;
 }
 
+const NO_FEATURES: ReadonlyArray<RailItem> = [];
+
 export function NavRail(props: Readonly<NavRailProps>) {
+  const features = props.features ?? NO_FEATURES;
+  const groups = [PLAY_GROUP, PLACE_GROUP, [...OWN_ITEMS, ...features, ...HELP_ITEMS]];
+
   return (
     <nav aria-label="Game navigation" className={rail}>
       <AvatarChip avatarName={props.avatarName} />
       <span aria-hidden className={divider} />
-      {RAIL_GROUPS.map((group, index) => (
+      {groups.map((group, index) => (
         <RailGroup
           key={group[0]?.to ?? index}
           hasActivity={props.hasActivity}
-          hasMarket={props.hasMarket}
           items={group}
           showDivider={index > 0}
         />
@@ -84,7 +86,6 @@ export function NavRail(props: Readonly<NavRailProps>) {
 
 interface RailGroupProps {
   readonly hasActivity: boolean;
-  readonly hasMarket: boolean;
   readonly items: ReadonlyArray<RailItem>;
   readonly showDivider: boolean;
 }
@@ -134,16 +135,11 @@ const railLabel = css({
 
 function RailGroup(props: Readonly<RailGroupProps>) {
   const address = useAddress();
-  const visible = props.items.filter((item) => item.to !== '/market' || props.hasMarket);
-
-  if (visible.length === 0) {
-    return null;
-  }
 
   return (
     <>
       {props.showDivider ? <span aria-hidden className={divider} /> : null}
-      {visible.map((item) =>
+      {props.items.map((item) =>
         // the engagement view has nothing to show without a running activity — a click would only
         // bounce off its guard, so the rail entry stays inert until one is live
         item.to === '/activity' && !props.hasActivity ? (

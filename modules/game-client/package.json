@@ -18,7 +18,6 @@
     "./layout": "./src/layout/index.ts",
     "./map": "./src/map/index.ts",
     "./map/test-utils": "./src/map/test-utils/index.ts",
-    "./market": "./src/market/index.ts",
     "./navigation": "./src/navigation/index.ts",
     "./rendering": "./src/rendering/index.ts",
     "./respite": "./src/respite/index.ts",

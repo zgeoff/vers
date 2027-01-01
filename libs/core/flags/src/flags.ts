@@ -6,5 +6,4 @@ export const FLAGS = {
     description:
       'Live WebGPU/R3F game canvas and avatar satellite; off renders inert placeholder canvases',
   },
-  market: { defaultValue: false, description: 'Market screen and its listings' },
 } as const satisfies Readonly<Record<string, FlagDefinition>>;

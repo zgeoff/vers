@@ -10,6 +10,5 @@ export async function resolveFlags(): Promise<Readonly<Record<FlagKey, boolean>>
       'game-renderer',
       FLAGS['game-renderer'].defaultValue,
     ),
-    market: await client.getBooleanValue('market', FLAGS.market.defaultValue),
   };
 }

@@ -20,7 +20,6 @@ import { CentredMessage } from './frame/centred-message';
 import { GameNews } from './frame/game-news';
 import { LiveNavRail } from './frame/live-nav-rail';
 import { SaveStatusLine } from './frame/save-status-line';
-import { RouteScreen } from './route-screen';
 import { pickRedirect } from './routes/pick-redirect';
 import { pickRoute } from './routes/pick-route';
 import { useLiveAddress } from './routes/use-live-address';
@@ -120,7 +119,7 @@ export function Game() {
       <SatelliteStack />
       <SaveStatusLine />
       {/* a sign-out asks its own question there, and one dialog opens at a time */}
-      {route?.screen !== 'settings' && <GameNews />}
+      {route?.path !== '/settings' && <GameNews />}
       <LiveNavRail />
       {route?.presentation === 'ambient' ? (
         <GameSheet
@@ -131,7 +130,7 @@ export function Game() {
           <PlayNews />
           <SignInLine />
           <UpdateLine />
-          <RouteScreen route={route} />
+          <route.Page />
         </GameSheet>
       ) : (
         route && (
@@ -139,7 +138,7 @@ export function Game() {
             <PlayNews />
             <SignInLine />
             <UpdateLine />
-            <RouteScreen route={route} />
+            <route.Page />
           </>
         )
       )}

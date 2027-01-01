@@ -84,7 +84,6 @@ test('it serves the favicon and the robots policy as static files', async ({ req
       'Disallow: /avatar',
       'Disallow: /codex',
       'Disallow: /explore',
-      'Disallow: /market',
       'Disallow: /respite',
       'Disallow: /settings',
       'Disallow: /stash',

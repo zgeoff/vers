@@ -1,6 +1,7 @@
 import { expect, mock, test } from 'bun:test';
 import { waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { listFeatures } from '../feature-host/list-features';
 import { buildMockAvatar } from '../test-utils/build-mock-avatar';
 import { createStubDevice } from '../test-utils/create-stub-device';
 import { openGame } from '../test-utils/open-game';
@@ -19,6 +20,17 @@ test('it opens and goes from screen to screen with no connection', async () => {
   expect(heading).toBeInTheDocument();
   expect(document.title).toBe('vers | Avatar');
   expect(game.visited).toStrictEqual(['/respite', '/avatar']);
+});
+
+test('it shows a button for each feature of the generated list', async () => {
+  const stub = createStubDevice(buildMockAvatar());
+  const game = openGame({ device: stub.device, path: '/codex' });
+
+  await game.findByRole('heading', { name: 'Codex' });
+
+  const hrefs = game.getAllByRole('link').map((link) => link.getAttribute('href'));
+
+  expect(hrefs).toIncludeAllMembers(listFeatures().map((feature) => `/game${feature.path}`));
 });
 
 test.each([

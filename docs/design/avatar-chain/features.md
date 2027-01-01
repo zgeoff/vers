@@ -139,7 +139,7 @@ answers `done` again, even when a restore has lost its offer.
 
 ```ts
 // modules/game-client/src/shop
-export const screen: FeatureScreen = { title: 'Shop', Icon: ShopIcon, Page: ShopPage };
+export const screen: FeatureScreen = { title: 'Shop', Icon: Icon.Market, Page: ShopPage };
 
 // in ShopPage. `shop` calls the feature for the avatar that is open
 const shop = useFeature('shop', contract);
@@ -320,11 +320,14 @@ declare function useFeature<Contract extends FeatureContract>(
   contract: Contract,
 ): FeatureClient<Contract>;
 interface FeatureScreen {
-  readonly title: string; // its button in the menu reads this, beside the icon
-  readonly Icon: () => unknown; // a React component, as Page is
-  readonly Page: () => unknown;
+  readonly title: string; // its button in the menu reads this, beside the icon, and so does its page
+  readonly Icon: ComponentType<{ className?: string }>;
+  readonly Page: ComponentType;
 }
 ```
+
+- The game gives each screen of the [generated list](./walls.md#generated-lists) a button in the
+  menu and a page at `/<name>`, such as `/play/shop`.
 
 - `submitWithYes` answers `needs-yes` when `yes` is null, and when the ledger refuses with
   `no-consent`. It submits otherwise, and gives the ledger's answer.
