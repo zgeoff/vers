@@ -221,9 +221,16 @@ test('it dresses the avatar in a sword, and publishes a change that the next dro
 
   const held = new Set(before.goods.gear.map((row) => row.item.id));
 
-  const oldSwords = before.goods.gear.filter((row) => row.item.base === 'rusty-sword');
+  const oldSwords = before.goods.gear
+    .map((row) => row.item)
+    .filter((item) => item.base === 'rusty-sword');
 
   expect(oldSwords).not.toHaveLength(0);
+
+  expect(oldSwords.map((item) => item.baseLines)).toStrictEqual(
+    oldSwords.map(() => [{ stat: 'fight/damage', amount: 8000 }]),
+  );
+
   expect(after.goods.gear).toStrictEqual(expect.arrayContaining(before.goods.gear));
 
   const swords = after.goods.gear
