@@ -55,7 +55,7 @@ function setupTest() {
     ],
   });
 
-  return { reader, counter, kills, report, file };
+  return { reader, counter, kills, report, file, engine: opened.engine };
 }
 
 test('it copies a repeated page once and resumes after pruning', () => {
@@ -110,6 +110,26 @@ test('it rolls back a batch, isolates the third report and lets another reader f
   resume();
 
   expect([delay, before, ctx.kills('slow'), ctx.kills('fast')]).toStrictEqual([1000, 4, 200, 200]);
+});
+
+test('it writes nothing while the game has no new report', async () => {
+  const ctx = setupTest();
+  const deliver = ctx.counter('wolves');
+
+  ctx.reader.copy(0, { kind: 'reports', reports: [ctx.report(1)], last: 1 }, 10);
+
+  deliver();
+
+  const before = ctx.engine.all('SELECT total_changes() AS count', []);
+
+  await ctx.reader.poll(
+    () => Promise.resolve({ kind: 'reports', reports: [], last: 1 }),
+    () => 20,
+  );
+
+  deliver();
+
+  expect(ctx.engine.all('SELECT total_changes() AS count', [])).toStrictEqual(before);
 });
 
 test('it refuses a skipped number without advancing either cursor', () => {

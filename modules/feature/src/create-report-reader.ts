@@ -119,7 +119,10 @@ export function createReportReader(file: SQLiteFile) {
         );
       }
 
-      writeCursor(tx, 'play', page.last);
+      // every write is copied to the backup, and an idle game answers with no reports each second
+      if (page.reports.length > 0) {
+        writeCursor(tx, 'play', page.last);
+      }
     });
   };
 
