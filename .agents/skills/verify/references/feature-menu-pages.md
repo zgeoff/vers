@@ -43,5 +43,6 @@ bun verify action query-file --service game --query "select owner, name, amount 
 
 ## Gotchas
 
-- Two items can have the same name. Click a `Sell` by the `--ref` that the snapshot gave it.
+- When two items have the same name, a click by that name fails. Click one by the `--ref` that the
+  snapshot gave it.
 - A sold item can stay in the list for a moment, until the page has read the goods again.

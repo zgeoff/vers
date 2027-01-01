@@ -133,9 +133,10 @@ answers `done` again, even when a restore has lost its offer.
   Read the offers again each time that the player's goods change.
 - Refuse an item that the avatar wears or keeps ready offline before you call `sell`, and say how to
   free it. The ledger refuses it too, but only once the player has agreed.
-- Keep nothing about a sale on the page. To learn how a sale ended whose reply was lost, the player
-  presses Sell again. A sale that went through answers `done` again. One that didn't is asked again,
-  at the saved price.
+- When no reply to a sale comes, offer the player a button that calls `sell` again for the same
+  item, even when the item has left the list. For a sale that went through, `sell` answers `done`
+  again. For one that didn't, `payWithYes` asks the player again, at the saved price. Never infer a
+  sale from a missing item.
 - Say for each refusal what the player still has and what to do next.
 
 ```ts
@@ -151,7 +152,7 @@ const answer = await payWithYes((yes) => shop.sell({ itemID, yes }));
 // → a PayAnswer other than 'needs-yes', or { kind: 'not-wanted' }, or { kind: 'cancelled' }
 ```
 
-In an online game the page needs a connection, and without one it says so.
+In an online game the page needs a connection, and without one it says why it is off.
 
 ## Contracts of the kit
 
@@ -333,10 +334,10 @@ interface FeatureScreen {
   yes through [the device's port](./device.md#the-interface).
 - `payWithYes` calls with null first. On `needs-yes`, it asks the player, with what leaves the
   avatar and what comes, each by name. Once they agree, [accounts](./accounts.md) signs the moves
-  for `feature`, and it calls again with the yes. Offline, it asks the same, and the signer agrees
-  at once. A player who leaves the page doesn't agree.
-- It asks twice at most for one press. After that, it shows a fault, because a yes that was just
-  signed can't be refused twice.
+  for `feature`, and `payWithYes` calls again with the yes. Offline, it asks the same, and the
+  signer agrees at once. A player who leaves the page doesn't agree.
+- `payWithYes` asks twice at most for one press. After that, it shows a fault, because a yes that
+  was just signed can't be refused twice.
 - When a call answers `done`, `useFeature` has the device [ask for news](./device.md#playing). Each
   fight that starts once that news is saved names a mark that the call gave.
 - On `unknown`, `payWithYes` sends the same yes after 1, 2 and 4 seconds. It then tells the player
