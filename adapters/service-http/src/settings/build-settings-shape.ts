@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Settings } from '../types';
+import { accountsShape } from './accounts-shape';
 import { commonShape } from './common-shape';
 import { urlFields } from './url-fields';
 
@@ -17,6 +18,7 @@ export function buildSettingsShape(service: Settings['service']): z.ZodRawShape 
   return {
     ...Object.fromEntries(urlFields[service].map((field) => [field, url])),
     ...commonShape,
+    ...(service === 'accounts' && accountsShape),
     ...(service === 'keys' && { LOOT_ROOT: lootRoot }),
     ...(signs && { SIGNING_KEY: signingKey }),
   };

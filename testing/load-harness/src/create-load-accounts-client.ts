@@ -1,13 +1,12 @@
 import { createORPCClient } from '@orpc/client';
 import type { RouterContractClient } from '@orpc/contract';
 import type { accountsContract } from '@vers/accounts-contract';
-import { buildRPCLink } from '@vers/contract-base';
-import { createServiceToken } from '@vers/service-auth';
-import type { CryptoKey } from 'jose';
+import { createSignInLink } from '@vers/accounts-http';
+import { systemClock } from '@zgeoff/std';
 
 interface LoadAccountsDeps {
   readonly accountsServiceURL: string;
-  readonly privateKey: CryptoKey;
+  readonly webSigningKey: string;
 }
 
 interface LoadCallContext {
@@ -18,19 +17,19 @@ export function createLoadAccountsClient(
   deps: Readonly<LoadAccountsDeps>,
 ): RouterContractClient<typeof accountsContract, LoadCallContext> {
   return createORPCClient(
-    buildRPCLink<LoadCallContext>({
-      headers: async (options) => ({
-        authorization: `Bearer ${await createServiceToken({
-          audience: 'accounts',
-          issuer: 'app-web',
-          privateKey: deps.privateKey,
-          ...(options.context.actingUserID !== undefined && {
-            actingUserID: options.context.actingUserID,
-          }),
-        })}`,
-      }),
-      origin: deps.accountsServiceURL,
-      url: '/rpc',
-    }),
+    createSignInLink<LoadCallContext>(
+      {
+        from: 'web',
+        origin: deps.accountsServiceURL,
+        privateKey: deps.webSigningKey,
+        clock: systemClock,
+        send: (request, timeoutMs) => fetch(request, { signal: AbortSignal.timeout(timeoutMs) }),
+        readTrace: () => {},
+      },
+      (context) =>
+        context.actingUserID === undefined
+          ? null
+          : { accountID: context.actingUserID, sessionID: null },
+    ),
   );
 }

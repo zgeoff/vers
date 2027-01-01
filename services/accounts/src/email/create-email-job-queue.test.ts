@@ -2,6 +2,7 @@ import { expect, mock, onTestFinished, test } from 'bun:test';
 import { getLogger } from '@logtape/logtape';
 import * as mail from '@vers/mail-resend';
 import { RESEND_ENDPOINT_URL, network, sentEmails } from '@vers/mail-resend/mocks';
+import { withRootSpan } from '@vers/telemetry-otel/trace';
 import { createInMemoryLogs, createInMemoryMetrics } from '@vers/test-utils/bun';
 import { waitFor } from '@zgeoff/testing';
 import { createFakeClock } from '@zgeoff/testing/clock';
@@ -26,6 +27,7 @@ function setupTest() {
     logger: getLogger(['test-email-job-queue']),
     onError: mock<() => void>(),
     onJobFailed,
+    runInTrace: withRootSpan,
     templates: mail,
   });
 

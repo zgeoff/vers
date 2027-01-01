@@ -21,13 +21,14 @@ depend on the contract, neither on each other.
 | `@vers/contract-<service>` | `contracts/<service>`          | that service, its callers, and any contract that reuses its schemas |
 | `@vers/accounts-contract`  | `libs/accounts-contract`       | the accounts service, its callers                                   |
 | `@vers/contract-base`      | `libs/contract-base`           | contract packages, the service runtime, and every client            |
-| `@vers/service-runtime`    | `libs/service/service-runtime` | services, the web app, and scripts                                  |
+| `@vers/service-runtime`    | `libs/service/service-runtime` | the original game's services, the web app, and scripts              |
 
 A `@vers/contract-<service>` package holds one service's API declaration. `@vers/accounts-contract`
 holds the accounts service's declaration, grouped into `user`, `session`, `verification`, `email`
 and `qa`. `@vers/contract-base` holds the standard error set, the base route builders every contract
 shares, the HTTP status of each error code, and the RPC link every HTTP client uses. The service
-runtime (`@vers/service-runtime`) holds the Elysia app every service composes.
+runtime (`@vers/service-runtime`) holds the Elysia app that each of the original game's services
+composes.
 
 Why one contract package per service rather than a single `@vers/contracts` with subpath exports:
 
@@ -99,10 +100,12 @@ const getCurrentUser = os.getCurrentUser.handler(({ context, errors }) => {
 });
 ```
 
-Every handler is typechecked against its declaration: inputs, outputs, and error payloads. The oRPC
-router mounts on Elysia at `/rpc`, and the web service and the original game's services call that
-path over the oRPC RPC protocol. The web service calls accounts at `/services` instead, under
-[the callers' token](../../design/avatar-chain/service-calls.md#checking-the-caller).
+Every handler is typechecked against its declaration: inputs, outputs, and error payloads. The
+accounts service starts as [the new game's services](../../design/avatar-chain/services.md) do, and
+answers at `/services`, under
+[the callers' token](../../design/avatar-chain/service-calls.md#checking-the-caller). The rest of
+this section covers the original game's services. Each mounts its oRPC router on Elysia at `/rpc`,
+where the web service and the other original services call it over the oRPC RPC protocol.
 
 The service runtime wraps the handlers. One `createService(...)` call composes its Elysia plugins:
 env validation, service-to-service (s2s) token verification ahead of the handler, health checks,

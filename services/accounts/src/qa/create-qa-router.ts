@@ -12,25 +12,8 @@ interface CreateQARouterDeps {
   readonly file: SQLiteFile;
 }
 
-interface QAContext {
-  // only a token of the original format carries one, or null when it names none
-  readonly scope?: string | null;
-}
-
 export function createQARouter(deps: CreateQARouterDeps) {
-  // oRPC runs a middleware set on one procedure only after it validates the input, which would show
-  // a refused caller the input schema's issues first
-  const os = implement(qaContract)
-    .$context<QAContext>()
-    .use((middleware) => {
-      const scope = middleware.context.scope;
-
-      if (scope !== undefined && scope !== 'qa:seed') {
-        throw middleware.errors.FORBIDDEN({ data: {} });
-      }
-
-      return middleware.next();
-    });
+  const os = implement(qaContract);
 
   return {
     createUser: os.createUser.handler((opts) => createQAUser(deps.file, deps.clock, opts)),

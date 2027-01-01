@@ -2,19 +2,18 @@ import { expect, mock, onTestFinished, test } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { AccountsContract } from '@vers/accounts-contract';
+import { getLogger } from '@logtape/logtape';
 import { toJSONWebKeySet } from '@vers/accounts-contract';
 import * as mail from '@vers/mail-resend';
-import { sentEmails } from '@vers/mail-resend/mocks';
-import { createServiceRoutes } from '@vers/service-http';
-import { createAnonymousViewer } from '@vers/service-test-utils/bun';
-import { openBunEngine } from '@vers/sqlite-bun';
-import { buildRPCTestClient, resolveTestJWTKeyPair } from '@vers/test-utils';
+import { RESEND_ENDPOINT_URL, network, sentEmails } from '@vers/mail-resend/mocks';
+import { resolveTestJWTKeyPair } from '@vers/test-utils';
 import { systemClock } from '@zgeoff/std';
-import { updateEnv, waitFor } from '@zgeoff/testing';
+import { waitFor } from '@zgeoff/testing';
+import { createFakeClock } from '@zgeoff/testing/clock';
 import * as jose from 'jose';
+import { HttpResponse, http } from 'msw';
 import invariant from 'tiny-invariant';
-import { createAccountsService } from './create-accounts-service';
+import { createEmailJobQueue } from './email/create-email-job-queue';
 import { readSessions } from './session/handlers/read-sessions';
 import { seedSession } from './session/test-utils/seed-session';
 import { createTestAccounts } from './test-utils/create-test-accounts';
@@ -24,20 +23,18 @@ import { readUser } from './user/handlers/read-user';
 import { readVerification } from './verification/handlers/read-verification';
 
 async function setupTest() {
-  const accounts = await createTestAccounts();
-
-  onTestFinished(() => accounts.stop());
-
   const folder = await mkdtemp(join(tmpdir(), 'accounts-service-'));
 
   onTestFinished(() => rm(folder, { force: true, recursive: true }));
 
-  return {
-    app: accounts.app,
-    createClient: accounts.createClient,
-    file: accounts.file,
-    path: join(folder, 'accounts.db'),
-  };
+  const clock = createFakeClock({ startMs: Date.now() });
+  const reportError = mock<(error: unknown) => void>();
+
+  const accounts = await createTestAccounts({ clock, reportError });
+
+  onTestFinished(() => accounts.stop());
+
+  return { ...accounts, clock, path: join(folder, 'accounts.db'), reportError };
 }
 
 test('it writes a user to its file', async () => {
@@ -101,7 +98,7 @@ test('it writes a verification to its file', async () => {
 
   await client.verification.createVerification({ target: 'wired@example.com', type: 'onboarding' });
 
-  const verification = readVerification(ctx.file, systemClock, {
+  const verification = readVerification(ctx.file, ctx.clock, {
     input: { target: 'wired@example.com', type: 'onboarding' },
   });
 
@@ -112,84 +109,79 @@ test('it writes a verification to its file', async () => {
   });
 });
 
-test('it keeps its accounts in the file that env.FILE names', async () => {
+test('it delivers an email that was stored while the service was down', async () => {
   const ctx = await setupTest();
-
-  updateEnv('FILE', ctx.path);
-
-  const service = await createAccountsService({
-    createServiceRoutes,
-    mail,
-    openEngine: openBunEngine,
-  });
-
-  const seeded = await seedUser(service.resources);
-
-  await service.stop();
 
   const file = openTestFile(ctx.path);
 
-  onTestFinished(() => {
-    file.close();
+  const stopped = createEmailJobQueue({
+    clock: systemClock,
+    emailClient: mail.createEmailClient({ apiKey: 'test-api-key', from: 'test@example.com' }),
+    file,
+    logger: getLogger(['test-start-accounts']),
+    onError: () => {},
+    onJobFailed: () => {},
+    runInTrace: (_name, run) => run(),
+    templates: mail,
   });
 
-  expect(readUser(file, { input: { id: seeded.user.id } })?.email).toBe(seeded.user.email);
-});
-
-test('it stops serving, closes its file and exits 0 on SIGTERM', async () => {
-  const exit = mock((_code: number) => {});
-
-  const accounts = await createAccountsService({
-    createServiceRoutes,
-    mail,
-    openEngine: openBunEngine,
-  });
-
-  onTestFinished(() => accounts.stop());
-
-  accounts.serve({ exit, port: 0 });
-  process.emit('SIGTERM');
-
-  await waitFor(() => {
-    expect(exit).toHaveBeenCalledExactlyOnceWith(0);
-  });
-
-  expect(() => readUser(accounts.resources.file, { input: { id: 'anyone' } })).toThrow();
-});
-
-test('it delivers an email that was stored while the service was down', async () => {
-  const ctx = await setupTest();
-  const down = await createTestAccounts({ path: ctx.path });
-
-  down.queue.send('send-welcome', {
+  stopped.send('send-welcome', {
     to: 'player@example.com',
     usefulUntil: new Date(Date.now() + 60_000),
     verificationCode: '123456',
     verificationURL: 'https://versidle.com/verify',
   });
 
-  await down.stop();
+  file.close();
 
-  updateEnv('FILE', ctx.path);
+  const accounts = await createTestAccounts({ path: ctx.path });
 
-  const service = await createAccountsService({
-    createServiceRoutes,
-    mail,
-    openEngine: openBunEngine,
-  });
-
-  onTestFinished(() => service.stop());
-
-  service.serve({ exit: () => {}, port: 0 });
+  onTestFinished(() => accounts.stop());
 
   await waitFor(() => {
     expect(sentEmails.get('player@example.com')).toMatchObject({
-      from: process.env['EMAIL_FROM'],
+      from: 'noreply@transactional.versidle.com',
       plainText: expect.stringContaining('123456'),
       subject: 'Welcome to vers — verify your account',
       to: 'player@example.com',
     });
   });
+});
+
+test('it reports an email once, after its last try', async () => {
+  const ctx = await setupTest();
+
+  network.use(
+    http.post(RESEND_ENDPOINT_URL, () =>
+      HttpResponse.json({ message: 'down', name: 'internal_server_error' }, { status: 500 }),
+    ),
+  );
+
+  await ctx.createClient().email.sendPasswordChanged({
+    email: 'player@example.com',
+    to: 'player@example.com',
+  });
+
+  await waitFor(() => {
+    // the longest wait between two tries
+    ctx.clock.advance(480_000);
+
+    expect(ctx.reportError).toHaveBeenCalledOnce();
+  });
+});
+
+test('it finishes the email in flight, then closes its file, as it stops', async () => {
+  const ctx = await setupTest();
+
+  await ctx.createClient().email.sendPasswordChanged({
+    email: 'player@example.com',
+    to: 'player@example.com',
+  });
+
+  await ctx.stop();
+
+  expect(sentEmails.get('player@example.com')).toBeDefined();
+  expect(() => readUser(ctx.file, { input: { id: 'anyone' } })).toThrow();
 });
 
 test('it publishes the signing key as one RS256 signature key whose id is its thumbprint', async () => {
@@ -242,64 +234,25 @@ test('it mints access tokens that verify against the published key set by key id
   expect(verified.payload.sub).toBe(seeded.user.id);
 });
 
-test('it accepts a call from app-web', async () => {
-  const ctx = await setupTest();
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts', issuer: 'app-web' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token });
-
-  await expect(
-    client.verification.createVerification({ target: 'accepted@example.com', type: 'onboarding' }),
-  ).toResolve();
-});
-
 test.each([
-  '/rpc/email/sendWelcome',
-  '/rpc/session/createSession',
-  '/rpc/user/createUser',
-  '/rpc/verification/createVerification',
-])('it rejects a call from service-activity to %s with 403', async (path) => {
+  '/services/email/sendWelcome',
+  '/services/session/createSession',
+  '/services/user/createUser',
+  '/services/verification/createVerification',
+  '/services/qa/createUser',
+])('it refuses a call to %s that no service signed', async (path) => {
   const ctx = await setupTest();
+  const reply = await ctx.app.handle(new Request(`http://accounts${path}`, { method: 'POST' }));
 
-  const viewer = await createAnonymousViewer({
-    audience: 'service-accounts',
-    issuer: 'service-activity',
-  });
-
-  const response = await ctx.app.handle(
-    new Request(`http://test.local${path}`, {
-      headers: { authorization: `Bearer ${viewer.token}` },
-      method: 'POST',
-    }),
-  );
-
-  expect(response.status).toBe(403);
+  expect(reply.status).toBe(401);
 });
 
-test('it writes nothing for a call it rejects', async () => {
+test('it answers nothing at the path of the original services', async () => {
   const ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({
-    audience: 'service-accounts',
-    issuer: 'service-activity',
-  });
-
-  const response = await ctx.app.handle(
-    new Request('http://test.local/rpc/verification/createVerification', {
-      body: JSON.stringify({ json: { target: 'rejected@example.com', type: 'onboarding' } }),
-      headers: {
-        authorization: `Bearer ${viewer.token}`,
-        'content-type': 'application/json',
-      },
-      method: 'POST',
-    }),
+  const reply = await ctx.app.handle(
+    new Request('http://accounts/rpc/session/getSigningKeys', { method: 'POST' }),
   );
 
-  expect(response.status).toBe(403);
-
-  const verification = readVerification(ctx.file, systemClock, {
-    input: { target: 'rejected@example.com', type: 'onboarding' },
-  });
-
-  expect(verification).toBeNull();
+  expect(reply.status).toBe(404);
 });

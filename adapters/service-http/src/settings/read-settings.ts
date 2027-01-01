@@ -1,6 +1,7 @@
 import { pick } from '@zgeoff/std';
 import { z } from 'zod';
 import type { Settings } from '../types';
+import { accountsShape } from './accounts-shape';
 import { buildSettingsShape } from './build-settings-shape';
 import { commonShape } from './common-shape';
 import { isOwnKey } from './is-own-key';
@@ -50,6 +51,7 @@ export function readSettings(
       root: Uint8Array.from(Buffer.from(root ?? '', 'hex')),
       urls,
       ...(signingKey !== undefined && { signingKey }),
+      ...(service === 'accounts' && { accounts: z.object(accountsShape).parse(environment) }),
     } satisfies Settings,
   } as const;
 }

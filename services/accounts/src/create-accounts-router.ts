@@ -36,5 +36,3 @@ export function createAccountsRouter(deps: Readonly<CreateAccountsRouterDeps>) {
     verification: createVerificationRouter({ clock: deps.clock, file: deps.file }),
   };
 }
-
-export type AccountsRouter = ReturnType<typeof createAccountsRouter>;

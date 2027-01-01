@@ -1,3 +1,4 @@
+import type { Logger } from '@logtape/logtape';
 import {
   SendChangeEmailNotificationInputSchema,
   SendChangeEmailVerificationInputSchema,
@@ -6,10 +7,9 @@ import {
   SendResetPasswordInputSchema,
   SendWelcomeInputSchema,
 } from '@vers/accounts-contract';
-import type { ServiceContext } from '@vers/service-runtime';
 import type { SQLiteFile } from '@vers/sqlite';
 import type { Clock } from '@zgeoff/std';
-import type { JobFailureContext, JobQueue } from '../jobs/create-job-queue';
+import type { JobFailureContext, JobQueue, RunInTrace } from '../jobs/create-job-queue';
 import { createJobQueue } from '../jobs/create-job-queue';
 import { defineJobs } from '../jobs/define-jobs';
 import type { JobPayloadsOf } from '../jobs/types';
@@ -42,9 +42,10 @@ export interface CreateEmailJobQueueConfig {
   readonly clock: Clock;
   readonly emailClient: EmailClient;
   readonly file: SQLiteFile;
-  readonly logger: ServiceContext['logger'];
+  readonly logger: Logger;
   readonly onError: (error: unknown) => void;
   readonly onJobFailed: (error: unknown, context: Readonly<JobFailureContext>) => void;
+  readonly runInTrace: RunInTrace;
   readonly templates: EmailTemplates;
 }
 
@@ -143,6 +144,7 @@ export function createEmailJobQueue(
 
       config.onJobFailed(error, context);
     },
+    runInTrace: config.runInTrace,
   });
 }
 

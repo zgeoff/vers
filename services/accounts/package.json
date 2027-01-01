@@ -4,15 +4,16 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts",
+    ".": "./src/main.ts",
     "./tables": "./src/tables/index.ts"
   },
   "scripts": {
-    "dev": "bun --watch src/serve.ts",
+    "dev": "bun --watch src/main.ts",
     "test": "bun test --randomize"
   },
   "dependencies": {
     "@epic-web/totp": "catalog:",
+    "@logtape/logtape": "catalog:",
     "@opentelemetry/api": "catalog:",
     "@orpc/server": "catalog:",
     "@paralleldrive/cuid2": "catalog:",
@@ -22,8 +23,6 @@
     "@vers/ledger-contract": "workspace:*",
     "@vers/mail-resend": "workspace:*",
     "@vers/service-http": "workspace:*",
-    "@vers/service-runtime": "workspace:*",
-    "@vers/service-utils": "workspace:*",
     "@vers/sqlite": "workspace:*",
     "@vers/sqlite-bun": "workspace:*",
     "@vers/telemetry-otel": "workspace:*",
@@ -35,7 +34,6 @@
   },
   "devDependencies": {
     "@faker-js/faker": "catalog:",
-    "@logtape/logtape": "catalog:",
     "@mswjs/interceptors": "catalog:",
     "@opentelemetry/sdk-metrics": "catalog:",
     "@orpc/client": "catalog:",
@@ -44,7 +42,6 @@
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "@vers/contract-base": "workspace:*",
-    "@vers/service-test-utils": "workspace:*",
     "@vers/test-utils": "workspace:*",
     "@zgeoff/bun-test-extended": "catalog:",
     "@zgeoff/testing": "catalog:",

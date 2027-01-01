@@ -2,14 +2,19 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { createORPCClient } from '@orpc/client';
+import type { RouterContractClient } from '@orpc/contract';
 import type { AccountsContract } from '@vers/accounts-contract';
-import { createPlayerAccountsClient } from '@vers/accounts-http';
-import type { TokenUse } from '@vers/caller';
-import { createServiceToken, resolveTestServiceKeyPair } from '@vers/service-test-utils/bun';
-import { buildRPCTestClient } from '@vers/test-utils';
+import { createPlayerAccountsClient, createSignInLink } from '@vers/accounts-http';
+import type { ActingPlayer, TokenUse } from '@vers/caller';
+import type { ServiceClientOptions } from '@vers/caller/service-client';
 import { systemClock } from '@zgeoff/std';
 import { waitFor } from '@zgeoff/testing';
 import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
+
+interface SignInContext {
+  readonly player?: ActingPlayer;
+}
 
 interface Session {
   readonly accountID: string;
@@ -22,7 +27,6 @@ export async function startAccounts(gameKey: string) {
   const player = await createKeys();
   const yes = await createKeys();
   const web = await createKeys();
-  const edge = await resolveTestServiceKeyPair();
   const users = await generateKeyPair('RS256', { extractable: true });
 
   const services = {
@@ -41,17 +45,15 @@ export async function startAccounts(gameKey: string) {
     [
       process.execPath,
       '--no-env-file',
-      resolve(import.meta.dir, '../../../../services/accounts/src/serve.ts'),
+      resolve(import.meta.dir, '../../../../services/accounts/src/main.ts'),
     ],
     {
       env: {
         PORT: String(port),
-        LOG_LEVEL: 'warn',
         FILE: join(directory, 'accounts.db'),
         API_IDENTIFIER: 'foundation',
         EMAIL_FROM: 'game@vers.test',
         RESEND_API_KEY: 'unused',
-        SERVICE_AUTH_JWKS: edge.jwksJSON,
         JWT_SIGNING_PRIVKEY: await exportPKCS8(users.privateKey),
         PLAYER_TOKEN_SIGNING_KEY: player.privateKey,
         YES_SIGNING_KEY: yes.privateKey,
@@ -87,49 +89,40 @@ export async function startAccounts(gameKey: string) {
     throw error;
   }
 
-  const playerCalls = createPlayerAccountsClient({
+  const options: ServiceClientOptions = {
     from: 'web',
     origin: url,
     privateKey: web.privateKey,
     clock: systemClock,
     send: (request, timeoutMs) => fetch(request, { signal: AbortSignal.timeout(timeoutMs) }),
     readTrace: () => {},
-  });
-
-  const createClient = async (actingUserID?: string) => {
-    const token = await createServiceToken({
-      audience: 'service-accounts',
-      privateKey: edge.privateKey,
-      ...(actingUserID !== undefined && { actingUserID }),
-    });
-
-    return buildRPCTestClient<AccountsContract>({ handle: fetch }, { token, url: `${url}/rpc` });
   };
 
-  const createAccount = async (username: string) => {
-    const client = await createClient();
+  const playerCalls = createPlayerAccountsClient(options);
 
-    return client.user.createUser({
+  const signIn: RouterContractClient<AccountsContract, SignInContext> = createORPCClient(
+    createSignInLink<SignInContext>(options, (context) => context.player ?? null),
+  );
+
+  const createAccount = (username: string) =>
+    signIn.user.createUser({
       email: `${username}@vers.test`,
       name: username,
       password: 'password123',
       username,
     });
-  };
 
   type Account = Awaited<ReturnType<typeof createAccount>>;
 
   // ends every other session of the account, as "sign in here" does on the login page
   const startSession = async (account: Account): Promise<Session> => {
-    const client = await createClient();
-
-    const session = await client.session.createSession({
+    const session = await signIn.session.createSession({
       ipAddress: '127.0.0.1',
       passwordVersion: account.passwordVersion,
       userID: account.id,
     });
 
-    const verified = await client.session.verifySession({ id: session.id });
+    const verified = await signIn.session.verifySession({ id: session.id });
 
     return {
       accountID: account.id,
@@ -139,9 +132,10 @@ export async function startAccounts(gameKey: string) {
   };
 
   const endSession = async (session: Session) => {
-    const client = await createClient(session.accountID);
-
-    await client.session.deleteSession({ id: session.sessionID });
+    await signIn.session.deleteSession(
+      { id: session.sessionID },
+      { context: { player: { accountID: session.accountID, sessionID: session.sessionID } } },
+    );
   };
 
   const createToken = async (session: Session, use: TokenUse) => {

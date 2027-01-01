@@ -27,6 +27,66 @@ test('it accepts positive concurrency and refuses zero', () => {
   expect(settings).toMatchObject({ kind: 'refused', field: 'FIGHTS_AT_ONCE' });
 });
 
+test('it reads the settings that accounts alone has', () => {
+  const services = { game: [], features: [], web: [], release: [], operator: [] };
+  const publicKeys = { players: [], yeses: [], services };
+
+  const accounts = {
+    API_IDENTIFIER: 'https://vers.test/',
+    EMAIL_FROM: 'noreply@vers.test',
+    JWT_SIGNING_PRIVKEY: 'the key for user tokens',
+    PLAYER_TOKEN_SIGNING_KEY: 'the key for player tokens',
+    RESEND_API_KEY: 'the key for email',
+    YES_SIGNING_KEY: 'the key for yeses',
+  };
+
+  const settings = readSettings('accounts', {
+    ...accounts,
+    LOOT_ROOT: 'not for accounts',
+    PORT: '8888',
+    PUBLIC_KEYS: JSON.stringify(publicKeys),
+  });
+
+  expect(settings).toStrictEqual({
+    kind: 'settings',
+    settings: {
+      service: 'accounts',
+      port: 8888,
+      file: 'accounts.db',
+      release: 'local',
+      publicKeys,
+      threads: 1,
+      fightsAtOnce: 1,
+      root: new Uint8Array(),
+      urls: {},
+      accounts,
+    },
+  });
+});
+
+test.each(['PLAYER_TOKEN_SIGNING_KEY', 'YES_SIGNING_KEY'])(
+  'it refuses to start accounts without %s',
+  (field) => {
+    const settings = readSettings('accounts', {
+      API_IDENTIFIER: 'https://vers.test/',
+      EMAIL_FROM: 'noreply@vers.test',
+      JWT_SIGNING_PRIVKEY: 'the key for user tokens',
+      PLAYER_TOKEN_SIGNING_KEY: 'the key for player tokens',
+      PORT: '8888',
+      PUBLIC_KEYS: JSON.stringify({
+        players: [],
+        yeses: [],
+        services: { game: [], features: [], web: [], release: [], operator: [] },
+      }),
+      RESEND_API_KEY: 'the key for email',
+      YES_SIGNING_KEY: 'the key for yeses',
+      [field]: undefined,
+    });
+
+    expect(settings).toStrictEqual({ kind: 'refused', field, message: 'missing' });
+  },
+);
+
 test("it reads the settings of a service whose signing key is one of the service's own", () => {
   const pair = generateKeyPairSync('ed25519', {
     publicKeyEncoding: { format: 'pem', type: 'spki' },

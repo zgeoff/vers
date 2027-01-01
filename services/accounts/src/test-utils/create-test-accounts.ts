@@ -4,46 +4,46 @@ import type { AccountsContract, QAContract } from '@vers/accounts-contract';
 import { signServiceToken } from '@vers/caller';
 import type { ActingPlayer } from '@vers/caller';
 import { buildRPCLink } from '@vers/contract-base';
-import * as mail from '@vers/mail-resend';
-import { createServiceRoutes } from '@vers/service-http';
+import { openFile } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
-import { systemClock } from '@zgeoff/std';
 import type { Clock } from '@zgeoff/std';
-import { updateEnv } from '@zgeoff/testing';
-import { createAccountsService } from '../create-accounts-service';
-import { createTestKeys } from './create-test-keys';
+import invariant from 'tiny-invariant';
+import { loadPlayerKeys } from '../services/load-player-keys';
+import { loadUserKeys } from '../session/load-user-keys';
+import { startAccounts } from '../start-accounts';
+import { accountsShape } from '../tables';
+import { createTestBoot } from './create-test-boot';
 
 interface CreateTestAccountsConfig {
   readonly clock?: Clock;
   readonly path?: string;
+  readonly reportError?: (error: unknown) => void;
 }
 
 type AccountsClient = RouterContractClient<AccountsContract & { readonly qa: QAContract }>;
 
 export async function createTestAccounts(config: CreateTestAccountsConfig = {}) {
-  const clock = config.clock ?? systemClock;
-  const engine = openBunEngine(config.path ?? ':memory:');
+  const test = await createTestBoot(config);
 
-  const keys = await createTestKeys();
+  const engine = openBunEngine(test.boot.settings.file);
+  const opened = openFile(engine, accountsShape);
 
-  const services = {
-    game: [keys.game.publicKey],
-    web: [keys.web.publicKey],
-    features: [],
-    operator: [],
-    release: [],
-  };
+  invariant(opened.kind === 'opened', `the file opens as accounts.db, not ${opened.kind}`);
 
-  updateEnv('PLAYER_TOKEN_SIGNING_KEY', keys.player.privateKey);
-  updateEnv('YES_SIGNING_KEY', keys.yes.privateKey);
-  updateEnv('PUBLIC_KEYS', JSON.stringify({ players: [], yeses: [], services }));
-
-  const service = await createAccountsService({
-    clock,
-    createServiceRoutes,
-    mail,
-    openEngine: () => engine,
+  const running = await startAccounts(test.boot, {
+    settings: test.accounts,
+    file: opened.file,
+    playerKeys: await loadPlayerKeys(test.accounts),
+    userKeys: await loadUserKeys(test.accounts),
   });
+
+  let stopping: Promise<void> | undefined;
+
+  const stop = () => {
+    stopping ??= running.stop();
+
+    return stopping;
+  };
 
   const createClient = (player?: ActingPlayer, from: 'game' | 'web' = 'web'): AccountsClient =>
     createORPCClient(
@@ -54,25 +54,24 @@ export async function createTestAccounts(config: CreateTestAccountsConfig = {}) 
           const token = await signServiceToken({
             from,
             to: 'accounts',
-            nowMs: clock.now(),
+            nowMs: test.boot.clock.now(),
             player,
-            privateKey: keys[from].privateKey,
+            privateKey: test.keys[from].privateKey,
           });
 
           return { authorization: `Bearer ${token}` };
         },
-        fetch: (url, init) => service.app.handle(new Request(url, init)),
+        fetch: (url, init) => test.app.handle(new Request(url, init)),
       }),
     );
 
   return {
-    app: service.app,
+    app: test.app,
     createClient,
     engine,
-    file: service.resources.file,
-    keys,
-    queue: service.resources.queue,
-    stop: service.stop,
-    [Symbol.asyncDispose]: service.stop,
+    file: opened.file,
+    keys: test.keys,
+    stop,
+    [Symbol.asyncDispose]: stop,
   };
 }

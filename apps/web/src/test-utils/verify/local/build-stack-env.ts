@@ -47,12 +47,10 @@ export function buildServiceEnvs(
   return {
     accounts: {
       ...buildCommonEnv('accounts'),
-      ...pickStackEnv(request.stackEnvText, ['JWT_SIGNING_PRIVKEY', 'SERVICE_AUTH_JWKS']),
+      ...pickStackEnv(request.stackEnvText, ['JWT_SIGNING_PRIVKEY']),
       API_IDENTIFIER: buildURL(ports.web),
       EMAIL_FROM: 'noreply@vers.test',
       FILE: buildServiceFile(request.dataDirectory, 'accounts'),
-      HOSTNAME: '127.0.0.1',
-      LOG_LEVEL: 'warn',
       PLAYER_TOKEN_SIGNING_KEY: keys.player.privateKey,
       RESEND_API_KEY: 'stub-key',
       RESEND_BASE_URL: buildURL(ports.resend),

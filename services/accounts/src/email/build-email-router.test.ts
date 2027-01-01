@@ -3,13 +3,11 @@ import type { RouterContractClient } from '@orpc/contract';
 import type { ErrorEvent } from '@sentry/bun';
 import type { AccountsContract } from '@vers/accounts-contract';
 import { sentEmails } from '@vers/mail-resend/mocks';
-import { setSentryHandleForTesting, startErrorReporting } from '@vers/service-runtime';
+import { setSentryHandleForTesting, startErrorReporting } from '@vers/telemetry-otel';
 import { createTestAccounts } from '../test-utils/create-test-accounts';
 
 async function setupTest() {
   const accounts = await createTestAccounts();
-
-  accounts.queue.start();
 
   return {
     client: accounts.createClient().email,

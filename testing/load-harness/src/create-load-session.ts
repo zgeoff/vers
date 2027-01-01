@@ -1,10 +1,9 @@
 import { sealData } from 'iron-session';
-import type { CryptoKey } from 'jose';
 import { createLoadAccountsClient } from './create-load-accounts-client';
 import type { CookieJar } from './types';
 
 interface CreateLoadSessionDeps {
-  readonly privateKey: CryptoKey;
+  readonly webSigningKey: string;
   readonly sessionSecret: string;
   readonly accountsServiceURL: string;
 }

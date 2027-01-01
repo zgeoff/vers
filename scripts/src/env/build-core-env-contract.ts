@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { EnvContract } from './types';
 
 // The services of the new game, and whether each keeps a file.
-const coreServices = { game: true, features: true, keys: false, replay: false };
+const coreServices = { accounts: true, game: true, features: true, keys: false, replay: false };
 
 export function isCoreService(name: string): name is keyof typeof coreServices {
   return Object.hasOwn(coreServices, name);

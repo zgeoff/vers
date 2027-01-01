@@ -1,7 +1,6 @@
 import path from 'node:path';
 import { parseEnv } from 'node:util';
 import { applyMigrations, createDB } from '@vers/db';
-import { parseServicePrivateKey } from '@vers/service-auth';
 import { $ } from 'bun';
 import invariant from 'tiny-invariant';
 import { parseContainerCPULimits } from './parse-container-cpu-limits';
@@ -58,15 +57,18 @@ export async function createLoadStack(
 
   const stackEnvText = await Bun.file(STACK_ENV_FILE).text();
 
-  const privateKeyPEM = parseEnv(stackEnvText)['SERVICE_AUTH_PRIVATE_KEY'];
+  const webSigningKey = parseEnv(stackEnvText)['SIGNING_KEY'];
 
-  invariant(privateKeyPEM !== undefined, 'the stack env carries the shared service key');
+  invariant(
+    webSigningKey !== undefined,
+    'the stack env carries the key that the web server signs with',
+  );
 
   return {
     appURL: 'http://127.0.0.1:3400',
     containerPrefix: `${PROJECT_NAME}-`,
     db,
-    privateKey: await parseServicePrivateKey(privateKeyPEM),
+    webSigningKey,
     readContainerStats: () => $`docker stats --no-stream --format ${'{{json .}}'}`.quiet().text(),
     readCPULimits: async () => {
       const inspection = await readContainerInspection(env);

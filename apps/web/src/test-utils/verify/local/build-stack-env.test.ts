@@ -20,7 +20,7 @@ async function setupTest() {
   };
 }
 
-test.each(['features', 'game', 'keys', 'replay'] as const)(
+test.each(['accounts', 'features', 'game', 'keys', 'replay'] as const)(
   '#buildServiceEnvs gives the %s service settings that it starts with',
   async (service) => {
     const ctx = await setupTest();

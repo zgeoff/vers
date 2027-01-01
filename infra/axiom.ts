@@ -212,6 +212,7 @@ const replayQuarantinedMonitor = new axiom.Monitor(
 const gameApps = [
   { service: 'game', app: 'vers-service-game' },
   { service: 'features', app: 'vers-service-features' },
+  { service: 'accounts', app: 'vers-service-accounts' },
   { service: 'keys', app: 'vers-service-game-keys' },
   { service: 'replay', app: 'vers-service-game-replay' },
 ];

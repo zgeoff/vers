@@ -1,5 +1,4 @@
 import { createId } from '@paralleldrive/cuid2';
-import { withRootSpan } from '@vers/service-utils';
 import type { SQLiteFile } from '@vers/sqlite';
 import type { Clock } from '@zgeoff/std';
 import { createBackgroundWork } from '@zgeoff/std';
@@ -38,12 +37,16 @@ type JobHandlerMap<TPayloads extends JobPayloads> = {
   readonly [TName in keyof TPayloads]: JobHandler<TPayloads[TName]>;
 };
 
+// each attempt is a trace of its own, because no request waits for it
+export type RunInTrace = (name: string, run: () => Promise<void>) => Promise<void>;
+
 export interface CreateJobQueueConfig<TPayloads extends JobPayloads> {
   readonly clock: Clock;
   readonly file: SQLiteFile;
   readonly handlers: JobHandlerMap<TPayloads>;
   readonly onError: (error: unknown) => void;
   readonly onJobFailed: (error: unknown, context: Readonly<JobFailureContext>) => void;
+  readonly runInTrace: RunInTrace;
 }
 
 // the config parameter is a NoInfer site: the job set infers from the definitions alone, so a
@@ -171,11 +174,13 @@ function collectJobs<TPayloads extends JobPayloads>(
 }
 
 function runJob(
-  config: Readonly<Pick<CreateJobQueueConfig<never>, 'clock' | 'file' | 'onJobFailed'>>,
+  config: Readonly<
+    Pick<CreateJobQueueConfig<never>, 'clock' | 'file' | 'onJobFailed' | 'runInTrace'>
+  >,
   job: Job | undefined,
   row: Readonly<AccountsTables['accounts_emails']>,
 ): Promise<void> {
-  return withRootSpan(`job.${row.name}`, async () => {
+  return config.runInTrace(`job.${row.name}`, async () => {
     try {
       invariant(job, `job "${row.name}" is not defined`);
 

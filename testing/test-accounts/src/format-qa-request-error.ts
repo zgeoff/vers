@@ -8,7 +8,6 @@ import { formatNameConflict } from './user/format-name-conflict';
 
 type QARequestError =
   | ORPCErrorFromErrorMap<QAContract['createUser']['~orpc']['errorMap']>
-  | ORPCErrorFromErrorMap<QAContract['getUser']['~orpc']['errorMap']>
   | ThrowableError;
 
 interface QARequestErrorContext {
@@ -21,13 +20,7 @@ export function formatQARequestError(
   context: Readonly<QARequestErrorContext>,
 ): string {
   if (isDefinedError(error)) {
-    return match(error)
-      .with({ code: 'CONFLICT' }, (conflict) => formatConflict(conflict.data.field, context.user))
-      .with(
-        { code: 'FORBIDDEN' },
-        () => `${context.host} forwarded the call without the QA seeding scope`,
-      )
-      .exhaustive();
+    return formatConflict(error.data.field, context.user);
   }
 
   if (error instanceof ORPCError) {
