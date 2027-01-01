@@ -14,7 +14,6 @@ interface LoadCallContext {
   readonly actingUserID?: string;
 }
 
-// calls the accounts service as app-web does
 export function createLoadAccountsClient(
   deps: Readonly<LoadAccountsDeps>,
 ): RouterContractClient<typeof accountsContract, LoadCallContext> {

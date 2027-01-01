@@ -4,8 +4,8 @@ import { RPCHandler } from '@orpc/server/fetch';
 import { ERROR_STATUS_MAP } from '@vers/contract-base';
 import type { HttpHandler, HttpResponseResolver } from 'msw';
 import { http } from 'msw';
-import type { ServicePrefix } from './rpc-prefix';
 import { RPC_PREFIX } from './rpc-prefix';
+import type { ServicePrefix } from './types';
 
 export interface BuildMockServiceOptions<
   TContract extends RouterContract,

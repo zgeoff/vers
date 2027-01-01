@@ -253,7 +253,7 @@
     "dev:service-avatar": "bun scripts/src/bin/stack.ts stop service-avatar && dotenvx run -f services/avatar/.env.development -- turbo run dev --filter=@vers/service-avatar",
     "dev:service-accounts": "bun scripts/src/bin/stack.ts stop service-accounts && dotenvx run -f services/accounts/.env.development -- turbo run dev --filter=@vers/accounts",
     "e2e:app-web": "turbo run e2e --filter=@vers/web",
-    "serve:app-web": "dotenvx run -f apps/web/.env.development.local -- node ./apps/web/server.mjs",
+    "serve:app-web": "dotenvx run -f apps/web/.env.development.local -f apps/web/.env.development -- node ./apps/web/server.mjs",
     "---UTILITY": "",
     "prepare": "command -v git > /dev/null 2>&1 && lefthook install --force || true",
     "check:docs": "chex prose length links readmes skill",

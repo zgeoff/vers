@@ -3,12 +3,15 @@ import { existsSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { parseEnv } from 'node:util';
 import * as mail from '@vers/mail-resend';
 import { createServiceRoutes } from '@vers/service-http';
 import { openBunEngine } from '@vers/sqlite-bun';
 import { updateEnv } from '@zgeoff/testing';
 import { exportPKCS8, generateKeyPair } from 'jose';
+import * as z from 'zod';
 import { createAccountsService } from '../create-accounts-service';
+import { envShape } from '../env-shape';
 import { createTestAccounts } from '../test-utils/create-test-accounts';
 import { loadPlayerKeys } from './load-player-keys';
 
@@ -41,6 +44,17 @@ test('it refuses one key for tokens and yeses', async () => {
     }),
   ).rejects.toThrow('a key of its own');
 });
+
+test.each(['../../.env.development', '../../../../apps/web/stack.env'])(
+  'it takes the committed throwaway keys of %s',
+  async (path) => {
+    const text = await Bun.file(join(import.meta.dir, path)).text();
+
+    const settings = z.object(envShape).partial().parse(parseEnv(text));
+
+    await expect(loadPlayerKeys(settings)).resolves.not.toBeNull();
+  },
+);
 
 test('it names the setting that holds a broken key, and prints none of it', async () => {
   const ctx = await setupTest();

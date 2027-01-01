@@ -13,9 +13,9 @@ import { buildPathProxy } from '@zgeoff/std';
 import type { HttpHandler, HttpResponseResolver } from 'msw';
 import { http } from 'msw';
 import invariant from 'tiny-invariant';
-import type { ServicePrefix } from './rpc-prefix';
 import { RPC_PREFIX } from './rpc-prefix';
 import { toRPCHTTPPath } from './to-rpc-http-path';
+import type { ServicePrefix } from './types';
 
 export interface MockProcedureHandlerArgs<
   TInput,

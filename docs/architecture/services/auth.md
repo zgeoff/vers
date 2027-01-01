@@ -135,15 +135,17 @@ the reset matches it in constant time. A reset or a change clears the stored tok
 
 ## Service-to-service tokens
 
-Every service RPC over the private network carries a short-lived JWT signed with an Ed25519 keypair.
-The issuer claim and the key id both name the minting service, the subject names the acting user and
-is omitted for a verified-anonymous call, an optional session claim names the acting session, and
-the audience is the target service's registered audience. The web edge signs its calls to accounts
-with [the callers' token](../../design/avatar-chain/service-calls.md#checking-the-caller) instead.
-Every issuer holds a private key that no other app holds: the web edge for its calls to the original
-game's services, the replay service for its calls toward the keys service and the version-pinned
-replay providers, and the activity service for its calls toward the keys service and the wake call a
-committed append sends toward the replay service.
+Every call to `/rpc` over the private network carries a short-lived JWT signed with an Ed25519
+keypair. The web edge calls accounts at `/services` instead, with
+[the callers' token](../../design/avatar-chain/service-calls.md#checking-the-caller).
+
+In a token for `/rpc`, the issuer claim and the key id both name the minting service, the subject
+names the acting user and is omitted for a verified-anonymous call, an optional session claim names
+the acting session, and the audience is the target service's registered audience. Every issuer holds
+a private key that no other app holds: the web edge for its calls to the original game's services,
+the replay service for its calls toward the keys service and the version-pinned replay providers,
+and the activity service for its calls toward the keys service and the wake call a committed append
+sends toward the replay service.
 
 The service runtime verifies every token sent to `/rpc` before any RPC handler runs, against a key
 set registering every issuer's public key under its key id. A token's claimed issuer must be a known
