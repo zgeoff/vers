@@ -13,8 +13,6 @@ test('it says that the game is ready offline once the game, the avatar and its r
   await userEvent.click(tab);
 
   await expect(game.findByText('Ready offline.')).resolves.toBeInTheDocument();
-
-  expect(game.getByText('Content 1')).toBeInTheDocument();
 });
 
 test('it says what is missing until then', async () => {
@@ -35,4 +33,20 @@ test('it says what is missing until then', async () => {
   await expect(
     game.findByText('Not ready offline yet. Still to save: the game and the rules of its fights.'),
   ).resolves.toBeInTheDocument();
+});
+
+test('it shows the version of the content, also before the game itself is saved', async () => {
+  const stub = createStubDevice(buildMockFightingAvatar());
+
+  const game = openGame({
+    device: stub.device,
+    path: '/settings',
+    copy: { isSaved: false, hasUpdate: false },
+  });
+
+  const tab = await game.findByRole('tab', { name: 'Game' });
+
+  await userEvent.click(tab);
+
+  await expect(game.findByText('Content 1')).resolves.toBeInTheDocument();
 });

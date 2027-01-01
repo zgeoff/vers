@@ -393,8 +393,8 @@ undo a change, and never overwrites one that the file's author didn't see.
    what players have, makes it live under the next version number and prints the number.
 5. Reload the game, wait for the map to refresh, and start a fight. Each start uses the newest
    version that the device can start with. Open the Game tab of the settings. Expect: the number
-   that the publish printed, such as "Content 8". When it shows an older one, check the connection,
-   then stop that fight and start another.
+   that the publish printed, such as "Content 8". When the tab shows an older one, check the
+   connection, then stop that fight and start another.
 
 To change content together with the rules that it needs, edit the repo's content instead.
 [The next release](./rules-versions.md#content-in-a-release) puts the change into the live content
