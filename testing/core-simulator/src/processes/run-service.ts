@@ -35,11 +35,6 @@ let recorder: ReturnType<typeof createFileRecorder> | undefined;
 process.once('disconnect', () => process.exit(1));
 
 process.on('message', (sent) => {
-  // a turn later, the code that a timer started has asked for its next one
-  setImmediate(() => {
-    send({ kind: 'handled' });
-  });
-
   match(parentMessage.parse(sent))
     .with({ kind: 'fire' }, (message) => {
       const fire = timers.get(message.id);
@@ -51,6 +46,11 @@ process.on('message', (sent) => {
       savesLeft = message.saves;
     })
     .exhaustive();
+
+  // a turn later, the code that a timer started has asked for its next one
+  setImmediate(() => {
+    send({ kind: 'handled' });
+  });
 });
 
 const boot: Boot = {

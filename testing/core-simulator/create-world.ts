@@ -443,6 +443,7 @@ export async function replay(run: Run) {
   const start = performance.now();
 
   const child = Bun.spawn([process.execPath, join(import.meta.dir, 'replay.ts')], {
+    env: process.env,
     timeout: REPLAY_LIMIT_MS,
     killSignal: 'SIGKILL',
     stdin: new Blob([JSON.stringify(run)]),

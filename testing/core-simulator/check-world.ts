@@ -7,6 +7,10 @@ import type { World } from './start-world';
 
 export async function checkWorld(world: World, when: 'now' | 'at-rest') {
   const avatarID = world.id;
+
+  world.checkObservations();
+
+  const batches = world.batches.length;
   const avatar = world.readRow();
 
   const paid = await world.scan();
@@ -89,7 +93,8 @@ export async function checkWorld(world: World, when: 'now' | 'at-rest') {
   if (
     !nodes ||
     avatar.lastStoredID !== latest.lastStoredID ||
-    avatar.settledID !== latest.settledID
+    avatar.settledID !== latest.settledID ||
+    world.batches.length !== batches
   ) {
     return null;
   }

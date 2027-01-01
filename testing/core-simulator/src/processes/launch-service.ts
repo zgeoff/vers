@@ -40,7 +40,13 @@ export async function launchService(setup: Setup) {
     const handled = Promise.withResolvers<void>();
 
     unhandled.push(handled.resolve);
-    child.send(message);
+
+    try {
+      child.send(message);
+    } catch {
+      // the pipe of a process that died can close a moment before its exit shows
+      await child.exited;
+    }
 
     await Promise.race([handled.promise, child.exited]);
   };

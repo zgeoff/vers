@@ -16,7 +16,11 @@ export function openClockFile(path: string, mode: 'read' | 'write') {
 
       assert.equal(length, WIDTH, 'The clock file holds no time');
 
-      return Number(bytes.toString());
+      const nowMs = Number(bytes.toString());
+
+      assert.ok(Number.isSafeInteger(nowMs), 'The clock file holds no time');
+
+      return nowMs;
     },
     write: (nowMs: number) => {
       writeSync(file, String(nowMs).padStart(WIDTH, '0'), 0);

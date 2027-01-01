@@ -1,6 +1,6 @@
 import type { Engine } from '@vers/sqlite';
-import { ledgerChange } from './ledger-change';
-import type { LedgerChange } from './ledger-change';
+import { ledgerChange } from './types';
+import type { LedgerChange } from './types';
 
 // Reads who owns what, with each batch that is new since the last read.
 export function createLedgerReader(engine: Pick<Engine, 'all'>) {

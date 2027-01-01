@@ -1,6 +1,6 @@
 import type { CommittedBatch } from '@vers/ledger-checks';
 import { z } from 'zod';
-import type { LedgerChange } from './src/observations/ledger-change';
+import type { LedgerChange } from './src/observations/types';
 
 const consent = z.object({ signature: z.string(), untilMs: z.int(), by: z.string() });
 

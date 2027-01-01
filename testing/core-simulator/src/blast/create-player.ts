@@ -79,6 +79,8 @@ function start(command: ReadonlyArray<string>) {
   let next = Promise.withResolvers<object>();
 
   const child = Bun.spawn([process.execPath, ...command], {
+    // without it, the process gets the environment that this one started with
+    env: process.env,
     stdout: 'ignore',
     stderr: 'ignore',
     ipc: (message: object) => {

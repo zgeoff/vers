@@ -102,11 +102,13 @@ if (import.meta.main) {
   // a run that never ends is killed with its worlds still open, so they all live in here
   process.env['TMPDIR'] = files;
 
-  const result = await blast(parseBlastInput(numbers), folder, processes);
+  try {
+    const result = await blast(parseBlastInput(numbers), folder, processes);
 
-  await rm(files, { recursive: true, force: true });
+    console.log(JSON.stringify(result));
 
-  console.log(JSON.stringify(result));
-
-  process.exitCode = result.failed > 0 ? 1 : 0;
+    process.exitCode = result.failed > 0 ? 1 : 0;
+  } finally {
+    await rm(files, { recursive: true, force: true });
+  }
 }

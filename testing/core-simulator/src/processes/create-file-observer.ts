@@ -1,7 +1,7 @@
 import type { Engine } from '@vers/sqlite';
 import { z } from 'zod';
-import { ledgerChange } from '../observations/ledger-change';
-import type { LedgerChange } from '../observations/ledger-change';
+import { ledgerChange } from '../observations/types';
+import type { LedgerChange } from '../observations/types';
 
 const rowSchema = z.looseObject({ rowid: z.int(), kind: z.string() });
 const commitSchema = z.object({ value: z.string() });
