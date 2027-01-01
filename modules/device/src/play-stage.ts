@@ -1,19 +1,25 @@
 import type { Json } from '@vers/canonical-json';
 import type { ChainLink, Plan, RulesVersion } from '@vers/play/contract';
 import type { ApplyInput, EntryDraft } from '@vers/rules';
-import { hashReadFact, parseBuildRecord, parseRecordKey } from '@vers/rules/contract';
-import { collectWornIDs } from './gear/collect-worn-ids';
-import { findUsableRight } from './gear/find-usable-right';
-import { pickRightUses } from './gear/pick-right-uses';
-import type { ChoiceTap } from './gear/types';
+import { hashReadFact, parseRecordKey } from '@vers/rules/contract';
 import { collectVersions } from './open-avatar';
 import { buildPlay, buildSteps, hasMatchingSteps } from './play/build-play';
 import type { FrameFeed, PlayedStage, StageMoment } from './play/create-frame-feed';
 import { findStartTime } from './play/find-start-time';
 import { stopRepeat } from './play/plan/stop-repeat';
 import { readWorn } from './play/read-worn';
-import type { PlayTap } from './play/types';
-import type { DeviceRefusal, LinksWrite, PlayPorts, SavedAvatar, TapAnswer } from './types';
+import type {
+  DeviceRefusal,
+  LeaveTap,
+  LinksWrite,
+  PlayPorts,
+  Run,
+  SavedAvatar,
+  StartTap,
+  TapAnswer,
+} from './types';
+
+type Action = StartTap | LeaveTap | null;
 
 const LAST_FRAME_AGE_MS = 1000;
 
@@ -21,12 +27,12 @@ interface Turn {
   readonly frames: FrameFeed;
   readonly stopped: Promise<void>;
   readonly clockSeenMs: number;
-  readonly ports: Pick<PlayPorts, 'faults' | 'rulesFiles' | 'screens' | 'store'>;
+  readonly ports: PlayPorts;
   readonly avatar: SavedAvatar;
   readonly deviceID: string;
   readonly signInNumber: number;
   readonly nowMs: number;
-  readonly action: PlayTap | null;
+  readonly action: Action;
   readonly current: () => boolean;
 }
 
@@ -41,7 +47,6 @@ export async function playStage(
   const open = saved.openStage;
   const start = action && 'run' in action ? action : null;
   const leave = action && 'stageID' in action ? action : null;
-  const choice = action && 'kind' in action ? action : null;
   const id = avatar.identity.avatarID;
 
   if (avatar.sent.endedBy !== null) {
@@ -51,7 +56,6 @@ export async function playStage(
   if (
     open &&
     action &&
-    !choice &&
     (start ? start.leavesStageID : leave?.stageID) !== (open.stageID ?? pickStageID(saved.core))
   ) {
     return refused('another-fight-is-open');
@@ -92,10 +96,6 @@ export async function playStage(
     if (changed.kind !== 'saved') {
       return { kind: 'stopped', reason: 'cannot-save' };
     }
-  }
-
-  if (choice) {
-    return playChoice(turn, choice);
   }
 
   let current = avatar;
@@ -355,47 +355,45 @@ function pickStageID(core: Json) {
   return stage !== null && typeof stage === 'object' && 'id' in stage ? stage['id'] : undefined;
 }
 
-// A choice changes no fight that is open, so it goes in as it comes and counts from the next start.
-async function playChoice(turn: Turn, choice: ChoiceTap): Promise<TapAnswer | { kind: 'moved' }> {
+async function writeTurn(
+  turn: Turn,
+  write: LinksWrite,
+  finished: PlayedStage | null = null,
+): Promise<TapAnswer | { kind: 'moved' }> {
+  if (!turn.current()) {
+    return refused('signed-out');
+  }
+
   const avatar = turn.avatar;
-  const store = turn.ports.store;
-  const avatarID = avatar.identity.avatarID;
-  const open = avatar.play.openStage;
-  const versions = open ? [open.version] : collectVersions(avatar, turn.nowMs);
 
-  if (versions.length === 0 && (avatar.sent.news?.versions.length ?? 0) > 0) {
-    return refused('update-needed');
+  const result = await turn.ports.store.writeLinks(
+    {
+      ...avatar.identity,
+      generation: avatar.summary.generation,
+      signInNumber: turn.signInNumber,
+      lastLinkID: avatar.play.lastLinkID,
+    },
+    write,
+  );
+
+  if (result.kind === 'cannot-save') {
+    return { kind: 'stopped', reason: 'cannot-save' };
   }
 
-  const draft = { kind: choice.kind, body: { ...choice.body } };
-  const newID = choice.kind === 'wear' ? choice.body.itemID : null;
-
-  // read before the item's fact, so the save refuses a right that goes back in between
-  const rights = await store.readRights(avatarID);
-
-  if (newID !== null && !findUsableRight(rights, newID)) {
-    return refused('needs-connection');
+  if (result.kind !== 'saved') {
+    return { kind: 'moved' };
   }
 
-  for (const version of versions) {
-    const applied = await apply(turn, avatar, { version, draft, stage: null, puts: [] });
-
-    if (applied.kind === 'built') {
-      const worn = await readWorn(store, avatarID);
-
-      const put = applied.write.puts.find((one) => parseRecordKey(one.key)?.kind === 'build');
-      const next = parseBuildRecord(put?.value ?? undefined);
-      const uses = pickRightUses(rights, collectWornIDs(worn), collectWornIDs(next));
-
-      return writeTurn(turn, { ...applied.write, rights: uses });
+  if (turn.current()) {
+    // the killing blow, while the screen still shows this stage
+    if (finished) {
+      turn.frames.publish(finished);
     }
 
-    if (applied.reason !== 'needs-connection') {
-      return applied;
-    }
+    turn.ports.screens.publishChange(avatar.identity.avatarID);
   }
 
-  return refused('needs-connection');
+  return { kind: 'written' };
 }
 
 type Built = { kind: 'built'; write: LinksWrite } | { kind: 'refused'; reason: DeviceRefusal };
@@ -530,43 +528,50 @@ function isJson(value: unknown): value is Json {
   );
 }
 
-async function writeTurn(
-  turn: Turn,
-  write: LinksWrite,
-  finished: PlayedStage | null = null,
-): Promise<TapAnswer | { kind: 'moved' }> {
-  if (!turn.current()) {
-    return refused('signed-out');
-  }
+export type BoundTap = (StartTap | LeaveTap) & {
+  readonly generation: number | undefined;
+  readonly entryID: string | undefined;
+  readonly historyID: string | undefined;
+  readonly signInNumber: number | undefined;
+};
 
-  const avatar = turn.avatar;
+export async function submitTap(
+  run: Run,
+  action: StartTap | LeaveTap,
+  enqueue: <T>(task: () => Promise<T>) => Promise<T>,
+  play: (run: Run, action: BoundTap) => Promise<TapAnswer | { kind: 'idle' | 'step-differs' }>,
+): Promise<TapAnswer> {
+  const tap = { ...action };
+  const store = run.writer.store;
+  const origin = Promise.all([store.readAccount(run.accountID), store.readAvatar(tap.avatarID)]);
 
-  const result = await turn.ports.store.writeLinks(
-    {
-      ...avatar.identity,
-      generation: avatar.summary.generation,
-      signInNumber: turn.signInNumber,
-      lastLinkID: avatar.play.lastLinkID,
-    },
-    write,
-  );
+  const result = await enqueue(async (): Promise<TapAnswer | { kind: 'idle' | 'step-differs' }> => {
+    const [account, avatar] = await origin;
 
-  if (result.kind === 'cannot-save') {
-    return { kind: 'stopped', reason: 'cannot-save' };
-  }
-
-  if (result.kind !== 'saved') {
-    return { kind: 'moved' };
-  }
-
-  if (turn.current()) {
-    // the killing blow, while the screen still shows this stage
-    if (finished) {
-      turn.frames.publish(finished);
+    if (!account || account.playingAvatarID === null) {
+      return refused('no-avatar-chosen');
     }
 
-    turn.ports.screens.publishChange(avatar.identity.avatarID);
+    if (account.playingAvatarID !== tap.avatarID) {
+      return refused('another-avatar-is-playing');
+    }
+
+    return play(run, {
+      ...tap,
+      generation: avatar?.summary.generation,
+      entryID: avatar?.play.openStage?.entryID,
+      historyID: avatar?.identity.historyID,
+      signInNumber: account.signInNumber,
+    });
+  });
+
+  if (result.kind === 'written' && !run.signal.aborted && run.writer.current()) {
+    run.notify();
   }
 
-  return { kind: 'written' };
+  if (result.kind === 'refused' || result.kind === 'stopped' || result.kind === 'written') {
+    return result;
+  }
+
+  return { kind: 'refused', reason: 'needs-connection' };
 }

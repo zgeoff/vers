@@ -9,7 +9,6 @@ import { findAccount } from './find-account';
 import { findAvatar } from './find-avatar';
 import { formatRowKey } from './format-row-key';
 import { hasStored } from './has-stored';
-import { isRightDue } from './is-right-due';
 import { pickMeta } from './pick-meta';
 import { pickPlace } from './pick-place';
 import { pickRows } from './pick-rows';
@@ -23,12 +22,10 @@ type PlayReads = Pick<
   | 'readAvatar'
   | 'readAvatars'
   | 'readContent'
-  | 'readDueRights'
   | 'readFacts'
   | 'readNodes'
   | 'readNotices'
   | 'readRecords'
-  | 'readRights'
   | 'readSteps'
   | 'readUnsent'
   | 'readUnsentFights'
@@ -159,14 +156,6 @@ export function createPlayReads(storage: PlayStorage, writer: StoreWriter): Play
             }));
         },
       ),
-    readRights: (id) =>
-      read([{ table: 'avatar', ids: [[id]] }], (rows) => findAvatar(rows, id)?.rights ?? []),
-    readDueRights: (id) =>
-      read([{ table: 'avatar', ids: [[id]] }], (rows) => {
-        const row = findAvatar(rows, id);
-
-        return row?.rights.filter((right) => isRightDue(right, row.stored.position)) ?? [];
-      }),
     readRecords: async (id, keys) => {
       const ids = keys.map((key) => [id, formatRowKey(key)] as const);
 

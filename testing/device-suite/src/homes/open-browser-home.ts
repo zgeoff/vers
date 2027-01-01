@@ -116,12 +116,6 @@ function createPageCalls(page: Page): PageDevice {
       page.evaluate((sent) => globalThis.suiteDevice.chooseAvatar(sent), input),
     startStage: (input) => page.evaluate((sent) => globalThis.suiteDevice.startStage(sent), input),
     leaveStage: (input) => page.evaluate((sent) => globalThis.suiteDevice.leaveStage(sent), input),
-    writeChoice: (input) =>
-      page.evaluate((sent) => globalThis.suiteDevice.writeChoice(sent), input),
-    prepareGear: (input) =>
-      page.evaluate((sent) => globalThis.suiteDevice.prepareGear(sent), input),
-    releaseGear: (input) =>
-      page.evaluate((sent) => globalThis.suiteDevice.releaseGear(sent), input),
     setAfterDefeat: (input) =>
       page.evaluate((sent) => globalThis.suiteDevice.setAfterDefeat(sent), input),
     signIn: () => page.evaluate(() => globalThis.suiteDevice.signIn()),

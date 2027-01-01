@@ -1,4 +1,3 @@
-import type { SavedRight } from '../gear/types';
 import { resolvePrefix } from '../resolve-save';
 import type { AvatarRow, Draft, Place, SavedClose } from '../types';
 import { buildNumber } from './build-number';
@@ -25,13 +24,6 @@ export function writePrefix(draft: Draft, row: AvatarRow, input: Prefix): Avatar
 
   return {
     ...row,
-
-    // the game may be a restored one, which can have a returned right back
-    rights: reset
-      ? row.rights.map((right): SavedRight =>
-          right.state === 'returned' ? { ...right, state: 'returning' } : right,
-        )
-      : row.rights,
     stored: {
       position: stored ?? row.stored.position,
       playedMs: Math.max(place?.playedMs ?? 0, row.baseMs),

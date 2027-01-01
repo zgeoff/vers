@@ -1,7 +1,6 @@
 import type { AvatarRow, Draft, Place, SavedClose, SignInWrite } from '../types';
 import { buildNumber } from './build-number';
 import { buildPlaceSweep } from './build-place-sweep';
-import { collectOpenedRights } from './collect-opened-rights';
 import { formatRowKey } from './format-row-key';
 import { keepClose } from './keep-close';
 import { updateClose } from './update-close';
@@ -85,15 +84,7 @@ export function writeBase(
     draft.puts.push({ table: 'step', id: [avatarID, index], value: step });
   }
 
-  const oldRights = same ? old.rights : [];
-  const gear = collectOpenedRights(base, oldRights, tip.position);
-
-  draft.removes.push({
-    table: 'fact',
-    ids: oldRights.map((right) => [avatarID, formatRowKey({ kind: 'wear', id: right.itemID })]),
-  });
-
-  for (const fact of gear.facts) {
+  for (const fact of base.gear ?? []) {
     draft.puts.push({ table: 'fact', id: [avatarID, formatRowKey(fact)], value: fact });
   }
 
@@ -111,6 +102,5 @@ export function writeBase(
     shiftMs: 0,
     steps: base.steps.length,
     lastStepMs: base.steps.at(-1)?.atMs ?? 0,
-    rights: gear.rights,
   };
 }

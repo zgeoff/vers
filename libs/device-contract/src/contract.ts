@@ -7,7 +7,6 @@ import { deviceStatusSchema } from './device-status-schema';
 import { frameSchema } from './frame-schema';
 import { savedAvatarSchema } from './saved-avatar-schema';
 import { serverContract } from './server-contract';
-import { slotSchema } from './slot-schema';
 
 const id = z.string().min(1);
 const avatarID = id;
@@ -48,19 +47,10 @@ const titleSchema = z.strictObject({
   title: id,
 });
 
-const skillSchema = z.strictObject({ skillID: id, title: id });
-const slotRuleSchema = z.strictObject({ class: id, slot: slotSchema });
-
 const contentSchema = z.strictObject({
   contentVersion: id,
   activityIDs: toListSchema(z.array(id)),
   titles: toListSchema(z.array(titleSchema)),
-
-  // what the avatar can choose now. The first is the skill of one that never chose
-  skills: toListSchema(z.array(skillSchema)),
-
-  // where each class of item goes
-  slots: toListSchema(z.array(slotRuleSchema)),
 });
 
 const nodeSchema = z.strictObject({
@@ -96,22 +86,6 @@ const tapSchema = z.discriminatedUnion('kind', [
   refusedSchema,
   z.strictObject({ kind: z.literal('stopped'), reason: z.literal('cannot-save') }),
 ]);
-
-const readiedSchema = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('ready') }),
-  refusedSchema,
-  z.strictObject({ kind: z.literal('stopped'), reason: z.literal('cannot-save') }),
-]);
-
-const wearSchema = z.strictObject({ slot: slotSchema, itemID: id.nullable() });
-const skillChoiceSchema = z.strictObject({ skillID: id });
-
-const choiceSchema = z.discriminatedUnion('kind', [
-  z.strictObject({ avatarID, kind: z.literal('wear'), body: wearSchema }),
-  z.strictObject({ avatarID, kind: z.literal('choose-skill'), body: skillChoiceSchema }),
-]);
-
-const gearSchema = z.strictObject({ avatarID, itemID: id });
 
 const signedInSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.enum(['signed-in', 'later-sign-in-won']) }),
@@ -149,9 +123,6 @@ export const contract = {
     .input(z.strictObject({ avatarID, run: runSchema, leavesStageID: stageID.nullable() }))
     .output(tapSchema),
   leaveStage: oc.input(z.strictObject({ avatarID, stageID })).output(tapSchema),
-  writeChoice: oc.input(choiceSchema).output(tapSchema),
-  prepareGear: oc.input(gearSchema).output(readiedSchema),
-  releaseGear: oc.input(gearSchema).output(savedSchema),
   setAfterDefeat: oc
     .input(z.strictObject({ afterDefeat: z.enum(['retry', 'stop']) }))
     .output(savedSchema),

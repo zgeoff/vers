@@ -1,9 +1,8 @@
 import type { ContentDocument } from '@vers/rules';
 import type { ShownContent } from './types';
 
-// What a screen reads of the content: the title of each thing that a frame or a reward names, what
-// the avatar can choose, and what it can start next. An open fight on an older version decides the
-// choices, and not the next start.
+// What a screen reads of the content: the title of each thing that a frame or a reward names, and
+// what the avatar can start next, which an open fight on an older version doesn't decide.
 export function buildShownContent(content: ContentDocument, next: ContentDocument): ShownContent {
   const items = content.items;
 
@@ -28,7 +27,5 @@ export function buildShownContent(content: ContentDocument, next: ContentDocumen
         title: thing.title,
       })),
     ],
-    skills: content.gear.skills.map((skill) => ({ skillID: skill.id, title: skill.title })),
-    slots: content.gear.slots.map((rule) => ({ class: rule.class, slot: rule.slot })),
   };
 }

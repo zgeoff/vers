@@ -57,7 +57,7 @@ test.each([false, true])('it opens empty reader storage with older feature rows 
   assert.ok(current.kind === 'opened');
 
   try {
-    expect(engine.all('PRAGMA user_version', [])).toStrictEqual([{ user_version: 5 }]);
+    expect(engine.all('PRAGMA user_version', [])).toStrictEqual([{ user_version: 4 }]);
     expect(engine.all('SELECT * FROM feature_rows', [])).toStrictEqual([]);
 
     expect(engine.all('SELECT * FROM feature_cursors', [])).toStrictEqual([

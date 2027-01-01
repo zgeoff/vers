@@ -1,7 +1,6 @@
 import { jsonSchema, planSchema, versionSchema } from '@vers/chain-contract';
 import { toListSchema } from '@vers/ledger-contract';
 import { z } from 'zod';
-import { slotSchema } from './slot-schema';
 
 const id = z.string().min(1);
 
@@ -61,22 +60,11 @@ const sentSchema = z.strictObject({
   endedBy: id.nullable(),
 });
 
-const gearSchema = z.strictObject({
-  worn: z.record(slotSchema, id.nullable()),
-
-  // null until the avatar's first choice
-  skillID: id.nullable(),
-
-  // the items that can go on with no connection, the worn ones among them
-  readyItemIDs: toListSchema(z.array(id)),
-});
-
 // each rules version decides the shape of the build, as it does the core's
 export const savedAvatarSchema = z.strictObject({
   summary: summarySchema,
   identity: identitySchema,
   play: playSchema,
   sent: sentSchema,
-  gear: gearSchema,
   build: jsonSchema,
 });

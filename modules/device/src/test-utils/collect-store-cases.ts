@@ -1,7 +1,6 @@
 import { collectAtomicCases } from './collect-atomic-cases';
 import { collectBacklogCases } from './collect-backlog-cases';
 import { collectCleanupCases } from './collect-cleanup-cases';
-import { collectGearCases } from './collect-gear-cases';
 import { collectGuardCases } from './collect-guard-cases';
 import { collectOwnerCases } from './collect-owner-cases';
 import { collectPlayStoreCases } from './collect-play-store-cases';
@@ -25,6 +24,5 @@ export function collectStoreCases(): ReadonlyArray<PlayStoreCase> {
     ...collectOwnerCases(),
     ...collectSignInCases(),
     ...collectWipeCases(),
-    ...collectGearCases(),
   ];
 }

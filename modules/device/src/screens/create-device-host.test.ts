@@ -145,11 +145,8 @@ test('it reads the avatar, its level, its build and its map from the save alone'
   const avatar = await calls.readAvatar({ avatarID: 'a' });
   const map = await calls.readMap({ avatarID: 'a' });
 
-  const gear = avatar?.gear;
-
-  expect({ listed, build: avatar?.build, gear, sent: avatar?.sent, map }).toStrictEqual({
+  expect({ listed, build: avatar?.build, sent: avatar?.sent, map }).toStrictEqual({
     listed: [{ avatarID: 'a', name: 'Sage', way: 'trade', level: 1 }],
-    gear: { worn: { weapon: null, 'body-armour': null }, skillID: null, readyItemIDs: [] },
     build: {
       level: 1,
       lines: [
@@ -187,18 +184,10 @@ test('it reads the titles of the content, and what the avatar can start', async 
       { kind: 'base', name: 'leather-vest', title: 'Leather vest' },
       { kind: 'counted', name: 'wolf-claw', title: 'Wolf claw' },
     ],
-    skills: [
-      { skillID: 'weapon', title: 'Swing' },
-      { skillID: 'heavy-swing', title: 'Heavy swing' },
-    ],
-    slots: [
-      { class: 'sword', slot: 'weapon' },
-      { class: 'body-armour', slot: 'body-armour' },
-    ],
   });
 });
 
-test("it reads an open fight's titles and skills, and what the newest version can start", async () => {
+test("it reads an open fight's titles, and what the newest version can start", async () => {
   const ctx = setupTest();
 
   await ctx.seed();
@@ -229,13 +218,6 @@ test("it reads an open fight's titles and skills, and what the newest version ca
             encounter: { ...content.encounter, archetypes: [] },
             items: { ...content.items, rarities: [], bases: [] },
             counted: [{ name: 'old-claw', title: 'Old claw', trades: true, most: 10 }],
-            gear: {
-              ...content.gear,
-              slots: [],
-              skills: [
-                { id: 'old-swing', title: 'Old swing', damageMilli: 1, attackMs: 1 },
-              ] as const,
-            },
           }
         : content;
     },
@@ -249,8 +231,6 @@ test("it reads an open fight's titles and skills, and what the newest version ca
     contentVersion: '0',
     activityIDs: ['map-fight'],
     titles: [{ kind: 'counted', name: 'old-claw', title: 'Old claw' }],
-    skills: [{ skillID: 'old-swing', title: 'Old swing' }],
-    slots: [],
   });
 });
 
