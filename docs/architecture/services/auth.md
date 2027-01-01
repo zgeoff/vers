@@ -138,12 +138,12 @@ the reset matches it in constant time. A reset or a change clears the stored tok
 Every service RPC over the private network carries a short-lived JWT signed with an Ed25519 keypair.
 The issuer claim and the key id both name the minting service, the subject names the acting user and
 is omitted for a verified-anonymous call, an optional session claim names the acting session, and
-the audience is the target service's registered audience. A scope claim marks a token the edge mints
-for one route only, and a procedure that requires a scope refuses a token without it. Every issuer
-holds a private key that no other app holds: the web edge for its outbound calls, the replay service
-for its calls toward the keys service and the version-pinned replay providers, and the activity
-service for its calls toward the keys service and the wake call a committed append sends toward the
-replay service.
+the audience is the target service's registered audience. The web edge signs its calls to accounts
+with [the callers' token](../../design/avatar-chain/service-calls.md#checking-the-caller) instead.
+Every issuer holds a private key that no other app holds: the web edge for its calls to the original
+game's services, the replay service for its calls toward the keys service and the version-pinned
+replay providers, and the activity service for its calls toward the keys service and the wake call a
+committed append sends toward the replay service.
 
 The service runtime verifies every token sent to `/rpc` before any RPC handler runs, against a key
 set registering every issuer's public key under its key id. A token's claimed issuer must be a known
@@ -170,24 +170,22 @@ The edge checks each request to `/api/qa` in this order:
 3. When the URL path after `/api/qa/` names no QA procedure, the edge answers 404. The procedures
    are the game service's `createTestAvatar` and `resetTestAccount`, and `createUser`, `getUser` and
    `removeUser` of the accounts service's `qa` group. The edge also answers 404 to a game procedure
-   while the web app's `GAME_URL` or `SIGNING_KEY` variable is unset.
+   while the web app's `GAME_URL` variable is unset.
 4. When a request for the game names a user ID that the accounts service doesn't hold as a QA user,
    the edge answers 403. The game service can't check this, because it stores no email address.
 
 The edge sends an admitted request to the service that owns the procedure, and the QA token never
-leaves the edge. An accounts call carries a service token with no subject and the scope claim
-`qa:seed`. The `qa` group refuses an email address outside `qa.versidle.com`, so the QA token
-reaches no player's account. The edge signs a game call with the web app's own key, as
+leaves the edge. The `qa` group refuses an email address outside `qa.versidle.com`, so the QA token
+reaches no player's account. The edge signs each call with the web app's own key, as
 [a call between the new services](../../design/avatar-chain/service-calls.md#calls-between-services)
 is signed. These checks keep a browser out of the QA procedures:
 
 - The browser proxy answers a browser call to a QA procedure with 404
   ([service contracts](./service-contracts.md#the-client-side)).
-- At `/rpc`, the accounts service answers `FORBIDDEN` to a token without the `qa:seed` scope. The
-  browser proxy never mints that scope. At `/services`, it takes a QA call from the web service's
-  key alone, on a path that the edge never forwards for a browser.
-- The game service takes both calls from the web app's key alone, on a path that the edge never
-  forwards for a browser.
+- At `/rpc`, the accounts service answers `FORBIDDEN` to a token without the `qa:seed` scope, which
+  nothing mints.
+- The accounts service and the game service each take the calls from the web app's key alone, on a
+  path that the edge never forwards for a browser.
 
 In production, each web app machine gives each client IP 10 requests a minute to any path under
 `/api/qa`, whatever the method, the same budget as a sign-in form submission.

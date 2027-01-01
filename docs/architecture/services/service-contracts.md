@@ -101,8 +101,7 @@ const getCurrentUser = os.getCurrentUser.handler(({ context, errors }) => {
 
 Every handler is typechecked against its declaration: inputs, outputs, and error payloads. The oRPC
 router mounts on Elysia at `/rpc`, and the web service and the original game's services call that
-path over the oRPC RPC protocol. The accounts service answers the same calls at `/services`, for the
-web service alone, under
+path over the oRPC RPC protocol. The web service calls accounts at `/services` instead, under
 [the callers' token](../../design/avatar-chain/service-calls.md#checking-the-caller).
 
 The service runtime wraps the handlers. One `createService(...)` call composes its Elysia plugins:
@@ -123,16 +122,18 @@ stop.
 Type each client with a single annotation against the contract:
 
 ```ts
-export const accountsClient: RouterContractClient<typeof accountsContract, ServiceLinkContext> =
-  createORPCClient(buildServiceLink('accounts', accountsContract));
+export const avatarClient: RouterContractClient<typeof avatarContract, ServiceLinkContext> =
+  createORPCClient(buildServiceLink('avatar', avatarContract));
 ```
 
 In app-web the client is isomorphic (`buildServiceLink` and `buildProxyServiceLink`). On the server
 the link mints a short-lived s2s token for the target service and attaches it
 ([auth](./auth.md#service-to-service-tokens)). Every attempt the server link makes is bounded, and a
-GET or HEAD procedure is resent under the retry policy. Services are not reachable outside the
-private mesh ([overview](../overview.md)), so in the browser the link routes through the app's
-same-origin `/api/rpc/$service` proxy, and the session cookie rides along.
+GET or HEAD procedure is resent once. The accounts client signs
+[the callers' token](../../design/avatar-chain/service-calls.md#checking-the-caller) instead, and
+sends each call once. Services are not reachable outside the private mesh
+([overview](../overview.md)), so in the browser the link routes through the app's same-origin
+`/api/rpc/$service` proxy, and the session cookie rides along.
 
 The proxy mints its token for whichever browser calls it, and a service uses that token to
 authenticate the call. The proxy therefore forwards only the services that browser code calls, and
