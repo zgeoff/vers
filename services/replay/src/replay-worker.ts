@@ -31,7 +31,11 @@ try {
   const answer = 'fight' in data ? await play(data.fight) : await playChains(...data.chains);
 
   postMessage(answer);
-} catch {
+} catch (error) {
+  const played = 'fight' in data ? data.fight.entry.id : 'the shared chains';
+
+  console.error('Rules crashed', played, error);
+
   const stopped = 'fight' in data ? { kind: 'stopped', reason: 'crashed' } : { kind: 'stopped' };
 
   postMessage(stopped);

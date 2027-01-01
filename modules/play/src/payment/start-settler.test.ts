@@ -9,6 +9,7 @@ test('it starts automatically, bounds passes and preserves a wake during an empt
   const tasks: Array<Promise<void>> = [];
 
   const settler = startSettler({
+    now: () => 0,
     runBackground: (_, work) => {
       tasks.push(work());
     },
@@ -65,6 +66,7 @@ test('it releases capacity during retries and ignores delivery wakes during back
   const tasks: Array<Promise<void>> = [];
 
   const settler = startSettler({
+    now: () => 0,
     runBackground: (_, work) => {
       tasks.push(work());
     },
@@ -118,6 +120,7 @@ test('it retries a transaction fault as stopped and cancels the timer on shutdow
   const error = new Error('refused');
 
   const settler = startSettler({
+    now: () => 0,
     fightsAtOnce: 1,
     readPending: () => ['a'],
     runBackground: (_, work) => {
@@ -154,6 +157,7 @@ test.each([
   let attempts = 0;
 
   const settler = startSettler({
+    now: () => 0,
     fightsAtOnce: 1,
     readPending: () => ['a'],
     runBackground: (_, work) => {
@@ -191,4 +195,83 @@ test.each([
   await Promise.all(tasks);
 
   expect(waits.slice(-3)).toStrictEqual([row.limitMs, row.limitMs, row.firstMs]);
+});
+
+test.each([
+  {
+    name: 'five in a row once, with a busy answer between them',
+    passes: ['unknown', 'stopped', 'busy', 'unknown', 'unknown', 'stopped', 'unknown'],
+    faults: ['Avatar a has failed to settle 5 times in a row at 1970-01-01T00:00:00.000Z: stopped'],
+  },
+  {
+    name: 'a fault that stays, once at first and once at the fifth',
+    passes: ['fault', 'fault', 'fault', 'fault', 'fault', 'fault'],
+    faults: [
+      'the save broke',
+      'Avatar a has failed to settle 5 times in a row at 1970-01-01T00:00:00.000Z: stopped',
+    ],
+  },
+  {
+    name: 'a fault that comes after a lost answer',
+    passes: ['unknown', 'fault', 'fault'],
+    faults: ['the save broke'],
+  },
+  {
+    name: 'nothing for four, a success and four more',
+    passes: [
+      'unknown',
+      'unknown',
+      'unknown',
+      'unknown',
+      'settled',
+      'unknown',
+      'unknown',
+      'unknown',
+      'unknown',
+    ],
+    faults: [],
+  },
+] as const)('it reports $name', async (row) => {
+  const tasks: Array<Promise<void>> = [];
+  const faults: Array<unknown> = [];
+  const passes = [...row.passes];
+  const done = Promise.withResolvers<void>();
+
+  const settler = startSettler({
+    now: () => 0,
+    fightsAtOnce: 1,
+    readPending: () => ['a'],
+    runBackground: (_, work) => {
+      tasks.push(work());
+    },
+    runPass: () => {
+      const pass = passes.shift();
+
+      if (!pass) {
+        done.resolve();
+      }
+
+      if (pass === 'fault') {
+        return Promise.reject(new Error('the save broke'));
+      }
+
+      return Promise.resolve(pass ?? 'idle');
+    },
+    schedule: (_, resume) => {
+      queueMicrotask(resume);
+
+      return () => {};
+    },
+    reportFault: (id, fault) => {
+      faults.push([id, fault]);
+    },
+  });
+
+  await done.promise;
+
+  settler.stop();
+
+  await Promise.all(tasks);
+
+  expect(faults).toStrictEqual(row.faults.map((message) => ['a', new Error(message)]));
 });

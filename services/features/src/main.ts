@@ -39,6 +39,9 @@ export function main(boot: Boot) {
         file: opened.file,
         features,
         clock: boot.clock,
+        reportError: (error) => {
+          boot.reportError?.(error);
+        },
         game: createGameClient(createClientOptions(boot, 'game'), statNames),
       }),
     opened.file,

@@ -177,8 +177,15 @@ export interface Difference {
 
 export interface Holds {
   readonly list: () => Promise<{ readonly holds: ReadonlyArray<HeldAvatar> }>;
-  readonly retry: (input: RetryInput) => Promise<{ readonly retried: ReadonlyArray<AvatarID> }>;
+  readonly retry: (input: RetryInput) => Promise<RetryAnswer>;
 }
+
+export type RetryAnswer =
+  | { readonly kind: 'retried'; readonly retried: ReadonlyArray<AvatarID> }
+  | {
+      readonly kind: 'not-held';
+      readonly held: ReadonlyArray<Pick<HeldAvatar, 'avatarID' | 'version'>>;
+    };
 
 export type RetryInput = { readonly avatar: AvatarID } | { readonly version: number };
 
@@ -303,6 +310,9 @@ export interface GameParts {
   readonly dayLimitMs: number | null;
   readonly random: (byteCount: number) => Uint8Array;
   readonly clock: Clock & { readonly schedule?: (fire: () => void, delayMs: number) => () => void };
+
+  // tells an agent of a fault that no caller sees
+  readonly reportError: (error: unknown) => void;
 }
 
 // opened before accounts is asked about the session, so the call's own transaction can refuse a device

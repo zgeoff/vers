@@ -1,4 +1,6 @@
 import type { Tx } from '@vers/sqlite';
+import { parseHold } from '../holds/parse-hold';
+import { writeHoldEnd } from '../holds/write-hold-end';
 import { play } from '../storage/play';
 import type { Player } from '../types';
 
@@ -129,29 +131,12 @@ function endHold(tx: Tx, avatarID: string, voidIDs: ReadonlyArray<string>, nowMs
   const [avatar] = tx.all(
     play
       .selectFrom('play_avatars')
-      .select(['held_at_ms', 'hold_json'])
+      .select('hold_json')
       .where('id', '=', avatarID)
       .where('held_at_ms', 'is not', null),
   );
 
-  const hold: unknown = JSON.parse(avatar?.hold_json ?? 'null');
-
-  if (
-    avatar &&
-    typeof hold === 'object' &&
-    hold !== null &&
-    'entryID' in hold &&
-    voidIDs.some((id) => id === hold.entryID)
-  ) {
-    tx.all(
-      play
-        .updateTable('play_avatars')
-        .set({
-          held_at_ms: null,
-          hold_started_at_ms: avatar.held_at_ms,
-          hold_ended_at_ms: nowMs,
-        })
-        .where('id', '=', avatarID),
-    );
+  if (avatar && voidIDs.includes(parseHold(avatar.hold_json).entryID)) {
+    writeHoldEnd(tx, avatarID, nowMs);
   }
 }

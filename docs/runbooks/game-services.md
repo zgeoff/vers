@@ -143,15 +143,34 @@ The next push to `main` deploys each app that `deploy.config.ts` lists, one mach
 
 ## Reach the running game
 
-The game has no public address. To pull or publish content on it, open its port on your machine,
-then run the workshop beside it:
+The game has no public address. To pull or publish content on it, or to look at its held avatars,
+open its port on your machine in one shell, then run the other commands in a second shell:
 
 ```bash
 fly proxy 18080:3000 --app vers-service-game
 export WORKSHOP_GAME_URL=http://localhost:18080
 export WORKSHOP_OPERATOR_KEY="$(op document get game-operator-key --vault vers)"
 bun workshop content pull
+bun holds list
 ```
+
+## When the game reports a held avatar
+
+The error backend opens an issue for each held avatar, with its rules version and what differs.
+
+1. Run `bun holds list`. Expect: the avatar, with each difference.
+2. Find the bug, fix it and release the fix.
+3. Run `bun holds retry --avatar <avatar_id>`, or `bun holds retry --rules-version <version>` for
+   every avatar on it. Expect: the IDs of the avatars that the game checks again.
+4. Run `bun holds list` a minute later. The list leaves an avatar out while the game checks it, and
+   shows it again when it still differs. Expect: the avatar is gone. When the check can't run, the
+   error backend opens an issue after the fifth try, and the game goes on trying.
+5. Look at the `vers.play.oldest_age` metric. Expect: it falls once the play is paid. While the
+   replay service is busy, the game waits and opens no issue, so an avatar can be off the list and
+   still unpaid.
+
+When the bug is in a released rules file or in what the device saved, a retry can't help. Follow
+[the design](../design/avatar-chain/proving.md#constraints) instead.
 
 ## What it costs
 

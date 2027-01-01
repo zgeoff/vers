@@ -115,6 +115,9 @@ async function openGame(parts: LocalContentParts): Promise<OpenGame> {
     dayLimitMs: null,
     random: parts.random,
     clock: parts.clock,
+
+    // the game logs each fault on this computer
+    reportError: () => {},
   });
 
   invariant(calls);

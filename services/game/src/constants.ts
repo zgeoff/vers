@@ -13,4 +13,6 @@ export const serviceCallers = {
   readRulesFile: ['operator'],
   publishContent: ['operator'],
   addVersion: ['release'],
+  listHeldAvatars: ['operator'],
+  retryHeldAvatars: ['operator'],
 } as const;

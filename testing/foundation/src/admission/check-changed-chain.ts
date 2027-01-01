@@ -58,6 +58,7 @@ export async function checkChangedChain(
     dayLimitMs: null,
     clock: { now: Date.now },
     random: unbuilt,
+    reportError: () => {},
   });
 
   try {

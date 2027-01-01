@@ -71,6 +71,9 @@ export interface FeaturesParts {
   readonly game: CallsToGame;
   readonly features: ReadonlyArray<ListedFeature>;
   readonly clock: Clock;
+
+  // tells an agent of a fault that no caller sees
+  readonly reportError: (error: unknown) => void;
 }
 
 export interface SoloExample {

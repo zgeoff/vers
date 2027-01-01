@@ -30,7 +30,9 @@ export function createChainPlayer(
       }
 
       return { kind: 'match' };
-    } catch {
+    } catch (error) {
+      console.error('Rules crashed on the shared chains', error);
+
       return { kind: 'stopped' };
     }
   };

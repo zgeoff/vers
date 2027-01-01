@@ -10,7 +10,19 @@ function setupTest() {
   const calls: Array<unknown> = [];
   const live = { number: 7, fileHash: 'ab'.repeat(32), contentVersion: '3' };
 
-  const tools: Omit<ToolCalls, 'holds'> = {
+  const tools: ToolCalls = {
+    holds: {
+      list: () => {
+        calls.push(['listHeldAvatars']);
+
+        return Promise.resolve({ holds: [] });
+      },
+      retry: (input) => {
+        calls.push(['retryHeldAvatars', input]);
+
+        return Promise.resolve({ kind: 'retried', retried: ['sage'] });
+      },
+    },
     content: {
       readLive: () => {
         calls.push(['readLive']);
@@ -98,6 +110,31 @@ test('it gives an agent the live version, a content and a rules file', async () 
   });
 });
 
+test('it lists the held avatars for an agent, and retries the ones it names', async () => {
+  const ctx = setupTest();
+
+  const replies = [
+    await ctx.send('operator', 'listHeldAvatars'),
+    await ctx.send('operator', 'retryHeldAvatars', { avatar: 'sage' }),
+    await ctx.send('operator', 'retryHeldAvatars', { version: 8 }),
+  ];
+
+  const answers = await Promise.all(replies.map((reply): Promise<unknown> => reply.json()));
+
+  expect({ answers, calls: ctx.calls }).toStrictEqual({
+    answers: [
+      { json: { holds: [] } },
+      { json: { kind: 'retried', retried: ['sage'] } },
+      { json: { kind: 'retried', retried: ['sage'] } },
+    ],
+    calls: [
+      ['listHeldAvatars'],
+      ['retryHeldAvatars', { avatar: 'sage' }],
+      ['retryHeldAvatars', { version: 8 }],
+    ],
+  });
+});
+
 test("it publishes an agent's content", async () => {
   const ctx = setupTest();
   const content = { ...image.content, contentVersion: '3', drops: [] };
@@ -170,7 +207,9 @@ test('it refuses content from a release', async () => {
 test.each([
   ['features', ['addVersion', 'publishContent', 'readContent', 'readLive', 'readRulesFile']],
   ['web', ['addVersion', 'publishContent', 'readContent', 'readLive', 'readRulesFile']],
-  ['release', ['publishContent', 'readRulesFile']],
+  ['features', ['listHeldAvatars', 'retryHeldAvatars']],
+  ['web', ['listHeldAvatars', 'retryHeldAvatars']],
+  ['release', ['publishContent', 'readRulesFile', 'listHeldAvatars', 'retryHeldAvatars']],
   ['operator', ['addVersion']],
 ] as const)('it refuses %s the calls that are not for it: %j', async (from, names) => {
   const ctx = setupTest();

@@ -1,0 +1,27 @@
+{
+  "name": "@vers/operator-cli",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "snapshot": "bun src/write-snapshot.ts && oxfmt cli.json",
+    "test": "bun test --randomize"
+  },
+  "dependencies": {
+    "@orpc/server": "catalog:",
+    "@vers/caller": "workspace:*",
+    "@vers/game-contract": "workspace:*",
+    "@vers/game-http": "workspace:*",
+    "@vers/play": "workspace:*",
+    "@zgeoff/orpc-cli": "catalog:",
+    "@zgeoff/std": "catalog:",
+    "ts-pattern": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "@zgeoff/bun-test-extended": "catalog:",
+    "@zgeoff/testing": "catalog:",
+    "jose": "catalog:",
+    "typescript": "catalog:"
+  }
+}

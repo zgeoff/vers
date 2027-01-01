@@ -36,5 +36,8 @@ export function startOfflineGame(parts: OfflineGameParts) {
     limits: faucets,
     dayLimitMs: null,
     clock: systemClock,
+
+    // nothing leaves this computer, where the game logs each fault
+    reportError: () => {},
   });
 }

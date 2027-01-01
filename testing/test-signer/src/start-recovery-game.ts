@@ -67,6 +67,7 @@ export async function startRecoveryGame(
           signer: service.createConsentVerifier(signer.publicKeys.yeses),
           replay: { play: unbuilt, playChains: unbuilt, fightsAtOnce: 1 },
           keys: { readStageKey: unbuilt, readCraftKey: unbuilt, readNodeKey: unbuilt },
+          reportError: () => {},
         }),
       opened.file,
     );
