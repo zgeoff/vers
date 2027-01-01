@@ -19,7 +19,7 @@ export function checkTarget(
   const rolloutAhead = isRolloutAhead(state, relations);
 
   findings.push(
-    ...checkMachineCount(target, state, started, rolloutAhead),
+    ...checkMachineCount(state, started, rolloutAhead),
     ...checkMachineHealth(state, relations, rolloutAhead),
   );
 
@@ -61,12 +61,11 @@ function findRelation(machine: AppMachine, relations: FleetRelations): CommitRel
 }
 
 function checkMachineCount(
-  target: DeployTarget,
   state: AppState,
   started: number,
   rolloutAhead: boolean,
 ): ReadonlyArray<string> {
-  if (target.alwaysOn !== true || state.machines.length === 0) {
+  if (state.machines.length === 0) {
     return [];
   }
 

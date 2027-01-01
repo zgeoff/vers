@@ -15,9 +15,8 @@ test('it flags an app with no machines', () => {
   expect(checkTarget(target, state, null, {})).toStrictEqual(['no machines exist']);
 });
 
-test('it flags an always-on app whose machine is stopped', () => {
+test('it flags an app whose machine is stopped', () => {
   const target: DeployTarget = {
-    alwaysOn: true,
     app: 'vers-service-avatar',
     configDir: 'services/avatar',
     exposure: 'flycast',
@@ -38,9 +37,8 @@ test('it flags an always-on app whose machine is stopped', () => {
   ]);
 });
 
-test('it flags a second machine of an always-on app', () => {
+test('it flags a second machine of an app', () => {
   const target: DeployTarget = {
-    alwaysOn: true,
     app: 'vers-service-avatar',
     configDir: 'services/avatar',
     exposure: 'flycast',
@@ -66,9 +64,8 @@ test('it flags a second machine of an always-on app', () => {
   ]);
 });
 
-test('it passes an always-on app while a newer rollout runs its green machine', () => {
+test('it passes an app while a newer rollout runs its green machine', () => {
   const target: DeployTarget = {
-    alwaysOn: true,
     app: 'vers-service-avatar',
     configDir: 'services/avatar',
     exposure: 'flycast',
@@ -171,7 +168,9 @@ test('it ignores the checks of a stopped machine', () => {
 
   const changes = { affectedPkgs: [], changedPaths: [] };
 
-  expect(checkTarget(target, state, changes, {})).toBeEmpty();
+  expect(checkTarget(target, state, changes, {})).toStrictEqual([
+    'no machine is started, expected 1 always running',
+  ]);
 });
 
 test('it flags a stale app whose package changed since the deployed SHA', () => {
@@ -344,6 +343,7 @@ test('it flags a mixed-image fleet with the images and their machine counts, not
   };
 
   expect(checkTarget(target, state, null, {})).toStrictEqual([
+    '3 machines exist, expected 1',
     'fleet splits across 2 images: registry.fly.io/x:new (1 machine), registry.fly.io/x:old (2 machines)',
   ]);
 });
@@ -368,6 +368,7 @@ test('it flags a started machine flyctl reported no image for beside its single-
   };
 
   expect(checkTarget(target, state, null, {})).toStrictEqual([
+    '3 machines exist, expected 1',
     'machine(s) m2 report no image — flyctl did not read an image for them',
     'stale: no trustworthy deployed SHA recorded on the fleet',
   ]);
@@ -392,6 +393,7 @@ test('it raises no image finding for a stopped machine flyctl reported no image 
   };
 
   expect(checkTarget(target, state, null, {})).toStrictEqual([
+    '2 machines exist, expected 1',
     'stale: no trustworthy deployed SHA recorded on the fleet',
   ]);
 });
@@ -415,6 +417,7 @@ test('it raises no image finding when no machine in the fleet reports an image',
   };
 
   expect(checkTarget(target, state, null, {})).toStrictEqual([
+    '2 machines exist, expected 1',
     'stale: no trustworthy deployed SHA recorded on the fleet',
   ]);
 });
@@ -438,6 +441,7 @@ test('it still flags no trustworthy deployed SHA on a single-image fleet', () =>
   };
 
   expect(checkTarget(target, state, null, {})).toStrictEqual([
+    '2 machines exist, expected 1',
     'stale: no trustworthy deployed SHA recorded on the fleet',
   ]);
 });
@@ -678,6 +682,7 @@ test('it still flags a split that includes an image behind head', () => {
   };
 
   expect(checkTarget(target, state, null, relations)).toStrictEqual([
+    '2 machines exist, expected 1',
     'machine m2 health check servicecheck-00-http-3000 is warning',
     'fleet splits across 2 images: registry.fly.io/x:head (1 machine), registry.fly.io/x:old (1 machine)',
   ]);
@@ -707,6 +712,7 @@ test('it still flags a split between a descendant image and one off the head lin
   };
 
   expect(checkTarget(target, state, null, relations)).toStrictEqual([
+    '2 machines exist, expected 1',
     'fleet splits across 2 images: registry.fly.io/x:next (1 machine), registry.fly.io/x:topic (1 machine)',
   ]);
 });
@@ -732,6 +738,7 @@ test('it still flags a split when a machine carries no git SHA', () => {
   const relations = { shaNEXT: 'descendant' as const };
 
   expect(checkTarget(target, state, null, relations)).toStrictEqual([
+    '2 machines exist, expected 1',
     'fleet splits across 2 images: registry.fly.io/x:bare (1 machine), registry.fly.io/x:next (1 machine)',
   ]);
 });

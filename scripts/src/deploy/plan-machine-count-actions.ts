@@ -1,13 +1,10 @@
-import type { AlwaysOnAction, AppMachine, AppState, DeployTarget } from './types';
+import type { AppMachine, AppState, MachineCountAction } from './types';
 
 // flyctl keeps a fleet's machine count on every deploy, and leaves a machine that was stopped before
 // the deploy stopped after it, so neither one machine nor a running one follows from fly.toml alone
-export function planAlwaysOnActions(
-  target: DeployTarget,
-  state: AppState,
-): ReadonlyArray<AlwaysOnAction> {
+export function planMachineCountActions(state: AppState): ReadonlyArray<MachineCountAction> {
   // machines on different releases are a rollout in progress, or the sweep's to settle
-  if (target.alwaysOn !== true || state.deployedSHA === null) {
+  if (state.deployedSHA === null) {
     return [];
   }
 

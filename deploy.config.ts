@@ -16,7 +16,6 @@ export default defineDeployManifest({
   // skipped or cancelled rollout self-heals on the next push.
   apps: [
     {
-      alwaysOn: true,
       app: 'vers-service-accounts',
       configDir: 'services/accounts',
       dockerfile: 'services/Dockerfile',
@@ -24,7 +23,6 @@ export default defineDeployManifest({
       trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
     },
     {
-      alwaysOn: true,
       app: 'vers-service-activity',
       configDir: 'services/activity',
       dockerfile: 'services/Dockerfile',
@@ -33,7 +31,6 @@ export default defineDeployManifest({
       trigger: { kind: 'turbo-affected', pkg: '@vers/service-activity' },
     },
     {
-      alwaysOn: true,
       app: 'vers-service-avatar',
       configDir: 'services/avatar',
       dockerfile: 'services/Dockerfile',
@@ -42,7 +39,6 @@ export default defineDeployManifest({
       trigger: { kind: 'turbo-affected', pkg: '@vers/service-avatar' },
     },
     {
-      alwaysOn: true,
       app: 'vers-service-keys',
       configDir: 'services/keys-old',
       dockerfile: 'services/Dockerfile',
@@ -50,7 +46,6 @@ export default defineDeployManifest({
       trigger: { kind: 'turbo-affected', pkg: '@vers/service-keys-old' },
     },
     {
-      alwaysOn: true,
       app: 'vers-service-replay',
       buildArgsFromEnv: ['SIM_ENGINE_HASH', 'BUN_VERSION'],
       configDir: 'services/replay-old',
@@ -73,7 +68,6 @@ export default defineDeployManifest({
       trigger: { kind: 'turbo-affected', pkg: '@vers/service-replay-old' },
     },
     {
-      alwaysOn: true,
       app: 'vers-service-game',
       configDir: 'services/game',
       dockerfile: 'services/Dockerfile',
@@ -81,7 +75,6 @@ export default defineDeployManifest({
       trigger: { kind: 'turbo-affected', pkg: '@vers/game' },
     },
     {
-      alwaysOn: true,
       app: 'vers-service-features',
       configDir: 'services/features',
 
@@ -92,7 +85,6 @@ export default defineDeployManifest({
       trigger: { kind: 'turbo-affected', pkg: '@vers/features' },
     },
     {
-      alwaysOn: true,
       app: 'vers-service-game-keys',
       configDir: 'services/keys',
       dockerfile: 'services/Dockerfile',
@@ -100,7 +92,6 @@ export default defineDeployManifest({
       trigger: { kind: 'turbo-affected', pkg: '@vers/keys' },
     },
     {
-      alwaysOn: true,
       app: 'vers-service-game-replay',
       configDir: 'services/replay',
       dockerfile: 'services/Dockerfile',
@@ -108,7 +99,6 @@ export default defineDeployManifest({
       trigger: { kind: 'turbo-affected', pkg: '@vers/replay' },
     },
     {
-      alwaysOn: true,
       app: 'vers-app-web',
       buildArgsFromEnv: ['VITE_SENTRY_DSN', 'VITE_SIM_ENGINE_HASH', 'VITE_UMAMI_WEBSITE_ID'],
       configDir: 'apps/web',
@@ -157,7 +147,6 @@ export default defineDeployManifest({
       trigger: { kind: 'turbo-affected', pkg: '@vers/web' },
     },
     {
-      alwaysOn: true,
       app: 'vers-bugsink',
       configDir: 'apps/bugsink',
       dockerfile: 'apps/bugsink/Dockerfile',
@@ -168,7 +157,6 @@ export default defineDeployManifest({
       trigger: { globs: ['apps/bugsink/**', '.dockerignore'], kind: 'paths' },
     },
     {
-      alwaysOn: true,
       app: 'vers-umami',
       configDir: 'apps/umami',
       exposure: 'public',
