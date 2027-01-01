@@ -748,6 +748,161 @@ test('it tells the pages when the player changes what a defeat does', async () =
   expect(change.mock.calls).toStrictEqual([['a']]);
 });
 
+test('it asks for the content of a new avatar again at once when the first call fails', async () => {
+  const ctx = setupTest();
+
+  const news = {
+    settledID: null,
+    isHeld: false,
+    askAgainMs: null,
+    marks: [],
+    versions: [
+      {
+        number: 7,
+        contentVersion: 'one',
+        fileHash: 'file',
+        lowestAppNumber: 1,
+        goodForMs: 1_000_000,
+      },
+    ],
+    timeLeftMs: null,
+  };
+
+  let asked = 0;
+
+  const device = createOneGameDevice({
+    ...ctx.ports,
+    game: {
+      ...ctx.ports.game,
+      openAvatar: () =>
+        Promise.resolve({
+          kind: 'answered',
+          value: {
+            kind: 'opened',
+            name: 'one',
+            way: 'trade',
+            mapSeed: 1,
+            historyID: 'h',
+            historyAfterID: null,
+            lastStoredID: null,
+            tipEntryID: null,
+            core: null,
+            openStage: null,
+            storedIDs: [],
+            gear: [],
+            plan: null,
+            sinceLastLinkMs: null,
+            news,
+          },
+        }),
+      readRecords: () =>
+        Promise.resolve({ kind: 'answered', value: { kind: 'page', records: [], nextID: null } }),
+      deliver: () =>
+        Promise.resolve({
+          kind: 'answered',
+          value: { lastStoredID: null, planNumber: 0, news, outcome: { kind: 'landed' } },
+        }),
+      readContent: () => {
+        asked += 1;
+
+        if (asked === 1) {
+          return Promise.resolve({ kind: 'no-answer' });
+        }
+
+        return Promise.resolve({ kind: 'answered', value: buildContent() });
+      },
+    },
+  });
+
+  const done = device.run(ctx.controller.signal);
+
+  onTestFinished(async () => {
+    ctx.controller.abort();
+
+    await done;
+  });
+
+  await waitFor(() => {
+    expect(device.readStatus().doing.kind).toBe('idle');
+  });
+
+  await device.chooseAvatar('a');
+
+  // no timer runs in this test, so nothing but the opening itself can ask again
+  await waitFor(async () => {
+    const saved = await ctx.store.readContent('one');
+
+    expect(saved).toStrictEqual(buildContent());
+  });
+});
+
+test('it asks for new content again within seconds when the call after a delivery fails', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const saved = await ctx.store.readAvatar('a');
+
+  const news = saved?.sent.news;
+  const version = news?.versions[0];
+
+  invariant(news && version);
+
+  let asked = 0;
+
+  const device = createOneGameDevice({
+    ...ctx.ports,
+    clock: {
+      ...ctx.ports.clock,
+
+      // the minute between two deliveries never passes here, and a shorter wait passes at once
+      schedule: (run, delayMs) => {
+        const timer = delayMs < 60_000 ? setTimeout(run, 0) : undefined;
+
+        return () => {
+          clearTimeout(timer);
+        };
+      },
+    },
+    game: {
+      ...ctx.ports.game,
+      deliver: () =>
+        Promise.resolve({
+          kind: 'answered',
+          value: {
+            lastStoredID: null,
+            planNumber: 0,
+            news: { ...news, versions: [{ ...version, number: 8, contentVersion: 'two' }] },
+            outcome: { kind: 'landed' },
+          },
+        }),
+      readContent: () => {
+        asked += 1;
+
+        if (asked === 1) {
+          return Promise.resolve({ kind: 'no-answer' });
+        }
+
+        return Promise.resolve({ kind: 'answered', value: buildContent() });
+      },
+    },
+  });
+
+  const done = device.run(ctx.controller.signal);
+
+  onTestFinished(async () => {
+    ctx.controller.abort();
+
+    await done;
+  });
+
+  await waitFor(async () => {
+    const content = await ctx.store.readContent('two');
+
+    expect(content).toStrictEqual(buildContent());
+  });
+});
+
 test('it asks around clears and caches only facts game returns', async () => {
   const ctx = setupTest();
   let settled = false;
