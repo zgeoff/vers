@@ -22,6 +22,8 @@ const fileRowSchema = z.record(z.string(), z.unknown());
 const fileRowsSchema = z.strictObject({ rows: z.array(fileRowSchema) });
 const stackCheckDataSchema = z.strictObject({ healthy: z.array(z.string()) });
 const prodOrigin = 'https://versidle.com';
+const testAccountEmail = 'live-agent@qa.versidle.com';
+const testAccountPasswordEnv = 'VERS_TEST_ACCOUNT_PASSWORD';
 const anonymousRPCPath = '/api/rpc/avatar/getAvatars';
 
 const refusalHint =
@@ -89,6 +91,43 @@ export function createVerifyRegistry(options: VerifyRegistryOptions): Wringer {
         game: () => ({}),
       },
     })
+    .target('live', {
+      mode: 'attach',
+      access: 'read-write',
+
+      // it signs in to the test account alone, so its evidence holds no player's data
+      evidence: 'upload',
+      refusalHint,
+      host: local(),
+      endpoints: () => ({ web: prodOrigin }),
+      drivers: {
+        browser: () => ({}),
+        http: () => ({ healthPath: '/health' }),
+        game: () => ({}),
+      },
+    })
+    .secret(testAccountPasswordEnv)
+    .action({
+      name: 'sign-in',
+      summary: `Sign in as ${testAccountEmail}, the lasting test account, and open /play. The password comes from ${testAccountPasswordEnv}`,
+      effect: 'write',
+      targets: ['live', 'local'],
+      input: z.strictObject({}),
+      data: z.strictObject({ url: z.string(), tookOver: z.boolean() }),
+      timeoutMs: 60_000,
+      run: (_input, ctx) => {
+        const password = process.env[testAccountPasswordEnv] ?? '';
+
+        if (password === '') {
+          throw new WringerError('usage', {
+            message: `${testAccountPasswordEnv} is not set.`,
+            hint: 'Set it for this one command, as "Drive this app" in the verify skill says.',
+          });
+        }
+
+        return ctx.drivers.game.signIn({ email: testAccountEmail, password });
+      },
+    })
     .action({
       name: 'read-email',
       summary:
@@ -110,7 +149,7 @@ export function createVerifyRegistry(options: VerifyRegistryOptions): Wringer {
     })
     .action({
       name: 'load-page',
-      targets: ['local', 'prod'],
+      targets: ['live', 'local', 'prod'],
       summary:
         'Load --path in the browser, wait until its network is idle, and list each console error and uncaught page error it raised',
       effect: 'read',
@@ -124,7 +163,7 @@ export function createVerifyRegistry(options: VerifyRegistryOptions): Wringer {
       summary:
         "Cut the network for the browser's page and its workers (--network offline), or bring it back (--network online)",
       effect: 'write',
-      targets: ['local'],
+      targets: ['live', 'local'],
       input: z.strictObject({ network: z.enum(['offline', 'online']) }),
       data: z.strictObject({ network: z.enum(['offline', 'online']), workers: z.number().int() }),
       run: (input, ctx) => ctx.drivers.game.setNetwork(input),
@@ -207,7 +246,7 @@ export function createVerifyRegistry(options: VerifyRegistryOptions): Wringer {
     })
     .check({
       name: 'served-build',
-      targets: ['prod'],
+      targets: ['live', 'prod'],
       input: z.strictObject({}),
       data: z.strictObject({ served: z.string(), main: z.string() }),
       timeoutMs: 30_000,

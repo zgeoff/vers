@@ -2,7 +2,7 @@
 
 A visitor who isn't signed in gets the landing page at `/`, with links to log in and to sign up.
 Behind the page, the web server answers `/health`, and passes calls on to the services. No command
-here writes game data, so drive it on `local` or on `prod`.
+here writes game data, so drive it on `local`, `live` or `prod`.
 
 ## Sub-features
 
@@ -10,10 +10,10 @@ here writes game data, so drive it on `local` or on `prod`.
   about the game below them. The page raises no console error while it loads.
 - Health endpoint: `/health` answers whether the server is up, and which commit it serves. A `local`
   run serves no commit.
-- RPC proxy, on `prod` alone: a call to an original service through `/api/rpc/` with no session gets
-  the contract's typed `UNAUTHORIZED` error, with the reason `missing-session`.
-- Game calls, on `local` alone: a call through `/api/game/` with no token reaches the game, which
-  refuses it with a 401.
+- RPC proxy, on `live` and `prod` alone: a call to an original service through `/api/rpc/` with no
+  session gets the contract's typed `UNAUTHORIZED` error, with the reason `missing-session`.
+- Game calls, on `live` and `local` alone: a call through `/api/game/` with no token reaches the
+  game, which refuses it with a 401.
 
 ## How a user reaches it
 
@@ -32,13 +32,13 @@ bun verify browser snapshot
 bun verify http request --path /health
 ```
 
-On `prod`, also call an original service:
+On `live` or `prod`, also call an original service:
 
 ```wringer
 bun verify http request --method POST --path /api/rpc/avatar/getAvatars --body '{"json":{}}'
 ```
 
-On `local`, call the game instead:
+On `live` or `local`, call the game:
 
 ```wringer
 bun verify http request --method POST --path /api/game/listAvatars --body '{"json":{}}'

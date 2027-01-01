@@ -11,6 +11,7 @@ import '@fontsource/manrope/500.css';
 import '@fontsource/manrope/600.css';
 import '@fontsource/manrope/700.css';
 import './styled-system/styles.css';
+import './play/loading.css';
 import { createBrowserSession, writeBrowserSession } from '@vers/device-browser';
 import { createPageAddress } from '@vers/game-client/address';
 import { mountGame } from '@vers/game-client/game';

@@ -124,6 +124,11 @@ export function startGameBridge(options: GameBridgeOptions): Promise<ServiceInst
 
       return { network: 'online', workers };
     },
+    signIn: async (args) => {
+      const page = await readFirstPage();
+
+      return signInPage(page, options.webURL, args);
+    },
     signInSecond: async (args) => {
       const browser = await readBrowser();
 
@@ -131,14 +136,14 @@ export function startGameBridge(options: GameBridgeOptions): Promise<ServiceInst
       // ended would land /login on a game page instead of the form
       await state.second?.context.close();
 
-      const context = await browser.newContext({ baseURL: options.webURL });
+      const context = await browser.newContext();
       const page = await context.newPage();
 
       page.setDefaultTimeout(options.actionTimeoutMs);
 
       state.second = { context, page };
 
-      return signInPage(page, args);
+      return signInPage(page, options.webURL, args);
     },
     clickSecond: async (args) => {
       const page = readSecondPage();
@@ -192,9 +197,18 @@ const takeoverPath = '/login/force-logout';
 
 async function signInPage(
   page: Page,
-  credentials: GameArgs<'signInSecond'>,
-): Promise<GameResult<'signInSecond'>> {
-  await page.goto('/login?redirect=/play');
+  webURL: string,
+  credentials: GameArgs<'signIn'>,
+): Promise<GameResult<'signIn'>> {
+  await page.goto(new URL('/login?redirect=/play', webURL).href);
+
+  // the login page sends a browser that is signed in straight on, whichever account it holds
+  if (new URL(page.url()).pathname !== '/login') {
+    throw new WringerError('check-failed', {
+      message: 'The browser is already signed in, and its account may be another one.',
+      hint: 'Carry on in the browser, or log out there and sign in again.',
+    });
+  }
 
   // the form's submit handler attaches only once React commits; an earlier click falls back to the
   // browser's native GET submit and never leaves /login
@@ -216,7 +230,16 @@ async function signInPage(
     await page.waitForURL((url) => url.pathname !== takeoverPath);
   }
 
-  return { url: page.url(), tookOver };
+  const url = new URL(page.url());
+
+  if (!url.pathname.startsWith('/play')) {
+    throw new WringerError('check-failed', {
+      message: `The sign-in ended on ${url.pathname}, and not in the game.`,
+      hint: 'Use an account with no two-factor, or finish the sign-in in the browser.',
+    });
+  }
+
+  return { url: url.href, tookOver };
 }
 
 type AriaRole = Parameters<Page['getByRole']>[0];
@@ -241,6 +264,7 @@ function toGameServiceMethods(handlers: GameHandlers): Readonly<Record<GameMetho
   return {
     loadPage: bindMethod(gameServiceContract.loadPage.args, handlers.loadPage),
     setNetwork: bindMethod(gameServiceContract.setNetwork.args, handlers.setNetwork),
+    signIn: bindMethod(gameServiceContract.signIn.args, handlers.signIn),
     signInSecond: bindMethod(gameServiceContract.signInSecond.args, handlers.signInSecond),
     clickSecond: bindMethod(gameServiceContract.clickSecond.args, handlers.clickSecond),
     status: bindMethod(gameServiceContract.status.args, handlers.status),

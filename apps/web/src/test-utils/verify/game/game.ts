@@ -8,6 +8,7 @@ import { startGameBridge } from './start-game-bridge';
 export interface GameClient {
   readonly loadPage: (args: GameArgs<'loadPage'>) => Promise<GameResult<'loadPage'>>;
   readonly setNetwork: (args: GameArgs<'setNetwork'>) => Promise<GameResult<'setNetwork'>>;
+  readonly signIn: (args: GameArgs<'signIn'>) => Promise<GameResult<'signIn'>>;
   readonly signInSecond: (args: GameArgs<'signInSecond'>) => Promise<GameResult<'signInSecond'>>;
   readonly clickSecond: (args: GameArgs<'clickSecond'>) => Promise<GameResult<'clickSecond'>>;
   readonly snapshotSecond: () => Promise<GameResult<'snapshotSecond'>>;
@@ -49,6 +50,7 @@ export const game = defineDriver({
     return {
       loadPage: call('loadPage', 'read'),
       setNetwork: call('setNetwork', 'write'),
+      signIn: call('signIn', 'write'),
       signInSecond: call('signInSecond', 'write'),
       clickSecond: call('clickSecond', 'write'),
       snapshotSecond: () => snapshotSecond(null),

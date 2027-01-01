@@ -3,6 +3,7 @@ import { screenCalls } from '@vers/game-contract/screen-calls';
 import { z } from 'zod';
 import { expect, test } from '../src/test-utils/test';
 import { buildAvatarName } from '../src/test-utils/verify/build-avatar-name';
+import { readWorkerCalls } from '../src/test-utils/verify/read-worker-calls';
 import { runSignUp } from '../src/test-utils/verify/run-sign-up';
 import { startBuiltStack } from '../src/test-utils/verify/start-built-stack';
 import { appHeader } from './constants';
@@ -19,6 +20,36 @@ test('it signs up, plays a fight on the new game and is paid for it', async ({
   const stack = await startBuiltStack(codeSource);
 
   try {
+    // the page has to say so before any script runs
+    await page.route('**/play/assets/*.js', (route) => route.abort());
+    await page.goto(`${stack.webURL}/play`);
+
+    await expect(page.getByText('Loading your game…')).toBeVisible();
+
+    await page.unroute('**/play/assets/*.js');
+
+    // and keep saying so while it asks the site who is signed in
+    const asked = Promise.withResolvers<void>();
+    const held = Promise.withResolvers<void>();
+
+    await page.route('**/api/accounts/readToken**', async (route) => {
+      asked.resolve();
+
+      await held.promise;
+
+      await route.continue();
+    });
+
+    await page.reload();
+
+    await asked.promise;
+
+    await expect(page.getByText('Loading your game…')).toBeVisible();
+
+    held.resolve();
+
+    await expect(page.getByText('Sign in to play')).toBeVisible();
+
     const runID = Date.now();
 
     await runSignUp(page, {
@@ -96,6 +127,65 @@ test('it signs up, plays a fight on the new game and is paid for it', async ({
         ]),
       });
   } finally {
+    await stack.stop();
+  }
+});
+
+test('it refuses no call of two accounts that play from one address', async ({
+  browser,
+  codeSource,
+}) => {
+  // measured at 39 s and 49 s on a host with 2 cores and no graphics card
+  test.setTimeout(100_000);
+
+  const stack = await startBuiltStack(codeSource);
+  const contexts = await Promise.all([browser.newContext(), browser.newContext()]);
+
+  try {
+    const runID = Date.now();
+
+    await Promise.all(
+      contexts.map(async (context, index) => {
+        const page = await context.newPage();
+
+        await runSignUp(page, {
+          origin: stack.webURL,
+          codeSource: 'stack',
+          email: `e2e-home-${index}-${runID}@vers.test`,
+          mockAccountsURL: undefined,
+          password: `e2e-password-${runID}`,
+          returnPath: '/play',
+          resendStubURL: stack.resendURL,
+          username: `e2ehome${index}${runID}`,
+        });
+
+        await page.waitForURL(`${stack.webURL}/play/avatars/create`);
+        await page.getByRole('textbox', { name: 'Name' }).fill(buildAvatarName());
+        await page.getByRole('button', { name: 'Create Avatar' }).click();
+        await page.getByRole('link', { name: 'Click to start' }).click();
+
+        const won = page.getByText(/(?<waves>\d+) of \k<waves> waves cleared/u);
+        const lost = page.getByRole('heading', { name: 'Your avatar fell' });
+
+        await won.or(lost).waitFor({ timeout: 60_000 });
+      }),
+    );
+
+    // each account's device plays in a worker of its own
+    await expect
+      .poll(async () => {
+        const workers = await readWorkerCalls(browser);
+
+        return workers.filter((calls) => calls.some((call) => call.path === '/api/game/deliver'))
+          .length;
+      })
+      .toBe(2);
+
+    const workers = await readWorkerCalls(browser);
+
+    expect(workers.flat().filter((call) => call.status !== 200)).toStrictEqual([]);
+  } finally {
+    await Promise.all(contexts.map((context) => context.close()));
     await stack.stop();
   }
 });
