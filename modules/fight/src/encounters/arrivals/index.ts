@@ -10,19 +10,9 @@ export function createArrivals() {
     kind: 'arrivals',
     buildPolicy: () =>
       z
-        .strictObject({
-          kind: z.literal('arrivals'),
-          everyMs: buildDuration(),
-          lastsMs: buildDuration(),
-        })
+        .strictObject(buildShape())
         .check(z.refine((value) => countArrivals(value) <= MOST_ARRIVALS)),
-    buildSchema: (groups) =>
-      z.strictObject({
-        kind: z.literal('arrivals'),
-        groups,
-        everyMs: buildDuration(),
-        lastsMs: buildDuration(),
-      }),
+    buildSchema: (groups) => z.strictObject({ ...buildShape(), groups }),
     measure(policy) {
       const count = countArrivals(policy);
 
@@ -75,8 +65,10 @@ export function createArrivals() {
 
 const LONGEST_MS = 7_200_000;
 
-function buildDuration() {
-  return z.int().check(z.minimum(1), z.maximum(LONGEST_MS));
+function buildShape() {
+  const duration = z.int().check(z.minimum(1), z.maximum(LONGEST_MS));
+
+  return { kind: z.literal('arrivals'), everyMs: duration, lastsMs: duration };
 }
 
 function countArrivals(policy: Readonly<{ everyMs: number; lastsMs: number }>) {

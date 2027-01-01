@@ -8,7 +8,11 @@ export function createAmbush() {
   return defineEncounter({
     kind: 'ambush',
     buildPolicy: () =>
-      z.strictObject({ kind: z.literal('ambush'), afterMs: buildAfterMs(), size: buildSize() }),
+      z.strictObject({
+        kind: z.literal('ambush'),
+        afterMs: buildAfterMs(),
+        size: z.int().check(z.minimum(1), z.maximum(9)),
+      }),
     buildSchema: (groups) =>
       z.strictObject({ kind: z.literal('ambush'), groups, afterMs: buildAfterMs() }),
     measure: (policy) => ({ mostGroups: 1, mostEnemies: policy.size, lastsMs: null }),
@@ -36,8 +40,4 @@ export function createAmbush() {
 
 function buildAfterMs() {
   return z.int().check(z.minimum(1), z.maximum(60_000));
-}
-
-function buildSize() {
-  return z.int().check(z.minimum(1), z.maximum(9));
 }
