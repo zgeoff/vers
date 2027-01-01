@@ -215,6 +215,7 @@ export function buildChains(): ReadonlyArray<SharedChain> {
         ...buildStarterContent(),
         activities: withWaves(content, { waveCountMin: 1, waveCountMax: 1 }).activities,
         stats: content.stats,
+        effects: content.effects,
         items: content.items,
         drops: [
           {

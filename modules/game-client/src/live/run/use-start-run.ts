@@ -79,8 +79,7 @@ export function useStartRun(avatar: ShownAvatar): StartRun {
   return {
     isStarting: tap.isPending || (isWritten && tap.variables?.avatar === avatar),
     hasTried: !tap.isIdle,
-    failure:
-      hasFailed && tap.variables ? { text: formatFailure(tap.data), run: tap.variables.run } : null,
+    failure: hasFailed ? { text: formatFailure(tap.data), run: tap.variables.run } : null,
     start: (run) => {
       tap.mutate({ avatar, run });
     },

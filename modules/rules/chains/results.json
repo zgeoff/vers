@@ -1351,7 +1351,13 @@
                 }
               }
             ],
-            "effects": [],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
+              }
+            ],
             "stats": [
               {
                 "name": "fight/damage",
