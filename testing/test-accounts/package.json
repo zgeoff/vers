@@ -1,0 +1,28 @@
+{
+  "name": "@vers/test-accounts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "bun test --randomize"
+  },
+  "dependencies": {
+    "@orpc/client": "catalog:",
+    "@orpc/contract": "catalog:",
+    "@vers/accounts-contract": "workspace:*",
+    "@vers/contract-activity": "workspace:*",
+    "@vers/contract-base": "workspace:*",
+    "@vers/db": "workspace:*",
+    "@vers/qa-account": "workspace:*",
+    "@vers/scripts": "workspace:*",
+    "gunshi": "catalog:",
+    "ts-pattern": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "@zgeoff/bun-test-extended": "catalog:",
+    "@zgeoff/testing": "catalog:",
+    "typescript": "catalog:"
+  }
+}

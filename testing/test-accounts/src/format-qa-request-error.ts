@@ -3,9 +3,9 @@ import type { ORPCErrorFromErrorMap, ThrowableError } from '@orpc/contract';
 import type { QAContract } from '@vers/accounts-contract';
 import type { activityContract } from '@vers/contract-activity';
 import { readErrorStatus } from '@vers/contract-base';
+import type { QAUser } from '@vers/qa-account';
 import { match } from 'ts-pattern';
 import { formatQAUserRefusal } from './format-qa-user-refusal';
-import type { QAUser } from './types';
 
 type QARequestError =
   | ORPCErrorFromErrorMap<(typeof activityContract.createQAAccount)['~orpc']['errorMap']>

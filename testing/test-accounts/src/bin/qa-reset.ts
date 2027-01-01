@@ -1,17 +1,17 @@
 import { safe } from '@orpc/client';
 import { createDB } from '@vers/db';
+import { applyQAReset } from '@vers/qa-account/apply-qa-reset';
+import { parseQAUser } from '@vers/qa-account/parse-qa-user';
 import { runCommandLine } from '@vers/scripts';
 import { define } from 'gunshi';
-import { applyQAReset } from '../apply-qa-reset';
 import { createQAClient } from '../create-qa-client';
 import { env } from '../env';
-import { findOriginRefusal } from '../find-origin-refusal';
 import { formatQARequestError } from '../format-qa-request-error';
 import { formatQAUserRefusal } from '../format-qa-user-refusal';
-import { parseHostTarget } from '../parse-host-target';
-import { parseQAUser } from '../parse-qa-user';
 import { QA_RESET_ARGS } from '../qa-reset-args';
 import { requireEnvVar } from '../require-env-var';
+import { findOriginRefusal } from '../target/find-origin-refusal';
+import { parseHostTarget } from '../target/parse-host-target';
 
 const entry = define({
   name: 'qa-reset',

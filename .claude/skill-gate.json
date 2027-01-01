@@ -40,7 +40,7 @@
     { "match": "apps/web/src/test-utils/verify/wait-for-honeypot-window.ts", "skills": ["verify"] },
     { "match": "apps/web/stack.env", "skills": ["verify"] },
     { "match": "apps/web/vendor/**", "skills": ["verify"] },
-    { "match": "libs/testing/qa-account/**", "skills": ["verify"] },
+    { "match": "{libs/testing/qa-account,testing/test-accounts}/**", "skills": ["verify"] },
     { "match": "scripts/src/index.ts", "skills": ["verify"] },
     { "match": "scripts/src/qa-inbox/**", "skills": ["verify"] }
   ]

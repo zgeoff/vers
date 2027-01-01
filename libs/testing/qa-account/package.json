@@ -5,35 +5,29 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./apply-qa-reset": "./src/apply-qa-reset.ts"
+    "./apply-qa-reset": "./src/apply-qa-reset.ts",
+    "./parse-qa-user": "./src/parse-qa-user.ts"
   },
   "scripts": {
     "test": "bun test --randomize"
   },
   "dependencies": {
-    "@orpc/client": "catalog:",
-    "@orpc/contract": "catalog:",
     "@paralleldrive/cuid2": "catalog:",
     "@vers/accounts-contract": "workspace:*",
     "@vers/content-registry": "workspace:*",
     "@vers/contract-activity": "workspace:*",
     "@vers/contract-avatar": "workspace:*",
-    "@vers/contract-base": "workspace:*",
     "@vers/contract-keys": "workspace:*",
     "@vers/db": "workspace:*",
     "@vers/idle-core": "workspace:*",
     "@vers/item-gen": "workspace:*",
-    "@vers/scripts": "workspace:*",
     "@vers/service-utils": "workspace:*",
     "@vers/sim-registry": "workspace:*",
     "@vers/worldmap": "workspace:*",
     "@vers/worldmap-content": "workspace:*",
     "@zgeoff/testing": "catalog:",
-    "gunshi": "catalog:",
     "kysely": "catalog:",
-    "tiny-invariant": "catalog:",
-    "ts-pattern": "catalog:",
-    "zod": "catalog:"
+    "tiny-invariant": "catalog:"
   },
   "devDependencies": {
     "@types/bun": "catalog:",
