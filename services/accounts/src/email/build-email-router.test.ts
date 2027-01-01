@@ -1,16 +1,17 @@
-import { expect, expectTypeOf, onTestFinished, test } from 'bun:test';
+import { expect, expectTypeOf, mock, test } from 'bun:test';
 import type { RouterContractClient } from '@orpc/contract';
-import type { ErrorEvent } from '@sentry/bun';
 import type { AccountsContract } from '@vers/accounts-contract';
 import { sentEmails } from '@vers/mail-resend/mocks';
-import { setSentryHandleForTesting, startErrorReporting } from '@vers/telemetry-otel';
 import { createTestAccounts } from '../test-utils/create-test-accounts';
 
 async function setupTest() {
-  const accounts = await createTestAccounts();
+  const reportError = mock<(error: unknown) => void>();
+
+  const accounts = await createTestAccounts({ reportError });
 
   return {
     client: accounts.createClient().email,
+    reportError,
     stop: accounts.stop,
     [Symbol.asyncDispose]: accounts.stop,
   };
@@ -136,22 +137,6 @@ test('#sendPasswordChanged it delivers', async () => {
 });
 
 test('it delivers a send whose service stops at once, with no failure report', async () => {
-  const recorded: Array<Readonly<ErrorEvent>> = [];
-  const previousHandle = setSentryHandleForTesting(undefined);
-
-  onTestFinished(() => {
-    setSentryHandleForTesting(previousHandle);
-  });
-
-  await startErrorReporting('https://testpublickey@o0.ingest.sentry.io/1', {
-    beforeSend: (event) => {
-      recorded.push(event);
-
-      return null;
-    },
-    disableDefaultIntegrations: true,
-  });
-
   await using ctx = await setupTest();
 
   const result = await ctx.client.sendWelcome({
@@ -168,5 +153,5 @@ test('it delivers a send whose service stops at once, with no failure report', a
     to: 'stopping@example.com',
   });
 
-  expect(recorded).toBeEmpty();
+  expect(ctx.reportError).not.toHaveBeenCalled();
 });

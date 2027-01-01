@@ -84,11 +84,14 @@ export function startAccounts(boot: Boot, parts: AccountsParts): Promise<Listeni
             queue.start();
 
             return {
+              // together, because a slow request would use up the time that the emails have
               stop: async () => {
+                const emails = stopQueue();
+
                 try {
                   await listener.stop();
                 } finally {
-                  await stopQueue();
+                  await emails;
                 }
               },
             };

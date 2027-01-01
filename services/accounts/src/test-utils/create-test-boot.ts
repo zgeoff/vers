@@ -9,6 +9,7 @@ interface CreateTestBootConfig {
   readonly clock?: Clock;
   readonly path?: string;
   readonly reportError?: (error: unknown) => void;
+  readonly stopListener?: () => Promise<void>;
 }
 
 // what the service starts with, and a way to call it that opens no port
@@ -32,7 +33,10 @@ export async function createTestBoot(config: CreateTestBootConfig = {}) {
     listen: (handle) => {
       handler = handle;
 
-      return { url: new URL('http://accounts'), stop: () => Promise.resolve() };
+      return {
+        url: new URL('http://accounts'),
+        stop: config.stopListener ?? (() => Promise.resolve()),
+      };
     },
     reportError: config.reportError,
     settings: {

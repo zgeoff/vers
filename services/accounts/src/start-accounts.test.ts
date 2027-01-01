@@ -23,18 +23,15 @@ import { readUser } from './user/handlers/read-user';
 import { readVerification } from './verification/handlers/read-verification';
 
 async function setupTest() {
-  const folder = await mkdtemp(join(tmpdir(), 'accounts-service-'));
-
-  onTestFinished(() => rm(folder, { force: true, recursive: true }));
-
   const clock = createFakeClock({ startMs: Date.now() });
   const reportError = mock<(error: unknown) => void>();
+  const stopListener = mock(() => Promise.resolve());
 
-  const accounts = await createTestAccounts({ clock, reportError });
+  const accounts = await createTestAccounts({ clock, reportError, stopListener });
 
   onTestFinished(() => accounts.stop());
 
-  return { ...accounts, clock, path: join(folder, 'accounts.db'), reportError };
+  return { ...accounts, clock, reportError, stopListener };
 }
 
 test('it writes a user to its file', async () => {
@@ -110,9 +107,12 @@ test('it writes a verification to its file', async () => {
 });
 
 test('it delivers an email that was stored while the service was down', async () => {
-  const ctx = await setupTest();
+  const folder = await mkdtemp(join(tmpdir(), 'accounts-service-'));
 
-  const file = openTestFile(ctx.path);
+  onTestFinished(() => rm(folder, { force: true, recursive: true }));
+
+  const path = join(folder, 'accounts.db');
+  const file = openTestFile(path);
 
   const stopped = createEmailJobQueue({
     clock: systemClock,
@@ -125,7 +125,7 @@ test('it delivers an email that was stored while the service was down', async ()
     templates: mail,
   });
 
-  stopped.send('send-welcome', {
+  const jobID = stopped.send('send-welcome', {
     to: 'player@example.com',
     usefulUntil: new Date(Date.now() + 60_000),
     verificationCode: '123456',
@@ -134,13 +134,15 @@ test('it delivers an email that was stored while the service was down', async ()
 
   file.close();
 
-  const accounts = await createTestAccounts({ path: ctx.path });
+  const accounts = await createTestAccounts({ path });
 
   onTestFinished(() => accounts.stop());
 
   await waitFor(() => {
-    expect(sentEmails.get('player@example.com')).toMatchObject({
+    expect(sentEmails.get('player@example.com')).toStrictEqual({
       from: 'noreply@transactional.versidle.com',
+      html: expect.stringContaining('123456'),
+      idempotencyKey: jobID,
       plainText: expect.stringContaining('123456'),
       subject: 'Welcome to vers — verify your account',
       to: 'player@example.com',
@@ -182,6 +184,45 @@ test('it finishes the email in flight, then closes its file, as it stops', async
 
   expect(sentEmails.get('player@example.com')).toBeDefined();
   expect(() => readUser(ctx.file, { input: { id: 'anyone' } })).toThrow();
+});
+
+test('it gives an email 8 seconds to finish, whatever time a slow request takes', async () => {
+  const ctx = await setupTest();
+
+  const asked = Promise.withResolvers<void>();
+
+  network.use(
+    http.post(RESEND_ENDPOINT_URL, () => {
+      asked.resolve();
+
+      return new Promise<Response>(() => {});
+    }),
+  );
+
+  ctx.stopListener.mockImplementation(async () => {
+    const closed = Promise.withResolvers<void>();
+
+    ctx.clock.schedule(closed.resolve, 5000);
+
+    await closed.promise;
+  });
+
+  await ctx.createClient().email.sendPasswordChanged({
+    email: 'player@example.com',
+    to: 'player@example.com',
+  });
+
+  await asked.promise;
+
+  const stopped = ctx.stop();
+
+  await waitFor(() => {
+    expect(ctx.stopListener).toHaveBeenCalledOnce();
+  });
+
+  ctx.clock.advance(8000);
+
+  await expect(stopped).toResolve();
 });
 
 test('it publishes the signing key as one RS256 signature key whose id is its thumbprint', async () => {

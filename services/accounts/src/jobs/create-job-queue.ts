@@ -5,7 +5,7 @@ import { createBackgroundWork } from '@zgeoff/std';
 import invariant from 'tiny-invariant';
 import type { AccountsTables } from '../tables/accounts.generated';
 import { queries } from '../tables/queries';
-import type { JobDef, JobDefMap, JobPayloads } from './types';
+import type { JobDef, JobDefMap, JobPayloads, RunInTrace } from './types';
 
 const CHECK_INTERVAL_MS = 5000;
 
@@ -36,9 +36,6 @@ type JobHandler<TPayload extends object> = (
 type JobHandlerMap<TPayloads extends JobPayloads> = {
   readonly [TName in keyof TPayloads]: JobHandler<TPayloads[TName]>;
 };
-
-// each attempt is a trace of its own, because no request waits for it
-export type RunInTrace = (name: string, run: () => Promise<void>) => Promise<void>;
 
 export interface CreateJobQueueConfig<TPayloads extends JobPayloads> {
   readonly clock: Clock;

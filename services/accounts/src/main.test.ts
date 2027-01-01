@@ -9,8 +9,8 @@ import { waitFor } from '@zgeoff/testing';
 import invariant from 'tiny-invariant';
 import { main } from './main';
 import { createTestBoot } from './test-utils/create-test-boot';
+import { createTestClient } from './test-utils/create-test-client';
 import { openTestFile } from './test-utils/open-test-file';
-import { seedUser } from './test-utils/seed-user';
 import { readUser } from './user/handlers/read-user';
 
 async function setupTest() {
@@ -52,12 +52,6 @@ test('it refuses one key for tokens and yeses before it opens the file', async (
 test('it serves the accounts of its file as a process, and exits 0 on SIGTERM', async () => {
   const ctx = await setupTest();
 
-  const before = openTestFile(ctx.path);
-
-  const seeded = await seedUser({ file: before });
-
-  before.close();
-
   const reserved = Bun.listen({ hostname: '127.0.0.1', port: 0, socket: { data() {} } });
   const port = reserved.port;
 
@@ -90,6 +84,22 @@ test('it serves the accounts of its file as a process, and exits 0 on SIGTERM', 
     });
   });
 
+  const client = createTestClient(
+    {
+      origin: `http://127.0.0.1:${port}`,
+      readNowMs: Date.now,
+      sendRequest: (request) => fetch(request),
+    },
+    { from: 'web', privateKey: ctx.keys.web.privateKey },
+  );
+
+  await client.user.createUser({
+    email: 'wired@example.com',
+    name: 'Wired User',
+    password: 'password123',
+    username: 'wired_user',
+  });
+
   child.kill('SIGTERM');
 
   await expect(child.exited).resolves.toBe(0);
@@ -100,5 +110,5 @@ test('it serves the accounts of its file as a process, and exits 0 on SIGTERM', 
     after.close();
   });
 
-  expect(readUser(after, { input: { id: seeded.user.id } })?.email).toBe(seeded.user.email);
+  expect(readUser(after, { input: { email: 'wired@example.com' } })?.username).toBe('wired_user');
 });

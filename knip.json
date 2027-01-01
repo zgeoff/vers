@@ -64,7 +64,13 @@
     "adapters/file-copies-litestream": { "entry": ["src/test-utils/note-service.ts"] },
     "services/game": { "entry": ["src/server-file.ts"] },
     "services/features": { "entry": ["src/server-file.ts"] },
-    "adapters/service-http": { "entry": ["src/watch.ts", "src/test-utils/run-waiting-game.ts"] },
+    "adapters/service-http": {
+      "entry": [
+        "src/watch.ts",
+        "src/test-utils/run-held-service.ts",
+        "src/test-utils/run-waiting-game.ts"
+      ]
+    },
     "apps/web": {
       "entry": [
         "src/routes/**/*.{ts,tsx}",

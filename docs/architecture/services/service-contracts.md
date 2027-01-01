@@ -198,8 +198,8 @@ the compatibility mechanism.
 Two layers cover a contract, per the repo's mock-free testing rules:
 
 - **Conformance** (generic, per contract). `collectConformanceCases` (`@vers/test-utils`) walks a
-  contract and collects applicable mechanical cases to run against the real Elysia app in-process
-  via `app.handle(request)`, with no network and no mocks. The app rejects malformed input with
+  contract and collects applicable mechanical cases to run in-process against the service's real
+  request handler, with no network and no mocks. The service rejects malformed input with
   `BAD_REQUEST` and rejects sampled anonymous calls that require a session with
   `UNAUTHORIZED { reason: 'missing-session' }`, and one case generates an OpenAPI document from the
   contract. The generator takes `ERROR_STATUS_MAP`, because oRPC documents a code outside its own

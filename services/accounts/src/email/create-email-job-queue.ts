@@ -9,10 +9,10 @@ import {
 } from '@vers/accounts-contract';
 import type { SQLiteFile } from '@vers/sqlite';
 import type { Clock } from '@zgeoff/std';
-import type { JobFailureContext, JobQueue, RunInTrace } from '../jobs/create-job-queue';
+import type { JobFailureContext, JobQueue } from '../jobs/create-job-queue';
 import { createJobQueue } from '../jobs/create-job-queue';
 import { defineJobs } from '../jobs/define-jobs';
-import type { JobPayloadsOf } from '../jobs/types';
+import type { JobPayloadsOf, RunInTrace } from '../jobs/types';
 import { isPastDeadline } from './is-past-deadline';
 import { recordDeliveryFailure } from './metrics/record-delivery-failure';
 import { recordExpiredSend } from './metrics/record-expired-send';
