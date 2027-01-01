@@ -25,6 +25,16 @@ const enemy = z.object({
 });
 
 const pool = z.object({ id: z.string(), enemies: z.array(enemy) });
+const affix = z.object({ name: z.string(), title: z.string() });
+
+const item = z.object({
+  name: z.string(),
+  title: z.string(),
+  mostAffixes: z.int(),
+  affixes: z.array(affix),
+});
+
+const slot = z.object({ id: z.string(), title: z.string(), items: z.array(item) });
 
 const contentVersion = z
   .string()
@@ -53,11 +63,11 @@ export const contentContract = {
     .meta(
       mcp.tool({
         description:
-          'List the activities and the enemies of each pool in a content file, with the other pools that share each enemy. Use it to find IDs for the fight commands.',
+          'List the activities, the enemies of each pool and the items that each slot takes in a content file, with the other pools that share each enemy and the affixes that fit each item. Use it to find names for the fight commands.',
       }),
     )
     .input(input)
-    .output(z.object({ activities: ids, pools: z.array(pool) })),
+    .output(z.object({ activities: ids, pools: z.array(pool), slots: z.array(slot) })),
   check: oc
     .meta(
       mcp.tool({

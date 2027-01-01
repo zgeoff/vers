@@ -684,9 +684,62 @@
               "type": "object"
             },
             "type": "array"
+          },
+          "slots": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "items": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "affixes": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "title": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["name", "title"],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      },
+                      "mostAffixes": {
+                        "maximum": 9007199254740991,
+                        "minimum": -9007199254740991,
+                        "type": "integer"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      }
+                    },
+                    "required": ["name", "title", "mostAffixes", "affixes"],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": ["id", "title", "items"],
+              "type": "object"
+            },
+            "type": "array"
           }
         },
-        "required": ["activities", "pools"],
+        "required": ["activities", "pools", "slots"],
         "type": "object"
       },
       "path": "content.show",
@@ -813,7 +866,7 @@
           "type": "json"
         },
         {
-          "description": "JSON such as {\"level\":1}. Add lines in stat units, or replace skills with id, leastMilli, mostMilli and attackMs. XP starts halfway into the level unless you set intoLevelPercent (0–99).",
+          "description": "JSON such as {\"level\":1}. Wear items of the content by slot, as in {\"level\":1,\"worn\":{\"<slot>\":{\"base\":\"<item>\",\"affixes\":[\"<affix>\"]}}}. Each affix counts at the middle of its range, and content show lists the names. Add lines in stat units, or replace skills with id, leastMilli, mostMilli and attackMs. XP starts halfway into the level unless you set intoLevelPercent (0–99).",
           "field": "build",
           "flag": "build",
           "fromFile": false,
@@ -883,7 +936,7 @@
           "type": "json"
         },
         {
-          "description": "JSON such as {\"level\":1}. Add lines in stat units, or replace skills with id, leastMilli, mostMilli and attackMs. XP starts halfway into the level unless you set intoLevelPercent (0–99).",
+          "description": "JSON such as {\"level\":1}. Wear items of the content by slot, as in {\"level\":1,\"worn\":{\"<slot>\":{\"base\":\"<item>\",\"affixes\":[\"<affix>\"]}}}. Each affix counts at the middle of its range, and content show lists the names. Add lines in stat units, or replace skills with id, leastMilli, mostMilli and attackMs. XP starts halfway into the level unless you set intoLevelPercent (0–99).",
           "field": "secondBuild",
           "flag": "second-build",
           "fromFile": false,
@@ -1501,7 +1554,7 @@
           "type": "json"
         },
         {
-          "description": "JSON such as {\"level\":1}. Add lines in stat units, or replace skills with id, leastMilli, mostMilli and attackMs. XP starts halfway into the level unless you set intoLevelPercent (0–99).",
+          "description": "JSON such as {\"level\":1}. Wear items of the content by slot, as in {\"level\":1,\"worn\":{\"<slot>\":{\"base\":\"<item>\",\"affixes\":[\"<affix>\"]}}}. Each affix counts at the middle of its range, and content show lists the names. Add lines in stat units, or replace skills with id, leastMilli, mostMilli and attackMs. XP starts halfway into the level unless you set intoLevelPercent (0–99).",
           "field": "build",
           "flag": "build",
           "fromFile": false,
@@ -1875,7 +1928,7 @@
           "type": "json"
         },
         {
-          "description": "JSON such as {\"level\":1}. Add lines in stat units, or replace skills with id, leastMilli, mostMilli and attackMs. XP starts halfway into the level unless you set intoLevelPercent (0–99).",
+          "description": "JSON such as {\"level\":1}. Wear items of the content by slot, as in {\"level\":1,\"worn\":{\"<slot>\":{\"base\":\"<item>\",\"affixes\":[\"<affix>\"]}}}. Each affix counts at the middle of its range, and content show lists the names. Add lines in stat units, or replace skills with id, leastMilli, mostMilli and attackMs. XP starts halfway into the level unless you set intoLevelPercent (0–99).",
           "field": "build",
           "flag": "build",
           "fromFile": false,
@@ -2269,7 +2322,7 @@
           "type": "json"
         },
         {
-          "description": "JSON such as {\"level\":1}. Add lines in stat units, or replace skills with id, leastMilli, mostMilli and attackMs. XP starts halfway into the level unless you set intoLevelPercent (0–99).",
+          "description": "JSON such as {\"level\":1}. Wear items of the content by slot, as in {\"level\":1,\"worn\":{\"<slot>\":{\"base\":\"<item>\",\"affixes\":[\"<affix>\"]}}}. Each affix counts at the middle of its range, and content show lists the names. Add lines in stat units, or replace skills with id, leastMilli, mostMilli and attackMs. XP starts halfway into the level unless you set intoLevelPercent (0–99).",
           "field": "build",
           "flag": "build",
           "fromFile": false,

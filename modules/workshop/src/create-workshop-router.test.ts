@@ -108,7 +108,45 @@ test('it lists the enemies of each pool and the other pools that share them', as
         enemies: [{ enemy: { ...wolf, id: 'wolf', name: 'Wolf' }, weight: 1, alsoIn: ['woods'] }],
       },
     ],
+    slots: expect.toBeArrayOfSize(2),
   });
+});
+
+test('it lists the items that each slot takes, with the affixes that fit them', async () => {
+  const ctx = setupTest();
+
+  const shown = await ctx.client.content.show({ content: ctx.content });
+
+  expect(shown.slots).toStrictEqual([
+    {
+      id: 'weapon',
+      title: 'Weapon',
+      items: [
+        {
+          name: 'rusty-sword',
+          title: 'Rusty sword',
+          mostAffixes: 2,
+          affixes: [
+            { name: 'jagged', title: 'Jagged' },
+            { name: 'keen', title: 'Keen' },
+            { name: 'sturdy', title: 'Sturdy' },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'body-armour',
+      title: 'Body armour',
+      items: [
+        {
+          name: 'leather-vest',
+          title: 'Leather vest',
+          mostAffixes: 2,
+          affixes: [{ name: 'sturdy', title: 'Sturdy' }],
+        },
+      ],
+    },
+  ]);
 });
 
 test('it checks the live content with no failures and no change in wins', async () => {

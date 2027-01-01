@@ -1,4 +1,10 @@
-import type { ContentDocument } from '@vers/rules';
+import type { ContentDocument, Slot, WearFact } from '@vers/rules';
+
+// an item in a slot of the avatar that opens a fight
+export interface WornFact {
+  readonly slot: Slot;
+  readonly fact: WearFact;
+}
 
 export interface Issue {
   readonly path: ReadonlyArray<number | string>;

@@ -21,7 +21,7 @@ export function playSamples(
   place: Place,
 ): PlaceSamples {
   const samples: Array<Sample> = [];
-  const build = { level: place.difficulty, intoLevelPercent: 50, lines: [] };
+  const build = { level: place.difficulty, intoLevelPercent: 50, worn: [], lines: [] };
   let playing = 'A fight';
 
   try {

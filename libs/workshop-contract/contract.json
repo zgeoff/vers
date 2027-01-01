@@ -247,6 +247,24 @@
                         "minimum": 0,
                         "maximum": 99
                       },
+                      "worn": {
+                        "default": {},
+                        "type": "object",
+                        "propertyNames": { "type": "string" },
+                        "additionalProperties": {
+                          "type": "object",
+                          "properties": {
+                            "base": { "type": "string" },
+                            "affixes": {
+                              "default": [],
+                              "type": "array",
+                              "items": { "type": "string" }
+                            }
+                          },
+                          "required": ["base"],
+                          "additionalProperties": false
+                        }
+                      },
                       "lines": {
                         "default": [],
                         "type": "array",
@@ -293,7 +311,7 @@
                     },
                     "required": ["level"],
                     "additionalProperties": false,
-                    "description": "JSON such as {\"level\":1}. Add lines in stat units, or replace skills with id, leastMilli, mostMilli and attackMs. XP starts halfway into the level unless you set intoLevelPercent (0–99)."
+                    "description": "JSON such as {\"level\":1}. Wear items of the content by slot, as in {\"level\":1,\"worn\":{\"<slot>\":{\"base\":\"<item>\",\"affixes\":[\"<affix>\"]}}}. Each affix counts at the middle of its range, and content show lists the names. Add lines in stat units, or replace skills with id, leastMilli, mostMilli and attackMs. XP starts halfway into the level unless you set intoLevelPercent (0–99)."
                   },
                   "pool": { "type": "string", "description": "Enemy pool ID, such as woods" },
                   "difficulty": {
@@ -598,6 +616,24 @@
                         "minimum": 0,
                         "maximum": 99
                       },
+                      "worn": {
+                        "default": {},
+                        "type": "object",
+                        "propertyNames": { "type": "string" },
+                        "additionalProperties": {
+                          "type": "object",
+                          "properties": {
+                            "base": { "type": "string" },
+                            "affixes": {
+                              "default": [],
+                              "type": "array",
+                              "items": { "type": "string" }
+                            }
+                          },
+                          "required": ["base"],
+                          "additionalProperties": false
+                        }
+                      },
                       "lines": {
                         "default": [],
                         "type": "array",
@@ -644,7 +680,7 @@
                     },
                     "required": ["level"],
                     "additionalProperties": false,
-                    "description": "JSON such as {\"level\":1}. Add lines in stat units, or replace skills with id, leastMilli, mostMilli and attackMs. XP starts halfway into the level unless you set intoLevelPercent (0–99)."
+                    "description": "JSON such as {\"level\":1}. Wear items of the content by slot, as in {\"level\":1,\"worn\":{\"<slot>\":{\"base\":\"<item>\",\"affixes\":[\"<affix>\"]}}}. Each affix counts at the middle of its range, and content show lists the names. Add lines in stat units, or replace skills with id, leastMilli, mostMilli and attackMs. XP starts halfway into the level unless you set intoLevelPercent (0–99)."
                   },
                   "pool": { "type": "string", "description": "Enemy pool ID, such as woods" },
                   "difficulty": {
@@ -689,6 +725,24 @@
                         "minimum": 0,
                         "maximum": 99
                       },
+                      "worn": {
+                        "default": {},
+                        "type": "object",
+                        "propertyNames": { "type": "string" },
+                        "additionalProperties": {
+                          "type": "object",
+                          "properties": {
+                            "base": { "type": "string" },
+                            "affixes": {
+                              "default": [],
+                              "type": "array",
+                              "items": { "type": "string" }
+                            }
+                          },
+                          "required": ["base"],
+                          "additionalProperties": false
+                        }
+                      },
                       "lines": {
                         "default": [],
                         "type": "array",
@@ -735,7 +789,7 @@
                     },
                     "required": ["level"],
                     "additionalProperties": false,
-                    "description": "JSON such as {\"level\":1}. Add lines in stat units, or replace skills with id, leastMilli, mostMilli and attackMs. XP starts halfway into the level unless you set intoLevelPercent (0–99)."
+                    "description": "JSON such as {\"level\":1}. Wear items of the content by slot, as in {\"level\":1,\"worn\":{\"<slot>\":{\"base\":\"<item>\",\"affixes\":[\"<affix>\"]}}}. Each affix counts at the middle of its range, and content show lists the names. Add lines in stat units, or replace skills with id, leastMilli, mostMilli and attackMs. XP starts halfway into the level unless you set intoLevelPercent (0–99)."
                   }
                 },
                 "required": ["content", "build", "pool", "difficulty"],
@@ -1230,6 +1284,24 @@
                         "minimum": 0,
                         "maximum": 99
                       },
+                      "worn": {
+                        "default": {},
+                        "type": "object",
+                        "propertyNames": { "type": "string" },
+                        "additionalProperties": {
+                          "type": "object",
+                          "properties": {
+                            "base": { "type": "string" },
+                            "affixes": {
+                              "default": [],
+                              "type": "array",
+                              "items": { "type": "string" }
+                            }
+                          },
+                          "required": ["base"],
+                          "additionalProperties": false
+                        }
+                      },
                       "lines": {
                         "default": [],
                         "type": "array",
@@ -1276,7 +1348,7 @@
                     },
                     "required": ["level"],
                     "additionalProperties": false,
-                    "description": "JSON such as {\"level\":1}. Add lines in stat units, or replace skills with id, leastMilli, mostMilli and attackMs. XP starts halfway into the level unless you set intoLevelPercent (0–99)."
+                    "description": "JSON such as {\"level\":1}. Wear items of the content by slot, as in {\"level\":1,\"worn\":{\"<slot>\":{\"base\":\"<item>\",\"affixes\":[\"<affix>\"]}}}. Each affix counts at the middle of its range, and content show lists the names. Add lines in stat units, or replace skills with id, leastMilli, mostMilli and attackMs. XP starts halfway into the level unless you set intoLevelPercent (0–99)."
                   },
                   "pool": { "type": "string", "description": "Enemy pool ID, such as woods" },
                   "difficulty": {
@@ -1535,6 +1607,24 @@
                         "minimum": 0,
                         "maximum": 99
                       },
+                      "worn": {
+                        "default": {},
+                        "type": "object",
+                        "propertyNames": { "type": "string" },
+                        "additionalProperties": {
+                          "type": "object",
+                          "properties": {
+                            "base": { "type": "string" },
+                            "affixes": {
+                              "default": [],
+                              "type": "array",
+                              "items": { "type": "string" }
+                            }
+                          },
+                          "required": ["base"],
+                          "additionalProperties": false
+                        }
+                      },
                       "lines": {
                         "default": [],
                         "type": "array",
@@ -1581,7 +1671,7 @@
                     },
                     "required": ["level"],
                     "additionalProperties": false,
-                    "description": "JSON such as {\"level\":1}. Add lines in stat units, or replace skills with id, leastMilli, mostMilli and attackMs. XP starts halfway into the level unless you set intoLevelPercent (0–99)."
+                    "description": "JSON such as {\"level\":1}. Wear items of the content by slot, as in {\"level\":1,\"worn\":{\"<slot>\":{\"base\":\"<item>\",\"affixes\":[\"<affix>\"]}}}. Each affix counts at the middle of its range, and content show lists the names. Add lines in stat units, or replace skills with id, leastMilli, mostMilli and attackMs. XP starts halfway into the level unless you set intoLevelPercent (0–99)."
                   },
                   "pool": { "type": "string", "description": "Enemy pool ID, such as woods" },
                   "difficulty": {
@@ -2123,9 +2213,50 @@
                         "required": ["id", "enemies"],
                         "additionalProperties": false
                       }
+                    },
+                    "slots": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string" },
+                          "title": { "type": "string" },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": { "type": "string" },
+                                "title": { "type": "string" },
+                                "mostAffixes": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "affixes": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": { "type": "string" },
+                                      "title": { "type": "string" }
+                                    },
+                                    "required": ["name", "title"],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": ["name", "title", "mostAffixes", "affixes"],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": ["id", "title", "items"],
+                        "additionalProperties": false
+                      }
                     }
                   },
-                  "required": ["activities", "pools"],
+                  "required": ["activities", "pools", "slots"],
                   "additionalProperties": false
                 }
               }

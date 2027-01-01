@@ -2,6 +2,7 @@ import { formatStageID } from '@vers/chain';
 import type { ApplyInput, AvatarCore, ContentDocument, Rules } from '@vers/rules';
 import { getDifficulty } from '@vers/worldmap';
 import invariant from 'tiny-invariant';
+import type { WornFact } from './types';
 
 interface Start {
   readonly activity: string;
@@ -9,6 +10,7 @@ interface Start {
   readonly difficulty: number;
   readonly xp: number;
   readonly marks: ReadonlyArray<{ readonly name: string; readonly grantID: string }>;
+  readonly worn: ReadonlyArray<WornFact>;
   readonly seed: string;
 }
 
@@ -17,8 +19,8 @@ const avatarID = 'a'.repeat(32);
 const version = 1_000_000;
 const mapSeed = 0;
 
-// Starts a fight through the entry that a device writes, for an avatar that wears nothing. Gives
-// the draft of the entry that ends it, too.
+// Starts a fight through the entry that a device writes. Gives the draft of the entry that ends it,
+// too.
 export function openFight(rules: Rules, content: ContentDocument, start: Start) {
   const difficulty = start.difficulty;
   const nodeID = `${difficulty}_0`;
@@ -34,6 +36,8 @@ export function openFight(rules: Rules, content: ContentDocument, start: Start) 
     seed: start.seed,
   } as const;
 
+  const worn = Object.fromEntries(start.worn.map((item) => [item.slot, item.fact.id]));
+
   const context: ApplyInput = {
     avatarID,
     version,
@@ -44,9 +48,14 @@ export function openFight(rules: Rules, content: ContentDocument, start: Start) 
     // a cleared node is within reach, however far out it is
     records: {
       read: (key) =>
-        key.kind === 'node' ? { shape: core.shape, starts: 0, isCleared: true } : undefined,
+        key.kind === 'node'
+          ? { shape: core.shape, starts: 0, isCleared: true }
+          : { shape: core.shape, worn, skillID: null },
     },
-    facts: { read: () => fact },
+    facts: {
+      read: (key) =>
+        key.kind === 'wear' ? start.worn.find((item) => item.fact.id === key.id)?.fact : fact,
+    },
   };
 
   const draft = rules.completeDraft(context, core, {
@@ -54,7 +63,7 @@ export function openFight(rules: Rules, content: ContentDocument, start: Start) 
     body: {
       run: { kind: 'start', nodeID, activityID: start.activity },
       marks: start.marks.map((mark) => ({ name: mark.name, grantID: mark.grantID })),
-      worn: {},
+      worn,
     },
   });
 

@@ -67,6 +67,7 @@ export function createFighter(rules: RulesFile, setup: FightSetup): PlayFight {
     difficulty,
     xp,
     marks: [],
+    worn: build.worn,
     seed: FIRST_SEED,
   });
 
@@ -136,7 +137,8 @@ function resolveXP(rules: RulesFile, build: FightBuild) {
 
 type Avatar = StageInput['avatars'][number];
 
-// puts the build's lines on top of the starting ones, and its skills in place of them
+// puts the build's lines on top of those of the level and the worn items, and its skills in place of
+// the starting ones
 function applyBuild(starter: Avatar, build: FightBuild): Avatar {
   const lifeMilli = build.lines.reduce(
     (life, line) => (line.stat === 'fight/life' ? life + line.amount : life),
