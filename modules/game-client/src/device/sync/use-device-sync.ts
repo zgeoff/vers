@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import { createBackgroundWork } from '@zgeoff/std';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { match } from 'ts-pattern';
 import { SAVE_KEY } from '../constants';
 import { readPlayingAvatar } from '../read-playing-avatar';
@@ -28,6 +28,9 @@ export function useDeviceSync() {
   const avatarID = usePlayStore((state) => state.activeAvatarID);
   const hasLeft = usePlayStore((state) => state.hasLeft);
   const [fault, setFault] = useState<{ readonly cause: unknown } | null>(null);
+
+  // one session for each load of the page, whichever avatars it plays
+  const hasStarted = useRef(false);
 
   useEffect(() => {
     const aborter = new AbortController();
@@ -56,6 +59,18 @@ export function useDeviceSync() {
         onItem: (item) => {
           match(item)
             .with({ kind: 'frame' }, setWatchedFrame)
+            .with({ kind: 'fight-started' }, (fight) => {
+              parts.recordEvent({
+                name: 'activity_started',
+                properties: { activityID: fight.openID, nodeID: fight.nodeID },
+              });
+            })
+            .with({ kind: 'fight-won' }, (fight) => {
+              parts.recordEvent({
+                name: 'activity_completed',
+                properties: { activityID: fight.openID },
+              });
+            })
             .with({ kind: 'changed' }, () => {
               background.run('read the save', refresh);
             })
@@ -102,6 +117,12 @@ export function useDeviceSync() {
             }),
           onAnswer: (answer) => {
             setChoice(answer);
+
+            if (answer === 'chosen' && !hasStarted.current) {
+              hasStarted.current = true;
+
+              parts.recordEvent({ name: 'session_started', properties: {} });
+            }
 
             if (answer === 'another-avatar-is-playing') {
               background.run('show the avatar that plays', () =>

@@ -46,6 +46,10 @@ test('it makes an avatar and opens the map with it', async () => {
       },
     ],
   ]);
+
+  expect(game.events.filter((event) => event.name === 'avatar_created')).toStrictEqual([
+    { name: 'avatar_created' },
+  ]);
 });
 
 test('it sends the same request again after an answer that got lost', async () => {
@@ -75,6 +79,7 @@ test('it sends the same request again after an answer that got lost', async () =
   });
 
   expect(inputs[1]).toStrictEqual(inputs[0]);
+  expect(game.events).toStrictEqual([]);
 });
 
 test('it sends a request of its own for another name', async () => {

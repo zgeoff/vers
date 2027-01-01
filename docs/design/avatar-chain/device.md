@@ -108,6 +108,8 @@ for await (const item of await device.watch({ avatarID })) show(item);
 //                               and 'running' in every other, such as the last of a fight that the player left.
 //                               closeID is the entry that closed the fight, and null while it goes on.
 //                               hits has each one since the last frame, for the numbers on screen
+// { kind: 'fight-started', openID, nodeID }   the player started a fight. openID is the entry that opened it
+// { kind: 'fight-won', openID }               a fight was won, at most a minute ago
 
 await device.listAvatars(); // → [{ avatarID, name, way, level }], from the save, and so are the next five.
 //                               level is null, readMap is empty and build is null until a rules file is saved
@@ -138,6 +140,9 @@ await device.setVisible({ visible: true }); // the page came to the front or lef
   taken yet.
 - A hidden page gets no frames. A frame's hits are at most a second older than the frame, so a
   catch-up shows no storm of numbers.
+- One page alone gets each `fight-started` and `fight-won`, because each makes one product event. It
+  is a page on screen when there is one. A repeat sends no `fight-started`, and a win over a minute
+  old sends no `fight-won`, because a catch-up would send hundreds at once.
 - The last frame of a fight that has just ended, with the killing blow, comes once its close is
   saved.
 - A page ends a watch with the signal that it passed. A frame names its stage, so a page drops a
@@ -217,6 +222,7 @@ interface WakeSource {
 interface ScreenFeed {
   readonly publishChange: (avatarID: string) => void; // a hint to read the store again
   readonly publishFrame: (avatarID: string, shown: ShownStage) => void; // { stageID, frame, end, hits }
+  readonly publishFight: (avatarID: string, news: FightNews) => void; // to one page alone
   readonly publishStatus: (status: DeviceStatus) => void;
 }
 

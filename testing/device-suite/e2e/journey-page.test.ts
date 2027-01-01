@@ -31,6 +31,37 @@ test('it makes an avatar, wins a fight and shows what the game paid', async () =
   expect(ctx.faults).toStrictEqual([]);
 });
 
+test('it tells the site of a fight as it starts and once it is won, and never twice', async () => {
+  const ctx = await setupTest();
+
+  await ctx.startFight();
+  await ctx.page.getByText('server has every finished fight').waitFor();
+
+  // the run repeats, so the page has seen the end of the first fight by the second
+  await waitFor(
+    () => {
+      expect(ctx.world.events.length).toBeGreaterThanOrEqual(5);
+    },
+    { timeoutMs: 15_000 },
+  );
+
+  const first = ctx.world.events.slice(0, 4);
+
+  const told = new Set(ctx.world.events.map((event) => JSON.stringify(event)));
+
+  expect(first).toStrictEqual([
+    { name: 'session_started', properties: {} },
+    { name: 'node_explored', properties: { nodeID: expect.any(String) } },
+    {
+      name: 'activity_started',
+      properties: { activityID: expect.any(String), nodeID: expect.any(String) },
+    },
+    { name: 'activity_completed', properties: { activityID: expect.any(String) } },
+  ]);
+
+  expect(told.size).toBe(ctx.world.events.length);
+});
+
 // 10
 test('it says that play stopped because the device could not save, and what to do', async () => {
   const ctx = await setupTest();

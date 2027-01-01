@@ -38,6 +38,7 @@ function setupTest() {
             update: () => {},
           },
           recordFault: () => {},
+          recordEvent: () => {},
         }}
       >
         <QueryClientProvider client={client}>

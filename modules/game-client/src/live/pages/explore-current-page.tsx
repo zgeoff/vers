@@ -56,13 +56,16 @@ function NodeVisit(props: Readonly<NodeVisitProps>) {
   const avatar = props.avatar;
   const node = props.node;
   const address = useAddress();
-  const source = useGameParts().address;
+  const parts = useGameParts();
+  const source = parts.address;
+  const recordEvent = parts.recordEvent;
   const watched = usePlayStore((state) => state.watched);
   const engagedNodeID = usePlayStore((state) => state.engagedNodeID);
   const isLive = pickCurrentRun(avatar)?.nodeID === node.id;
   const isAsked = usePlayStore((state) => state.startNodeID === node.id);
   const [hasBeenLive, setHasBeenLive] = useState(isLive);
   const hasSentStart = useRef(false);
+  const hasTold = useRef(false);
   const startRun = useStartRun(avatar);
   const isStarting = startRun.isStarting;
   const lastOutcome = pickRunOutcome(avatar, watched);
@@ -73,6 +76,14 @@ function NodeVisit(props: Readonly<NodeVisitProps>) {
   if (isLive && !hasBeenLive) {
     setHasBeenLive(true);
   }
+
+  useEffect(() => {
+    if (isAsked && !hasTold.current) {
+      hasTold.current = true;
+
+      recordEvent({ name: 'node_explored', properties: { nodeID: node.id } });
+    }
+  }, [isAsked, node.id, recordEvent]);
 
   useEffect(() => {
     if (isAsked && hasBegun) {

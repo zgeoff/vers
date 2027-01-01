@@ -12,11 +12,12 @@ import { pickRightUses } from './gear/pick-right-uses';
 import type { ChoiceTap, SavedRight } from './gear/types';
 import { collectVersions } from './open-avatar';
 import { buildPlay, buildSteps, hasMatchingSteps } from './play/build-play';
+import { CATCH_UP_MS } from './play/constants';
 import type { FrameFeed, PlayedStage, StageMoment } from './play/create-frame-feed';
 import { findStartTime } from './play/find-start-time';
 import { stopRepeat } from './play/plan/stop-repeat';
 import { readWorn } from './play/read-worn';
-import type { PlayTap } from './play/types';
+import type { FightNews, PlayTap } from './play/types';
 import type { DeviceRefusal, LinksWrite, PlayPorts, SavedAvatar, TapAnswer } from './types';
 
 const LAST_FRAME_AGE_MS = 1000;
@@ -109,6 +110,7 @@ export async function playStage(
   let pending: LinksWrite | null = null;
   let finished: PlayedStage | null = null;
   let repeats = saved.plan?.repeats ?? null;
+  const news: Array<FightNews> = [];
 
   const loaded = open
     ? await Promise.race([ports.rulesFiles.load(open.version.number), turn.stopped])
@@ -222,9 +224,15 @@ export async function playStage(
         repeats = null;
       }
 
+      const endedAgoMs = elapsed - outcome.atMs;
+
       // time away ends many fights at once, and nobody watched those
-      if (elapsed - outcome.atMs <= LAST_FRAME_AGE_MS) {
+      if (endedAgoMs <= LAST_FRAME_AGE_MS) {
         finished = { ...played, closeID: close.write.play.tipEntryID };
+      }
+
+      if (outcome.end === 'won' && endedAgoMs <= CATCH_UP_MS) {
+        news.push({ kind: 'fight-won', openID: open.entryID });
       }
 
       pending = { ...close.write, links: [...(stepped?.links ?? []), ...close.write.links] };
@@ -350,7 +358,15 @@ export async function playStage(
     repeats,
   };
 
-  return writeTurn(turn, { ...pending, play: { ...pending.play, plan } }, finished);
+  if (start && pending.play.openStage) {
+    news.push({
+      kind: 'fight-started',
+      openID: pending.play.openStage.entryID,
+      nodeID: start.run.nodeID,
+    });
+  }
+
+  return writeTurn(turn, { ...pending, play: { ...pending.play, plan } }, finished, news);
 }
 
 function refused(reason: DeviceRefusal) {
@@ -542,6 +558,7 @@ async function writeTurn(
   turn: Turn,
   write: LinksWrite,
   finished: PlayedStage | null = null,
+  news: ReadonlyArray<FightNews> = [],
 ): Promise<TapAnswer | { kind: 'moved' }> {
   if (!turn.current()) {
     return refused('signed-out');
@@ -574,6 +591,10 @@ async function writeTurn(
     }
 
     turn.ports.screens.publishChange(avatar.identity.avatarID);
+
+    for (const fight of news) {
+      turn.ports.screens.publishFight(avatar.identity.avatarID, fight);
+    }
   }
 
   return { kind: 'written' };

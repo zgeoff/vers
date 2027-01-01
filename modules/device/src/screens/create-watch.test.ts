@@ -158,3 +158,20 @@ test('it ends a page that is waiting', async () => {
 
   expect(last.done).toBeTrue();
 });
+
+test('it keeps each fight that was started or won for a page that reads late', async () => {
+  const ctx = setupTest();
+
+  await ctx.items.next();
+
+  ctx.watch.publishFight({ kind: 'fight-won', openID: 'open-1' });
+  ctx.watch.publishFight({ kind: 'fight-won', openID: 'open-2' });
+
+  const first = await ctx.items.next();
+  const second = await ctx.items.next();
+
+  expect([first.value, second.value]).toStrictEqual([
+    { kind: 'fight-won', openID: 'open-1' },
+    { kind: 'fight-won', openID: 'open-2' },
+  ]);
+});

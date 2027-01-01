@@ -34,6 +34,7 @@ mountGame(container, {
   endSession,
   copy: createSavedCopy(…), // the page's side of the service worker
   recordFault,
+  recordEvent, // posts it to the web server, which adds the player and sends it to Tinybird
 });
 
 // modules/game-client
@@ -59,7 +60,10 @@ interface GameParts {
     readonly update: () => void; // opens the newest version that this device can get
   };
   readonly recordFault: (cause: unknown) => void;
+  readonly recordEvent: (event: GameEvent) => void; // what the player did, once it has happened
 }
+
+type GameEvent = ProductEvent | { name: 'avatar_created' }; // a new avatar counts in Umami
 
 interface CopyState {
   readonly isSaved: boolean; // all of this version is on the device

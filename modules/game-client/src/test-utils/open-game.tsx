@@ -5,7 +5,7 @@ import { systemClock } from '@zgeoff/std';
 import type { GamePath } from '../address';
 import { GamePartsContext } from '../device/game-parts-context';
 import { setActiveAvatar } from '../device/state/set-active-avatar';
-import type { CopyState, GameParts } from '../device/types';
+import type { CopyState, GameEvent, GameParts } from '../device/types';
 import { Game } from '../game/game';
 
 interface OpenGameOptions {
@@ -27,6 +27,7 @@ export function openGame(options: OpenGameOptions) {
   // where a step back leads, with the current address last
   const visited = [options.path];
   const chosen: Array<string | null> = [];
+  const events: Array<GameEvent> = [];
   const readPath = () => visited.at(-1) ?? options.path;
 
   const tellListeners = () => {
@@ -77,6 +78,9 @@ export function openGame(options: OpenGameOptions) {
     endSession: options.endSession ?? (() => Promise.resolve(true)),
     copy: { read: () => copy, subscribe: () => () => {}, update: options.update ?? (() => {}) },
     recordFault: () => {},
+    recordEvent: (event) => {
+      events.push(event);
+    },
   };
 
   const avatarID = options.avatarID === undefined ? 'sage' : options.avatarID;
@@ -97,5 +101,5 @@ export function openGame(options: OpenGameOptions) {
     tellListeners();
   };
 
-  return { ...rendered, chosen, visited, readPath, goBack };
+  return { ...rendered, chosen, events, visited, readPath, goBack };
 }

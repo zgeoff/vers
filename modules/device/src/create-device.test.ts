@@ -3,6 +3,7 @@ import { APP_NUMBER } from '@vers/game-contract/constants';
 import * as rules from '@vers/rules';
 import { buildContent } from '@vers/rules/fixtures';
 import { waitFor } from '@zgeoff/testing';
+import invariant from 'tiny-invariant';
 import * as memory from './create-memory-play-store';
 import { createMemoryPlayStore } from './index';
 import { createOneGameDevice } from './test-utils/create-one-game-device';
@@ -36,7 +37,12 @@ function setupTest() {
         Promise.resolve({ accountID: 'owner', deviceID: 'local', isCurrent: () => true }),
     },
     clock: { now: () => time, schedule: () => () => {}, sleep: () => Promise.resolve() },
-    screens: { publishChange: () => {}, publishFrame: () => {}, publishStatus: () => {} },
+    screens: {
+      publishChange: () => {},
+      publishFrame: () => {},
+      publishFight: () => {},
+      publishStatus: () => {},
+    },
     wakes: {
       subscribe: (onWake) => {
         wake = onWake;
@@ -2032,6 +2038,51 @@ test('it stops automatic play and notifications when the sign-in changes account
     expect(after).toStrictEqual(before);
     expect(change).not.toHaveBeenCalled();
     expect(frame).not.toHaveBeenCalled();
+  } finally {
+    ctx.controller.abort();
+
+    await running.done;
+  }
+});
+
+test.each([
+  { title: 'of a win that it handles half a minute late', lateMs: 30_000, times: 1 },
+  { title: 'of no win that it handles an hour late', lateMs: 3_600_000, times: 0 },
+])('it tells the screens $title', async (row) => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const told = spyOn(ctx.ports.screens, 'publishFight');
+
+  const running = await ctx.start();
+
+  try {
+    await ctx.device.startStage(ctx.tap);
+
+    const avatar = await ctx.store.readAvatar('a');
+
+    const openID = avatar?.play.openStage?.entryID;
+
+    invariant(openID !== undefined);
+
+    // this fight ends 2.5 seconds after its 5 seconds of cost
+    ctx.advance(7600 + row.lateMs);
+
+    await waitFor(async () => {
+      const saved = await ctx.store.readAvatar('a');
+
+      expect(saved?.summary.closes.length).toBeGreaterThan(0);
+    });
+
+    // the device tells of a fight in the same turn that saves it
+    await ctx.device.setAfterDefeat('stop');
+
+    const wins = told.mock.calls.filter(
+      ([, news]) => news.kind === 'fight-won' && news.openID === openID,
+    );
+
+    expect(wins).toHaveLength(row.times);
   } finally {
     ctx.controller.abort();
 

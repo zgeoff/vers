@@ -70,6 +70,15 @@ export function createDeviceHost(given: Omit<PlayPorts, 'screens'>): DeviceHost 
           }
         }
       },
+
+      // it counts once, so one page alone hears of it, and a hidden one only when no other shows
+      publishFight: (avatarID, news) => {
+        const open = collectWatchers(avatarID);
+        const seen = open.find((watcher) => !visibility.isHidden(watcher.page));
+        const told = seen ?? open[0];
+
+        told?.watch.publishFight(news);
+      },
       publishChange: (avatarID) => {
         for (const watcher of collectWatchers(avatarID)) {
           watcher.watch.publishChange();

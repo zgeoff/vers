@@ -39,6 +39,7 @@ test('it says that something went wrong and reports it when a screen breaks', as
     endSession: () => Promise.resolve(true),
     copy: { read: () => copy, subscribe: () => () => {}, update: () => {} },
     recordFault,
+    recordEvent: () => {},
   });
 
   onTestFinished(unmount);
@@ -76,6 +77,7 @@ test('it opens the map in place of a fight that a reload would start', () => {
     endSession: () => Promise.resolve(true),
     copy: { read: () => copy, subscribe: () => () => {}, update: () => {} },
     recordFault: () => {},
+    recordEvent: () => {},
   });
 
   onTestFinished(unmount);

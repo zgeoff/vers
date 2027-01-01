@@ -13,6 +13,11 @@ export type BoundTap = PlayTap & {
   readonly signInNumber: number | undefined;
 };
 
+// what the player did, named by the entry that opened the fight
+export type FightNews =
+  | { readonly kind: 'fight-started'; readonly openID: string; readonly nodeID: string }
+  | { readonly kind: 'fight-won'; readonly openID: string };
+
 export interface RulesFiles {
   readonly prepare: (
     version: RulesVersion,
