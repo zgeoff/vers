@@ -5,6 +5,10 @@ export interface Issue {
   readonly message: string;
 }
 
+export type ParsedContent =
+  | { readonly kind: 'parsed'; readonly document: ContentDocument; readonly canonical: string }
+  | { readonly kind: 'invalid'; readonly issues: ReadonlyArray<Issue> };
+
 export interface PublishedContent {
   readonly live: ContentDocument;
 

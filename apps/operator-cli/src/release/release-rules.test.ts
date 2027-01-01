@@ -2,10 +2,9 @@ import { expect, test } from 'bun:test';
 import startingContent from '@vers/play/starting-content.json';
 import { isContentDocument } from '@vers/rules/contract';
 import invariant from 'tiny-invariant';
-import { checkRelease, releaseRules } from './release-rules';
-import type { ReleaseParts } from './release-rules';
-
-type AddAnswer = Awaited<ReturnType<ReleaseParts['addVersion']>>;
+import { checkRelease } from './check-release';
+import { releaseRules } from './release-rules';
+import type { AddAnswer, ReleaseParts } from './types';
 
 function setupTest() {
   const calls: Array<string> = [];

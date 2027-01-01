@@ -20,20 +20,23 @@ export function runContentCheck(
   const live = published.live;
   const play = playContent(rules, published, value);
   const checked = play.document;
-  const failures = [...play.failures];
+  const failures = play.failures.filter((failure) => failure.where === null);
 
   if (!checked) {
     return { failures, places: [], document: null };
   }
 
-  const failed = new Set(play.failures.map((failure) => JSON.stringify(failure.where)));
+  const refused = new Map(play.failures.map((entry) => [JSON.stringify(entry.where), entry]));
   const own = new Set(collectPlaces([checked]).map((place) => JSON.stringify(place)));
 
   const places = collectPlaces([checked, live]).map((where) => {
     const key = JSON.stringify(where);
+    const refusal = refused.get(key);
     let samples: Samples | null = null;
 
-    if (own.has(key) && !failed.has(key)) {
+    if (refusal) {
+      failures.push(refusal);
+    } else if (own.has(key)) {
       const played = playSamples(rules, checked, where);
 
       if (played.kind === 'failed') {

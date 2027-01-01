@@ -12,7 +12,7 @@ interface Run {
   readonly difficulty: number;
 }
 
-export type EntryRun =
+type EntryRun =
   | { readonly kind: 'refused'; readonly reason: string }
   | { readonly kind: 'played'; readonly cause: StageOutcome['cause'] };
 

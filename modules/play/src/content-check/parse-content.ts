@@ -1,12 +1,7 @@
 import { stringifyCanonical } from '@vers/canonical-json';
-import type { ContentDocument } from '@vers/rules';
 import { buildContentSchema } from '@vers/rules/content';
 import { resolveEffectStats } from '@vers/rules/contract';
-import type { Issue, PublishedContent } from './types';
-
-export type ParsedContent =
-  | { readonly kind: 'parsed'; readonly document: ContentDocument; readonly canonical: string }
-  | { readonly kind: 'invalid'; readonly issues: ReadonlyArray<Issue> };
+import type { ParsedContent, PublishedContent } from './types';
 
 const stats = resolveEffectStats();
 const contentSchema = buildContentSchema(stats, []);
