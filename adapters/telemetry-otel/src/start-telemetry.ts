@@ -7,9 +7,7 @@ export async function startTelemetry(
   serviceName: string,
   addStop: (stop: () => Promise<void>) => void,
 ): Promise<void> {
-  for (const stop of startSignals({ serviceName, level: 'info', format: 'json' })) {
-    addStop(stop);
-  }
+  startSignals({ serviceName, level: 'info', format: 'json', addStop });
 
   await startErrorReporting(process.env['SENTRY_DSN']);
 

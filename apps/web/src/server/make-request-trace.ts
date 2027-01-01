@@ -1,13 +1,7 @@
 import { SpanKind, SpanStatusCode, context, propagation, trace } from '@opentelemetry/api';
 import { createTraceContext, parseTraceparent } from '@vers/trace';
-import type { TraceContext } from '@vers/trace';
+import type { TraceScope } from '../types';
 import type { Middleware } from './middleware';
-
-export interface TraceScope {
-  // the trace of the span that is open
-  readonly findSpanTrace: () => TraceContext | undefined;
-  readonly withTrace: <T>(trace: TraceContext, scope: () => T) => T;
-}
 
 const ASSET_PATH_PATTERN = /\.[a-z0-9]+$/iu;
 
