@@ -1,7 +1,7 @@
 import { oc } from '@orpc/contract';
 import { tokenUses } from '@vers/caller';
-import { consentSchema, movesSchema, nameSchema } from '@vers/ledger-contract';
 import { z } from 'zod';
+import { playerCalls } from './player-calls';
 
 const idSchema = z.string().min(1);
 const refreshTokenSchema = z.string().min(1).max(4096);
@@ -29,22 +29,9 @@ export const readTokenInputSchema = z.strictObject({
   use: z.enum(tokenUses),
 });
 
-const tokenSchema = z.strictObject({
-  kind: z.literal('token'),
-  token: z.string(),
-  accountID: idSchema,
-  expiresAtMs: z.int(),
-});
-
-export const signYesInputSchema = z.strictObject({
+export const signYesInputSchema = playerCalls.signYes.input.extend({
   refreshToken: refreshTokenSchema,
-  by: nameSchema,
-  feature: nameSchema,
-  key: nameSchema,
-  moves: movesSchema,
 });
-
-const signedSchema = z.strictObject({ kind: z.literal('signed'), consent: consentSchema });
 
 export const createAppCodeInputSchema = z.strictObject({
   refreshToken: refreshTokenSchema,
@@ -73,13 +60,9 @@ const refusedSchema = z.strictObject({ kind: z.literal('refused') });
 export const servicesContract = {
   readSession: oc.input(readSessionInputSchema).output(readSessionOutputSchema),
 
-  readToken: oc
-    .input(readTokenInputSchema)
-    .output(z.discriminatedUnion('kind', [tokenSchema, signedOutSchema])),
+  readToken: oc.input(readTokenInputSchema).output(playerCalls.readToken.answer),
 
-  signYes: oc
-    .input(signYesInputSchema)
-    .output(z.discriminatedUnion('kind', [signedSchema, signedOutSchema])),
+  signYes: oc.input(signYesInputSchema).output(playerCalls.signYes.answer),
 
   createAppCode: oc
     .input(createAppCodeInputSchema)

@@ -1,25 +1,14 @@
+import { playerCalls } from '@vers/accounts-contract/player-calls';
 import { pickTokenUse } from '@vers/caller';
 import type { TokenUse } from '@vers/caller';
-import { z } from 'zod';
+import type { z } from 'zod';
 import type { LinkOptions } from '../types';
 import { callAccounts } from './call-accounts';
 import type { AccountsRoute } from './types';
 
 const RENEW_BEFORE_MS = 60_000;
 
-const tokenSchema = z.strictObject({
-  kind: z.literal('token'),
-  token: z.string().min(1),
-  accountID: z.string().min(1),
-  expiresAtMs: z.int(),
-});
-
-const answerSchema = z.discriminatedUnion('kind', [
-  tokenSchema,
-  z.strictObject({ kind: z.literal('signed-out') }),
-]);
-
-type PlayToken = z.output<typeof tokenSchema>;
+type PlayToken = Extract<z.output<typeof playerCalls.readToken.answer>, { readonly kind: 'token' }>;
 
 interface Reading {
   readonly accountID: string;
@@ -40,7 +29,7 @@ export function createTokenSender(options: TokenSenderOptions) {
   const readToken = async (accountID: string, use: TokenUse) => {
     const answer = await callAccounts(options.accounts, {
       path: `readToken?use=${use}`,
-      answer: answerSchema,
+      answer: playerCalls.readToken.answer,
     });
 
     return answer.kind === 'token' && answer.accountID === accountID ? answer : null;

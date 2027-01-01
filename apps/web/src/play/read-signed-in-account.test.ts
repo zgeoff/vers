@@ -25,6 +25,14 @@ test('it says that no answer came when the service is down', async () => {
   expect(site).toStrictEqual({ kind: 'no-answer' });
 });
 
+test('it says that no answer came when a token answer holds no token', async () => {
+  const answer = Response.json({ kind: 'token', accountID: 'alice', expiresAtMs: 1 });
+
+  const site = await readSignedInAccount(() => Promise.resolve(answer), 1000);
+
+  expect(site).toStrictEqual({ kind: 'no-answer' });
+});
+
 test('it says that no answer came with no connection', async () => {
   const failure = new TypeError('Failed to fetch');
 

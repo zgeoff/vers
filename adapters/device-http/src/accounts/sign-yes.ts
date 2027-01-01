@@ -1,16 +1,10 @@
+import { playerCalls } from '@vers/accounts-contract/player-calls';
 import type { GameAnswer } from '@vers/device';
 import type { ServerCalls } from '@vers/device-contract';
-import { consentSchema } from '@vers/ledger-contract';
 import type { Consent } from '@vers/ledger-contract';
-import { z } from 'zod';
 import { readGameAnswer } from '../read-game-answer';
 import { callAccounts } from './call-accounts';
 import type { AccountsRoute } from './types';
-
-const answerSchema = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('signed'), consent: consentSchema }),
-  z.strictObject({ kind: z.literal('signed-out') }),
-]);
 
 type YesInput = Parameters<ServerCalls['signYes']>[0]['input'];
 
@@ -18,7 +12,7 @@ type YesInput = Parameters<ServerCalls['signYes']>[0]['input'];
 // avatar pays for nothing.
 export async function signYes(route: AccountsRoute, yes: YesInput): Promise<GameAnswer<Consent>> {
   const reply = await readGameAnswer(
-    callAccounts(route, { path: 'signYes', body: yes, answer: answerSchema }),
+    callAccounts(route, { path: 'signYes', body: yes, answer: playerCalls.signYes.answer }),
   );
 
   if (reply.kind !== 'answered') {

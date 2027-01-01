@@ -93,6 +93,7 @@
       "dependencies": {
         "@orpc/client": "catalog:",
         "@orpc/contract": "catalog:",
+        "@vers/accounts-contract": "workspace:*",
         "@vers/caller": "workspace:*",
         "@vers/device": "workspace:*",
         "@vers/device-contract": "workspace:*",
@@ -462,7 +463,6 @@
         "@vers/game-utils": "workspace:*",
         "@vers/idle-client": "workspace:*",
         "@vers/idle-core": "workspace:*",
-        "@vers/ledger-contract": "workspace:*",
         "@vers/link-worker": "workspace:*",
         "@vers/panda-preset": "workspace:*",
         "@vers/product-events": "workspace:*",
@@ -937,6 +937,7 @@
       "name": "@vers/device-contract",
       "dependencies": {
         "@orpc/contract": "catalog:",
+        "@vers/accounts-contract": "workspace:*",
         "@vers/chain-contract": "workspace:*",
         "@vers/feature-contract": "workspace:*",
         "@vers/game-contract": "workspace:*",
