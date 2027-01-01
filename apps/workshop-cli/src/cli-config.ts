@@ -120,6 +120,7 @@ export const cliConfig = {
             failure.where ? formatPlace(failure.where) : 'the whole content',
             failure.reason,
           ]),
+          ['Game', answer.game],
           ['Rules', answer.isLive ? 'players have these' : 'not released yet'],
         ]),
     },

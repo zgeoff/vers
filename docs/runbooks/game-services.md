@@ -143,16 +143,16 @@ The next push to `main` deploys each app that `deploy.config.ts` lists, one mach
 
 ## Reach the running game
 
-The game has no public address. To pull or publish content on it, or to look at its held avatars,
-open its port on your machine in one shell, then run the other commands in a second shell:
+The game has no public address. These commands open its port on your machine through `flyctl`, read
+the operator's key from 1Password with `op`, and close the port when they end. Sign in to `flyctl`
+and `op` first:
 
 ```bash
-fly proxy 18080:3000 --app vers-service-game
-export WORKSHOP_GAME_URL=http://localhost:18080
-export WORKSHOP_OPERATOR_KEY="$(op document get game-operator-key --vault vers)"
-bun workshop content pull
+bun workshop content status --live
 bun holds list
 ```
+
+Expect: "the live game" with its content version, then the held avatars.
 
 ## When the game reports a held avatar
 

@@ -1,13 +1,9 @@
 import { createRouterClient } from '@orpc/server';
-import { readLiveGame } from '@vers/workshop/start';
 import { runContractCLI } from '@zgeoff/orpc-cli';
 import { cliConfig } from './cli-config';
 import { startApp } from './start-app';
 
-const workshop = await startApp({
-  folder: process.env['WORKSHOP_FOLDER'],
-  liveGame: readLiveGame(process.env),
-});
+const workshop = await startApp(process.env['WORKSHOP_FOLDER']);
 
 const code = workshop.code;
 
@@ -26,3 +22,6 @@ process.exitCode = await runContractCLI({
     },
   },
 });
+
+// an open proxy to the live game would keep this program running
+await workshop.stop();

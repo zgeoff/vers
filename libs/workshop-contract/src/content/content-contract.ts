@@ -5,7 +5,14 @@ import { estimateSchema, figuresSchema } from '../fights/figures-schema';
 import { contentSchema } from './content-schema';
 
 const content = contentSchema.describe('Full content JSON, such as the file from content pull');
-const input = z.strictObject({ content });
+
+const live = z
+  .boolean()
+  .default(false)
+  .describe('Reach the live game in place of the game on this computer');
+
+const game = z.string().describe('The game that this reached');
+const input = z.strictObject({ content, live });
 const ids = z.array(z.string());
 const place = z.object({ activity: z.string(), pool: z.string(), difficulty: z.int() });
 const failure = z.object({ where: place.nullable(), reason: z.string() });
@@ -44,6 +51,15 @@ const contentVersion = z
 const isLive = z.boolean().describe('Whether players have these rules');
 
 export const contentContract = {
+  status: oc
+    .meta(
+      mcp.tool({
+        description:
+          'Say which game the content commands reach, and the content version live there.',
+      }),
+    )
+    .input(z.strictObject({ live }))
+    .output(z.object({ game, contentVersion: z.string() })),
   pull: oc
     .errors({
       VERSION_UNKNOWN: {
@@ -57,7 +73,7 @@ export const contentContract = {
           'Print the live content as a file to edit, or the numbers of an older version. Its contentVersion always names the live one, so publishing an older version undoes what came after.',
       }),
     )
-    .input(z.strictObject({ contentVersion }))
+    .input(z.strictObject({ contentVersion, live }))
     .output(contentSchema),
   show: oc
     .meta(
@@ -66,7 +82,7 @@ export const contentContract = {
           'List the activities, the enemies of each pool and the items that each slot takes in a content file, with the other pools that share each enemy and the affixes that fit each item. Use it to find names for the fight commands.',
       }),
     )
-    .input(input)
+    .input(z.strictObject({ content }))
     .output(z.object({ activities: ids, pools: z.array(pool), slots: z.array(slot) })),
   check: oc
     .meta(
@@ -76,7 +92,7 @@ export const contentContract = {
       }),
     )
     .input(input)
-    .output(z.object({ rulesHash: z.string(), isLive, failures, places: z.array(report) })),
+    .output(z.object({ game, rulesHash: z.string(), isLive, failures, places: z.array(report) })),
   publish: oc
     .errors({
       CONTENT_BROKEN: {
@@ -100,5 +116,5 @@ export const contentContract = {
       }),
     )
     .input(input)
-    .output(z.object({ version: z.string() })),
+    .output(z.object({ game, version: z.string() })),
 };

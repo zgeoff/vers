@@ -11,6 +11,7 @@ const world = await startWorld(12);
 const workshop = await startApp({
   folder: process.env['WORKSHOP_FOLDER'],
   game: {
+    name: 'the test game',
     content: world.readContentStore(),
     readRulesFile: async (fileHash) => {
       const file = await world.callGame((client) => client.readRulesFile({ fileHash }));

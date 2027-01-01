@@ -122,15 +122,19 @@ export async function checkTools(services: Services) {
 
   assert.deepEqual(unchanged, { kind: 'unchanged', number: live.number });
 
-  const current = await runWorkshop(services, 'pull', '');
+  const current = await operator.content.readContent(null);
 
-  assert.ok(isRecord(current));
-  assert.equal(current['contentVersion'], live.contentVersion);
+  assert.ok(current.kind === 'found');
+  assert.equal(current.content.contentVersion, live.contentVersion);
 
-  const sent = await runWorkshop(services, 'publish', JSON.stringify({ ...current, drops: [] }));
+  const sent = await operator.content.publishContent(
+    { ...current.content, drops: [] },
+    live.number,
+  );
+
   const last = await operator.content.readLive();
 
-  assert.deepEqual(sent, { version: last.contentVersion });
+  assert.deepEqual(sent, { kind: 'published', version: last.contentVersion });
   assert.equal(last.number, live.number + 1);
 
   // the longer file is live, so this checkout's own rules count as new ones
@@ -195,26 +199,14 @@ async function startPlayer(services: Services) {
   return { services, player, avatarID: avatar.avatarID };
 }
 
-function runWorkshop(services: Services, command: 'publish' | 'pull', content: string) {
-  const flags = command === 'publish' ? ['--content-file', '-'] : [];
-
-  const settings = {
-    WORKSHOP_GAME_URL: services.current('game').url,
-    WORKSHOP_OPERATOR_KEY: services.operatorKey,
-  };
-
-  return runScript(['workshop', 'content', command, ...flags], settings, content);
-}
-
-async function runScript(
-  args: ReadonlyArray<string>,
-  settings: Record<string, string>,
-  content = '',
-) {
-  const child = Bun.spawn([process.execPath, ...args], {
+async function runRelease(services: Services, step: 'add' | 'check') {
+  const child = Bun.spawn([process.execPath, 'rules:release', step], {
     cwd: resolve(import.meta.dir, '../../../..'),
-    env: { ...process.env, ...settings },
-    stdin: Buffer.from(content),
+    env: {
+      ...process.env,
+      RELEASE_GAME_URL: services.current('game').url,
+      RELEASE_SIGNING_KEY: services.releaseKey,
+    },
     stdout: 'pipe',
     stderr: 'inherit',
   });
@@ -224,17 +216,6 @@ async function runScript(
   assert.equal(code, 0);
 
   const answer: unknown = JSON.parse(text);
-
-  return answer;
-}
-
-async function runRelease(services: Services, step: 'add' | 'check') {
-  const settings = {
-    RELEASE_GAME_URL: services.current('game').url,
-    RELEASE_SIGNING_KEY: services.releaseKey,
-  };
-
-  const answer = await runScript(['rules:release', step], settings);
 
   return z.object({ kind: z.string() }).parse(answer).kind;
 }

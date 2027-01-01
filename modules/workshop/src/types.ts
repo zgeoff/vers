@@ -49,13 +49,26 @@ export interface Code {
 export interface WorkshopParts {
   readonly code: Code;
   readonly drafts: Drafts;
-  readonly content: ContentStore;
+
+  // the game that a call reaches unless it asks for the live one
+  readonly game: Game;
+  readonly liveGame: Game;
 
   // the file that this checkout would release
   readonly readFileHash: () => Promise<string>;
 
   // what the released file with this hash exports
-  readonly loadRulesFile: (hash: string) => Promise<unknown>;
+  readonly loadRulesFile: (hash: string, game: Game) => Promise<unknown>;
+
+  // tells the person at the terminal what an answer has no room for
+  readonly writeNote: (text: string) => void;
+}
+
+export interface Game {
+  // as a sentence names it, such as "the live game"
+  readonly name: string;
+  readonly content: ContentStore;
+  readonly readRulesFile: (hash: string) => Promise<string>;
 }
 
 export interface Drafts {

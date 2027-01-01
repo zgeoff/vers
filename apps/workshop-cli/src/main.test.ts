@@ -3,6 +3,10 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import content from '@vers/play/starting-content.json';
+import { createLiveGameStubs } from '@vers/scripts/test-utils/create-live-game-stubs';
+import { updateEnv } from '@zgeoff/testing';
+import { createStubBin } from '@zgeoff/testing/bin';
+import { createTempDir } from '@zgeoff/testing/fs';
 import { exportPKCS8, generateKeyPair } from 'jose';
 import { z } from 'zod';
 
@@ -68,7 +72,10 @@ test('it publishes an edited file as the next version', () => {
 
   const answer: unknown = JSON.parse(published.stdout);
 
-  expect({ code: published.code, answer }).toStrictEqual({ code: 0, answer: { version: '2' } });
+  expect({ code: published.code, answer }).toStrictEqual({
+    code: 0,
+    answer: { game: 'the game on this computer', version: '2' },
+  });
 });
 
 test('it refuses to publish a file of an older version and names the live one', () => {
@@ -263,25 +270,88 @@ test('it prints a table for a human', () => {
   expect(result).toMatchObject({ code: 0, stdout: expect.stringContaining('wonPercent') });
 });
 
-test('it exits with the code for "try again" when the live game sends no reply', async () => {
-  const pair = await generateKeyPair('EdDSA', { extractable: true });
-  const operatorKey = await exportPKCS8(pair.privateKey);
+test('it opens the live game with --live, and exits with the code for "try again" when it can\'t', () => {
+  const ctx = setupTest();
+  const programs = createTempDir('programs').path;
+  const op = createStubBin(programs, 'op', { answers: [{ args: [], exitCode: 1 }] });
 
-  const result = Bun.spawnSync(
-    [process.execPath, resolve(import.meta.dir, 'main.ts'), 'content', 'pull'],
+  createStubBin(programs, 'flyctl');
+  updateEnv('PATH', `${programs}:${process.env['PATH'] ?? ''}`);
+
+  const result = ctx.runGroup('content', 'pull', ['--live']);
+
+  expect(result).toStrictEqual({
+    code: 3,
+    stdout: '',
+    stderr: expect.stringContaining('Sign in with op'),
+  });
+
+  expect(op.readCalls()).toBeArrayOfSize(1);
+});
+
+test('it answers from the live game, signs the call and closes the proxy', async () => {
+  const programs = createTempDir('programs').path;
+
+  const pair = await generateKeyPair('EdDSA', { extractable: true });
+
+  const calls = new Array<string>();
+
+  const game = Bun.serve({
+    hostname: '127.0.0.1',
+    port: 0,
+    fetch: (request) => {
+      if (new URL(request.url).pathname === '/health') {
+        return Response.json({ service: 'game' });
+      }
+
+      calls.push(request.headers.get('authorization') ?? '');
+
+      return Response.json({
+        json: { number: 4, fileHash: 'a'.repeat(64), contentVersion: '7' },
+      });
+    },
+  });
+
+  onTestFinished(() => game.stop(true));
+
+  createLiveGameStubs(programs, {
+    url: game.url.href,
+    operatorKey: await exportPKCS8(pair.privateKey),
+  });
+
+  const child = Bun.spawn(
+    [process.execPath, resolve(import.meta.dir, 'main.ts'), 'content', 'status', '--live'],
     {
-      env: {
-        ...process.env,
-        WORKSHOP_GAME_URL: 'http://127.0.0.1:1',
-        WORKSHOP_OPERATOR_KEY: operatorKey,
-      },
+      env: { ...process.env, PATH: `${programs}:${process.env['PATH'] ?? ''}` },
+      stdout: 'pipe',
+      stderr: 'pipe',
     },
   );
 
-  expect({ code: result.exitCode, stderr: result.stderr.toString() }).toStrictEqual({
-    code: 3,
-    stderr: expect.stringContaining('game sent no reply'),
+  // stderr ends only once the proxy, which writes there too, has ended
+  const [stdout, stderr, code] = await Promise.all([
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
+    child.exited,
+  ]);
+
+  const answer: unknown = JSON.parse(stdout);
+
+  expect({ code, answer }).toStrictEqual({
+    code: 0,
+    answer: { game: 'the live game', contentVersion: '7' },
   });
+
+  expect(stderr).toContain('Reaching the live game.');
+  expect(calls).toStrictEqual([expect.stringMatching(/^Bearer /u)]);
+});
+
+test('it pulls from the game on this computer, and says so apart from the file', () => {
+  const ctx = setupTest();
+  const result = ctx.runGroup('content', 'pull', []);
+
+  expect(JSON.parse(result.stdout)).toStrictEqual(content);
+  expect(result.stderr).toContain('Reaching the game on this computer.');
 });
 
 test('it runs without git and leaves the commit unknown', () => {

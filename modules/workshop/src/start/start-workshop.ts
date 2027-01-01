@@ -4,9 +4,9 @@ import { isContentDocument } from '@vers/rules/contract';
 import invariant from 'tiny-invariant';
 import { createWorkshopRouter } from '../create-workshop-router';
 import { hashText } from '../fights/hash-text';
-import type { Code, Drafts } from '../types';
+import type { Code, Drafts, Game } from '../types';
 import { createLocalContent } from './create-local-content';
-import type { LocalContentParts, WorkshopGame } from './types';
+import type { LocalContentParts } from './types';
 
 interface StartParts {
   readonly code: Code;
@@ -14,8 +14,11 @@ interface StartParts {
   readonly runRulesBuild: () => Promise<RulesSource>;
   readonly importRules: (source: string) => Promise<unknown>;
 
-  // the game that content is published to, which is a local one on these parts by default
-  readonly game: WorkshopGame | undefined;
+  // the game that content goes to unless a call asks for the live one. By default, it is a local one
+  // on these parts
+  readonly game: Game | undefined;
+  readonly liveGame: Game;
+  readonly writeNote: (text: string) => void;
   readonly local: Omit<LocalContentParts, 'buildRulesFile' | 'startingContent'>;
 }
 
@@ -46,18 +49,20 @@ export function startWorkshop(parts: StartParts) {
   const router = createWorkshopRouter({
     code: parts.code,
     drafts: parts.drafts,
-    content: game.content,
+    game,
+    liveGame: parts.liveGame,
+    writeNote: parts.writeNote,
     readFileHash: async () => {
       const own = await readOwnRules();
 
       return own.hash;
     },
-    loadRulesFile: async (hash) => {
+    loadRulesFile: async (hash, from) => {
       // a publish asks for the released file alone, so a checkout whose rules don't build can still
       // publish
       const own = await building;
 
-      const source = own?.hash === hash ? own.source : await game.readRulesFile(hash);
+      const source = own?.hash === hash ? own.source : await from.readRulesFile(hash);
 
       invariant(hashText(source) === hash, 'The rules file differs from its hash');
 

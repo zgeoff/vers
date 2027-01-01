@@ -38,6 +38,7 @@ bun workshop draft save --name harder-wolves --content-file content.json
 bun workshop content check --content-file content.json
 bun workshop content publish --content-file content.json
 bun workshop page # opens the page, from this checkout
+bun workshop page --live # the same, on the live game
 ```
 
 The CLI prints JSON, and a table with `--human`. The generator sets the exit codes: 0 for an answer,
@@ -70,12 +71,17 @@ interface Workshop {
     readonly remove: (input: { readonly name: string }) => { readonly kind: 'removed' };
   };
   readonly content: {
-    // the live one by default
-    readonly pull: (input: { readonly contentVersion?: string }) => ContentDocument;
+    readonly status: (input: WhichGame) => { game: string; contentVersion: string };
+    // the version that is live by default
+    readonly pull: (input: WhichGame & { readonly contentVersion?: string }) => ContentDocument;
     readonly show: (input: ContentInput) => ShowAnswer;
-    readonly check: (input: ContentInput) => CheckAnswer;
-    readonly publish: (input: ContentInput) => { readonly version: string };
+    readonly check: (input: ContentInput & WhichGame) => CheckAnswer;
+    readonly publish: (input: ContentInput & WhichGame) => { game: string; version: string };
   };
+}
+
+interface WhichGame {
+  readonly live?: boolean; // reaches the live game in place of the one on this computer
 }
 
 type ContentInput = { readonly content: ContentDocument };
@@ -232,6 +238,7 @@ interface PoolEnemy {
 }
 
 interface CheckAnswer {
+  readonly game: string; // the game whose live content it compared with, such as "the live game"
   readonly rulesHash: string;
   readonly isLive: boolean; // whether players have these rules
   readonly failures: ReadonlyArray<{ where: Place | null; reason: string }>; // null for the whole content
@@ -306,10 +313,19 @@ type SavedDraft = { readonly name: string; readonly savedAtMs: number };
 
 // startWorkshop, in modules/workshop, wires the parts for both apps. Each app passes its own adapters
 // code holds the commit and the hash of the rules that the fight commands play, readFileHash gives the
-// hash of the file that this checkout would release, and loadRulesFile loads a file by its hash
-const router = createWorkshopRouter({ code, drafts, content, readFileHash, loadRulesFile });
+// hash of the file that this checkout would release, and loadRulesFile loads a game's file by its
+// hash. game and liveGame each hold a name, a ContentStore and a read of the game's rules files
+const router = createWorkshopRouter({
+  code,
+  drafts,
+  game,
+  liveGame,
+  readFileHash,
+  loadRulesFile,
+  writeNote,
+});
 
-// apps/workshop-cli: no server starts, and nothing listens
+// apps/workshop-cli
 const client = createRouterClient(router);
 process.exitCode = await runContractCLI({ ...cliConfig, client, version, argv, io });
 ```
@@ -330,12 +346,14 @@ answers `stale` when the document's `contentVersion` isn't the live one. It answ
 - The core reaches the content through `ContentStore` and drafts through `Drafts`. It imports
   nothing from Bun or Node, so that the page can run it.
 - The fight commands and `content show` need no service, account or secret.
-- `content pull` and `content check` call the game as [`operator`](./service-calls.md#constraints),
-  with the key that agents have.
-- `content publish` calls it as `operator` too, so agents publish freely.
-- Set `WORKSHOP_GAME_URL` to the game's address and `WORKSHOP_OPERATOR_KEY` to the operator's
-  private key, in PEM, to reach the live game. With neither, these commands use a game in the
-  `.workshop` folder on this computer.
+- The other content commands use a game in the `.workshop` folder on this computer. Add `--live` to
+  reach the live game. `bun workshop page --live` opens the page on it.
+- With `--live`, the program calls the game as [`operator`](./service-calls.md#constraints), so
+  agents publish freely. At the first call, it reads the operator's key from 1Password with `op`,
+  keeps it in memory and opens the game's private port with `flyctl`. It closes the port when it
+  ends.
+- Each pull, check and publish names the game that it reaches on stderr, for a refusal too. Each
+  check and publish names it in its answer as well.
 - Every command comes from the contract, through `@zgeoff/orpc-cli`. Commit the CLI's snapshot, with
   the test that fails when it is stale.
 
@@ -396,17 +414,19 @@ Fights run in a worker in the page. The server fills the ports for drafts and co
 
 ## Changing the content
 
-None of this needs a release or a code change. A pulled file's `contentVersion` names the content
-that is live, even when `--content-version` gave it an older one's numbers. A publish can therefore
-undo a change, and never overwrites one that the file's author didn't see.
+None of this needs a release or a code change. Sign in with `op` and `fly auth login` first. To try
+the steps on the game on this computer, leave out `--live`. A pulled file's `contentVersion` names
+the content that is live, even when `--content-version` gave it an older one's numbers. A publish
+can therefore undo a change, and never overwrites one that the file's author didn't see.
 
 1. If `content.json` holds changes that you want, copy it, because the next command replaces it. Run
-   `bun workshop content pull > content.json`. Git ignores that file.
+   `bun workshop content pull --live > content.json`. Git ignores that file.
 2. Change the number in the file, such as an enemy's life, and try it with the fight commands.
-3. Run `bun workshop content check --content-file content.json`. Within 10 seconds, it prints each
-   pool's figures beside the live ones, every failure, and whether its rules are live.
-4. Run `bun workshop content publish --content-file content.json`. The command checks the file on
-   what players have, makes it live under the next version number and prints the number.
+3. Run `bun workshop content check --live --content-file content.json`. Expect: each pool's figures
+   beside the live ones, every failure, and whether the rules in the working copy are live.
+4. Run `bun workshop content publish --live --content-file content.json`. The command checks the
+   file on what players have and makes it live under the next version number. Expect: the number,
+   and "the live game".
 5. Reload the game, wait for the map to refresh, and start a fight. Each start uses the newest
    version that the device can start with. Open the Game tab of the settings. Expect: the number
    that the publish printed, such as "Content 8". When the tab shows an older one, check the
@@ -419,8 +439,9 @@ and keeps what was published.
 ### Publishing
 
 The game and the workshop read one kind of content file, and content is apart from what tests
-record. To undo a publish, pull the older version with `--content-version 7`, then publish that.
-When two publishes meet, [the first one wins](./rules-versions.md#how-a-version-is-made).
+record. To undo a publish on the live game, pull the older version with `--live` and
+`--content-version 7`, then publish that file with `--live`. When two publishes meet,
+[the first one wins](./rules-versions.md#how-a-version-is-made).
 
 **The check:**
 

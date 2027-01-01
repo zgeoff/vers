@@ -5,6 +5,7 @@ export type {
   Code,
   ContentStore,
   Drafts,
+  Game,
   LiveVersion,
   PublishAnswer,
   SavedDraft,

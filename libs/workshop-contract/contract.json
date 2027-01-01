@@ -2105,6 +2105,47 @@
         }
       }
     },
+    "/content/status": {
+      "post": {
+        "operationId": "content.status",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "live": {
+                    "default": false,
+                    "description": "Reach the live game in place of the game on this computer",
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "game": { "type": "string", "description": "The game that this reached" },
+                    "contentVersion": { "type": "string" }
+                  },
+                  "required": ["game", "contentVersion"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/content/pull": {
       "post": {
         "operationId": "content.pull",
@@ -2118,6 +2159,11 @@
                   "contentVersion": {
                     "description": "A content version that was published. Defaults to the live one.",
                     "type": "string"
+                  },
+                  "live": {
+                    "default": false,
+                    "description": "Reach the live game in place of the game on this computer",
+                    "type": "boolean"
                   }
                 },
                 "additionalProperties": false
@@ -2280,6 +2326,11 @@
                     "properties": {},
                     "additionalProperties": {},
                     "description": "Full content JSON, such as the file from content pull"
+                  },
+                  "live": {
+                    "default": false,
+                    "description": "Reach the live game in place of the game on this computer",
+                    "type": "boolean"
                   }
                 },
                 "required": ["content"],
@@ -2296,6 +2347,7 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "game": { "type": "string", "description": "The game that this reached" },
                     "rulesHash": { "type": "string" },
                     "isLive": {
                       "type": "boolean",
@@ -2709,7 +2761,7 @@
                       }
                     }
                   },
-                  "required": ["rulesHash", "isLive", "failures", "places"],
+                  "required": ["game", "rulesHash", "isLive", "failures", "places"],
                   "additionalProperties": false
                 }
               }
@@ -2733,6 +2785,11 @@
                     "properties": {},
                     "additionalProperties": {},
                     "description": "Full content JSON, such as the file from content pull"
+                  },
+                  "live": {
+                    "default": false,
+                    "description": "Reach the live game in place of the game on this computer",
+                    "type": "boolean"
                   }
                 },
                 "required": ["content"],
@@ -2748,8 +2805,11 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "properties": { "version": { "type": "string" } },
-                  "required": ["version"],
+                  "properties": {
+                    "game": { "type": "string", "description": "The game that this reached" },
+                    "version": { "type": "string" }
+                  },
+                  "required": ["game", "version"],
                   "additionalProperties": false
                 }
               }
