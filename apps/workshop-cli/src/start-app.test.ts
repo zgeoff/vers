@@ -28,24 +28,27 @@ test('it checks content with the rules file that the local game holds', async ()
   const workshop = await ctx.start();
   const pulled = await workshop.content.pull({});
 
-  const edited = { ...pulled, drops: [] };
+  // A check plays sample fights in each place of the checked content, so one activity keeps the
+  // test within its time on CI.
+  const edited = { ...pulled, activities: buildGoldContent().activities.slice(0, 1), drops: [] };
 
   const checked = await workshop.content.check({ content: edited });
 
   const estimate = { value: expect.any(Number), margin: expect.any(Number) };
   const figures = expect.objectContaining({ wonPercent: estimate });
   const wonChange = { value: 0, margin: expect.any(Number) };
-  const answer = { live: figures, checked: figures, wonChange };
+  const both = { live: figures, checked: figures, wonChange };
+  const liveOnly = { live: figures, checked: null, wonChange: null };
 
   expect(checked).toStrictEqual({
     rulesHash: expect.stringMatching(/^[0-9a-f]{64}$/u),
     isLive: true,
     failures: [],
     places: [
-      { ...answer, where: { activity: 'map-fight', pool: 'woods', difficulty: 1 } },
-      { ...answer, where: { activity: 'map-fight', pool: 'woods', difficulty: 100 } },
-      { ...answer, where: { activity: 'map-holdout', pool: 'woods', difficulty: 1 } },
-      { ...answer, where: { activity: 'map-holdout', pool: 'woods', difficulty: 100 } },
+      { ...both, where: { activity: 'map-fight', pool: 'woods', difficulty: 1 } },
+      { ...both, where: { activity: 'map-fight', pool: 'woods', difficulty: 100 } },
+      { ...liveOnly, where: { activity: 'map-holdout', pool: 'woods', difficulty: 1 } },
+      { ...liveOnly, where: { activity: 'map-holdout', pool: 'woods', difficulty: 100 } },
     ],
   });
 });
