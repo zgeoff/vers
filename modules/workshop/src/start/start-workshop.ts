@@ -6,8 +6,7 @@ import { createWorkshopRouter } from '../create-workshop-router';
 import { hashText } from '../fights/hash-text';
 import type { Code, Drafts } from '../types';
 import { createLocalContent } from './create-local-content';
-import type { LocalContentParts } from './create-local-content';
-import type { WorkshopGame } from './types';
+import type { LocalContentParts, WorkshopGame } from './types';
 
 interface StartParts {
   readonly code: Code;

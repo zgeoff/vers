@@ -6,7 +6,7 @@ import { unbuilt } from '@vers/caller';
 import type { ContentDocument } from '@vers/rules';
 import { openBunEngine } from '@vers/sqlite-bun';
 import { createLocalContent } from './create-local-content';
-import type { LocalContentParts } from './create-local-content';
+import type { LocalContentParts } from './types';
 
 function setupTest() {
   const folder = mkdtempSync(join(tmpdir(), 'vers-local-content-'));

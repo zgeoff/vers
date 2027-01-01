@@ -1,29 +1,11 @@
 import { unbuilt } from '@vers/caller';
 import { startGame } from '@vers/play';
-import type {
-  BuiltRulesFile,
-  GameCalls,
-  GameParts,
-  RulesSource,
-  RunningGame,
-} from '@vers/play/contract';
+import type { BuiltRulesFile, GameCalls, RunningGame } from '@vers/play/contract';
 import { gameShape } from '@vers/play/tables';
-import type { ContentDocument } from '@vers/rules';
 import { LOWEST_APP_NUMBER } from '@vers/rules/contract';
 import { openFile } from '@vers/sqlite';
-import type { Engine } from '@vers/sqlite';
 import invariant from 'tiny-invariant';
-import type { WorkshopGame } from './types';
-
-export interface LocalContentParts {
-  readonly openEngine: () => Engine;
-  readonly buildRulesFile: () => Promise<RulesSource>;
-  readonly startingContent: ContentDocument;
-  readonly replay: GameParts['replay'];
-  readonly signer: GameParts['signer'];
-  readonly random: GameParts['random'];
-  readonly clock: GameParts['clock'];
-}
+import type { LocalContentParts, WorkshopGame } from './types';
 
 interface OpenGame {
   readonly game: RunningGame;
