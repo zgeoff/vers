@@ -126,6 +126,10 @@ test('it turns on two-factor from the game, and a log-out on the account page en
 
     await page.getByRole('textbox', { name: 'Name' }).fill(buildAvatarName());
     await page.getByRole('button', { name: 'Create Avatar' }).click();
+
+    // the page opens the map once the avatar is saved, which would close a screen opened before it
+    await expect(page.getByRole('link', { name: 'Click to start' })).toBeVisible();
+
     await page.getByRole('link', { name: 'Settings' }).click();
     await page.getByRole('tab', { name: 'Game' }).click();
 
