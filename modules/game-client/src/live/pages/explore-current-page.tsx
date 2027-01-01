@@ -7,8 +7,9 @@ import { pickCurrentRun } from '../../device/pick-current-run';
 import { useContent } from '../../device/reads/use-content';
 import { useSavedAvatar } from '../../device/reads/use-saved-avatar';
 import { setEngagedNode } from '../../device/state/set-engaged-node';
-import { setStartAsked } from '../../device/state/set-start-asked';
+import { setStartNode } from '../../device/state/set-start-node';
 import { usePlayStore } from '../../device/state/use-play-store';
+import { useGameParts } from '../../device/use-game-parts';
 import { useSelectedNode } from '../../map';
 import { EndedRun } from '../fight/ended-run';
 import { pickRunOutcome } from '../fight/pick-run-outcome';
@@ -47,10 +48,11 @@ function NodeVisit(props: Readonly<NodeVisitProps>) {
   const avatar = props.avatar;
   const node = props.node;
   const address = useAddress();
+  const source = useGameParts().address;
   const watched = usePlayStore((state) => state.watched);
   const engagedNodeID = usePlayStore((state) => state.engagedNodeID);
   const isLive = pickCurrentRun(avatar)?.nodeID === node.id;
-  const isAsked = usePlayStore((state) => state.isStartAsked);
+  const isAsked = usePlayStore((state) => state.startNodeID === node.id);
   const [hasBeenLive, setHasBeenLive] = useState(isLive);
   const hasSentStart = useRef(false);
   const startRun = useStartRun(avatar);
@@ -66,7 +68,7 @@ function NodeVisit(props: Readonly<NodeVisitProps>) {
 
   useEffect(() => {
     if (isAsked && hasBegun) {
-      setStartAsked(false);
+      setStartNode(null);
     } else if (isAsked && !hasSentStart.current) {
       hasSentStart.current = true;
 
@@ -75,10 +77,11 @@ function NodeVisit(props: Readonly<NodeVisitProps>) {
   }, [hasBegun, isAsked, node.id, startRun]);
 
   useEffect(() => {
-    if (hasNothing) {
+    // this screen still shows for a moment after the player has gone to another one
+    if (hasNothing && source.read() === '/explore/current') {
       address.replace('/explore');
     }
-  }, [address, hasNothing]);
+  }, [address, hasNothing, source]);
 
   useEffect(() => {
     if (isLive && !isStarting && engagedNodeID !== node.id) {

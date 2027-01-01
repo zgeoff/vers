@@ -100,6 +100,22 @@ test('it keeps the avatar that another tab made and plays', async () => {
   });
 });
 
+test('it shows the avatar that another tab made and plays when this tab had none', async () => {
+  const stub = createStubDevice(buildMockFightingAvatar());
+  const game = openGame({ device: stub.device, path: '/avatars', avatarID: null });
+
+  await game.findByRole('button', { name: /Sage/u });
+
+  stub.send({
+    kind: 'status',
+    status: { mustSignIn: false, mustUpdate: false, doing: { kind: 'playing' } },
+  });
+
+  await waitFor(() => {
+    expect(game.chosen).toStrictEqual([null, 'sage']);
+  });
+});
+
 // 63
 test('it shows the avatar that another tab chose, once that one plays', async () => {
   const stub = createStubDevice(buildMockFightingAvatar());

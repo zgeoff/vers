@@ -109,3 +109,31 @@ test('it says that a lost fight waits to be sent, and offers it again', async ()
     ],
   ]);
 });
+
+test('it holds back another try of a lost fight while play catches up', async () => {
+  const stub = createStubDevice(buildMockFightingAvatar());
+  const game = openGame({ device: stub.device, path: '/activity' });
+
+  await game.findByRole('heading', { name: 'Engagement' });
+
+  stub.send(buildMockFrame({ end: 'defeated', closeID: 'close' }));
+
+  await game.findByText('Grey wolf');
+
+  stub.writeSave(buildMockAvatar({ play: { tipEntryID: 'close' } }));
+
+  const button = await game.findByRole('button', { name: 'Retry' });
+
+  stub.send({
+    kind: 'status',
+    status: {
+      mustSignIn: false,
+      mustUpdate: false,
+      doing: { kind: 'catching-up', fromMs: 1, atMs: 1, toMs: 10_800_000 },
+    },
+  });
+
+  await waitFor(() => {
+    expect(button).toBeDisabled();
+  });
+});

@@ -137,24 +137,54 @@ test('it shows how far a catch-up has come and how much is left', async () => {
   expect(game.getByText('2 h left to play.')).toBeInTheDocument();
 });
 
-test('it keeps the news of a catch-up closed while play goes on, and tells of the next one', async () => {
+test('it keeps the news of a catch-up closed while play goes on', async () => {
   const stub = createStubDevice(buildMockAvatar());
   const game = openGame({ device: stub.device, path: '/explore' });
 
-  const sendCatchUp = (fromMs: number, atMs: number) => {
-    stub.send({
-      kind: 'status',
-      status: {
-        mustSignIn: false,
-        mustUpdate: false,
-        doing: { kind: 'catching-up', fromMs, atMs, toMs: 10_800_000 },
-      },
-    });
-  };
+  await game.findByRole('link', { name: 'Settings' });
+
+  stub.send({
+    kind: 'status',
+    status: {
+      mustSignIn: false,
+      mustUpdate: false,
+      doing: { kind: 'catching-up', fromMs: 1, atMs: 1, toMs: 10_800_000 },
+    },
+  });
+
+  const close = await game.findByRole('button', { name: 'Close' });
+
+  await userEvent.click(close);
+
+  stub.send({
+    kind: 'status',
+    status: {
+      mustSignIn: false,
+      mustUpdate: false,
+      doing: { kind: 'catching-up', fromMs: 1, atMs: 3_600_000, toMs: 10_800_000 },
+    },
+  });
+
+  await userEvent.click(game.getByRole('link', { name: 'Codex' }));
+  await game.findByRole('heading', { name: 'Codex' });
+
+  expect(game.queryByText(/^Catching up/u)).toBeNull();
+});
+
+test('it tells of the next catch-up after the player closed the news of one', async () => {
+  const stub = createStubDevice(buildMockAvatar());
+  const game = openGame({ device: stub.device, path: '/explore' });
 
   await game.findByRole('link', { name: 'Settings' });
 
-  sendCatchUp(1, 1);
+  stub.send({
+    kind: 'status',
+    status: {
+      mustSignIn: false,
+      mustUpdate: false,
+      doing: { kind: 'catching-up', fromMs: 1, atMs: 1, toMs: 10_800_000 },
+    },
+  });
 
   const close = await game.findByRole('button', { name: 'Close' });
 
@@ -164,14 +194,14 @@ test('it keeps the news of a catch-up closed while play goes on, and tells of th
     expect(game.queryByRole('dialog')).toBeNull();
   });
 
-  sendCatchUp(1, 3_600_000);
-
-  await userEvent.click(game.getByRole('link', { name: 'Codex' }));
-  await game.findByRole('heading', { name: 'Codex' });
-
-  expect(game.queryByText(/^Catching up/u)).toBeNull();
-
-  sendCatchUp(2, 3_600_000);
+  stub.send({
+    kind: 'status',
+    status: {
+      mustSignIn: false,
+      mustUpdate: false,
+      doing: { kind: 'catching-up', fromMs: 2, atMs: 3_600_000, toMs: 10_800_000 },
+    },
+  });
 
   const next = await game.findByText(/^Catching up/u);
 

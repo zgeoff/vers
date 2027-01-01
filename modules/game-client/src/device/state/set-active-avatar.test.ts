@@ -28,7 +28,7 @@ test('it drops the fight that was shown, and keeps where it ended, when another 
     swings: new Map(),
     closedAt: new Map([['close', '0_0']]),
     hits: [],
-    isStartAsked: false,
+    startNodeID: null,
     engagedNodeID: null,
     signOut: null,
   });

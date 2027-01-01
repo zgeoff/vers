@@ -63,7 +63,7 @@ export function useDeviceSync() {
               setDeviceStatus(said.status);
 
               // another tab can choose another avatar while none plays, and then play it
-              if (avatarID !== null && said.status.doing.kind === 'playing') {
+              if (said.status.doing.kind === 'playing') {
                 background.run('show the avatar that plays', showPlaying);
               }
 
