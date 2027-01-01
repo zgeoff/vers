@@ -22,6 +22,6 @@ export async function createWatchedReply(reply: Response, onRead: () => void): P
   return new Response(stream, {
     status: reply.status,
     statusText: reply.statusText,
-    headers: reply.headers,
+    headers: Object.fromEntries(reply.headers.entries()),
   });
 }
