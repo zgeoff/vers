@@ -1,6 +1,6 @@
 import { cva, cx } from '@vers/styled-system/css';
 
-export type SigilTint = 'artisan' | 'enhanced' | 'normal' | 'self' | 'unique' | 'world';
+type SigilTint = 'artisan' | 'enhanced' | 'normal' | 'self' | 'unique' | 'world';
 
 const sigil = cva({
   base: {

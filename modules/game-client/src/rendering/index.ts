@@ -1,14 +1,9 @@
 export { buildSceneTransitionTypes } from './build-scene-transition-types';
-export { createTunnel } from './create-tunnel';
 export { GameCanvas } from './game-canvas';
 export { getSceneState } from './get-scene-state';
-export { toFrameloop } from './to-frameloop';
-export { registerGameLoopCallback } from './register-game-loop-callback';
 export { registerSatellite } from './register-satellite';
-export { removeSatellite } from './remove-satellite';
 export { resolveSceneState } from './resolve-scene-state';
 export { SatelliteHost } from './satellite-host';
-export { sceneTunnel } from './scene-tunnel';
 export { setSceneState } from './set-scene-state';
 export { useRenderer } from './use-renderer';
 export { useSatellite } from './use-satellite';

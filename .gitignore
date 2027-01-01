@@ -51,7 +51,6 @@ npm-debug.log
 testem.log
 /typings
 *.timestamp*.mjs
-.react-router/
 
 # Test Output
 /coverage

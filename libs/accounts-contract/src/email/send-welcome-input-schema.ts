@@ -6,5 +6,3 @@ export const SendWelcomeInputSchema = z.object({
   verificationCode: z.string(),
   verificationURL: z.url(),
 });
-
-export type SendWelcomeInput = z.infer<typeof SendWelcomeInputSchema>;

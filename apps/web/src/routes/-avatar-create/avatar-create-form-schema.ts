@@ -5,5 +5,3 @@ export const AvatarCreateFormSchema = z.object({
   mode: AvatarModeSchema.default('trade'),
   name: AvatarNameSchema,
 });
-
-export type AvatarCreateFormInput = z.infer<typeof AvatarCreateFormSchema>;

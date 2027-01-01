@@ -7,5 +7,3 @@ export const VerifyOTPFormSchema = z.object({
   target: z.string().min(1),
   type: VerifyOTPTypeSchema,
 });
-
-export type VerifyOTPFormInput = z.infer<typeof VerifyOTPFormSchema>;

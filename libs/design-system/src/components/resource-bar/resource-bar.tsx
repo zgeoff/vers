@@ -1,7 +1,7 @@
 import { css, cva, cx } from '@vers/styled-system/css';
 import type { ReactNode } from 'react';
 
-export type ResourceBarTint =
+type ResourceBarTint =
   | 'aether'
   | 'artisan'
   | 'barrier'

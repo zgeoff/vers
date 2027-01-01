@@ -75,5 +75,3 @@ export const emailContract = {
     .input(SendWelcomeInputSchema)
     .output(EmailJobOutputSchema),
 };
-
-export type EmailContract = typeof emailContract;

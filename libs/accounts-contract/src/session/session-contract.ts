@@ -218,5 +218,3 @@ export const sessionContract = {
       }),
     ),
 };
-
-export type SessionContract = typeof sessionContract;

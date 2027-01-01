@@ -701,7 +701,6 @@
       "name": "@vers/accounts-contract",
       "version": "0.0.0",
       "dependencies": {
-        "@faker-js/faker": "catalog:",
         "@orpc/contract": "catalog:",
         "@orpc/openapi": "catalog:",
         "@vers/caller": "workspace:*",
@@ -710,6 +709,7 @@
         "zod": "catalog:",
       },
       "devDependencies": {
+        "@faker-js/faker": "catalog:",
         "@orpc/zod": "catalog:",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
@@ -1473,7 +1473,6 @@
       "name": "@vers/game-client",
       "version": "0.0.0",
       "dependencies": {
-        "@faker-js/faker": "catalog:",
         "@orpc/contract": "catalog:",
         "@react-hookz/web": "catalog:",
         "@react-spring/rafz": "catalog:",
@@ -1498,6 +1497,7 @@
         "zustand": "catalog:",
       },
       "devDependencies": {
+        "@faker-js/faker": "catalog:",
         "@happy-dom/global-registrator": "catalog:",
         "@react-three/test-renderer": "catalog:",
         "@testing-library/jest-dom": "catalog:",
@@ -1901,6 +1901,7 @@
         "@logtape/logtape": "catalog:",
         "@orpc/server": "catalog:",
         "@vers/accounts-http": "workspace:*",
+        "@vers/caller": "workspace:*",
         "@vers/file-copies-litestream": "workspace:*",
         "@vers/game-contract": "workspace:*",
         "@vers/keys-http": "workspace:*",
@@ -1916,7 +1917,6 @@
       "devDependencies": {
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
-        "@vers/caller": "workspace:*",
         "@vers/test-signer": "workspace:*",
         "@vers/test-utils": "workspace:*",
         "typescript": "catalog:",

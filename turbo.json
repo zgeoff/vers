@@ -12,7 +12,7 @@
     "build": {
       "dependsOn": ["^build", "codegen", "typegen"],
       "inputs": ["$TURBO_DEFAULT$"],
-      "outputs": ["dist/**", "build/**", ".react-router/**"]
+      "outputs": ["dist/**", "build/**"]
     },
     "codegen": {
       "dependsOn": ["^codegen"],

@@ -10,11 +10,9 @@ import { useSceneStateStore } from './use-scene-state-store';
 
 interface GameCanvasProps {
   children?: ReactNode;
-  forceWebGL?: boolean;
 }
 
 export function GameCanvas(props: Readonly<GameCanvasProps>): ReactNode {
-  const forceWebGL = props.forceWebGL ?? false;
   const frameloop = useSceneStateStore((state) => toFrameloop(state.presentation));
 
   // the renderer is constructed inside the `gl` callback, which R3F invokes only on the client, so
@@ -35,7 +33,6 @@ export function GameCanvas(props: Readonly<GameCanvasProps>): ReactNode {
           alpha: defaultProps.alpha,
           antialias: defaultProps.antialias,
           canvas,
-          forceWebGL,
           powerPreference:
             defaultProps.powerPreference === 'default' ? undefined : defaultProps.powerPreference,
         };

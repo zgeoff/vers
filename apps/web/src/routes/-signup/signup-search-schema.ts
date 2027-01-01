@@ -1,6 +1,6 @@
 import * as z from 'zod';
 
-export const SignupReasonSchema = z.enum(['verification-lapsed']);
+const SignupReasonSchema = z.enum(['verification-lapsed']);
 
 export type SignupReason = z.infer<typeof SignupReasonSchema>;
 
@@ -11,5 +11,3 @@ export const SignupSearchSchema = z.object({
     .optional(),
   redirect: z.string().optional(),
 });
-
-export type SignupSearch = z.infer<typeof SignupSearchSchema>;

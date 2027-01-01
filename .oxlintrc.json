@@ -974,7 +974,6 @@
     "**/*timestamp*.mjs",
     "**/mockServiceWorker.js",
     "apps/web/vendor/**",
-    "**/.react-router/**",
     "**/infra/sdks/**",
     "**/apps/web/src/styled-system/**",
     "**/libs/design-system/src/styled-system/**",

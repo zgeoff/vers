@@ -1,8 +1,8 @@
+import type { ReactNode } from 'react';
 import { create } from 'zustand';
-import type { SatelliteEntry } from './types';
 
 interface SatelliteStoreState {
-  readonly satellites: ReadonlyMap<string, SatelliteEntry>;
+  readonly satellites: ReadonlyMap<string, ReactNode>;
 }
 
 export const useSatelliteStore = create<SatelliteStoreState>(() => ({
