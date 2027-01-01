@@ -6,7 +6,11 @@
       "startCostMs": 1000,
       "maximumMs": 1800000,
       "encounter": {
-        "kind": "waves"
+        "kind": "waves",
+        "waveCountMin": 2,
+        "waveCountMax": 4,
+        "waveSizeMin": 1,
+        "waveSizeMax": 3
       }
     },
     {
@@ -52,10 +56,6 @@
       }
     ],
     "tuning": {
-      "waveCountMin": 2,
-      "waveCountMax": 4,
-      "waveSizeMin": 1,
-      "waveSizeMax": 3,
       "growthPercent": 50
     }
   },

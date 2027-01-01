@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { buildContent } from '../test-utils/build-content';
+import { withWaves } from '../test-utils/with-waves';
 import { buildContentSchema } from './build-content-schema';
 
 test('it accepts the versioned encounter and item tables', () => {
@@ -40,7 +41,9 @@ function setupTest() {
         archetypes: encounter.archetypes.map((enemy) => ({ ...enemy, baseXP: 45_035_996_273_704 })),
       },
     },
-    { encounter: { ...encounter, tuning: { ...encounter.tuning, waveCountMax: 1000 } } },
+    { activities: withWaves(content, { waveCountMax: 1000 }).activities },
+    { activities: withWaves(content, { waveCountMin: 3 }).activities },
+    { activities: withWaves(content, { waveSizeMin: 2 }).activities },
     { items: { ...items, bases: [...items.bases, ...items.bases] } },
     { items: { ...items, bases: [{ ...items.bases[0], slots: 11 }, items.bases[1]] } },
     { items: { ...items, affixes: [{ ...items.affixes[0], fits: ['missing'] }] } },
@@ -272,23 +275,26 @@ test('it refuses an impossible wave or a stat total the fight cannot use', () =>
   const encounter = content.encounter;
 
   const huge = {
-    ...encounter,
-    tuning: { ...encounter.tuning, waveSizeMin: 2 ** 32, waveSizeMax: 2 ** 32 },
-    archetypes: encounter.archetypes.map((enemy) => ({ ...enemy, baseXP: 0 })),
+    ...withWaves(content, { waveSizeMin: 2 ** 31, waveSizeMax: 2 ** 31 }),
+    encounter: {
+      ...encounter,
+      archetypes: encounter.archetypes.map((enemy) => ({ ...enemy, baseXP: 0 })),
+    },
   };
 
   const extra = {
-    ...encounter,
-    archetypes: [
-      { ...encounter.archetypes[0], lines: [{ stat: 'fight/life', amount: 1_000_000_000_000 }] },
-    ],
+    ...content,
+    encounter: {
+      ...encounter,
+      archetypes: [
+        { ...encounter.archetypes[0], lines: [{ stat: 'fight/life', amount: 1_000_000_000_000 }] },
+      ],
+    },
   };
 
-  for (const value of [huge, extra]) {
-    expect(buildContentSchema([], []).safeParse({ ...content, encounter: value }).success).toBe(
-      false,
-    );
-  }
+  expect(
+    [huge, extra].map((value) => buildContentSchema([], []).safeParse(value).success),
+  ).toStrictEqual([false, false]);
 });
 
 test('it preserves trade and mark rules and counts from registered faucets', () => {

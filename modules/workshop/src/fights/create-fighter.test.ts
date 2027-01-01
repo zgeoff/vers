@@ -249,7 +249,7 @@ test('it plays enemies that keep arriving, and adds up what each of them did', (
 
 test('it charges the chosen activity for a fight that runs out of time', () => {
   const ctx = setupTest();
-  const short = { id: 'short', maximumMs: 100, startCostMs: 23, encounter: { kind: 'waves' } };
+  const short = { ...ctx.content.activities[0], id: 'short', maximumMs: 100, startCostMs: 23 };
 
   const content = buildContent({
     ...ctx.content,

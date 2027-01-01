@@ -1,6 +1,13 @@
 import type { Json } from '@vers/canonical-json';
 import type { Entry } from '@vers/chain';
-import type { Build, StageCondition, StageInput, StageOutcome, StageTally } from '@vers/fight';
+import type {
+  Build,
+  EncounterPolicy,
+  StageCondition,
+  StageInput,
+  StageOutcome,
+  StageTally,
+} from '@vers/fight';
 import type { ItemContent } from '@vers/item';
 import type { CountedContent, ItemClass, ItemID, Mark, Name } from '@vers/ledger-contract';
 import type { Figure, Worn } from '@vers/report';
@@ -201,17 +208,7 @@ export interface ActivityPolicy {
   readonly id: string;
   readonly startCostMs: number;
   readonly maximumMs: number;
-  readonly encounter: ArrivalsPolicy | WavesPolicy;
-}
-
-export interface WavesPolicy {
-  readonly kind: 'waves';
-}
-
-export interface ArrivalsPolicy {
-  readonly kind: 'arrivals';
-  readonly everyMs: number;
-  readonly lastsMs: number;
+  readonly encounter: EncounterPolicy;
 }
 
 export interface EncounterInput {
@@ -251,11 +248,6 @@ export interface ContentDocument {
     }>;
     readonly pools: readonly [EncounterPool, ...Array<EncounterPool>];
     readonly tuning: {
-      readonly waveCountMin: number;
-      readonly waveCountMax: number;
-      readonly waveSizeMin: number;
-      readonly waveSizeMax: number;
-
       // what each point of difficulty above the first adds to an enemy's life, damage and XP
       readonly growthPercent: number;
     };

@@ -16,7 +16,11 @@ test.each([
   ['rules/src/avatar/map/build-enemy.ts', 'difficulty - 1', 'difficulty - 2'],
   ['rules/src/avatar/build-win-xp.ts', '25', '26'],
   ['worldmap/src/consts.ts', '2.9', '2.8'],
-  ['rules/src/avatar/map/build-encounter.ts', 'waveCountMin', 'waveCountMax'],
+  [
+    'fight/src/encounters/waves/index.ts',
+    'rollRange(policy.waveCountMin',
+    'rollRange(policy.waveSizeMin',
+  ],
   ['fight/src/encounters/arrivals/index.ts', 'arrived + 1', 'arrived + 2'],
   ['rules/src/roll-drops.ts', '999_999', '999_998'],
 ])('it hashes a change in %s to %s', async (file, original, replacement) => {

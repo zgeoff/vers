@@ -1,5 +1,5 @@
 import { expect, onTestFinished, test } from 'bun:test';
-import { buildGoldContent } from '@vers/rules/fixtures';
+import { buildGoldContent, withWaves } from '@vers/rules/fixtures';
 import { waitFor } from '@zgeoff/testing';
 import { startPlayPage } from '../src/play-page/start-play-page';
 
@@ -123,13 +123,9 @@ test('it plays on in a newer version that opens for the first time with no conne
 
   await ctx.waitForNewer();
 
-  const content = buildGoldContent();
-  const tuning = { ...content.encounter.tuning, waveCountMin: 3, waveCountMax: 3 };
-
-  await ctx.world.services.releaseContent({
-    ...content,
-    encounter: { ...content.encounter, tuning },
-  });
+  await ctx.world.services.releaseContent(
+    withWaves(buildGoldContent(), { waveCountMin: 3, waveCountMax: 3 }),
+  );
 
   // a page of the site that the game's saved copy leaves alone
   const other = await ctx.page.context().newPage();

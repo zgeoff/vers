@@ -81,9 +81,15 @@ export function createVersionStore(file: SQLiteFile, playFormat: number) {
       return input?.document ?? live;
     }
 
-    return input.kind === 'published'
-      ? input.document
-      : mergeContent({ base: readReleased(), live, released: input.document });
+    if (input.kind === 'published') {
+      return input.document;
+    }
+
+    const base = readReleased();
+
+    invariant(base, 'Expected the content of the last release');
+
+    return mergeContent({ base, live, released: input.document });
   };
 
   // null until the game holds a version that takes play

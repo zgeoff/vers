@@ -18,7 +18,7 @@ export function buildMockFrame(overrides: FrameOverrides = {}): FrameItem {
     ...item,
     frame: {
       atMs: 1000,
-      encounter: { kind: 'waves', group: 0, groups: 2 },
+      encounter: { group: 0, progress: '0 of 2 waves cleared' },
       fighters: [
         buildMockFighter(),
         buildMockFighter({

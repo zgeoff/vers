@@ -177,44 +177,17 @@
                                       "maximum": 9007199254740991
                                     },
                                     "encounter": {
-                                      "oneOf": [
-                                        {
-                                          "type": "object",
-                                          "properties": {
-                                            "kind": { "type": "string", "const": "arrivals" },
-                                            "group": {
-                                              "type": "integer",
-                                              "minimum": -9007199254740991,
-                                              "maximum": 9007199254740991
-                                            },
-                                            "endsAtMs": {
-                                              "type": "integer",
-                                              "minimum": -9007199254740991,
-                                              "maximum": 9007199254740991
-                                            }
-                                          },
-                                          "required": ["kind", "group", "endsAtMs"],
-                                          "additionalProperties": false
+                                      "type": "object",
+                                      "properties": {
+                                        "group": {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
                                         },
-                                        {
-                                          "type": "object",
-                                          "properties": {
-                                            "kind": { "type": "string", "const": "waves" },
-                                            "group": {
-                                              "type": "integer",
-                                              "minimum": -9007199254740991,
-                                              "maximum": 9007199254740991
-                                            },
-                                            "groups": {
-                                              "type": "integer",
-                                              "minimum": -9007199254740991,
-                                              "maximum": 9007199254740991
-                                            }
-                                          },
-                                          "required": ["kind", "group", "groups"],
-                                          "additionalProperties": false
-                                        }
-                                      ]
+                                        "progress": { "type": "string" }
+                                      },
+                                      "required": ["group", "progress"],
+                                      "additionalProperties": false
                                     },
                                     "fighters": {
                                       "type": "array",

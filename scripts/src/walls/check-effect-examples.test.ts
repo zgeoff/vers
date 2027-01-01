@@ -13,7 +13,7 @@ test('it refuses an example whose effect changes nothing', () => {
   const example = buildExampleFight({
     name: 'unchanged',
     avatar: [],
-    encounter: { kind: 'waves', waves: [[{ kind: 'wolf', lines: [] }]] },
+    encounter: { kind: 'waves', groups: [[{ kind: 'wolf', lines: [] }]] },
   });
 
   expect(checkEffectExamples([{ effect, examples: [example] }], createStage)).toStrictEqual([
@@ -39,7 +39,7 @@ test('it refuses an unused stat even when the effect changes the end', () => {
   const example = buildExampleFight({
     name: 'unused',
     avatar: [{ stat: 'fight/damage', amount: 1 }],
-    encounter: { kind: 'waves', waves: [[{ kind: 'wolf', lines: [] }]] },
+    encounter: { kind: 'waves', groups: [[{ kind: 'wolf', lines: [] }]] },
   });
 
   expect(checkEffectExamples([{ effect, examples: [example] }], createStage)).toContainEqual({
@@ -54,7 +54,7 @@ test.each([0, 1, 2])(
     const example = buildExampleFight({
       name: 'order',
       avatar: [],
-      encounter: { kind: 'waves', waves: [[{ kind: 'wolf', lines: [] }]] },
+      encounter: { kind: 'waves', groups: [[{ kind: 'wolf', lines: [] }]] },
     });
 
     const first = defineEffect({
@@ -119,7 +119,7 @@ test.each([
   const example = buildExampleFight({
     name: 'order',
     avatar: [],
-    encounter: { kind: 'waves', waves: [[{ kind: 'wolf', lines: [] }]] },
+    encounter: { kind: 'waves', groups: [[{ kind: 'wolf', lines: [] }]] },
   });
 
   const groups = row.ids.map((id) => ({

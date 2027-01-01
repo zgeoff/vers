@@ -1,24 +1,31 @@
-import invariant from 'tiny-invariant';
-import type { WavesDefinition } from '../../types';
-import type { EncounterKind } from '../types';
+import { z } from 'zod/mini';
+import { defineEncounter } from '../define-encounter';
 
-export function createWaves(): EncounterKind<WavesDefinition, number> {
-  return {
-    start(definition) {
-      const count = definition.waves.length;
+// One group after another. The next arrives once the last enemy is dead.
+export function createWaves() {
+  const kind = z.literal('waves');
 
-      invariant(count > 0 && count <= 999, 'Expected 1 to 999 waves');
+  return defineEncounter({
+    kind: 'waves',
+    policy: buildPolicySchema(),
+    buildSchema: (groups) => z.strictObject({ kind, groups }),
+    measure: (policy) => ({
+      mostGroups: policy.waveCountMax,
+      mostEnemies: policy.waveCountMax * policy.waveSizeMax,
+      lastsMs: null,
+    }),
+    roll(policy, rolls) {
+      const count = rolls.rollRange(policy.waveCountMin, policy.waveCountMax);
 
-      invariant(
-        definition.waves.every((wave) => wave.length > 0),
-        'Empty wave',
+      const groups = Array.from({ length: count }, () =>
+        rolls.rollEnemies(rolls.rollRange(policy.waveSizeMin, policy.waveSizeMax)),
       );
 
-      return 0;
+      return { kind: policy.kind, groups };
     },
-    collectEnemies: (definition) => definition.waves.flat(),
-    pickNext(definition, arrived, now) {
-      const wave = now.enemiesLiving === 0 ? definition.waves[arrived] : undefined;
+    start: () => 0,
+    pickNext(definition, arrived: number, now) {
+      const wave = now.enemiesLiving === 0 ? definition.groups[arrived] : undefined;
 
       return {
         state: wave ? arrived + 1 : arrived,
@@ -27,10 +34,30 @@ export function createWaves(): EncounterKind<WavesDefinition, number> {
         isOver: now.enemiesLiving === 0 && !wave,
       };
     },
-    view: (definition, arrived) => ({
-      kind: 'waves',
-      group: arrived - 1,
-      groups: definition.waves.length,
-    }),
-  };
+    formatProgress(definition, arrived, now) {
+      const cleared = now.enemiesLiving === 0 ? arrived : arrived - 1;
+
+      return `${cleared} of ${definition.groups.length} waves cleared`;
+    },
+  });
+}
+
+function buildPolicySchema() {
+  const waveCount = z.int().check(z.minimum(1), z.maximum(999));
+  const waveSize = z.int().check(z.minimum(1), z.maximum(2 ** 32 - 1));
+
+  return z
+    .strictObject({
+      kind: z.literal('waves'),
+      waveCountMin: waveCount,
+      waveCountMax: waveCount,
+      waveSizeMin: waveSize,
+      waveSizeMax: waveSize,
+    })
+    .check(
+      z.refine(
+        (value) =>
+          value.waveCountMin <= value.waveCountMax && value.waveSizeMin <= value.waveSizeMax,
+      ),
+    );
 }

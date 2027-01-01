@@ -1,4 +1,5 @@
 import type { Json } from '@vers/canonical-json';
+import { buildEncounterKinds } from '@vers/fight';
 import { MAX_WORN } from '@vers/report';
 import { z } from 'zod/mini';
 import { MAX_XP, SHAPE } from '../constants';
@@ -14,26 +15,14 @@ export function readCore(stored: Json): AvatarCore {
     xp: schema.TimeSchema,
   });
 
-  const wave = z.array(enemy).check(z.minLength(1));
-  const waveList = z.array(wave).check(z.minLength(1), z.maxLength(999));
-  const enemyList = z.array(enemy).check(z.minLength(1), z.maxLength(999));
-  const duration = schema.TimeSchema.check(z.minimum(1), z.maximum(7_200_000));
-  const waves = z.strictObject({ kind: z.literal('waves'), waves: waveList });
-
-  const arrivals = z.strictObject({
-    kind: z.literal('arrivals'),
-    enemies: enemyList,
-    everyMs: duration,
-    lastsMs: duration,
-  });
-
-  const encounter = z.discriminatedUnion('kind', [waves, arrivals]);
+  const group = z.array(enemy).check(z.minLength(1));
+  const groups = z.array(group).check(z.minLength(1), z.maxLength(999));
 
   const input = z.strictObject({
     avatars: z.tuple([z.strictObject(schema.AvatarShape)]),
-    maximumMs: duration,
+    maximumMs: schema.TimeSchema.check(z.minimum(1), z.maximum(7_200_000)),
     seed: z.string().check(z.regex(/^[a-f0-9]{32}$/u)),
-    encounter,
+    encounter: z.union(buildEncounterKinds().map((kind) => kind.buildSchema(groups))),
   });
 
   const stage = z.strictObject({

@@ -33,13 +33,6 @@ function setupTest() {
   };
 }
 
-test('it keeps the live content when no release carried content before', () => {
-  const ctx = setupTest();
-  const live = ctx.withTuning({ growthPercent: 70 }, '6');
-
-  expect(mergeContent({ base: null, live, released: ctx.content })).toStrictEqual(live);
-});
-
 test.each([
   { name: 'takes a number that only the repo changed', live: 50, released: 60, merged: 60 },
   { name: 'keeps a number that only the live game changed', live: 70, released: 50, merged: 70 },

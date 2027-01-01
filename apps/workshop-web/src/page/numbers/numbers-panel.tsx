@@ -83,6 +83,8 @@ export function NumbersPanel(props: Props) {
 function isOpenAtFirst(entry: NumberGroup) {
   return entry.rows.some(
     (row) =>
-      row.path.startsWith('encounter.archetypes.') || row.path.startsWith('encounter.tuning.'),
+      row.path.startsWith('encounter.archetypes.') ||
+      row.path.startsWith('encounter.tuning.') ||
+      row.path.startsWith('activities.'),
   );
 }

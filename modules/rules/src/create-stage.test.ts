@@ -9,7 +9,7 @@ test('it tells a listener each moment, and plays the same fight', () => {
     avatar: [],
     encounter: {
       kind: 'waves',
-      waves: [[{ kind: 'wolf', lines: [{ stat: 'fight/life', amount: -60_000 }] }]],
+      groups: [[{ kind: 'wolf', lines: [{ stat: 'fight/life', amount: -60_000 }] }]],
     },
   });
 

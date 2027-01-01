@@ -8,7 +8,7 @@ test('it pins the app number to the runtime exports', async () => {
   const rules = await readRules(file.source);
 
   expect({ number: LOWEST_APP_NUMBER, methods: Object.keys(rules).toSorted() }).toStrictEqual({
-    number: 8,
+    number: 9,
     methods: [
       'applyEntry',
       'buildEncounter',

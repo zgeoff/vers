@@ -22,7 +22,7 @@ test('it stores the settled record of one node', () => {
       avatar_id: 'avatar',
       kind: 'node',
       id: '1_0',
-      value_json: '{"shape":5,"starts":1,"isCleared":true}',
+      value_json: '{"shape":6,"starts":1,"isCleared":true}',
     },
   ]);
 });

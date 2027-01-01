@@ -1,8 +1,6 @@
 import { availableParallelism } from 'node:os';
 import { readRemovalOptions } from './read-removal-options';
-import type { Fault } from './types';
-
-type Run = (command: Array<string>, env?: Readonly<Record<string, string>>) => Promise<number>;
+import type { Fault, RunInCopy } from './types';
 
 interface Step {
   readonly command: Array<string>;
@@ -13,7 +11,7 @@ const recording = 'modules/rules/chains/results.json';
 
 // Runs every check and test that is left in a copy, then plays and pays one fight there. It stops at
 // the first that fails.
-export async function runCopyChecks(copy: string, run: Run): Promise<Array<Fault>> {
+export async function runCopyChecks(copy: string, run: RunInCopy): Promise<Array<Fault>> {
   const git = (...args: ReadonlyArray<string>) => {
     const result = Bun.spawnSync(['git', ...args], readRemovalOptions(copy));
 

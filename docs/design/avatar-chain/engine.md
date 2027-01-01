@@ -34,7 +34,7 @@ counts thousandths of a point, so 220 life is 220,000.
 const stage = createStage(effects, input);
 stage.advance(60_000); // → [{ atMs: 21_250, result: 'c07e…' }, …], the steps since the last call
 stage.readOutcome(); // → { end: 'won', cause: null, atMs: 55_000, total: { xp: 170, drops: [{ enemy: 'wolf', count: 14 }], … }, … }
-stage.readSnapshot(); // → { atMs: 55_000, encounter: { kind: 'waves', group: 3, groups: 4 }, fighters: […], … }
+stage.readSnapshot(); // → { atMs: 55_000, encounter: { group: 3, progress: '3 of 4 waves cleared' }, fighters: […], … }
 ```
 
 ```ts
@@ -71,8 +71,8 @@ interface EnemySetup extends FighterSetup {
   kind: string; // the enemy's ID in content, such as 'wolf'. A figure and a drop name it
   xp: number; // whole points, paid at its death
 }
-// a union with one arm for each kind of encounter, as below
-type EncounterDefinition = ArrivalsDefinition | WavesDefinition;
+// what a start saves for the fight: a union with one arm for each kind of encounter, as below
+type EncounterDefinition = ReturnType<Kind['roll']>;
 interface StageCondition {
   lifeMilli: number; // from 1 to the build's 'fight/life'
 }
@@ -102,7 +102,8 @@ an element of the play report's `figures` on
 // modules/fight
 interface StageSnapshot {
   atMs: number;
-  encounter: EncounterView; // the kind's own, so a screen can say "wave 3 of 4" or "40 seconds left"
+  // the last group that came, and the kind's own words for a screen, such as '40 s left'
+  encounter: { group: number; progress: string };
   fighters: ReadonlyArray<FighterSnapshot>; // the avatars, then each living enemy and the last group's dead
   total: StageTally;
 }
@@ -149,22 +150,36 @@ interface LifeLoss {
 
 ### Kinds of encounter
 
-An encounter decides which enemies come and when the fight is over. The loop knows none of the
-kinds. Each one is a folder in `modules/fight/src/encounters/` that fills one interface:
+An encounter decides which enemies come and when the fight is over. Each kind is a folder in
+`modules/fight/src/encounters/`, and one line in
+[the list beside it](../../../modules/fight/src/encounters/index.ts). The loop, the content check
+and the saved start find each kind through the list. A screen shows the progress text that the kind
+wrote. So none of them names a kind. A kind passes one object to `defineEncounter`:
 
 ```ts
 // modules/fight
-interface EncounterKind<Definition, State extends Json> {
+interface EncounterKind<Policy, Definition, State extends Json> {
+  kind: string;
+  policy: ZodMiniType<Policy>; // the fight's settings, from an activity in the content
+  // what a start saves: the groups, 1 to 999 with 1 enemy or more in each, and the kind's own fields
+  buildSchema: (groups: GroupsSchema) => ZodMiniType<Definition>;
+  // the largest fight that the policy can give. The content check refuses one that is too large
+  measure: (policy: Policy) => { mostGroups: number; mostEnemies: number; lastsMs: number | null };
+  // picks the enemies when the stage opens. The rules give it the rolls
+  roll: (policy: Policy, rolls: EncounterRolls) => Definition;
   start: (definition: Definition, maximumMs: number) => State; // the stage's longest time
-  // every enemy that can come, so the stage checks their numbers before it starts
-  collectEnemies: (definition: Definition) => ReadonlyArray<EnemySetup>;
   // the loop asks at the start, after each death, and at the time that the last answer named
   pickNext: (
     definition: Definition,
     state: State,
     now: { atUs: number; enemiesLiving: number },
   ) => EncounterAnswer<State>;
-  view: (definition: Definition, state: State, atMs: number) => EncounterView;
+  // what the player reads above the fight
+  formatProgress: (
+    definition: Definition,
+    state: State,
+    now: { atUs: number; enemiesLiving: number },
+  ) => string;
 }
 interface EncounterAnswer<State> {
   state: State;
@@ -172,23 +187,12 @@ interface EncounterAnswer<State> {
   askAgainAtUs: number | null; // null when only a death can change the answer
   isOver: boolean; // the stage is won if an avatar still lives
 }
-
-// one group after another. The next arrives once the last enemy is dead and the effects have answered
-interface WavesDefinition {
-  kind: 'waves';
-  waves: ReadonlyArray<ReadonlyArray<EnemySetup>>; // 1 to 999, each with 1 enemy or more
-}
-// one enemy at a time, whether or not the last one is dead, until the time runs out
-interface ArrivalsDefinition {
-  kind: 'arrivals';
-  enemies: ReadonlyArray<EnemySetup>; // 1 to 999, in order. When they run out, no more come
-  everyMs: number;
-  lastsMs: number; // the stage is won at this time. At most the activity's maximumMs
-}
-type EncounterView =
-  | { kind: 'arrivals'; group: number; endsAtMs: number }
-  | { kind: 'waves'; group: number; groups: number };
 ```
+
+- **Waves** come one group after another. The next group arrives once the last enemy is dead and the
+  effects have answered.
+- **Arrivals** come one enemy at a time, whether or not the last one is dead, until the time runs
+  out. The stage is then won. That time is at most the activity's `maximumMs`.
 
 A **group** is the enemies that arrive together, numbered from 0. What the player has earned never
 depends on the kind: each kill counts as it lands, and pays when the stage closes. Add a kind when

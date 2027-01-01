@@ -9,16 +9,13 @@ function setupTest() {
   const input = buildExampleFight({
     name: 'one wolf',
     avatar: [],
-    encounter: { kind: 'waves', waves: [[{ kind: 'wolf', lines: [] }]] },
+    encounter: { kind: 'waves', groups: [[{ kind: 'wolf', lines: [] }]] },
   }).input;
 
   const [avatar] = input.avatars;
+  const wolf = input.encounter.groups[0]?.[0];
 
-  invariant(avatar && input.encounter.kind === 'waves');
-
-  const wolf = input.encounter.waves[0]?.[0];
-
-  invariant(wolf);
+  invariant(avatar && wolf);
 
   const moments: Array<FightMoment> = [];
 
@@ -108,7 +105,7 @@ test('it shows partial progress, starting life and additive damage without rewin
   }).toStrictEqual({
     snapshot: {
       atMs: 400,
-      encounter: { kind: 'waves', group: 0, groups: 1 },
+      encounter: { group: 0, progress: '0 of 1 waves cleared' },
       total: { xp: 0, drops: [], figures: [] },
       fighters: [
         {
@@ -186,7 +183,7 @@ test('it clamps negative life to one point and negative damage to zero', () => {
     ...ctx.input,
     encounter: {
       kind: 'waves',
-      waves: [[{ ...ctx.wolf, lines: [{ stat: 'fight/life', amount: -1 }] }]],
+      groups: [[{ ...ctx.wolf, lines: [{ stat: 'fight/life', amount: -1 }] }]],
     },
     avatars: [
       {
@@ -228,7 +225,7 @@ test('it alternates 1700 ms and 900 ms skills exactly for two hours', () => {
       ],
       encounter: {
         kind: 'waves',
-        waves: [
+        groups: [
           [
             {
               ...ctx.wolf,
@@ -296,7 +293,7 @@ test.each([1, 2])('it bounds the work of %i fighters attacking every 25 ms', (co
     avatars: [{ ...ctx.avatar, build: { ...ctx.avatar.build, skills } }],
     encounter: {
       kind: 'waves',
-      waves: [
+      groups: [
         [
           {
             ...ctx.wolf,
@@ -346,7 +343,7 @@ test.each([
     {
       ...ctx.input,
       maximumMs: 1000,
-      encounter: { kind: 'waves', waves: Array.from({ length: waves }, () => [wolf]) },
+      encounter: { kind: 'waves', groups: Array.from({ length: waves }, () => [wolf]) },
     },
     ctx.options,
   );
@@ -368,7 +365,7 @@ test('it carries life but restarts skills at the microsecond the next wave arriv
 
   const stage = createStage(
     [],
-    { ...ctx.input, encounter: { kind: 'waves', waves: [[wolf], [wolf]] } },
+    { ...ctx.input, encounter: { kind: 'waves', groups: [[wolf], [wolf]] } },
     ctx.options,
   );
 
@@ -424,7 +421,7 @@ test('it stops at a deadline clear before the next wave can answer', () => {
     {
       ...ctx.input,
       maximumMs: 1000,
-      encounter: { kind: 'waves', waves: [[wolf], [wolf]] },
+      encounter: { kind: 'waves', groups: [[wolf], [wolf]] },
     },
     ctx.options,
   );
@@ -443,7 +440,7 @@ test('it ignores a nested advance while a listener observes a lethal swing', () 
 
   const input: StageInput = {
     ...ctx.input,
-    encounter: { kind: 'waves', waves: [[{ ...ctx.wolf, lines: [] }]] },
+    encounter: { kind: 'waves', groups: [[{ ...ctx.wolf, lines: [] }]] },
   };
 
   const plain = createStage([], input);
@@ -471,7 +468,7 @@ test('it finishes a lethal hit before propagating the listener error', () => {
 
   const input: StageInput = {
     ...ctx.input,
-    encounter: { kind: 'waves', waves: [[{ ...ctx.wolf, lines: [] }]] },
+    encounter: { kind: 'waves', groups: [[{ ...ctx.wolf, lines: [] }]] },
   };
 
   const plain = createStage([], input);
@@ -508,8 +505,8 @@ test.each([
   { maximumMs: 2.5 },
   { seed: 'bad' },
   { avatars: [] },
-  { encounter: { kind: 'waves', waves: [] } },
-  { encounter: { kind: 'waves', waves: [[]] } },
+  { encounter: { kind: 'waves', groups: [] } },
+  { encounter: { kind: 'waves', groups: [[]] } },
 ] satisfies Array<Partial<StageInput>>)('it rejects an invalid stage %j', (override) => {
   const ctx = setupTest();
 
@@ -533,7 +530,7 @@ test.each([
   expect(() =>
     createStage([], {
       ...ctx.input,
-      encounter: { kind: 'waves', waves: [[ctx.wolf], [{ ...ctx.wolf, skills: [skill] }]] },
+      encounter: { kind: 'waves', groups: [[ctx.wolf], [{ ...ctx.wolf, skills: [skill] }]] },
     }),
   ).toThrow();
 });
@@ -560,7 +557,7 @@ test.each(
   expect(() =>
     createStage([], {
       ...ctx.input,
-      encounter: { kind: 'waves', waves: [[{ ...ctx.wolf, lines }]] },
+      encounter: { kind: 'waves', groups: [[{ ...ctx.wolf, lines }]] },
     }),
   ).toThrow();
 });
@@ -571,7 +568,7 @@ test('it counts the XP, the drop and the figure of each kill in an unfinished wa
 
   const stage = createStage([], {
     ...ctx.input,
-    encounter: { kind: 'waves', waves: [[wolf], [{ ...wolf, kind: 'alpha' }, wolf]] },
+    encounter: { kind: 'waves', groups: [[wolf], [{ ...wolf, kind: 'alpha' }, wolf]] },
   });
 
   stage.advance(2001);
@@ -618,7 +615,7 @@ test('it retains an arrival after a listener error when an earlier advance does 
 
   const input: StageInput = {
     ...ctx.input,
-    encounter: { kind: 'waves', waves: [[wolf], [wolf]] },
+    encounter: { kind: 'waves', groups: [[wolf], [wolf]] },
   };
 
   const plain = createStage([], input);

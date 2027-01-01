@@ -29,7 +29,7 @@
   ],
   "encounter": {
     "kind": "waves",
-    "waves": [
+    "groups": [
       [
         {
           "kind": "wolf",

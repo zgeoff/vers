@@ -67,14 +67,14 @@ export async function createPlayer(world: World) {
 
 const LineSchema = z.object({ stat: z.string(), amount: z.number() });
 const EnemySchema = z.object({ lines: LineSchema.array() });
-const EncounterSchema = z.object({ waves: EnemySchema.array().array() });
+const EncounterSchema = z.object({ groups: EnemySchema.array().array() });
 const InputSchema = z.object({ encounter: EncounterSchema });
 const StageSchema = z.object({ input: InputSchema });
 const CoreSchema = z.object({ openStage: StageSchema.nullable() });
 
 function collectWolfLives(core: unknown): Array<number> {
-  const waves = CoreSchema.parse(core).openStage?.input.encounter.waves ?? [];
-  const lines = waves.flat().flatMap((enemy) => enemy.lines);
+  const groups = CoreSchema.parse(core).openStage?.input.encounter.groups ?? [];
+  const lines = groups.flat().flatMap((enemy) => enemy.lines);
 
   const lives = lines
     .filter((line) => line.stat === 'fight/life')

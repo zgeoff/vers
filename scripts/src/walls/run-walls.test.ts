@@ -234,7 +234,7 @@ test('it plays a planted effect example and refuses an effect and stat that chan
     import { buildExampleFight } from '@vers/fight';
     export function examples() { return [buildExampleFight({
       name: 'cold', avatar: [{ stat: 'flame/power', amount: 1 }],
-      encounter: { kind: 'waves', waves: [[{ kind: 'wolf', lines: [] }]] },
+      encounter: { kind: 'waves', groups:[[{ kind: 'wolf', lines: [] }]] },
     })]; }
   `,
   );
@@ -341,9 +341,9 @@ test.each([
       export function examples() {
         return [
           buildExampleFight({ name: 'alone', avatar: [{ stat: '${name}/damage', amount: 100000 }],
-            encounter: { kind: 'waves', waves: [[{ kind: 'wolf', lines: [] }]] } }),
+            encounter: { kind: 'waves', groups:[[{ kind: 'wolf', lines: [] }]] } }),
           buildExampleFight({ name: '${row.name}', avatar: lines,
-            encounter: { kind: 'waves', waves: [${JSON.stringify(wave)}] } }),
+            encounter: { kind: 'waves', groups:[${JSON.stringify(wave)}] } }),
         ];
       }
     `,

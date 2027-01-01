@@ -1,21 +1,40 @@
 import invariant from 'tiny-invariant';
-import type { ArrivalsDefinition } from '../../types';
-import type { EncounterKind } from '../types';
+import { z } from 'zod/mini';
+import { defineEncounter } from '../define-encounter';
 
-export function createArrivals(): EncounterKind<ArrivalsDefinition, number> {
-  return {
+const MOST_ARRIVALS = 999;
+const LONGEST_MS = 7_200_000;
+
+// One enemy at a time, whether or not the last one is dead, until the time runs out.
+export function createArrivals() {
+  const kind = z.literal('arrivals');
+  const duration = z.int().check(z.minimum(1), z.maximum(LONGEST_MS));
+
+  return defineEncounter({
+    kind: 'arrivals',
+    policy: z
+      .strictObject({ kind, everyMs: duration, lastsMs: duration })
+      .check(z.refine((value) => countArrivals(value) <= MOST_ARRIVALS)),
+    buildSchema: (groups) => z.strictObject({ kind, groups, everyMs: duration, lastsMs: duration }),
+    measure(policy) {
+      const count = countArrivals(policy);
+
+      return { mostGroups: count, mostEnemies: count, lastsMs: policy.lastsMs };
+    },
+    roll: (policy, rolls) => ({
+      ...policy,
+      groups: rolls.rollEnemies(countArrivals(policy)).map((enemy) => [enemy]),
+    }),
     start(definition, maximumMs) {
-      const count = definition.enemies.length;
       const lastsMs = definition.lastsMs;
 
-      invariant(count > 0 && count <= 999, 'Expected 1 to 999 enemies');
       invariant(isDuration(definition.everyMs), 'Invalid time between arrivals');
       invariant(isDuration(lastsMs) && lastsMs <= maximumMs, 'Invalid encounter duration');
 
       return 0;
     },
-    collectEnemies: (definition) => definition.enemies,
-    pickNext(definition, arrived, now) {
+    pickNext(definition, arrived: number, now) {
+      const groups = definition.groups;
       const everyUs = definition.everyMs * 1000;
       const lastsUs = definition.lastsMs * 1000;
 
@@ -23,25 +42,29 @@ export function createArrivals(): EncounterKind<ArrivalsDefinition, number> {
         return { state: arrived, arrivals: [], askAgainAtUs: null, isOver: true };
       }
 
-      const enemy = now.atUs >= arrived * everyUs ? definition.enemies[arrived] : undefined;
-      const state = enemy ? arrived + 1 : arrived;
-      const nextUs = state < definition.enemies.length ? state * everyUs : lastsUs;
+      const group = now.atUs >= arrived * everyUs ? groups[arrived] : undefined;
+      const state = group ? arrived + 1 : arrived;
+      const nextUs = state < groups.length ? state * everyUs : lastsUs;
 
       return {
         state,
-        arrivals: enemy ? [enemy] : [],
+        arrivals: group ?? [],
         askAgainAtUs: Math.min(nextUs, lastsUs),
         isOver: false,
       };
     },
-    view: (definition, arrived) => ({
-      kind: 'arrivals',
-      group: arrived - 1,
-      endsAtMs: definition.lastsMs,
-    }),
-  };
+    formatProgress(definition, _, now) {
+      const leftUs = Math.max(0, definition.lastsMs * 1000 - now.atUs);
+
+      return `${Math.ceil(leftUs / 1_000_000)} s left`;
+    },
+  });
+}
+
+function countArrivals(policy: Readonly<{ everyMs: number; lastsMs: number }>) {
+  return Math.ceil(policy.lastsMs / policy.everyMs);
 }
 
 function isDuration(timeMs: number) {
-  return Number.isInteger(timeMs) && timeMs > 0 && timeMs <= 7_200_000;
+  return Number.isInteger(timeMs) && timeMs > 0 && timeMs <= LONGEST_MS;
 }

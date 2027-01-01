@@ -1,8 +1,8 @@
 {
-  "playFormat": 9,
+  "playFormat": 10,
   "results": {
-    "shape": 5,
-    "lowestAppNumber": 8,
+    "shape": 6,
+    "lowestAppNumber": 9,
     "chains": [
       {
         "input": {
@@ -67,10 +67,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 1,
-                "waveSizeMax": 1,
                 "growthPercent": 100
               }
             },
@@ -89,7 +85,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 2,
+                  "waveSizeMin": 1,
+                  "waveSizeMax": 1
                 }
               }
             ],
@@ -275,7 +275,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -300,10 +300,10 @@
         },
         "result": [
           {
-            "result": "5f4354944a314773c36019e285db868ea92b9e2bbbd429abd847badc6a542cb2"
+            "result": "cd5c9edf25340410d98607f6b6fc44438d70af42c08a9f1b690ba81ad48a54a0"
           },
           {
-            "result": "b4f262eeecb05b5a44c45ae0b0989be60b6cf3cfdc188849f24dfd89cdf97775"
+            "result": "41a7b1bd351f4bc20a1ecc30c53cb2c81d80efe4c5d8fc637047190f4c5e7a13"
           }
         ]
       },
@@ -390,10 +390,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 4,
-                "waveSizeMin": 1,
-                "waveSizeMax": 3,
                 "growthPercent": 100
               }
             },
@@ -412,7 +408,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 4,
+                  "waveSizeMin": 1,
+                  "waveSizeMax": 3
                 }
               }
             ],
@@ -598,7 +598,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -623,10 +623,10 @@
         },
         "result": [
           {
-            "result": "e5977b5d26bf5bdbc9566313d4ec6268d2f1c3ad97154daf94e22ef4480b1496"
+            "result": "312426b592740b823f5c09095ab1b10c4c1043780d43ca3493a256ef8a19831e"
           },
           {
-            "result": "0bd48053445e9ed9ad2209ade6bb41eb92b9b778241e5fa4f772608ed4359e19"
+            "result": "6105f48127445c9a52ed55bda2621dab02db4e98e9f3ef2894d2beb389d80230"
           }
         ]
       },
@@ -693,10 +693,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 1,
-                "waveSizeMax": 3,
                 "growthPercent": 37
               }
             },
@@ -715,7 +711,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 2,
+                  "waveSizeMin": 1,
+                  "waveSizeMax": 3
                 }
               }
             ],
@@ -894,7 +894,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -919,10 +919,10 @@
         },
         "result": [
           {
-            "result": "1161cefc6e08c7e9a4fab460aaf181914e2e98e8b26eaa103bdbcd0b8ab34d47"
+            "result": "108ff908490165d046fdc55d79d17f13f2ac80f0b4874bb5733629fcc5912b0f"
           },
           {
-            "result": "f01e0f89b955d4d7c33b6a45f65884038f5016a6018d722652a97bcda1183e4a"
+            "result": "4327c8fdcd6be1b77fa68222679c443227ab77d95209b491b288e8b31be73496"
           }
         ]
       },
@@ -989,10 +989,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 2,
-                "waveSizeMax": 2,
                 "growthPercent": 100
               }
             },
@@ -1011,7 +1007,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 2,
+                  "waveSizeMin": 2,
+                  "waveSizeMax": 2
                 }
               }
             ],
@@ -1197,7 +1197,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 999999999995,
               "playedMs": 0,
               "openStage": null
@@ -1222,10 +1222,10 @@
         },
         "result": [
           {
-            "result": "b0a1f7a4c6f286a6c04abe1ccbb4a6dc49c66635495001bc9daaa59d94f132a7"
+            "result": "6d86258e2ee77a8d595d4337da6fb4a65b698449e04f4da06dc4443d4238261d"
           },
           {
-            "result": "45900432aceb399bf957a584f827f3d522ba1335edeaa9567de9f6f323179757"
+            "result": "8e973e355b166dd24109b2ea461e64386a355cd77c7efca13876fcef0d69c9e4"
           }
         ]
       },
@@ -1292,10 +1292,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 1,
-                "waveCountMax": 1,
-                "waveSizeMin": 1,
-                "waveSizeMax": 1,
                 "growthPercent": 100
               }
             },
@@ -1314,7 +1310,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 1,
+                  "waveCountMax": 1,
+                  "waveSizeMin": 1,
+                  "waveSizeMax": 1
                 }
               }
             ],
@@ -1479,7 +1479,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -1504,10 +1504,10 @@
         },
         "result": [
           {
-            "result": "c34082028f293a750ad799d6f9db5d72c62c050f7c2c89ad18f90b3b255eff0e"
+            "result": "1b9a52a2e056d88b98a28f65418d5a42512792670faeb284300edc2bc586f1d8"
           },
           {
-            "result": "1675c499931673b16f9b071a92686dd62cb8890226abe04f69305f78b5b143a8"
+            "result": "ae8f9d2b42cfc4f4450923ffee393ca6af412e717e4977cf2d54e97f654bb1ea"
           }
         ]
       },
@@ -1574,10 +1574,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 2,
-                "waveSizeMax": 2,
                 "growthPercent": 100
               }
             },
@@ -1596,7 +1592,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 2,
+                  "waveSizeMin": 2,
+                  "waveSizeMax": 2
                 }
               }
             ],
@@ -1782,7 +1782,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 98,
               "playedMs": 0,
               "openStage": null
@@ -1807,10 +1807,10 @@
         },
         "result": [
           {
-            "result": "91d0610ca341f7cee1d8a1c88388fc167b0cfcf2ddaf1119e77cf1e11c6fcaad"
+            "result": "dd4a20aed3dfb1eda6af62c4a75d32ab8867f628d264b36b9f8dbe6d08c86a16"
           },
           {
-            "result": "dff86d187589fcd8bb84b4b01cbeb74f8275be4a8278ac4d1a1db4c1491dfa22"
+            "result": "ce647c0d2d866b892579a8e9600616fe8363a92a5bf32293c84e38f0db249323"
           }
         ]
       },
@@ -1877,10 +1877,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 2,
-                "waveSizeMax": 2,
                 "growthPercent": 100
               }
             },
@@ -1899,7 +1895,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 2,
+                  "waveSizeMin": 2,
+                  "waveSizeMax": 2
                 }
               }
             ],
@@ -2085,7 +2085,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 50,
               "playedMs": 0,
               "openStage": null
@@ -2110,10 +2110,10 @@
         },
         "result": [
           {
-            "result": "e61f32e18f9b15e2bc4df78ca0f8b60629c4f5f6f620f0d12fad12ce30534c40"
+            "result": "3fd717de42d4032a974feeb477bbafa8e03b1afaa831bb9439824a4ed61861cf"
           },
           {
-            "result": "118d9d5afc7830e11dc356e2c0668e09cfffe92f1fc2162acd1a1309a504986e"
+            "result": "f362da43349a0526483a39023ecb56bebc95753e6927c1197de735c1e21de020"
           }
         ]
       },
@@ -2180,10 +2180,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 1,
-                "waveSizeMax": 1,
                 "growthPercent": 100
               }
             },
@@ -2202,7 +2198,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 2,
+                  "waveSizeMin": 1,
+                  "waveSizeMax": 1
                 }
               }
             ],
@@ -2388,7 +2388,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -2413,10 +2413,10 @@
         },
         "result": [
           {
-            "result": "5f4354944a314773c36019e285db868ea92b9e2bbbd429abd847badc6a542cb2"
+            "result": "cd5c9edf25340410d98607f6b6fc44438d70af42c08a9f1b690ba81ad48a54a0"
           },
           {
-            "result": "6a47aaf4f04d0a79557057b2a62b89e8f9723a199008ab4e28458eb825f7dad2"
+            "result": "f63816fcb2f36237fe05f8a281e5c9a204cf8df5758408e2831f3aeb9ce89c4c"
           }
         ]
       },
@@ -2483,10 +2483,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 1,
-                "waveSizeMax": 1,
                 "growthPercent": 100
               }
             },
@@ -2505,7 +2501,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 2,
+                  "waveSizeMin": 1,
+                  "waveSizeMax": 1
                 }
               }
             ],
@@ -2691,7 +2691,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -2716,10 +2716,10 @@
         },
         "result": [
           {
-            "result": "5f4354944a314773c36019e285db868ea92b9e2bbbd429abd847badc6a542cb2"
+            "result": "cd5c9edf25340410d98607f6b6fc44438d70af42c08a9f1b690ba81ad48a54a0"
           },
           {
-            "result": "53a3f71d9beb6fda8b28170ab16694a9b167ad553ad50899e459e41b32443732"
+            "result": "0e125de33874e8ecc6577c054af334e7b47cf0919ae592afea09830ee3613a44"
           }
         ]
       },
@@ -2786,10 +2786,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 2,
-                "waveSizeMax": 2,
                 "growthPercent": 100
               }
             },
@@ -2808,7 +2804,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 2,
+                  "waveSizeMin": 2,
+                  "waveSizeMax": 2
                 }
               }
             ],
@@ -2994,7 +2994,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -3019,10 +3019,10 @@
         },
         "result": [
           {
-            "result": "c719f8aa51986ba45ab4f079d8ff25583f4f2215a73ef688c660b7189afe722f"
+            "result": "fcdc296e7691eb1925d1e81d257740f48d64a9abd6c0e07c4a5d2939658254e2"
           },
           {
-            "result": "53a3f71d9beb6fda8b28170ab16694a9b167ad553ad50899e459e41b32443732"
+            "result": "0e125de33874e8ecc6577c054af334e7b47cf0919ae592afea09830ee3613a44"
           }
         ]
       },
@@ -3089,10 +3089,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 1,
-                "waveSizeMax": 1,
                 "growthPercent": 100
               }
             },
@@ -3299,7 +3295,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -3324,10 +3320,10 @@
         },
         "result": [
           {
-            "result": "77ce1f2bfd52cec1c59ec86165b19ce5bd51d265008cebdb4a258ec148f1c8b7"
+            "result": "148804ad3b72e0006a31e772306b9c62e5125fb1a7525d62ca826466fd940b82"
           },
           {
-            "result": "3a2221da84b2ec78a183fb58673592711d860fa90b6879b3036513f0dd7763f7"
+            "result": "01aa85efda6eab4bd1fbb666ce469968b467b3cde7df4c7dc6b375f45ff199d8"
           }
         ]
       },
@@ -3394,10 +3390,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 1,
-                "waveSizeMax": 1,
                 "growthPercent": 100
               }
             },
@@ -3604,7 +3596,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -3629,10 +3621,10 @@
         },
         "result": [
           {
-            "result": "77ce1f2bfd52cec1c59ec86165b19ce5bd51d265008cebdb4a258ec148f1c8b7"
+            "result": "148804ad3b72e0006a31e772306b9c62e5125fb1a7525d62ca826466fd940b82"
           },
           {
-            "result": "42238231e6c1d94debc33062b692b539ebf9d845da39c962d6405371dc4b35be"
+            "result": "f9e393afa22fc2504b5dafcdbcea566fd3d0a83360d798326b21463189618895"
           }
         ]
       },
@@ -3699,10 +3691,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 1,
-                "waveSizeMax": 1,
                 "growthPercent": 100
               }
             },
@@ -3909,7 +3897,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 50,
               "playedMs": 0,
               "openStage": null
@@ -3934,10 +3922,10 @@
         },
         "result": [
           {
-            "result": "c256c19ac979985a320c1fd6abf5b0e97beac1a9bbed707f174b208a992be0e9"
+            "result": "56f4d1fcf823b4d72180bbac28ad53d46b136cf821b62553d770db1f11c95581"
           },
           {
-            "result": "823cb944c184d138d5345696f64cc0f3513ce167121795e78934eb8cfefe039a"
+            "result": "995bb7bf0a9438cc53383561f2ad0bdab602f64ec5036c08bda9032d34726d68"
           }
         ]
       },
@@ -4016,10 +4004,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 1,
-                "waveSizeMax": 1,
                 "growthPercent": 100
               }
             },
@@ -4038,7 +4022,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 2,
+                  "waveSizeMin": 1,
+                  "waveSizeMax": 1
                 }
               }
             ],
@@ -4224,7 +4212,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -4249,13 +4237,13 @@
         },
         "result": [
           {
-            "result": "5f4354944a314773c36019e285db868ea92b9e2bbbd429abd847badc6a542cb2"
+            "result": "cd5c9edf25340410d98607f6b6fc44438d70af42c08a9f1b690ba81ad48a54a0"
           },
           {
-            "result": "1b174369e92cda89cf0b9dfaf5e1a0d532743af416d2cb2854c853c19c6927fc"
+            "result": "fe678e36b7f75d1a68756158c959d3dc23cdc8e6c036a53f033848365b32826c"
           },
           {
-            "result": "2e8ec435a6ed48c817f10a105339a7b7a9e3a66da86d0e19cc594b64274fcc12"
+            "result": "3e9108a66e6b4f13f638ad6cb2463ab4254f9b8aa9351c1bebbd1e88972e09d7"
           }
         ]
       },
@@ -4322,10 +4310,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 1,
-                "waveSizeMax": 1,
                 "growthPercent": 100
               }
             },
@@ -4344,7 +4328,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 2,
+                  "waveSizeMin": 1,
+                  "waveSizeMax": 1
                 }
               }
             ],
@@ -4530,7 +4518,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 80,
               "playedMs": 0,
               "openStage": null
@@ -4555,10 +4543,10 @@
         },
         "result": [
           {
-            "result": "9838bde89f89ca499ad0549581dbc5ac06b324be5e008be9bda0b104bc1171fa"
+            "result": "1e577730369ac24b3c57a35e7c6d6e6425a9b61c871967aeefc0c84b5af234ac"
           },
           {
-            "result": "e2da2c075a18345f595012199759bb1fd72bbdb41d86ab56600d5ee83582a11d"
+            "result": "cf53df74871f8249743ef281fe25f58ce1377a656d59eae52d42d09bd3e2b962"
           }
         ]
       },
@@ -4637,10 +4625,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 1,
-                "waveSizeMax": 1,
                 "growthPercent": 100
               }
             },
@@ -4659,7 +4643,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 2,
+                  "waveSizeMin": 1,
+                  "waveSizeMax": 1
                 }
               }
             ],
@@ -4845,7 +4833,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -4870,13 +4858,13 @@
         },
         "result": [
           {
-            "result": "5f4354944a314773c36019e285db868ea92b9e2bbbd429abd847badc6a542cb2"
+            "result": "cd5c9edf25340410d98607f6b6fc44438d70af42c08a9f1b690ba81ad48a54a0"
           },
           {
-            "result": "b4f262eeecb05b5a44c45ae0b0989be60b6cf3cfdc188849f24dfd89cdf97775"
+            "result": "41a7b1bd351f4bc20a1ecc30c53cb2c81d80efe4c5d8fc637047190f4c5e7a13"
           },
           {
-            "result": "7325164578b68a61ba0a82fbe5960a03c58a40c3ec2ac6846cdf961617cfcad5"
+            "result": "e79becae4c5ac024141e938fa238d9738de2861d75727b4cda5b71295ee226ce"
           }
         ]
       },
@@ -4960,10 +4948,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 1,
-                "waveSizeMax": 1,
                 "growthPercent": 100
               }
             },
@@ -4982,7 +4966,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 2,
+                  "waveSizeMin": 1,
+                  "waveSizeMax": 1
                 }
               }
             ],
@@ -5168,7 +5156,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -5215,16 +5203,16 @@
         },
         "result": [
           {
-            "result": "84c1debdeefcda30da0ad6361266a8c3b464be928f93367087a0772401185474"
+            "result": "6fd5bd5b17829bb0d43e299cbcad64ede1b4c500d3cb2f575e4f8aa1f714cf03"
           },
           {
-            "result": "2606d6c621705d3734fe788e4e050b54ec43795f70b961acebbabbf04a7a7d39"
+            "result": "ef8e15e3422e3c7313a31e95f64e9953dbe230039c1a7ce19a44655430d1c326"
           },
           {
-            "result": "b86a34c8aed30e1557f28f9f63c019eee9e93755672400811a719866ff6df657"
+            "result": "b925d12242fca397eedf51aedd4ee5bdc7972e41e35ae90f21815117b330779d"
           },
           {
-            "result": "e349a0a64ab7d45c5b7e7357f5238e9409ccfa42a5e26c4ee0f94f2514f0a696"
+            "result": "45ec46b03bef04ea80db363fe22ff057a6701b9ac37cc96f4500817aa32b598c"
           }
         ]
       },
@@ -5335,10 +5323,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 1,
-                "waveSizeMax": 1,
                 "growthPercent": 100
               }
             },
@@ -5357,7 +5341,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 2,
+                  "waveSizeMin": 1,
+                  "waveSizeMax": 1
                 }
               }
             ],
@@ -5543,7 +5531,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -5590,25 +5578,25 @@
         },
         "result": [
           {
-            "result": "c59bec5d89edc6d4ca218bd18690a33ceff5572ed8a3e67702698b3e4324f8d1"
+            "result": "5d2e53d3f6d46b34eb7875472f857a52dedaa33de08b5d4e9b305399b9693ce2"
           },
           {
-            "result": "fe00c7dcb69c65088868e9e2f44f0a4a30dc819bf552a90b9006013458b76bdd"
+            "result": "a0499851f723541ac49e15384dba31d0f529c8d6975b5ef75450926abc46a12f"
           },
           {
-            "result": "94b910e203d637afb328540d8a5d55b851ae338d04a3f00382b43bb1706f6c42"
+            "result": "ef8b2aee6dcc5268165623bf4085d316da672682c8bcd8b60dd2c6500c8ccb1b"
           },
           {
-            "result": "a6c60f9a3dbf2d4ca1de5ca19f8d5af70770089722a1d518e6318b8508495db3"
+            "result": "fd282e00719d9977ab1b13fbfd4f02af89211455b6f118e855502d9b8d90d198"
           },
           {
-            "result": "2f8b329b9745778495eaa861ea4860f17a3713bdd2ca7832f65affb94c31db59"
+            "result": "3daf0f593d9d9b573568b90e24618a55a5a80fafd646aeef14a14a0c900a6204"
           },
           {
-            "result": "069319c9a4d4a47337dab88c3a1644689fe19ef41c159829dd9c013c0f9a3590"
+            "result": "9d4594021d97e6d879f1e608f10320f06ea38989b651ca1045df4bcae02d2052"
           },
           {
-            "result": "6f98b1bfdec6fe3169834e22c304b26d8ff60ac532726fdf73c0651c62f25f0d"
+            "result": "6f5da4f48d96fbf17bf92f6bad3958c678547312b2942b617d8d8988abdce65b"
           }
         ]
       },
@@ -5695,10 +5683,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 1,
-                "waveSizeMax": 1,
                 "growthPercent": 100
               }
             },
@@ -5717,7 +5701,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 2,
+                  "waveSizeMin": 1,
+                  "waveSizeMax": 1
                 }
               }
             ],
@@ -5903,7 +5891,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -5938,19 +5926,19 @@
         },
         "result": [
           {
-            "result": "84c1debdeefcda30da0ad6361266a8c3b464be928f93367087a0772401185474"
+            "result": "6fd5bd5b17829bb0d43e299cbcad64ede1b4c500d3cb2f575e4f8aa1f714cf03"
           },
           {
-            "result": "6f9e8b161ce739543df744e8814ed08b6b1b434ec72712059954699005099426"
+            "result": "a2c32b64bdc4db8de857413930f5bcadeb1c45c8fcb594531d7effaaf9fcbad4"
           },
           {
-            "result": "7c668a20346b68365931ad4635e24961bab37e933d4022e69cd68510d40a708e"
+            "result": "8e47591ce934021be2db738a492db8aeab34863cccb3ea8fb120831bb8ff2cf6"
           },
           {
-            "result": "917d4ee1a2bea5360dbfa5c87752d35fd6f241cdbd61981185ef86e81628f242"
+            "result": "3734a74eddf5e09a4acdd6571fb08be9f27e4b349fd6c0648a5159adb1cc6b20"
           },
           {
-            "result": "8f4214da53c24a645c11cbd362fdb1a9b744123223d52569f256e755f206e6e7"
+            "result": "90d8e7ce22b51c7c43506f294e155c6314549dff86187dd7d3e30432baf6ba92"
           }
         ]
       },
@@ -6003,10 +5991,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 1,
-                "waveSizeMax": 1,
                 "growthPercent": 100
               }
             },
@@ -6025,7 +6009,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 2,
+                  "waveSizeMin": 1,
+                  "waveSizeMax": 1
                 }
               }
             ],
@@ -6211,7 +6199,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -6289,10 +6277,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 1,
-                "waveSizeMax": 1,
                 "growthPercent": 100
               }
             },
@@ -6311,7 +6295,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 2,
+                  "waveSizeMin": 1,
+                  "waveSizeMax": 1
                 }
               }
             ],
@@ -6497,7 +6485,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -6578,10 +6566,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 1,
-                "waveSizeMax": 1,
                 "growthPercent": 100
               }
             },
@@ -6600,7 +6584,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 2,
+                  "waveSizeMin": 1,
+                  "waveSizeMax": 1
                 }
               }
             ],
@@ -6786,7 +6774,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -6876,10 +6864,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 1,
-                "waveSizeMax": 1,
                 "growthPercent": 100
               }
             },
@@ -6898,7 +6882,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 2,
+                  "waveSizeMin": 1,
+                  "waveSizeMax": 1
                 }
               }
             ],
@@ -7084,7 +7072,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -7119,7 +7107,7 @@
         },
         "result": [
           {
-            "result": "84c1debdeefcda30da0ad6361266a8c3b464be928f93367087a0772401185474"
+            "result": "6fd5bd5b17829bb0d43e299cbcad64ede1b4c500d3cb2f575e4f8aa1f714cf03"
           },
           {
             "refused": "build-differs"
@@ -7183,10 +7171,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 1,
-                "waveSizeMax": 1,
                 "growthPercent": 100
               }
             },
@@ -7205,7 +7189,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 2,
+                  "waveSizeMin": 1,
+                  "waveSizeMax": 1
                 }
               }
             ],
@@ -7391,7 +7379,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -7466,10 +7454,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 1,
-                "waveSizeMax": 1,
                 "growthPercent": 100
               }
             },
@@ -7488,7 +7472,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 2,
+                  "waveSizeMin": 1,
+                  "waveSizeMax": 1
                 }
               }
             ],
@@ -7674,7 +7662,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -7757,10 +7745,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 1,
-                "waveSizeMax": 1,
                 "growthPercent": 100
               }
             },
@@ -7779,7 +7763,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 2,
+                  "waveSizeMin": 1,
+                  "waveSizeMax": 1
                 }
               }
             ],
@@ -7965,7 +7953,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -8048,10 +8036,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 1,
-                "waveSizeMax": 1,
                 "growthPercent": 100
               }
             },
@@ -8070,7 +8054,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 2,
+                  "waveSizeMin": 1,
+                  "waveSizeMax": 1
                 }
               }
             ],
@@ -8256,7 +8244,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -8326,10 +8314,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 1,
-                "waveSizeMax": 1,
                 "growthPercent": 100
               }
             },
@@ -8348,7 +8332,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 2,
+                  "waveSizeMin": 1,
+                  "waveSizeMax": 1
                 }
               }
             ],
@@ -8534,7 +8522,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -8641,10 +8629,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 1,
-                "waveSizeMax": 1,
                 "growthPercent": 100
               }
             },
@@ -8663,7 +8647,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 2,
+                  "waveSizeMin": 1,
+                  "waveSizeMax": 1
                 }
               }
             ],
@@ -8849,7 +8837,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -8929,10 +8917,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 1,
-                "waveSizeMax": 1,
                 "growthPercent": 100
               }
             },
@@ -8951,7 +8935,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 2,
+                  "waveSizeMin": 1,
+                  "waveSizeMax": 1
                 }
               }
             ],
@@ -9137,7 +9125,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -9229,10 +9217,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 1,
-                "waveSizeMax": 1,
                 "growthPercent": 100
               }
             },
@@ -9251,7 +9235,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 2,
+                  "waveSizeMin": 1,
+                  "waveSizeMax": 1
                 }
               }
             ],
@@ -9437,7 +9425,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -9462,7 +9450,7 @@
         },
         "result": [
           {
-            "result": "5f4354944a314773c36019e285db868ea92b9e2bbbd429abd847badc6a542cb2"
+            "result": "cd5c9edf25340410d98607f6b6fc44438d70af42c08a9f1b690ba81ad48a54a0"
           },
           {
             "refused": "stage-not-over"
@@ -9520,10 +9508,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 1,
-                "waveSizeMax": 1,
                 "growthPercent": 100
               }
             },
@@ -9542,7 +9526,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 2,
+                  "waveSizeMin": 1,
+                  "waveSizeMax": 1
                 }
               }
             ],
@@ -9728,7 +9716,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 0,
               "playedMs": 5000,
               "openStage": {
@@ -9776,7 +9764,7 @@
                   "maximumMs": 1800000,
                   "encounter": {
                     "kind": "waves",
-                    "waves": [
+                    "groups": [
                       [
                         {
                           "kind": "wolf",
@@ -9882,10 +9870,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 1,
-                "waveSizeMax": 1,
                 "growthPercent": 100
               }
             },
@@ -9904,7 +9888,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 2,
+                  "waveSizeMin": 1,
+                  "waveSizeMax": 1
                 }
               }
             ],
@@ -10090,7 +10078,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 0,
               "playedMs": 5000,
               "openStage": {
@@ -10138,7 +10126,7 @@
                   "maximumMs": 1800000,
                   "encounter": {
                     "kind": "waves",
-                    "waves": [
+                    "groups": [
                       [
                         {
                           "kind": "wolf",
@@ -10259,10 +10247,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 1,
-                "waveSizeMax": 1,
                 "growthPercent": 100
               }
             },
@@ -10281,7 +10265,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 2,
+                  "waveSizeMin": 1,
+                  "waveSizeMax": 1
                 }
               }
             ],
@@ -10467,7 +10455,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -10479,7 +10467,7 @@
                   "id": "build"
                 },
                 "value": {
-                  "shape": 5,
+                  "shape": 6,
                   "worn": {
                     "weapon": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:7:rusty-sword"
                   },
@@ -10516,10 +10504,10 @@
         },
         "result": [
           {
-            "result": "92a73f4e59c342e25a114f0fc842d438d6da76cc9d91da14d0d8c6abded545a0"
+            "result": "eacfc5901f466995c9a6c469fd7bcc582da142165641150458f616ade86703ee"
           },
           {
-            "result": "175f1823279f13d47729cdbb48198d3bdb4c23da639b965fe14a678917598ead"
+            "result": "ae2133b7f379d257527a5e00255148af188c36393d675ae0376de87de5f21dd1"
           }
         ]
       },
@@ -10611,10 +10599,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 1,
-                "waveSizeMax": 1,
                 "growthPercent": 100
               }
             },
@@ -10633,7 +10617,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 2,
+                  "waveSizeMin": 1,
+                  "waveSizeMax": 1
                 }
               }
             ],
@@ -10837,7 +10825,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -10892,19 +10880,19 @@
         },
         "result": [
           {
-            "result": "8ea381aea7cbf98145beb10a0bb57370e22959b9a996d9c86abb530d6b31ecd3"
+            "result": "bb38b8abd3272c5468794a0d7537ec748d56b31e3022ef27a8c4f5b407741ffa"
           },
           {
-            "result": "f04270afd820c57ce7eae17efecf21cf23cf7a66a7506c8b123460d656c58912"
+            "result": "0b49fbd2bd3f4b68e48a9bef2db52ac4f73c1f4f83b361e749e0ea66941797d0"
           },
           {
-            "result": "4eb70e21bafdc6d9151dd4ec27466a88cfe5c65cabb3f5fb4da9d1a00de3d175"
+            "result": "508f6ba24dc24e0fe1ec7cf3b56e215cf05f2a443a13ed4d2ef67145165b1bc2"
           },
           {
-            "result": "f5f57cb805f62ff8792c8f955658e6acb769f0204d2485e5616428521b4b83d8"
+            "result": "0d26a93ef7955801a94dcba71fa59402d1860ff5fa60ae7835b010a4a15263ae"
           },
           {
-            "result": "e349a0a64ab7d45c5b7e7357f5238e9409ccfa42a5e26c4ee0f94f2514f0a696"
+            "result": "45ec46b03bef04ea80db363fe22ff057a6701b9ac37cc96f4500817aa32b598c"
           }
         ]
       },
@@ -10975,10 +10963,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 1,
-                "waveSizeMax": 1,
                 "growthPercent": 100
               }
             },
@@ -10997,7 +10981,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 2,
+                  "waveSizeMin": 1,
+                  "waveSizeMax": 1
                 }
               }
             ],
@@ -11195,7 +11183,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -11207,7 +11195,7 @@
                   "id": "build"
                 },
                 "value": {
-                  "shape": 5,
+                  "shape": 6,
                   "worn": {
                     "helmet": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:5:cap",
                     "ring-1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:6:band",
@@ -11266,10 +11254,10 @@
         },
         "result": [
           {
-            "result": "e160201a341ab482772e298a798483564fa9ceaacbc38f11a281627d3c232a65"
+            "result": "056499825816fa293ac5fa38b42dc927ef6924c781ba63fe1d688c0339e3c95f"
           },
           {
-            "result": "2f8b329b9745778495eaa861ea4860f17a3713bdd2ca7832f65affb94c31db59"
+            "result": "3daf0f593d9d9b573568b90e24618a55a5a80fafd646aeef14a14a0c900a6204"
           }
         ]
       },
@@ -11322,10 +11310,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 1,
-                "waveSizeMax": 1,
                 "growthPercent": 100
               }
             },
@@ -11344,7 +11328,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 2,
+                  "waveSizeMin": 1,
+                  "waveSizeMax": 1
                 }
               }
             ],
@@ -11530,7 +11518,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -11542,7 +11530,7 @@
                   "id": "build"
                 },
                 "value": {
-                  "shape": 5,
+                  "shape": 6,
                   "worn": {
                     "helmet": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:5:cap",
                     "ring-1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:6:band",
@@ -11611,7 +11599,7 @@
         },
         "result": [
           {
-            "result": "84c1debdeefcda30da0ad6361266a8c3b464be928f93367087a0772401185474"
+            "result": "6fd5bd5b17829bb0d43e299cbcad64ede1b4c500d3cb2f575e4f8aa1f714cf03"
           }
         ]
       },
@@ -11671,10 +11659,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 1,
-                "waveSizeMax": 1,
                 "growthPercent": 100
               }
             },
@@ -11693,7 +11677,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 2,
+                  "waveSizeMin": 1,
+                  "waveSizeMax": 1
                 }
               }
             ],
@@ -11879,7 +11867,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -11891,7 +11879,7 @@
                   "id": "build"
                 },
                 "value": {
-                  "shape": 5,
+                  "shape": 6,
                   "worn": {
                     "helmet": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:5:cap",
                     "ring-1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:6:band",
@@ -11920,7 +11908,7 @@
         },
         "result": [
           {
-            "result": "26eb92efdac214f11f4bcf5bd9e2c3313204031f647d4a746cf095f159cd88aa"
+            "result": "7f3d42b5b0cecacfe953d07a9099d2d748946377b953514ebeaeab3139c2e88e"
           },
           {
             "refused": "malformed"
@@ -11976,10 +11964,6 @@
                 }
               ],
               "tuning": {
-                "waveCountMin": 2,
-                "waveCountMax": 2,
-                "waveSizeMin": 1,
-                "waveSizeMax": 1,
                 "growthPercent": 100
               }
             },
@@ -11998,7 +11982,11 @@
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
-                  "kind": "waves"
+                  "kind": "waves",
+                  "waveCountMin": 2,
+                  "waveCountMax": 2,
+                  "waveSizeMin": 1,
+                  "waveSizeMax": 1
                 }
               }
             ],
@@ -12184,7 +12172,7 @@
           },
           "from": {
             "core": {
-              "shape": 5,
+              "shape": 6,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -12196,7 +12184,7 @@
                   "id": "build"
                 },
                 "value": {
-                  "shape": 5,
+                  "shape": 6,
                   "worn": {
                     "helmet": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:5:cap",
                     "ring-1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:6:band",
@@ -12233,7 +12221,7 @@
     "lastStates": {
       "win": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 45,
           "playedMs": 7501,
           "openStage": null
@@ -12261,7 +12249,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "starts": 1,
               "isCleared": true
             }
@@ -12270,7 +12258,7 @@
       },
       "weighted": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 61,
           "playedMs": 19251,
           "openStage": null
@@ -12307,7 +12295,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "starts": 1,
               "isCleared": false
             }
@@ -12316,7 +12304,7 @@
       },
       "ranged-hits": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 65,
           "playedMs": 22501,
           "openStage": null
@@ -12344,7 +12332,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "starts": 1,
               "isCleared": true
             }
@@ -12353,7 +12341,7 @@
       },
       "defeat-at-cap": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 1000000000000,
           "playedMs": 7001,
           "openStage": null
@@ -12381,7 +12369,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "starts": 1,
               "isCleared": false
             }
@@ -12390,7 +12378,7 @@
       },
       "starter": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 35,
           "playedMs": 7501,
           "openStage": null
@@ -12418,7 +12406,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "starts": 1,
               "isCleared": true
             }
@@ -12427,7 +12415,7 @@
       },
       "lost-progress": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 89,
           "playedMs": 7001,
           "openStage": null
@@ -12455,7 +12443,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "starts": 1,
               "isCleared": false
             }
@@ -12464,7 +12452,7 @@
       },
       "defeat": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 54,
           "playedMs": 7001,
           "openStage": null
@@ -12492,7 +12480,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "starts": 1,
               "isCleared": false
             }
@@ -12501,7 +12489,7 @@
       },
       "left-before-a-wave": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 0,
           "playedMs": 5001,
           "openStage": null
@@ -12518,7 +12506,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "starts": 1,
               "isCleared": false
             }
@@ -12527,7 +12515,7 @@
       },
       "left-after-a-wave": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 10,
           "playedMs": 6500,
           "openStage": null
@@ -12555,7 +12543,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "starts": 1,
               "isCleared": false
             }
@@ -12564,7 +12552,7 @@
       },
       "left-within-a-wave": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 10,
           "playedMs": 6500,
           "openStage": null
@@ -12592,7 +12580,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "starts": 1,
               "isCleared": false
             }
@@ -12601,7 +12589,7 @@
       },
       "arrivals": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 65,
           "playedMs": 14000,
           "openStage": null
@@ -12629,7 +12617,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "starts": 1,
               "isCleared": true
             }
@@ -12638,7 +12626,7 @@
       },
       "arrivals-left": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 20,
           "playedMs": 9500,
           "openStage": null
@@ -12666,7 +12654,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "starts": 1,
               "isCleared": false
             }
@@ -12675,7 +12663,7 @@
       },
       "arrivals-defeat": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 63,
           "playedMs": 10001,
           "openStage": null
@@ -12703,7 +12691,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "starts": 1,
               "isCleared": false
             }
@@ -12712,7 +12700,7 @@
       },
       "start-over": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 45,
           "playedMs": 12501,
           "openStage": null
@@ -12740,7 +12728,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "starts": 2,
               "isCleared": true
             }
@@ -12749,7 +12737,7 @@
       },
       "level-gained": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 125,
           "playedMs": 7501,
           "openStage": null
@@ -12777,7 +12765,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "starts": 1,
               "isCleared": true
             }
@@ -12786,7 +12774,7 @@
       },
       "first-clear": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 45,
           "playedMs": 12501,
           "openStage": {
@@ -12830,7 +12818,7 @@
               ],
               "encounter": {
                 "kind": "waves",
-                "waves": [
+                "groups": [
                   [
                     {
                       "kind": "wolf",
@@ -12890,7 +12878,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "starts": 1,
               "isCleared": true
             }
@@ -12901,7 +12889,7 @@
               "id": "1_0"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "starts": 1,
               "isCleared": false
             }
@@ -12910,7 +12898,7 @@
       },
       "gear": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 45,
           "playedMs": 10001,
           "openStage": null
@@ -12938,7 +12926,7 @@
               "id": "build"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "worn": {
                 "weapon": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:7:rusty-sword",
                 "body-armour": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:4:leather-vest"
@@ -12952,7 +12940,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "starts": 1,
               "isCleared": true
             }
@@ -12961,7 +12949,7 @@
       },
       "gear-during-a-fight": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 90,
           "playedMs": 22502,
           "openStage": null
@@ -12989,7 +12977,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "starts": 2,
               "isCleared": true
             }
@@ -13000,7 +12988,7 @@
               "id": "build"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "worn": {
                 "weapon": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:7:rusty-sword",
                 "body-armour": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:4:leather-vest"
@@ -13012,7 +13000,7 @@
       },
       "gear-taken-off": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 45,
           "playedMs": 15001,
           "openStage": null
@@ -13040,7 +13028,7 @@
               "id": "build"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "worn": {},
               "skillID": "heavy-swing"
             }
@@ -13051,7 +13039,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "starts": 1,
               "isCleared": true
             }
@@ -13060,7 +13048,7 @@
       },
       "wear-not-revealed": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 0,
           "playedMs": 0,
           "openStage": null
@@ -13070,7 +13058,7 @@
       },
       "wear-wrong-slot": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 0,
           "playedMs": 0,
           "openStage": null
@@ -13080,7 +13068,7 @@
       },
       "unknown-skill": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 0,
           "playedMs": 0,
           "openStage": null
@@ -13090,7 +13078,7 @@
       },
       "gear-differs": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 0,
           "playedMs": 0,
           "openStage": null
@@ -13103,7 +13091,7 @@
               "id": "build"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "worn": {
                 "weapon": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:7:rusty-sword"
               },
@@ -13114,7 +13102,7 @@
       },
       "gear-not-revealed": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 0,
           "playedMs": 0,
           "openStage": null
@@ -13124,7 +13112,7 @@
       },
       "malformed": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 0,
           "playedMs": 0,
           "openStage": null
@@ -13134,7 +13122,7 @@
       },
       "unknown-activity": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 0,
           "playedMs": 0,
           "openStage": null
@@ -13144,7 +13132,7 @@
       },
       "not-revealed": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 0,
           "playedMs": 0,
           "openStage": null
@@ -13154,7 +13142,7 @@
       },
       "unreachable-node": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 0,
           "playedMs": 0,
           "openStage": null
@@ -13164,7 +13152,7 @@
       },
       "build-differs": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 0,
           "playedMs": 0,
           "openStage": null
@@ -13174,7 +13162,7 @@
       },
       "stage-not-open": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 0,
           "playedMs": 0,
           "openStage": null
@@ -13184,7 +13172,7 @@
       },
       "stage-not-over": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 0,
           "playedMs": 5000,
           "openStage": {
@@ -13228,7 +13216,7 @@
               ],
               "encounter": {
                 "kind": "waves",
-                "waves": [
+                "groups": [
                   [
                     {
                       "kind": "wolf",
@@ -13288,7 +13276,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "starts": 1,
               "isCleared": false
             }
@@ -13297,7 +13285,7 @@
       },
       "stage-version-differs": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 0,
           "playedMs": 5000,
           "openStage": {
@@ -13345,7 +13333,7 @@
               "maximumMs": 1800000,
               "encounter": {
                 "kind": "waves",
-                "waves": [
+                "groups": [
                   [
                     {
                       "kind": "wolf",
@@ -13377,7 +13365,7 @@
       },
       "choice-version-differs": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 0,
           "playedMs": 5000,
           "openStage": {
@@ -13425,7 +13413,7 @@
               "maximumMs": 1800000,
               "encounter": {
                 "kind": "waves",
-                "waves": [
+                "groups": [
                   [
                     {
                       "kind": "wolf",
@@ -13457,7 +13445,7 @@
       },
       "wear-moved-class": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 0,
           "playedMs": 5000,
           "openStage": {
@@ -13509,7 +13497,7 @@
               ],
               "encounter": {
                 "kind": "waves",
-                "waves": [
+                "groups": [
                   [
                     {
                       "kind": "wolf",
@@ -13574,7 +13562,7 @@
               "id": "build"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "worn": {
                 "body-armour": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:7:rusty-sword"
               },
@@ -13587,7 +13575,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "starts": 1,
               "isCleared": false
             }
@@ -13596,7 +13584,7 @@
       },
       "helmet-and-two-rings": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 45,
           "playedMs": 10001,
           "openStage": null
@@ -13624,7 +13612,7 @@
               "id": "build"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "worn": {
                 "helmet": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:5:cap",
                 "ring-1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:6:band",
@@ -13639,7 +13627,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "starts": 1,
               "isCleared": true
             }
@@ -13648,7 +13636,7 @@
       },
       "freed-by-a-start": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 45,
           "playedMs": 12501,
           "openStage": null
@@ -13676,7 +13664,7 @@
               "id": "build"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "worn": {
                 "ring-1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:6:band"
               },
@@ -13689,7 +13677,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "starts": 1,
               "isCleared": true
             }
@@ -13698,7 +13686,7 @@
       },
       "freed-by-a-choice": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 0,
           "playedMs": 0,
           "openStage": null
@@ -13711,7 +13699,7 @@
               "id": "build"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "worn": {
                 "weapon": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:7:rusty-sword"
               },
@@ -13722,7 +13710,7 @@
       },
       "taken-out-of-a-lost-slot": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 0,
           "playedMs": 0,
           "openStage": null
@@ -13735,7 +13723,7 @@
               "id": "build"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "worn": {},
               "skillID": null
             }
@@ -13744,7 +13732,7 @@
       },
       "wear-lost-slot": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 0,
           "playedMs": 0,
           "openStage": null
@@ -13756,7 +13744,7 @@
               "id": "build"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "worn": {
                 "helmet": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:5:cap",
                 "ring-1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:6:band",
@@ -13960,11 +13948,11 @@
         }
       ],
       "playedMs": 5000,
-      "result": "c34082028f293a750ad799d6f9db5d72c62c050f7c2c89ad18f90b3b255eff0e",
-      "id": "ecae4aaef93d90f7d6a55b9e731764242dd8ac09cafe2a336a244c15797a695e",
+      "result": "1b9a52a2e056d88b98a28f65418d5a42512792670faeb284300edc2bc586f1d8",
+      "id": "5a227369b79480ed604e9247bee5418630504b4bb442036707eb5229cee8f02e",
       "stated": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 0,
           "playedMs": 5000,
           "openStage": {
@@ -14008,7 +13996,7 @@
               ],
               "encounter": {
                 "kind": "waves",
-                "waves": [
+                "groups": [
                   [
                     {
                       "kind": "wolf",
@@ -14047,7 +14035,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "starts": 1,
               "isCleared": false
             }
@@ -14058,33 +14046,33 @@
     },
     "steps": [
       {
-        "openEntryID": "ecae4aaef93d90f7d6a55b9e731764242dd8ac09cafe2a336a244c15797a695e",
-        "previousID": "ecae4aaef93d90f7d6a55b9e731764242dd8ac09cafe2a336a244c15797a695e",
+        "openEntryID": "5a227369b79480ed604e9247bee5418630504b4bb442036707eb5229cee8f02e",
+        "previousID": "5a227369b79480ed604e9247bee5418630504b4bb442036707eb5229cee8f02e",
         "atMs": 2501,
         "result": "67bceb27e1eff9d3993dd179af9a1a8726c6b98bda33869d93a3cc7bf160ed47",
-        "id": "819524534a5a7f02e32121a5bc13da1241d93c865eac3165f5705421f078b5c8"
+        "id": "f4c0b1e979a9ce4754fc27741b78b689e10ed1ce4c865ef6ad1f9ce4be9546ac"
       }
     ],
     "closing": {
       "avatarID": "avatar1",
       "historyID": "history1",
-      "previousID": "ecae4aaef93d90f7d6a55b9e731764242dd8ac09cafe2a336a244c15797a695e",
+      "previousID": "5a227369b79480ed604e9247bee5418630504b4bb442036707eb5229cee8f02e",
       "version": 7,
       "kind": "close-stage",
       "role": "closes",
       "body": {
         "stageID": "0_0:0:0",
-        "lastStepID": "819524534a5a7f02e32121a5bc13da1241d93c865eac3165f5705421f078b5c8",
+        "lastStepID": "f4c0b1e979a9ce4754fc27741b78b689e10ed1ce4c865ef6ad1f9ce4be9546ac",
         "end": "ended",
         "atMs": 7200000
       },
       "facts": [],
       "playedMs": 2501,
-      "result": "1675c499931673b16f9b071a92686dd62cb8890226abe04f69305f78b5b143a8",
-      "id": "5cf6f927da4f09a18bdcbf9bd639591bba1d5ae7cf2053367d99af47db02602d",
+      "result": "ae8f9d2b42cfc4f4450923ffee393ca6af412e717e4977cf2d54e97f654bb1ea",
+      "id": "e86577d0aa6c93afadcb3878a47597216f237978829d12dce5659e1950387ddf",
       "stated": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 35,
           "playedMs": 7501,
           "openStage": null
@@ -14112,7 +14100,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "starts": 1,
               "isCleared": true
             }
@@ -14126,7 +14114,7 @@
         "kind": "item",
         "needs": null,
         "item": {
-          "id": "5cf6f927da4f09a18bdcbf9bd639591bba1d5ae7cf2053367d99af47db02602d:0:rusty-sword",
+          "id": "e86577d0aa6c93afadcb3878a47597216f237978829d12dce5659e1950387ddf:0:rusty-sword",
           "base": "rusty-sword",
           "baseLines": [
             {
@@ -14191,11 +14179,11 @@
         }
       ],
       "playedMs": 5000,
-      "result": "e5977b5d26bf5bdbc9566313d4ec6268d2f1c3ad97154daf94e22ef4480b1496",
-      "id": "88641b6e476da3297e4f0ab652b49251d808eeacc7c5466f41a45266dd75ee21",
+      "result": "312426b592740b823f5c09095ab1b10c4c1043780d43ca3493a256ef8a19831e",
+      "id": "be5fda2886fe73bf6491143066ff5731e3137c3f4b254fcc21c2181605132b28",
       "stated": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 0,
           "playedMs": 5000,
           "openStage": {
@@ -14239,7 +14227,7 @@
               ],
               "encounter": {
                 "kind": "waves",
-                "waves": [
+                "groups": [
                   [
                     {
                       "kind": "bear",
@@ -14398,7 +14386,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 5,
+              "shape": 6,
               "starts": 1,
               "isCleared": false
             }
@@ -14409,54 +14397,54 @@
     },
     "steps": [
       {
-        "openEntryID": "88641b6e476da3297e4f0ab652b49251d808eeacc7c5466f41a45266dd75ee21",
-        "previousID": "88641b6e476da3297e4f0ab652b49251d808eeacc7c5466f41a45266dd75ee21",
+        "openEntryID": "be5fda2886fe73bf6491143066ff5731e3137c3f4b254fcc21c2181605132b28",
+        "previousID": "be5fda2886fe73bf6491143066ff5731e3137c3f4b254fcc21c2181605132b28",
         "atMs": 2501,
         "result": "dd2e3241e73eb2bb7c692e93258cb89ae6facc26745238060800cb2d737864e8",
-        "id": "57107f36257dd3c5e9c9225e41935ad7d5cd4934a6cea738b8a59428a97eb304"
+        "id": "f2ec22bd790f6d6a7a8fcd18ad974e1ee205ec7b4c11e765b05df56ba878157a"
       },
       {
-        "openEntryID": "88641b6e476da3297e4f0ab652b49251d808eeacc7c5466f41a45266dd75ee21",
-        "previousID": "57107f36257dd3c5e9c9225e41935ad7d5cd4934a6cea738b8a59428a97eb304",
+        "openEntryID": "be5fda2886fe73bf6491143066ff5731e3137c3f4b254fcc21c2181605132b28",
+        "previousID": "f2ec22bd790f6d6a7a8fcd18ad974e1ee205ec7b4c11e765b05df56ba878157a",
         "atMs": 5001,
         "result": "aaf70a687f388282080864b795bfe071772629a01fe489dd3e7fc73489205de6",
-        "id": "9cee0aaae7b168a181398e69ac1044677e3ce757d039f9a805b516c18be5fca9"
+        "id": "187480408ac58d4861b0ef581346c5cbe17c223e6ed54d8d1c8999d33826e787"
       },
       {
-        "openEntryID": "88641b6e476da3297e4f0ab652b49251d808eeacc7c5466f41a45266dd75ee21",
-        "previousID": "9cee0aaae7b168a181398e69ac1044677e3ce757d039f9a805b516c18be5fca9",
+        "openEntryID": "be5fda2886fe73bf6491143066ff5731e3137c3f4b254fcc21c2181605132b28",
+        "previousID": "187480408ac58d4861b0ef581346c5cbe17c223e6ed54d8d1c8999d33826e787",
         "atMs": 11251,
         "result": "c8538eb1dacf43c38e0fa5e0f94366b94b12c332741e7846c727328c5d6c3ea1",
-        "id": "eff528f52920ac6b25274c7b8a4578b670373f843ec3e69feaffd7eba5a076d2"
+        "id": "ee7f63d26a44c8fafdda5c2f443f8a1ae510eba69105d48d7b0d473732ee1053"
       },
       {
-        "openEntryID": "88641b6e476da3297e4f0ab652b49251d808eeacc7c5466f41a45266dd75ee21",
-        "previousID": "eff528f52920ac6b25274c7b8a4578b670373f843ec3e69feaffd7eba5a076d2",
+        "openEntryID": "be5fda2886fe73bf6491143066ff5731e3137c3f4b254fcc21c2181605132b28",
+        "previousID": "ee7f63d26a44c8fafdda5c2f443f8a1ae510eba69105d48d7b0d473732ee1053",
         "atMs": 14251,
         "result": "1bdaf84d0c8d8100ebf0243aa3907b7eaf6d1f011c8dc18d60307d2e88caad91",
-        "id": "e238ae54b9a82432955d98c12940c1da685622fdee1d2b4ac79a8ec83c17108e"
+        "id": "36e9365e66ed7b6fcbfa1a45108cf11b736d255207f5db45ed4ddb65f7c7b7c6"
       }
     ],
     "closing": {
       "avatarID": "avatar1",
       "historyID": "history1",
-      "previousID": "88641b6e476da3297e4f0ab652b49251d808eeacc7c5466f41a45266dd75ee21",
+      "previousID": "be5fda2886fe73bf6491143066ff5731e3137c3f4b254fcc21c2181605132b28",
       "version": 7,
       "kind": "close-stage",
       "role": "closes",
       "body": {
         "stageID": "0_0:0:0",
-        "lastStepID": "e238ae54b9a82432955d98c12940c1da685622fdee1d2b4ac79a8ec83c17108e",
+        "lastStepID": "36e9365e66ed7b6fcbfa1a45108cf11b736d255207f5db45ed4ddb65f7c7b7c6",
         "end": "ended",
         "atMs": 7200000
       },
       "facts": [],
       "playedMs": 14251,
-      "result": "0bd48053445e9ed9ad2209ade6bb41eb92b9b778241e5fa4f772608ed4359e19",
-      "id": "6684deadbfd340b7645f3f97f4a585c46572187ccb147439e1af4ae548cd0d18",
+      "result": "6105f48127445c9a52ed55bda2621dab02db4e98e9f3ef2894d2beb389d80230",
+      "id": "678635910a39d71cabb623dadeec4c0208a48b134777bcec0af7475da014d747",
       "stated": {
         "core": {
-          "shape": 5,
+          "shape": 6,
           "xp": 61,
           "playedMs": 19251,
           "openStage": null
@@ -14504,7 +14492,7 @@
         "needs": null,
         "count": {
           "name": "wolf-claw",
-          "amount": 2
+          "amount": 1
         }
       }
     ]
@@ -14513,7 +14501,7 @@
     {
       "encounter": {
         "kind": "waves",
-        "waves": [
+        "groups": [
           [
             {
               "kind": "wolf",
@@ -14583,7 +14571,7 @@
     {
       "encounter": {
         "kind": "waves",
-        "waves": [
+        "groups": [
           [
             {
               "kind": "wolf",
@@ -14642,7 +14630,7 @@
     {
       "encounter": {
         "kind": "waves",
-        "waves": [
+        "groups": [
           [
             {
               "kind": "bear",
@@ -14820,7 +14808,7 @@
     {
       "encounter": {
         "kind": "waves",
-        "waves": [
+        "groups": [
           [
             {
               "kind": "bear",

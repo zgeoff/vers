@@ -11,7 +11,7 @@ export function examples(): ReadonlyArray<ExampleFight> {
       ],
       encounter: {
         kind: 'waves',
-        waves: [[{ kind: 'wolf', lines: [{ stat: 'fight/life', amount: -10_000 }] }]],
+        groups: [[{ kind: 'wolf', lines: [{ stat: 'fight/life', amount: -10_000 }] }]],
       },
     }),
   ];

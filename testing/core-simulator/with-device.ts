@@ -1,6 +1,7 @@
 import { expect } from 'bun:test';
 import assert from 'node:assert/strict';
 import type { Device, LoadedRules } from '@vers/device';
+import { withWaves } from '@vers/rules/fixtures';
 import type { Controls, World } from './start-world';
 import { startWorld } from './start-world';
 
@@ -122,12 +123,8 @@ export async function loadEncounter(
         }
 
         const content = {
-          ...input.content,
-          encounter: {
-            ...encounter,
-            tuning: { ...encounter.tuning, waveSizeMin: 2, waveSizeMax: 2 },
-            archetypes,
-          },
+          ...withWaves(input.content, { waveSizeMin: 2, waveSizeMax: 2 }),
+          encounter: { ...encounter, archetypes },
         };
 
         return rules.applyEntry({ ...input, content }, core, draft);

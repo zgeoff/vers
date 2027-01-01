@@ -115,7 +115,7 @@ test('it uses the three named rolls from the formats example and isolates unrela
   const input = buildExampleFight({
     name: 'vector',
     avatar: [{ stat: 'bleeding/chance', amount: 1 }],
-    encounter: { kind: 'waves', waves: [[{ kind: 'wolf', lines: [] }]] },
+    encounter: { kind: 'waves', groups: [[{ kind: 'wolf', lines: [] }]] },
   }).input;
 
   const stage = createStage([effect], { ...input, seed: '6a4f12f57f350326fb569913988c2cfe' });
@@ -135,7 +135,7 @@ test('it keeps an open wound and its source through a wave change for exactly ei
     avatar: [],
     encounter: {
       kind: 'waves',
-      waves: [
+      groups: [
         [
           {
             kind: 'wolf',
@@ -184,7 +184,7 @@ test('it resolves two active effects by ID and applies every answer in order', (
   const input = buildExampleFight({
     name: 'order',
     avatar: [{ stat: 'bleeding/chance', amount: 1 }],
-    encounter: { kind: 'waves', waves: [[{ kind: 'wolf', lines: [] }]] },
+    encounter: { kind: 'waves', groups: [[{ kind: 'wolf', lines: [] }]] },
   }).input;
 
   const first = defineEffect({

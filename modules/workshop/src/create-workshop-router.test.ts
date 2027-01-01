@@ -195,7 +195,13 @@ test('it fails a place whose fights reach the longest time, and shows no figures
     id: 'short',
     startCostMs: 0,
     maximumMs: 10,
-    encounter: { kind: 'waves' },
+    encounter: {
+      kind: 'waves',
+      waveCountMin: 1,
+      waveCountMax: 5,
+      waveSizeMin: 1,
+      waveSizeMax: 4,
+    },
   };
 
   const content = { ...ctx.content, activities: [...ctx.content.activities, short] };
@@ -226,7 +232,13 @@ test('it lists the failed places in the order of the content, whatever failed in
     id: 'short',
     startCostMs: 0,
     maximumMs: 10,
-    encounter: { kind: 'waves' },
+    encounter: {
+      kind: 'waves',
+      waveCountMin: 1,
+      waveCountMax: 5,
+      waveSizeMin: 1,
+      waveSizeMax: 4,
+    },
   };
 
   const content = { ...ctx.content, activities: [...ctx.content.activities, short] };

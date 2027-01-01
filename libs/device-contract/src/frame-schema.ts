@@ -35,10 +35,7 @@ const tallySchema = z.strictObject({
   figures: toListSchema(z.array(figureSchema)),
 });
 
-const encounterSchema = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('arrivals'), group: z.int(), endsAtMs: z.int() }),
-  z.strictObject({ kind: z.literal('waves'), group: z.int(), groups: z.int() }),
-]);
+const encounterSchema = z.strictObject({ group: z.int(), progress: z.string() });
 
 export const frameSchema = z.strictObject({
   atMs: z.int(),

@@ -1,4 +1,5 @@
 import type { Device } from '@vers/device';
+import { withWaves } from '@vers/rules/fixtures';
 import type { buildGoldContent } from '@vers/rules/fixtures';
 import type { World } from '../../start-world';
 import { fight } from '../../with-device';
@@ -13,7 +14,6 @@ export async function winDrops(
 ) {
   const encounter = content.encounter;
   const archetypes = encounter.archetypes.map((enemy) => ({ ...enemy, baseLife: 16 }));
-  const tuning = { ...encounter.tuning, waveCountMin: 1, waveCountMax: 1 };
 
   const drops = content.drops.map((enemy) => ({
     ...enemy,
@@ -23,9 +23,9 @@ export async function winDrops(
   }));
 
   await world.releaseContent({
-    ...content,
+    ...withWaves(content, { waveCountMin: 1, waveCountMax: 1 }),
     drops,
-    encounter: { ...encounter, archetypes, tuning },
+    encounter: { ...encounter, archetypes },
   });
 
   await world.flush(device);

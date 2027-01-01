@@ -113,7 +113,7 @@ effect can use it and still be ripped out.
 | Its screen                                               | `modules/game-client/src/<name>`                                                      | The shared look, and its own contract           |
 | Something that joins two features                        | `modules/<a>-and-<b>`                                                                 | The same as a feature, and the two it joins     |
 | An effect, such as bleeding                              | `modules/effect-<name>`                                                               | `fight`, libs                                   |
-| A kind of encounter                                      | `modules/fight/src/encounters/<kind>`                                                 | `fight`, libs                                   |
+| A kind of encounter                                      | `modules/fight/src/encounters/<kind>`, and a line in the `index.ts` beside it         | `fight`, libs                                   |
 | An affix, a base, an enemy or a number                   | The live content, [through the workshop](./workshop.md#changing-the-content). No code | Nothing                                         |
 | A new sort of affix, such as one that changes a skill    | `modules/item`                                                                        | `stats`, `rolls`, libs                          |
 | A map rule, or the map's shape                           | `modules/worldmap`                                                                    | Libs                                            |

@@ -1,4 +1,5 @@
 import { MAX_ENTRY_BYTES } from '@vers/chain';
+import { buildEncounterKinds, getEncounterKind } from '@vers/fight';
 import { MAX_WORN } from '@vers/report';
 import type { StatName } from '@vers/stats';
 import { MAX_DIFFICULTY } from '@vers/worldmap';
@@ -7,7 +8,6 @@ import { buildProgress } from '../build-progress';
 import { MAX_XP } from '../constants';
 import { isSlotID } from '../is-slot-id';
 import { buildEnemy } from '../map/build-enemy';
-import { countArrivals } from '../map/count-arrivals';
 import type { ContentDocument } from '../types';
 
 const amount = 1_000_000_000_000;
@@ -76,20 +76,11 @@ export function buildContentSchema(
     skills: z.array(skill).check(z.minLength(1), z.maxLength(20)),
   });
 
-  const waveCount = buildRange(1, 999);
-  const waveSize = buildRange(1, 2 ** 32 - 1);
-
   const encounter = z.strictObject({
     contentVersion: title,
     archetypes: z.array(enemy),
     pools: z.tuple([pool], pool),
-    tuning: z.strictObject({
-      waveCountMin: waveCount,
-      waveCountMax: waveCount,
-      waveSizeMin: waveSize,
-      waveSizeMax: waveSize,
-      growthPercent: buildRange(0, amount),
-    }),
+    tuning: z.strictObject({ growthPercent: buildRange(0, amount) }),
   });
 
   const avatarLine = z.strictObject({
@@ -138,20 +129,11 @@ export function buildContentSchema(
     change: z.strictObject({ kind: z.literal('add'), affixes: names }),
   });
 
-  const duration = buildRange(1, 7_200_000);
-  const waves = z.strictObject({ kind: z.literal('waves') });
-
-  const arrivals = z.strictObject({
-    kind: z.literal('arrivals'),
-    everyMs: duration,
-    lastsMs: duration,
-  });
-
   const activity = z.strictObject({
     id,
     startCostMs: buildRange(0),
-    maximumMs: duration,
-    encounter: z.discriminatedUnion('kind', [waves, arrivals]),
+    maximumMs: buildRange(1, 7_200_000),
+    encounter: z.union(buildEncounterKinds().map((kind) => kind.policy)),
   });
 
   const thing = z.strictObject({ name, title, trades: z.boolean(), most: count });
@@ -228,28 +210,21 @@ function isEncounterValid(content: ContentDocument) {
   const activities = content.activities;
   const archetypes = encounter.archetypes;
   const pools = encounter.pools;
-  const tuning = encounter.tuning;
-  const growthPercent = tuning.growthPercent;
+  const growthPercent = encounter.tuning.growthPercent;
 
   // the most that the hardest difficulty multiplies a number by, rounded up
   const max = Math.ceil((100 + (MAX_DIFFICULTY - 1) * growthPercent) / 100);
 
-  const counts = activities.map((activity) =>
-    activity.encounter.kind === 'arrivals' ? countArrivals(activity.encounter) : 0,
-  );
+  const sizes = activities.map((activity) => ({
+    ...getEncounterKind(activity.encounter.kind).measure(activity.encounter),
+    maximumMs: activity.maximumMs,
+  }));
 
-  const mostArrivals = Math.max(0, ...counts);
   const maxEnemyBytes = MAX_ENTRY_BYTES - START_BYTES - content.gear.slots.length * SLOT_BYTES;
-  const mostEnemies = Math.max(mostArrivals, tuning.waveCountMax * tuning.waveSizeMax);
+  const mostEnemies = Math.max(0, ...sizes.map((size) => size.mostEnemies));
 
   return (
-    tuning.waveCountMin <= tuning.waveCountMax &&
-    tuning.waveSizeMin <= tuning.waveSizeMax &&
-    mostArrivals <= 999 &&
-    activities.every(
-      (activity) =>
-        activity.encounter.kind !== 'arrivals' || activity.encounter.lastsMs <= activity.maximumMs,
-    ) &&
+    sizes.every((size) => size.lastsMs === null || size.lastsMs <= size.maximumMs) &&
     isUnique(activities.map((activity) => activity.id)) &&
     isUnique(archetypes.map((enemy) => enemy.id)) &&
     isUnique(pools.map((pool) => pool.id)) &&
@@ -277,11 +252,8 @@ function isEncounterValid(content: ContentDocument) {
 
           const bytes = new TextEncoder().encode(JSON.stringify(largest)).length;
 
-          const wave = 1 + tuning.waveSizeMax * (bytes + 1);
-
-          return (
-            1 + tuning.waveCountMax * (wave + 1) <= maxEnemyBytes &&
-            1 + mostArrivals * (bytes + 1) <= maxEnemyBytes
+          return sizes.every(
+            (size) => 1 + size.mostGroups * 2 + size.mostEnemies * (bytes + 1) <= maxEnemyBytes,
           );
         }),
     )

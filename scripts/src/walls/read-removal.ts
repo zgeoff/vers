@@ -5,8 +5,8 @@ import type { buildLists } from './build-lists';
 import { collectRemoval } from './collect-removal';
 import { countRemovals } from './count-removals';
 import { listRegistrations } from './list-registrations';
-import { readPaths } from './read-paths';
 import { readRegistration } from './read-registration';
+import { readWorkingPaths } from './read-working-paths';
 import type { Fault, FeatureFolder } from './types';
 
 type Lists = Parameters<typeof buildLists>[0];
@@ -34,11 +34,7 @@ export async function readRemoval(
   asked: string,
   data: Lists,
 ): Promise<Plan | Refusal> {
-  const deleted = new Set(readPaths(root, ['--deleted']));
-
-  const paths = [
-    ...new Set(readPaths(root, ['--cached', '--others', '--exclude-per-directory=.gitignore'])),
-  ].filter((path) => !deleted.has(path));
+  const paths = readWorkingPaths(root);
 
   const read = (path: string) =>
     paths.includes(path) ? readFileSync(join(root, path), 'utf8') : undefined;

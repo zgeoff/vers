@@ -1457,6 +1457,7 @@
         "@vers/stats": "workspace:*",
         "tiny-invariant": "catalog:",
         "ts-pattern": "catalog:",
+        "zod": "catalog:",
       },
       "devDependencies": {
         "@types/bun": "catalog:",

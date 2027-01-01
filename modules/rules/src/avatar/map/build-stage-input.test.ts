@@ -13,7 +13,13 @@ function setupTest() {
         id: 'map-fight',
         startCostMs: 5000,
         maximumMs: 1_800_000,
-        encounter: { kind: 'waves' },
+        encounter: {
+          kind: 'waves',
+          waveCountMin: 1,
+          waveCountMax: 1,
+          waveSizeMin: 1,
+          waveSizeMax: 1,
+        },
       },
       {
         id: 'map-holdout',
@@ -64,7 +70,7 @@ test('it opens the step four wolf at the seed of the committed fact', () => {
     avatars: [{ build: example.body.build, condition: example.body.condition }],
     encounter: {
       kind: 'waves',
-      waves: [
+      groups: [
         [
           {
             kind: 'wolf',
@@ -104,7 +110,7 @@ test('it chooses pool seven modulo two and scales life, damage and XP at ring th
 
   expect(input.encounter).toStrictEqual({
     kind: 'waves',
-    waves: [
+    groups: [
       [
         {
           kind: 'bear',
@@ -138,6 +144,6 @@ test('it sends a wolf at the start and at each interval before the time runs out
     kind: 'arrivals',
     everyMs: 4000,
     lastsMs: 9000,
-    enemies: [wolf, wolf, wolf],
+    groups: [[wolf], [wolf], [wolf]],
   });
 });
