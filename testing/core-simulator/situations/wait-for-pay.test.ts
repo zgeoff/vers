@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { until, withDevice } from '../with-device';
+import { createWatchedReply } from './create-watched-reply';
 import { deliverLinks } from './links/deliver-links';
 import { pickEntry } from './links/pick-entry';
 import { playOffline } from './play-offline';
@@ -123,6 +124,7 @@ test('it pays a fight once when its proof comes back after later play has landed
   const checked: Array<string> = [];
   const first = Promise.withResolvers<void>();
   const later = Promise.withResolvers<void>();
+  let isHeldRead = false;
 
   await withDevice(
     {
@@ -147,6 +149,10 @@ test('it pays a fight once when its proof comes back after later play has landed
 
         if (proofs.size === 2) {
           await first.promise;
+
+          return createWatchedReply(proof, () => {
+            isHeldRead = true;
+          });
         }
 
         return proof;
@@ -164,7 +170,8 @@ test('it pays a fight once when its proof comes back after later play has landed
 
       first.resolve();
 
-      await until(() => checked.includes(pickEntry(links, 4).id));
+      // the game acts on a held proof only once it has read it, and a busy host reads it late
+      await until(() => isHeldRead && checked.includes(pickEntry(links, 4).id));
       await waitTurns();
 
       const early = world.settlements.map((row) => row.entryID);
