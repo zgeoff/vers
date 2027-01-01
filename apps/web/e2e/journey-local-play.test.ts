@@ -87,7 +87,7 @@ test('it signs up, plays a fight on the new game and is paid for it', async ({
         nextCursor: null,
         rewards: [
           {
-            counts: expect.any(Object),
+            counts: expect.any(Array),
             entryID: expect.any(String),
             items: expect.any(Array),
             xp: expect.any(Number),
