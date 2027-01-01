@@ -28,6 +28,25 @@ test('it uploads the evidence of the local and prod targets to the file host', (
   expect(registry.targets.get('prod')?.evidence).toBe('upload');
 });
 
+test('it lets an agent click on the live site, and keeps prod read-only', () => {
+  const targets = setupTest().registry.targets;
+
+  expect(targets.get('live')).toMatchObject({ mode: 'attach', access: 'read-write' });
+  expect(targets.get('prod')).toMatchObject({ mode: 'attach', access: 'read-only' });
+});
+
+test("it scrubs the test account's password, and signs in to it on live and local alone", () => {
+  const registry = setupTest().registry;
+
+  expect(registry.secrets).toContain('VERS_TEST_ACCOUNT_PASSWORD');
+
+  expect(registry.commands.get('action sign-in')).toMatchObject({
+    kind: 'repo',
+    info: { effect: 'write' },
+    targets: ['live', 'local'],
+  });
+});
+
 test('it reads the file host and its token from the variables the verify skill tells agents to set', () => {
   updateEnv('CLOUD_FILES_URL', 'https://files.example.test/api/files');
   updateEnv('CLOUD_FILES_TOKEN', 'test-upload-token');
