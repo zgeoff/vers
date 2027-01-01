@@ -369,6 +369,148 @@ test('it shows the run to a player who comes back to its node, and keeps their c
   expect(setAfterDefeat.mock.calls).toStrictEqual([[{ afterDefeat: 'retry' }]]);
 });
 
+test('it gets the content that a start lacks, and starts the run', async () => {
+  const content = {
+    contentVersion: '1',
+    activityIDs: ['map-fight'],
+    titles: [],
+    skills: [],
+    slots: [],
+  };
+
+  const readContent = mock<DeviceLink['readContent']>(() => Promise.resolve(null));
+
+  const startStage = mock((_: DeviceInputs['startStage']) =>
+    Promise.resolve({ kind: 'written' } as const),
+  );
+
+  const stub = createStubDevice(buildMockAvatar(), {
+    readContent,
+    startStage,
+    askForNews: () => {
+      readContent.mockImplementation(() => Promise.resolve(content));
+
+      return Promise.resolve();
+    },
+  });
+
+  const game = openGame({ device: stub.device, path: '/explore' });
+
+  const start = await game.findByRole('link', { name: 'Click to start' });
+
+  await userEvent.click(start);
+
+  await waitFor(() => {
+    expect(startStage).toHaveBeenCalledTimes(1);
+  });
+});
+
+test('it starts the run on a retry once the rules that were missing can be fetched', async () => {
+  const askForNews = mock(() => Promise.resolve());
+
+  const startStage = mock<DeviceLink['startStage']>(() =>
+    Promise.resolve({ kind: 'refused', reason: 'needs-connection' }),
+  );
+
+  const stub = createStubDevice(buildMockAvatar(), { askForNews, startStage });
+  const game = openGame({ device: stub.device, path: '/explore' });
+
+  const start = await game.findByRole('link', { name: 'Click to start' });
+
+  await userEvent.click(start);
+
+  const retry = await game.findByTestId('start-activity-retry');
+
+  askForNews.mockImplementation(() => {
+    startStage.mockImplementation(() => Promise.resolve({ kind: 'written' }));
+
+    return Promise.resolve();
+  });
+
+  await userEvent.click(retry);
+
+  await waitFor(() => {
+    expect(retry).not.toBeInTheDocument();
+  });
+
+  await expect(startStage.mock.results.at(-1)?.value).resolves.toStrictEqual({ kind: 'written' });
+});
+
+test('it starts nothing once the player has left a start that waited for the news', async () => {
+  const news = Promise.withResolvers<void>();
+  const askForNews = mock(() => news.promise);
+
+  const startStage = mock<DeviceLink['startStage']>(() =>
+    Promise.resolve({ kind: 'refused', reason: 'needs-connection' }),
+  );
+
+  const stub = createStubDevice(buildMockAvatar(), { askForNews, startStage });
+  const game = openGame({ device: stub.device, path: '/explore' });
+
+  const start = await game.findByRole('link', { name: 'Click to start' });
+
+  await userEvent.click(start);
+
+  await waitFor(() => {
+    expect(askForNews).toHaveBeenCalledTimes(1);
+  });
+
+  await userEvent.click(game.getByRole('link', { name: 'Codex' }));
+
+  await act(async () => {
+    news.resolve();
+
+    await news.promise;
+  });
+
+  await game.findByRole('heading', { name: 'Codex' });
+
+  expect(startStage).toHaveBeenCalledTimes(1);
+});
+
+test('it starts nothing once the player has left a start that was reading the content', async () => {
+  const content = Promise.withResolvers<Awaited<ReturnType<DeviceLink['readContent']>>>();
+  const readContent = mock<DeviceLink['readContent']>(() => Promise.resolve(null));
+
+  const startStage = mock((_: DeviceInputs['startStage']) =>
+    Promise.resolve({ kind: 'written' } as const),
+  );
+
+  const askForNews = mock(() => {
+    readContent.mockImplementation(() => content.promise);
+
+    return Promise.resolve();
+  });
+
+  const stub = createStubDevice(buildMockAvatar(), { askForNews, readContent, startStage });
+  const game = openGame({ device: stub.device, path: '/explore' });
+
+  const start = await game.findByRole('link', { name: 'Click to start' });
+
+  await userEvent.click(start);
+
+  await waitFor(() => {
+    expect(askForNews).toHaveBeenCalledTimes(1);
+  });
+
+  await userEvent.click(game.getByRole('link', { name: 'Codex' }));
+  await game.findByRole('heading', { name: 'Codex' });
+
+  await act(async () => {
+    content.resolve({
+      contentVersion: '1',
+      activityIDs: ['map-fight'],
+      titles: [],
+      skills: [],
+      slots: [],
+    });
+
+    await content.promise;
+  });
+
+  expect(startStage).not.toHaveBeenCalled();
+});
+
 test('it says why a run cannot start, and tries again', async () => {
   const startStage = mock(() =>
     Promise.resolve({ kind: 'refused', reason: 'no-time-left' } as const),

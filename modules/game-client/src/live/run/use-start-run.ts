@@ -1,7 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
-import type { ShownAvatar } from '@vers/device-contract';
+import type { DeviceLink, ShownAvatar } from '@vers/device-contract';
 import { pickCurrentRun } from '../../device/pick-current-run';
-import { useContent } from '../../device/reads/use-content';
 import { setEngagedNode } from '../../device/state/set-engaged-node';
 import { useGameParts } from '../../device/use-game-parts';
 import { formatRefusal } from './format-refusal';
@@ -24,22 +23,23 @@ interface Tap {
 
 // Starts a run on a node, over the fight that is open. The player is then taken to it once.
 export function useStartRun(avatar: ShownAvatar): StartRun {
-  const device = useGameParts().device;
-  const activityID = useContent().data?.activityIDs[0];
+  const parts = useGameParts();
+  const device = parts.device;
 
   const tap = useMutation({
     networkMode: 'always',
     mutationFn: async (input: Tap) => {
-      // the content comes with the first news of the avatar
-      if (activityID === undefined) {
-        return { kind: 'refused', reason: 'needs-connection' } as const;
-      }
+      const path = parts.address.read();
+      const isStillWanted = () => parts.address.read() === path;
 
-      const answer = await device.startStage({
-        avatarID: input.avatar.identity.avatarID,
-        run: { kind: 'start', activityID, nodeID: input.nodeID },
-        leavesStageID: pickCurrentRun(input.avatar)?.stageID ?? null,
-      });
+      let answer = await startStage(device, input, isStillWanted);
+
+      // A new avatar is saved before its rules and content arrive, and the news brings what it lacks.
+      if (answer.kind === 'refused' && answer.reason === 'needs-connection') {
+        await device.askForNews();
+
+        answer = await startStage(device, input, isStillWanted);
+      }
 
       if (answer.kind === 'written') {
         setEngagedNode(null);
@@ -62,7 +62,30 @@ export function useStartRun(avatar: ShownAvatar): StartRun {
   };
 }
 
-type Answer = Awaited<ReturnType<ReturnType<typeof useGameParts>['device']['startStage']>>;
+type Answer = Awaited<ReturnType<DeviceLink['startStage']>>;
+
+async function startStage(
+  device: Pick<DeviceLink, 'readContent' | 'startStage'>,
+  input: Tap,
+  isStillWanted: () => boolean,
+): Promise<Answer> {
+  const avatarID = input.avatar.identity.avatarID;
+
+  const content = await device.readContent({ avatarID });
+
+  const activityID = content && 'activityIDs' in content ? content.activityIDs[0] : undefined;
+
+  // A player who has gone elsewhere meanwhile asks for no fight any more.
+  if (activityID === undefined || !isStillWanted()) {
+    return { kind: 'refused', reason: 'needs-connection' };
+  }
+
+  return device.startStage({
+    avatarID,
+    run: { kind: 'start', activityID, nodeID: input.nodeID },
+    leavesStageID: pickCurrentRun(input.avatar)?.stageID ?? null,
+  });
+}
 
 function formatFailure(answer: Answer | undefined): string | null {
   if (answer?.kind === 'stopped') {
