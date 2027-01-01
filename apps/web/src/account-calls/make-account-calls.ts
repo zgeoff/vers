@@ -4,7 +4,7 @@ import {
   swapAppCodeInputSchema,
 } from '@vers/accounts-contract';
 import { match } from 'ts-pattern';
-import type { PlayerAccounts } from '../start-player-accounts';
+import type { PlayerAccounts } from '../types';
 import { parseJSONObject } from './parse-json-object';
 import { readBoundedBody } from './read-bounded-body';
 import { recordRefusedOrigin } from './record-refused-origin';

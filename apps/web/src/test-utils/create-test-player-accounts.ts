@@ -1,7 +1,7 @@
 import * as jose from 'jose';
 import { SERVICE_URLS } from '../lib/rpc/service-urls';
 import { startPlayerAccounts } from '../start-player-accounts';
-import type { PlayerAccounts } from '../start-player-accounts';
+import type { PlayerAccounts } from '../types';
 
 // the real client, whose calls the test network answers
 export async function createTestPlayerAccounts(): Promise<PlayerAccounts> {

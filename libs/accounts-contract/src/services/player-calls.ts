@@ -1,7 +1,6 @@
 import { consentSchema, movesSchema, nameSchema } from '@vers/ledger-contract';
 import { z } from 'zod';
-
-const signedOutSchema = z.strictObject({ kind: z.literal('signed-out') });
+import { signedOutSchema } from './signed-out-schema';
 
 // What a player's device sends and gets back. The web service adds the session to each call, and
 // passes on the answer.

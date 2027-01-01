@@ -25,8 +25,8 @@ test('it says that no answer came when the service is down', async () => {
   expect(site).toStrictEqual({ kind: 'no-answer' });
 });
 
-test('it says that no answer came when a token answer holds no token', async () => {
-  const answer = Response.json({ kind: 'token', accountID: 'alice', expiresAtMs: 1 });
+test('it says that no answer came when a token answer holds an empty token', async () => {
+  const answer = Response.json({ kind: 'token', token: '', accountID: 'alice', expiresAtMs: 1 });
 
   const site = await readSignedInAccount(() => Promise.resolve(answer), 1000);
 

@@ -2,10 +2,10 @@ import { oc } from '@orpc/contract';
 import { tokenUses } from '@vers/caller';
 import { z } from 'zod';
 import { playerCalls } from './player-calls';
+import { signedOutSchema } from './signed-out-schema';
 
 const idSchema = z.string().min(1);
 const refreshTokenSchema = z.string().min(1).max(4096);
-const signedOutSchema = z.strictObject({ kind: z.literal('signed-out') });
 
 // a code, and an S256 challenge, are each 32 bytes as base64url
 const hashSchema = z.string().regex(/^[\w-]{43}$/u);

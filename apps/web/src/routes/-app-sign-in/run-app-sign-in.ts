@@ -5,7 +5,7 @@ import { getLoginPathWithRedirect } from '../../lib/auth/get-login-path-with-red
 import { readAuthSession } from '../../lib/auth/read-auth-session';
 import { runLogout } from '../../lib/auth/run-logout';
 import { GENERIC_SUBMIT_ERROR } from '../../lib/forms/constants';
-import type { PlayerAccounts } from '../../start-player-accounts';
+import type { PlayerAccounts } from '../../types';
 import { appSignInSchema } from './app-sign-in-schema';
 
 export async function runAppSignIn(
