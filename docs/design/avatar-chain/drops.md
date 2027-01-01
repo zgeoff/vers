@@ -222,10 +222,11 @@ life.
 
 - **One enemy, a wolf, and four quests are enough to test this:** kill 5, hand in 5 claws, kill 10,
   and hand in a head that drops only while its quest is active. All of it is a placeholder, and
-  taking it out is a test. Each quest is done once, and none can be given up.
+  taking it out is a test.
 
 ## Designer's calls and assumptions
 
+- **Each quest is done once, and none can be given up.**
 - **A mark is proved by an ID that the ledger makes, and not by a time.** A device can claim any
   time, and can't guess the ID.
 - **Claws and marks are counts in the ledger, as gold is.** A quest then takes claws in the batch

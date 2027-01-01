@@ -32,8 +32,7 @@ metadata:
   `// oxlint-disable-next-line <rule> -- baseline(#236)` on the line above it. Use `#236`, the issue
   that turned the type-aware rules on, in each comment. Never turn the rule off in config, because
   that stops lint checking every new line too. When you fix a baselined site, delete its comment.
-- Never baseline a type assertion. Each one needs the repo owner's approval in a review of its own
-  PR, as code-style says, and a baseline skips that review.
+- Never baseline a type assertion.
 - Never disable `zgeoff/no-jsdoc` or `zgeoff/max-consecutive-line-comments` in code you write,
   inline or by baseline. Put generated output in `ignorePatterns` in `.oxlintrc.json`.
 - Never disable `vers/no-unportable-math`. The simulation core must replay to the same bytes on

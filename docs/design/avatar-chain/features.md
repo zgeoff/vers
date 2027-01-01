@@ -391,7 +391,7 @@ interface FeatureScreen {
 At startup and hourly, the kit opens each retired name's ledger to list and release its holds. Use a
 stable cleanup key per hold. On failure, resume from the open holds next pass. After the last
 release, delete that feature's rows and cursor together. Keep reports until all remaining readers
-pass them. Never reuse retired names.
+pass them. After that, a new feature can take the name.
 
 The kit releases a deleted owner's holds every hour. When the ledger returns `hold-ended`, remove
 the feature's row. A feature that holds items also releases each hold whose terms

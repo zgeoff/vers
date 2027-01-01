@@ -178,7 +178,8 @@ its stats set to zero in turn. Each change must alter the fight's outcome or len
 
 **A hit:**
 
-- Its damage is the skill's `damageMilli` plus the user's `fight/damage`, and never below 0.
+- Its damage is the skill's own plus the user's `fight/damage`, and never below 0. The weapon's own
+  damage is a roll between its lowest and its highest, in a sequence of the engine's own.
 - It hits the first living fighter of the other side, avatars and enemies each in their order.
 - The target loses that much life, and never more than it has. Nothing else stands in between.
 
@@ -244,7 +245,6 @@ the rules file [a new version](./rules-versions.md).
 | Leech, or a skill that heals                                          | A second move, `recover`                                                                                                                                                       |
 | "10% increased" and "20% more"                                        | A `how` on `StatLine`, beside today's plain sum                                                                                                                                |
 | A slow, a stun or a buff                                              | An effect's state gives stat lines, and an attack time follows a `fight/speed` stat. The loop then books the next use again when it changes                                    |
-| A roll between a skill's lowest and highest damage                    | A second number on `Skill`, and a roll of the engine's own                                                                                                                     |
 | Several enemies in one hit, minions, or a skill that triggers another | A target on `Skill`, and moves of their own                                                                                                                                    |
 
 ## Tests
@@ -263,16 +263,15 @@ the rules file [a new version](./rules-versions.md).
   and invents none.
 - **The first engine is only what tests the mechanisms.** A skill has a damage number and an attack
   time, and stats are plain placeholders.
-- **Damage over time isn't a hit.**
 
 ## Designer's calls and assumptions
 
 - **Each roll has its own sequence, and both fighters are part of its name.** One change then moves
   one thing, so two versions of a build can be compared with the same luck.
 - **Chances are in millionths,** so 1% more on a chance of 5% counts.
-- **A skill's damage doesn't roll.** One number is enough to test the loop. Waves and effects still
-  roll.
+- **Damage over time isn't a hit.**
 
 ## Builder decides
 
+- How `Skill` holds a lowest and a highest damage.
 - How stats are stored, and how the engine keeps each effect's state typed without an assertion.

@@ -173,9 +173,8 @@ interface OwnerTransaction {
 **Machines:**
 
 - Keep one machine of each service always running: accounts, game, features, keys, replay and web.
-  In its `fly.toml`, set `auto_stop_machines = 'off'` and `auto_start_machines = false`. In
-  `deploy.config.ts`, set `alwaysOn: true`, so that a release starts a stopped machine, removes a
-  second one, and fails when one isn't running.
+  In its `fly.toml`, set `auto_stop_machines = 'off'` and `auto_start_machines = false`. A release
+  starts a stopped machine, removes a second one, and fails when one isn't running.
 - Build nothing for a machine that sleeps or wakes. Add no call that wakes a service, no extra wait
   for a first request, and no test of sleeping or waking. Make each service start cleanly after a
   restart, a crash or a release, and make its callers try again.

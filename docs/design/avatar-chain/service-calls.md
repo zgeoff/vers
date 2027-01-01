@@ -201,8 +201,8 @@ interface PublicKeys {
   players' port, and the rest of the path goes on unchanged. The web service answers
   [two routes under `/api/accounts/`](./accounts.md#the-web-services-two-routes) itself. The web
   service passes the call and its answer on unchanged. It checks no token, because each service
-  does. It keeps the original limits on how many calls one address makes in a minute, with the lower
-  one for signing in. It never repeats a call.
+  does. It limits how many calls one address makes in a minute, and allows the fewest for signing
+  in. Two accounts that play from one address stay under it. It never repeats a call.
 - A player's call names an avatar, and the service checks that the account in the token owns it. The
   game reads that from its own file. The features service asks `readAccountID`, and remembers the
   answer, because an avatar never changes account.

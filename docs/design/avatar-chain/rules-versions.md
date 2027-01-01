@@ -333,7 +333,7 @@ the recording in every runtime below.
 - **One built file for each version, loaded by both sides.** Keeping an old version alive then costs
   one stored file.
 - **The rules must run on any JavaScript engine,** because the game isn't bound to a browser.
-- **No file or contract reads an old shape** until the owner says that saved avatars matter.
+- **No file or contract reads an old shape.**
 - **The new build finishes the open fight with the rules version that started it.**
 
 ## Designer's calls and assumptions

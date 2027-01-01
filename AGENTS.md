@@ -14,8 +14,7 @@ Aim every design, build and review decision at these goals:
 Design and change vers as if it had no users. Keep no backwards compatibility for stored formats or
 existing game data, in production too. When you change what stored play means in the new core,
 follow [Wiping saved avatars](docs/design/avatar-chain/switch.md#wiping-saved-avatars). Keep the
-player accounts. Never write a migration that deletes data from the production Postgres database
-unless the owner asks for it.
+player accounts.
 
 ## Required reading
 
@@ -30,7 +29,7 @@ and read the architecture doc for the subsystem in full before reasoning from it
 | `ci-design`          | adding or changing a workflow, a job, a step or a dependency pin — with `project-ci-design`               |
 | `testing`            | designing, writing, or reviewing tests — with `project-testing`                                           |
 | `docs-writing`       | writing or editing any committed prose: `docs/`, READMEs, this file, skills — with `project-docs-writing` |
-| `game-lifecycle`     | any work in the activity, replay, or idle packages — the assumptions to drop and the state machines       |
+| `game-lifecycle`     | any work on the original game's activity, replay-old or idle packages                                     |
 | `skill-writing`      | writing or editing a skill                                                                                |
 | `cold-read`          | checking a skill you wrote or changed, before its PR                                                      |
 | `deslop`             | editing the prose of a skill you wrote or changed, before its PR                                          |
@@ -42,17 +41,17 @@ When you write or edit a skill:
 2. Do every step in the "Check it" section of the `skill-writing` skill. In its last step, fill in
    the `## Checks` section of the PR template.
 
-Start at `docs/architecture/overview.md`, the entry point to the system's docs. Learn a subsystem's
-invariants from its doc: grep finds the code but not the rules. Read the doc for the area in full
-before substantial work there:
+For the original game, start at `docs/architecture/overview.md`. Learn a subsystem's invariants from
+its doc: grep finds the code but not the rules. Read the doc for the area in full before substantial
+work there:
 
-- Activities, the seed chain, verification, replay or reconcile:
+- In the original game, activities, the seed chain, verification, replay or reconcile:
   `docs/architecture/game/game-simulation.md`, `docs/architecture/game/replay-verification.md`,
   `docs/architecture/game/seed-chain.md`, `docs/architecture/game/offline-reconcile.md` and
   `docs/architecture/game/glossary.md`.
 - World-map generation, reveal or fog of war: `docs/architecture/game/worldmap.md`.
-- Item and reward rolls, or content entropy: `docs/architecture/game/item-generation.md` and
-  `docs/architecture/game/game-entropy.md`.
+- In the original game, item and reward rolls, or content entropy:
+  `docs/architecture/game/item-generation.md` and `docs/architecture/game/game-entropy.md`.
 
 ## The rebuild
 
@@ -72,12 +71,8 @@ libs/       contracts, the design system, and small shared types
 testing/    the simulator and other tools that only tests import
 ```
 
-- Give code its own module only when more than one thing runs it, when it implements a removable
-  feature, or when a mistake in it can't be undone. Otherwise put it in a folder in the package that
-  runs it. Use
-  [the table of where code lives](docs/design/avatar-chain/architecture.md#where-does-this-live) to
-  place each change.
-- Name a package `@vers/<its folder's name>`.
+- Use [the table of where code lives](docs/design/avatar-chain/architecture.md#where-does-this-live)
+  to place each change.
 - Move original code instead of rewriting it, and bring its tests. Rewrite only what can't do the
   job, and say why in the pull request. Keep what a player sees.
 - Keep the screens and the device apart. The device and the fight rules never run on the page's

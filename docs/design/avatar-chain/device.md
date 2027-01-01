@@ -239,8 +239,8 @@ account never signs out. No other code in the device knows how the avatar plays.
 
 ## Time by example
 
-An activity costs 5 seconds to start, and its longest stage is 30 minutes. The account has a limit
-of 24 hours. The device works with three numbers from
+Suppose that an activity costs 5 seconds to start, and that its longest stage is 30 minutes. The
+account has a limit of 24 hours. The device works with three numbers from
 [the account's row](./device-store.md#contracts): the time left at the last reply, when that reply
 came, and the play not delivered yet.
 

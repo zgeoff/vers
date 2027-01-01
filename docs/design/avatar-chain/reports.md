@@ -61,7 +61,6 @@ interface StoredFigure {
 interface Worn {
   readonly itemID: ItemID;
   readonly class: ItemClass;
-  readonly lentBy: Lender | null; // always null until something lends
 }
 
 // libs/report. A figure that a feature may send, under its own name alone

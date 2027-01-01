@@ -19,13 +19,13 @@ flowchart LR
   N["every night"] --> D["each feature deleted"]
 ```
 
-| Command                            | What it does                                                              |
-| ---------------------------------- | ------------------------------------------------------------------------- |
-| `bun run lint`                     | Runs the [import rules](#import-rules) and the rules for the fight's code |
-| `bunx turbo boundaries`            | Refuses an import that the importer's `package.json` doesn't declare      |
-| `bun run walls`                    | Runs [vers's own checks](#the-checks-that-vers-keeps)                     |
-| `bun run walls --write`            | Writes the generated lists and `walls.json` again                         |
-| `bun run walls --delete <feature>` | [Removes one feature](#take-each-feature-out), in a copy of the repo      |
+| Command                         | What it does                                                                   |
+| ------------------------------- | ------------------------------------------------------------------------------ |
+| `bun run lint`                  | Runs the [import rules](#import-rules) and the rules for the fight's code      |
+| `bunx turbo boundaries`         | Refuses an import that the importer's `package.json` doesn't declare           |
+| `bun run walls`                 | Runs [vers's own checks](#the-checks-that-vers-keeps)                          |
+| `bun run walls --write`         | Writes the generated lists and `walls.json` again                              |
+| `bun run walls --delete <name>` | [Removes one feature or effect](#take-each-feature-out), in a copy of the repo |
 
 ## Import rules
 
@@ -85,9 +85,8 @@ can make replay diverge and leave the fight unpaid. Enforce the list with one li
 
 ## The checks that vers keeps
 
-1. **The generated lists are fresh,** and each feature and effect is in its list. No folder has the
-   name of a removed feature. This stops a feature that nobody loads, and a new one that inherits a
-   removed one's rows.
+1. **The generated lists are fresh,** and each feature and effect is in its list. This stops a
+   feature that nobody loads.
 2. **The core's public names match `walls.json`.** The file at the repo's root lists the name of
    each export of `fight`, `item`, `ledger`, `play`, `feature`, `stats` and `report`. A new name
    then shows in the diff, and stops a quiet change that every feature comes to depend on.
