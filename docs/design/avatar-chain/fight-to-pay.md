@@ -39,9 +39,10 @@ flowchart LR
    plan goes on, the next fight starts at that moment, on a path of its own.
 4. **The device sends what it saved,** in order, and during the fight too. It sends the same play
    again until the game answers, and the game skips what it already stored.
-5. **The game settles the fight.** The replay service plays it again. When the two agree, the game
-   pays. It rolls the loot here, from a key that the device never sees, so no screen can show a drop
-   before this. An avatar's fights settle one at a time, in the order that they were played.
+5. **The game settles the fight.** The replay service plays it again. When its result matches what
+   the device sent, the game pays. It rolls the loot here, from a key that the device never sees, so
+   no screen can show a drop before this. An avatar's fights settle one at a time, in the order that
+   they were played.
 6. **The screen reads the loot** once the game says that the fight is settled.
 
 A tab, a worker, the connection or a service can stop at any point. Each part goes on from what it
@@ -101,8 +102,8 @@ limit: a month away is all played.
 ### No connection
 
 The device has the rules, the content, the map near the avatar and the gear that it wears, so the
-next fights start as usual. The screen says that the loot waits for a connection. Two things can't
-be done without one:
+next fights start as usual. The screen says that the loot waits for a connection. These can't be
+done without one:
 
 - **Putting on an item that the device hasn't prepared.** The game sets an item aside for the device
   before the avatar can wear it, so that nobody can sell it meanwhile. What the avatar wears is

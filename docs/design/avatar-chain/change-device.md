@@ -93,8 +93,8 @@ The device calls these from `signIn` and `signOut`, which are in
 **What each answer does to unsent play:**
 
 - Of the game's answers, only these remove unsent play: `never`, `history-ended`, a `resend` that
-  the device can't meet, and a sign-in that gives a new history.
-  [Every way that play is lost](./fight-to-pay.md#every-way-that-play-is-lost) says when each comes.
+  the device can't meet, and a sign-in that gives a new history. For when each comes, see
+  [Every way that play is lost](./fight-to-pay.md#every-way-that-play-is-lost).
 - An expired or replaced session, `not-found` and a missing answer remove nothing. The device keeps
   the play, and asks for a sign-in when the session is gone.
 - When an answer ends a history, the device marks the avatar, opens it at once and saves the
@@ -183,7 +183,8 @@ On the real handlers and on real IndexedDB, and in random orders in the simulato
 ## Accepted risks
 
 - **A takeover and a sign-out [lose unsent play](./fight-to-pay.md#every-way-that-play-is-lost).**
-  They reach a player who used two devices, or who signed out with play unsent. Each warns first.
+  This happens to a player who used two devices, or who signed out with play unsent. The player is
+  warned before each.
 - **A device with no connection plays on after its avatar was deleted or taken over.** It can't
   know. At its next contact it says what was lost.
 
