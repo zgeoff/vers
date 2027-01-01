@@ -1,11 +1,19 @@
+import { MAX_WORN } from '@vers/report';
 import type { StatName } from '@vers/stats';
 import { z } from 'zod/mini';
+import { isSlotID } from '../is-slot-id';
 import { isNodeID } from '../map/is-node-id';
 
 export function buildSchemas() {
   const IDSchema = z.string().check(z.regex(/^[a-zA-Z0-9_-]+$/u));
   const ItemIDSchema = z.string().check(z.regex(/^[a-zA-Z0-9_/:-]+$/u));
   const ItemClassSchema = z.string().check(z.regex(/^[a-zA-Z0-9_/-]+$/u));
+  const SlotSchema = z.string().check(z.refine(isSlotID));
+
+  const WornSchema = z
+    .record(SlotSchema, ItemIDSchema)
+    .check(z.refine((worn) => Object.keys(worn).length <= MAX_WORN));
+
   const NodeSchema = z.string().check(z.refine(isNodeID));
   const TimeSchema = z.int().check(z.minimum(0));
   const StageIDSchema = z.string().check(z.refine(isStageID));
@@ -50,6 +58,8 @@ export function buildSchemas() {
     IDSchema,
     ItemIDSchema,
     ItemClassSchema,
+    SlotSchema,
+    WornSchema,
     NodeSchema,
     TimeSchema,
     StageIDSchema,

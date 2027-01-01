@@ -1,6 +1,5 @@
 import type { Build } from '@vers/fight';
 import { buildProgress } from './build-progress';
-import { SLOTS } from './constants';
 import type { BuildChoices, ContentDocument } from './types';
 
 export function pickBuild(content: ContentDocument, xp: number, choices: BuildChoices): Build {
@@ -10,8 +9,7 @@ export function pickBuild(content: ContentDocument, xp: number, choices: BuildCh
 
   // content can drop a skill that an avatar chose under an older version
   const skill = skills.find((candidate) => candidate.id === choices.skillID) ?? skills[0];
-  const worn = { ...choices.lines, weapon: choices.lines.weapon ?? gear.startingWeapon };
-  const lines = SLOTS.flatMap((slot) => worn[slot] ?? []);
+  const lines = gear.slots.flatMap((slot) => choices.lines.get(slot.id) ?? slot.emptyLines);
 
   return {
     level,

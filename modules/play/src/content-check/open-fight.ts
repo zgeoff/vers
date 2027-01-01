@@ -54,8 +54,7 @@ export function openFight(rules: Rules, content: ContentDocument, start: Start) 
     body: {
       run: { kind: 'start', nodeID, activityID: start.activity },
       marks: start.marks.map((mark) => ({ name: mark.name, grantID: mark.grantID })),
-      weapon: null,
-      'body-armour': null,
+      worn: {},
     },
   });
 

@@ -9,6 +9,7 @@
   },
   "include": [
     "../libs/canonical-json/src/**/*.ts",
+    "../libs/report/src/**/*.ts",
     "chain/src/**/*.ts",
     "effect-*/src/**/*.ts",
     "fight/src/**/*.ts",

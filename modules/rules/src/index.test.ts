@@ -27,8 +27,7 @@ function setupTest() {
     body: {
       run: { kind: 'start', activityID: 'map-fight', nodeID: '0_0' },
       marks: [],
-      weapon: null,
-      'body-armour': null,
+      worn: {},
     },
   };
 
@@ -41,8 +40,19 @@ function setupTest() {
     { ...tap, body: { ...tap.body, extra: 1 } },
     { ...tap, body: { ...tap.body, run: { ...tap.body.run, nodeID: '01_0' } } },
     { ...tap, body: { run: tap.body.run, marks: [] } },
-    { ...tap, body: { ...tap.body, weapon: 'a sword' } },
-    { kind: 'wear', body: { slot: 'ring', itemID: 'ring1' } },
+    { ...tap, body: { ...tap.body, worn: { weapon: 'a sword' } } },
+    { ...tap, body: { ...tap.body, worn: { weapon: null } } },
+    { ...tap, body: { ...tap.body, worn: { 'a slot': 'sword1' } } },
+    {
+      ...tap,
+      body: {
+        ...tap.body,
+        worn: Object.fromEntries(
+          Array.from({ length: 11 }, (_, index) => [`slot-${index}`, `ring${index}`]),
+        ),
+      },
+    },
+    { kind: 'wear', body: { slot: 'a slot', itemID: 'ring1' } },
     { kind: 'wear', body: { slot: 'weapon', itemID: '' } },
     { kind: 'wear', body: { slot: 'weapon', itemID: 'sword1', extra: 1 } },
     { kind: 'choose-skill', body: { skillID: null } },
@@ -139,7 +149,7 @@ test('it lets a player start exactly where the world map lets them travel', () =
       mapSeed,
       records: {
         read: (key) =>
-          key.kind === 'node' ? { shape: 3, starts: 0, isCleared: cleared.has(key.id) } : undefined,
+          key.kind === 'node' ? { shape: 4, starts: 0, isCleared: cleared.has(key.id) } : undefined,
       },
     };
 
@@ -195,9 +205,9 @@ test('it pays once and uses the same outcome from a running stage and a fresh re
 
   expect(answer).toStrictEqual({
     kind: 'applied',
-    core: { shape: 3, xp: 45, playedMs: 7501, openStage: null },
+    core: { shape: 4, xp: 45, playedMs: 7501, openStage: null },
     playedMs: 2501,
-    puts: [{ key: { kind: 'node', id: '0_0' }, value: { shape: 3, starts: 1, isCleared: true } }],
+    puts: [{ key: { kind: 'node', id: '0_0' }, value: { shape: 4, starts: 1, isCleared: true } }],
     pay: {
       marks: [],
       drops: [{ enemy: 'wolf', count: 2 }],
@@ -280,7 +290,7 @@ test('it never writes unreadable start counts or played time', () => {
   const max = Number.MAX_SAFE_INTEGER;
 
   const records: ApplyInput['records'] = {
-    read: (key) => (key.kind === 'node' ? { shape: 3, starts: max, isCleared: false } : undefined),
+    read: (key) => (key.kind === 'node' ? { shape: 4, starts: max, isCleared: false } : undefined),
   };
 
   expect(() => rules.applyEntry({ ...input, records }, core, body)).toThrow(RangeError);

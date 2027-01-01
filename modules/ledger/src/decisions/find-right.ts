@@ -14,5 +14,5 @@ export function findRight(
 
   const owned = state.items.find((row) => row.item.id === itemID && row.owner === avatarID);
 
-  return owned ? { item: owned.item, lentBy: null } : null;
+  return owned ? { item: owned.item } : null;
 }

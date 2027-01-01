@@ -1,4 +1,4 @@
-import { parseBuildRecord } from '@vers/rules/contract';
+import { collectWornIDs, parseBuildRecord } from '@vers/rules/contract';
 import type { Tx } from '@vers/sqlite';
 import { readTipRecords } from '../delivery/read-tip-records';
 import { play } from '../storage/play';
@@ -8,8 +8,7 @@ import { play } from '../storage/play';
 export function returnUnworn(tx: Tx, avatarID: string, nowMs: number) {
   const records = [...readTipRecords(tx, avatarID).values()];
   const record = records.find((stored) => stored.key.kind === 'build');
-  const build = parseBuildRecord(record?.value);
-  const worn = [build.weapon, build['body-armour']].filter((itemID) => itemID !== null);
+  const worn = collectWornIDs(parseBuildRecord(record?.value).worn);
 
   tx.all(
     play

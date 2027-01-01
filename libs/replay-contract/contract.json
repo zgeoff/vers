@@ -512,7 +512,7 @@
                           }
                         },
                         "worn": {
-                          "maxItems": 2,
+                          "maxItems": 10,
                           "type": "array",
                           "items": {
                             "type": "object",

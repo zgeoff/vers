@@ -6,6 +6,7 @@ test('it lists each package whose code is built into the rules file', async () =
 
   expect(packages.filter((path) => !path.startsWith('modules/effect-'))).toStrictEqual([
     'libs/canonical-json',
+    'libs/report',
     'modules/chain',
     'modules/fight',
     'modules/item',

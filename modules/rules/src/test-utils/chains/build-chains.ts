@@ -60,7 +60,7 @@ export function buildChains(): ReadonlyArray<SharedChain> {
 
   const start = {
     kind: opening.kind,
-    body: { ...opening.body, weapon: null, 'body-armour': null },
+    body: { ...opening.body, worn: {} },
   };
 
   const sword: WearFact = {
@@ -96,8 +96,50 @@ export function buildChains(): ReadonlyArray<SharedChain> {
 
   const armedStart = {
     ...start,
-    body: { ...start.body, weapon: sword.id, 'body-armour': vest.id },
+    body: { ...start.body, worn: { weapon: sword.id, 'body-armour': vest.id } },
   };
+
+  const helmet: WearFact = {
+    kind: 'wear',
+    id: `${'a'.repeat(64)}:5:cap`,
+    class: 'helmet',
+    lines: [{ stat: 'fight/life', amount: 3000 }],
+    rightID: 'right3',
+  };
+
+  const leftRing: WearFact = {
+    kind: 'wear',
+    id: `${'a'.repeat(64)}:6:band`,
+    class: 'ring',
+    lines: [{ stat: 'fight/damage', amount: 500 }],
+    rightID: 'right4',
+  };
+
+  const rightRing: WearFact = { ...leftRing, id: `${'a'.repeat(64)}:8:band`, rightID: 'right5' };
+  const ringSlot = { takes: ['ring'], emptyLines: [] };
+
+  const ringed: ContentDocument = {
+    ...toughWolf,
+    gear: {
+      ...content.gear,
+      slots: [
+        ...content.gear.slots,
+        { id: 'helmet', title: 'Helmet', takes: ['helmet'], emptyLines: [] },
+        { ...ringSlot, id: 'ring-1', title: 'Left ring' },
+        { ...ringSlot, id: 'ring-2', title: 'Right ring' },
+      ],
+    },
+  };
+
+  const trinkets = { helmet: helmet.id, 'ring-1': leftRing.id, 'ring-2': rightRing.id };
+
+  const wearTrinkets = Object.entries(trinkets).map(([slot, itemID]) => ({
+    kind: 'wear',
+    body: { slot, itemID },
+  }));
+
+  const ringedStart = { ...start, body: { ...start.body, worn: trinkets } };
+  const ringedFrom = { ...buildFrom(0), puts: [buildWorn(trinkets)] };
 
   const neighbour = {
     kind: start.kind,
@@ -253,30 +295,73 @@ export function buildChains(): ReadonlyArray<SharedChain> {
       'wear-moved-class',
       [
         { ...wearSword, body: { ...wearSword.body, slot: 'body-armour' } },
-        { ...start, body: { ...start.body, 'body-armour': sword.id } },
+        { ...start, body: { ...start.body, worn: { 'body-armour': sword.id } } },
       ],
       {
         facts: [fact, sword],
-        from: {
-          ...buildFrom(0),
-          puts: [
-            {
-              key: { kind: 'build', id: 'build' },
-              value: { shape: 3, weapon: sword.id, 'body-armour': null, skillID: null },
-            },
-          ],
-        },
+        from: { ...buildFrom(0), puts: [buildWorn({ weapon: sword.id })] },
         content: {
           ...content,
-          gear: { ...content.gear, slots: [{ class: 'sword', slot: 'body-armour' }] },
+          gear: {
+            ...content.gear,
+            slots: content.gear.slots.map((slot) => ({
+              id: slot.id,
+              title: slot.title,
+              emptyLines: slot.emptyLines,
+              takes: slot.id === 'weapon' ? ['axe'] : ['sword'],
+            })),
+          },
         },
       },
     ),
+    chain('helmet-and-two-rings', [...wearTrinkets, ringedStart, close], {
+      facts: [fact, helmet, leftRing, rightRing],
+      content: ringed,
+    }),
+
+    // the content took the helmet's slot away, and the second ring's takes rings no more
+    chain('freed-by-a-start', [ringedStart, close], {
+      facts: [fact, helmet, leftRing, rightRing],
+      from: ringedFrom,
+      content: {
+        ...ringed,
+        gear: {
+          ...ringed.gear,
+          slots: [
+            ...content.gear.slots,
+            { ...ringSlot, id: 'ring-1', title: 'Left ring' },
+            { ...ringSlot, id: 'ring-2', title: 'Right ring', takes: ['charm'] },
+          ],
+        },
+      },
+    }),
+    chain('freed-by-a-choice', [wearSword], {
+      facts: [sword, helmet, leftRing, rightRing],
+      from: ringedFrom,
+      content: toughWolf,
+    }),
+    chain(
+      'taken-out-of-a-lost-slot',
+      [
+        { kind: 'wear', body: { slot: 'helmet', itemID: null } },
+        { kind: 'wear', body: { slot: 'helmet', itemID: null } },
+      ],
+      { from: ringedFrom, content: toughWolf },
+    ),
+    chain('wear-lost-slot', [{ kind: 'wear', body: { slot: 'helmet', itemID: helmet.id } }], {
+      facts: [helmet],
+      from: ringedFrom,
+      content: toughWolf,
+    }),
   ];
 }
 
 function buildFrom(xp: number) {
-  return { core: { shape: 3, xp, playedMs: 0, openStage: null }, puts: [], pay: null };
+  return { core: { shape: 4, xp, playedMs: 0, openStage: null }, puts: [], pay: null };
+}
+
+function buildWorn(worn: Readonly<Record<string, string>>) {
+  return { key: { kind: 'build', id: 'build' }, value: { shape: 4, worn, skillID: null } };
 }
 
 // a stage that version 7 opened
@@ -284,7 +369,7 @@ function buildFromStage(avatarID: string) {
   return {
     ...buildFrom(0),
     core: {
-      shape: 3,
+      shape: 4,
       xp: 0,
       playedMs: 5000,
       openStage: {

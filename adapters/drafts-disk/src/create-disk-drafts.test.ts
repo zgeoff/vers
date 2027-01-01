@@ -18,7 +18,7 @@ function setupTest() {
 
   const content = {
     contentVersion: '1',
-    gear: { slots: [], startingWeapon: [], skills: [skill] as const },
+    gear: { slots: [], skills: [skill] as const },
     activities: [],
     encounter: {
       contentVersion: '1',

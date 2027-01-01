@@ -12,6 +12,7 @@ test('it refuses planted violations of each inventory check', () => {
     tables: ['x'],
     workshopNames: ['modules/rules/package.json'],
     toyNames: [{ path: 'modules/play/src/pay.ts', name: 'quests' }],
+    slotNames: ['modules/device/src/read-worn.ts'],
   });
 
   expect(faults).toStrictEqual([
@@ -38,6 +39,11 @@ test('it refuses planted violations of each inventory check', () => {
       check: 10,
       message:
         'modules/play/src/pay.ts names quests. Find it through its generated list, or move the code into its own folder.',
+    },
+    {
+      check: 11,
+      message:
+        'modules/device/src/read-worn.ts names a gear slot. Loop over the slots of the content, or over what is worn.',
     },
   ]);
 });

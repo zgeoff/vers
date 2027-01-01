@@ -77,10 +77,9 @@ const build = pickBuild(content, core.xp);
 ```
 
 `pickBuild` combines the level's [stat lines](./engine-effects.md) with
-[what the avatar wears](./avatar-build.md) and its chosen skill. An empty weapon slot gets the
-starting weapon's lines. Keep these replaceable defaults inside the
-[versioned rules](./rules-versions.md#what-a-version-covers). The starter needs no ledger item or
-content field. Core tests supply their own defaults.
+[what the avatar wears](./avatar-build.md) and its chosen skill. The starting weapon is
+[the empty weapon slot's lines](./avatar-build.md#the-slots) in the content, so it needs no ledger
+item. Core tests supply their own lines.
 
 The placeholder starting weapon attacks every 1,250 ms, as in the live game. Each hit rolls 10 to 20
 damage, as in the live game.

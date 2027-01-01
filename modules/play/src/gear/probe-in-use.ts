@@ -1,4 +1,5 @@
 import type { ItemID } from '@vers/ledger-contract';
+import { collectWornIDs, isJson, parseBuildRecord } from '@vers/rules/contract';
 import type { Tx } from '@vers/sqlite';
 import { play } from '../storage/play';
 
@@ -18,10 +19,7 @@ function probeBuild(read: Tx['all'], avatarID: string, itemID: ItemID) {
   const build: unknown = JSON.parse(record?.value_json ?? 'null');
 
   return (
-    typeof build === 'object' &&
-    build !== null &&
-    (('weapon' in build && build.weapon === itemID) ||
-      ('body-armour' in build && build['body-armour'] === itemID))
+    build !== null && isJson(build) && collectWornIDs(parseBuildRecord(build).worn).includes(itemID)
   );
 }
 

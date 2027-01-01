@@ -183,9 +183,8 @@ test('it keeps the open stage and the new build through a choice', async () => {
     build: {
       key: { kind: 'build', id: 'build' },
       value: {
-        shape: 3,
-        weapon: ctx.sword.id,
-        'body-armour': ctx.vest.id,
+        shape: 4,
+        worn: { weapon: ctx.sword.id, 'body-armour': ctx.vest.id },
         skillID: 'heavy-swing',
       },
     },

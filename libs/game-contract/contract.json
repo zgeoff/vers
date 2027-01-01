@@ -1859,10 +1859,9 @@
                                 "type": "string",
                                 "minLength": 1,
                                 "pattern": "^[^\\uD800-\\uDFFF]+$"
-                              },
-                              "lentTo": { "type": "null" }
+                              }
                             },
-                            "required": ["kind", "item", "feature", "holdID", "lentTo"],
+                            "required": ["kind", "item", "feature", "holdID"],
                             "additionalProperties": false
                           }
                         ]
@@ -3633,7 +3632,6 @@
                             "additionalProperties": false
                           }
                         },
-                        "lentTo": { "type": "null" },
                         "endedAtMs": {
                           "anyOf": [
                             {
@@ -3645,15 +3643,7 @@
                           ]
                         }
                       },
-                      "required": [
-                        "economy",
-                        "holdID",
-                        "owner",
-                        "itemID",
-                        "terms",
-                        "lentTo",
-                        "endedAtMs"
-                      ],
+                      "required": ["economy", "holdID", "owner", "itemID", "terms", "endedAtMs"],
                       "additionalProperties": false
                     },
                     { "type": "null" }
@@ -3776,7 +3766,6 @@
                           "additionalProperties": false
                         }
                       },
-                      "lentTo": { "type": "null" },
                       "endedAtMs": {
                         "anyOf": [
                           {
@@ -3788,15 +3777,7 @@
                         ]
                       }
                     },
-                    "required": [
-                      "economy",
-                      "holdID",
-                      "owner",
-                      "itemID",
-                      "terms",
-                      "lentTo",
-                      "endedAtMs"
-                    ],
+                    "required": ["economy", "holdID", "owner", "itemID", "terms", "endedAtMs"],
                     "additionalProperties": false
                   }
                 }
@@ -4286,10 +4267,9 @@
                             "type": "string",
                             "minLength": 1,
                             "pattern": "^[^\\uD800-\\uDFFF]+$"
-                          },
-                          "lentTo": { "type": "null" }
+                          }
                         },
-                        "required": ["kind", "item", "feature", "holdID", "lentTo"],
+                        "required": ["kind", "item", "feature", "holdID"],
                         "additionalProperties": false
                       }
                     ]
@@ -4577,7 +4557,7 @@
                             "maximum": 9007199254740991
                           },
                           "worn": {
-                            "maxItems": 2,
+                            "maxItems": 10,
                             "type": "array",
                             "items": {
                               "type": "object",
@@ -4591,10 +4571,9 @@
                                   "type": "string",
                                   "minLength": 1,
                                   "pattern": "^[^\\uD800-\\uDFFF]+$"
-                                },
-                                "lentBy": { "type": "null" }
+                                }
                               },
-                              "required": ["itemID", "class", "lentBy"],
+                              "required": ["itemID", "class"],
                               "additionalProperties": false
                             }
                           },

@@ -125,7 +125,7 @@ export function registerGear(suite: Checks) {
     const listed = { ...initial, holds: [hold] };
 
     expect(collectGear(listed, 'ada', null)).toStrictEqual([
-      { kind: 'held', item: sword, feature: 'market', holdID: 'listing', lentTo: null },
+      { kind: 'held', item: sword, feature: 'market', holdID: 'listing' },
     ]);
   });
 
@@ -177,7 +177,6 @@ export function registerGear(suite: Checks) {
 
     expect(findRight(initial, 'ada', 'sword')).toStrictEqual({
       item: sword,
-      lentBy: null,
     });
   });
 

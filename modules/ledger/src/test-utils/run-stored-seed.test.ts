@@ -158,7 +158,7 @@ test('it reopens the original equipment lines and mint receipt after crafting', 
   ).toStrictEqual([
     { items: [sword], counts: [] },
     null,
-    { item: { ...sword, id: 'new', madeFrom: ['sword'] }, lentBy: null },
+    { item: { ...sword, id: 'new', madeFrom: ['sword'] } },
   ]);
 });
 

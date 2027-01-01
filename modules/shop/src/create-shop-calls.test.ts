@@ -126,7 +126,6 @@ test('it lists only free priced gear', async () => {
       item: { ...ctx.item, id: 'held' },
       holdID: 'h',
       feature: 'market',
-      lentTo: null,
     },
     { kind: 'free', item: { ...ctx.item, id: 'other', class: 'constructor' } },
   );
@@ -262,7 +261,6 @@ test('it pages past a held last item even when there are no offers', async () =>
       kind: 'held',
       feature: 'market',
       holdID: String(index),
-      lentTo: null,
       item: { ...ctx.item, id: String(1000 + index) },
     });
   }

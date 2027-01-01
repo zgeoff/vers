@@ -43,7 +43,7 @@ test('it derives the starter key from the actual closing entry', async () => {
   const starter = runFixtures(rules).starter;
 
   expect(starter.closing.id).toBe(
-    'ef690beae7c0f0ee0b47da8a02e2a2aa729b1f44a8e1223362e2626eded6b23b',
+    '241cefcd25cd73606d81e0229986e1749aeb35956ab0dc7ccc5b4e4c63695512',
   );
 
   expect(starter.steps).toHaveLength(1);

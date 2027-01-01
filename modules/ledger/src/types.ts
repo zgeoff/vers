@@ -46,10 +46,7 @@ export interface LedgerTransaction {
   readonly readBatch: (
     key: string,
   ) => { readonly items: ReadonlyArray<Item>; readonly counts: ReadonlyArray<Count> } | null;
-  readonly readRight: (
-    avatarID: AvatarID,
-    itemID: ItemID,
-  ) => { readonly item: Item; readonly lentBy: null } | null;
+  readonly readRight: (avatarID: AvatarID, itemID: ItemID) => { readonly item: Item } | null;
 }
 
 export type MintBatch = ReadonlyDeep<z.output<ReturnType<typeof buildMintBatchSchema<StatName>>>>;

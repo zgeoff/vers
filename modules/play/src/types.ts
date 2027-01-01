@@ -23,7 +23,6 @@ import type {
   SentFact,
   SentWearFact,
   SharedChain,
-  WornItem,
 } from '@vers/rules';
 import type { SQLiteFile } from '@vers/sqlite';
 import type { TestAccounts } from './test-accounts/types';
@@ -246,7 +245,7 @@ export type Proof =
       readonly drops: ReadonlyArray<Drop>;
 
       // what the avatar wore when it opened the stage that this entry closes
-      readonly worn: ReadonlyArray<WornItem>;
+      readonly worn: ReadonlyArray<Worn>;
     }
   | { readonly kind: 'stopped'; readonly reason: 'crashed' | 'deadline' | 'file-broken' };
 
@@ -289,11 +288,6 @@ export interface ReportPage {
 
 export interface PlayReport extends Report {
   readonly stream: 'play';
-  readonly worn: ReadonlyArray<OwnWorn>;
-}
-
-interface OwnWorn extends Worn {
-  readonly lentBy: null;
 }
 
 export type AccountAnswer =

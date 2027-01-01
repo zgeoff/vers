@@ -35,6 +35,10 @@ export function formatNotice(notice: Notice, name: string): NoticeText {
       title: 'The game went back in time',
       text: 'The game was restored from a backup, so your newest trades and sales were undone.',
     }))
+    .with('game-changed', () => ({
+      title: 'The game changed',
+      text: 'An update changed how the game plays, so every avatar starts again.',
+    }))
     .otherwise(() => ({
       title: 'Some play has ended',
       text: `The game ended the play of ${name} on this device.`,

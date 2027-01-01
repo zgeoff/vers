@@ -161,8 +161,7 @@ export async function runJourney(journey: Journey) {
       body: {
         run: { kind: 'start', activityID, nodeID },
         marks: [],
-        weapon: null,
-        'body-armour': null,
+        worn: {},
       },
     });
 

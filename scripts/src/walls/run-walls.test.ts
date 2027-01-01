@@ -25,6 +25,7 @@ function setupTest() {
   };
 
   write('walls.json', JSON.stringify(walls));
+  write('modules/play/starting-content.json', '{"gear":{"slots":[{"id":"weapon"}]}}');
 
   for (const folder of walls.core) {
     write(

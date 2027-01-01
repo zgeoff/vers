@@ -1,9 +1,9 @@
+import { collectWornIDs } from '@vers/rules/contract';
 import { match } from 'ts-pattern';
 import { queueRequest } from '../delivery/queue-request';
 import { readAnswer } from '../delivery/read-answer';
 import { readWorn } from '../play/read-worn';
 import type { Run } from '../types';
-import { collectWornIDs } from './collect-worn-ids';
 import { findUsableRight } from './find-usable-right';
 import { prepareRight } from './prepare-right';
 

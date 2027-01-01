@@ -527,7 +527,7 @@ test('it keeps the steps and the build of a stage through a choice, and reports 
   });
 
   const key = { kind: 'build', id: 'build' };
-  const value = { shape: 3, weapon: null, 'body-armour': null, skillID: 'heavy-swing' };
+  const value = { shape: 4, worn: {}, skillID: 'heavy-swing' };
 
   const choice = buildEntry({
     ...fields,
@@ -583,7 +583,7 @@ test('it keeps the steps and the build of a stage through a choice, and reports 
   }).toStrictEqual({
     chosen: { steps: [{ id: step.id }], records },
     closed: { steps: [], records },
-    worn: [[{ itemID: 'sword', class: 'weapon', lentBy: null }]],
+    worn: [[{ itemID: 'sword', class: 'weapon' }]],
   });
 });
 

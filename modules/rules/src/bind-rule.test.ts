@@ -30,8 +30,7 @@ function setupTest() {
     body: {
       run: { kind: 'start', activityID: 'map-fight', nodeID: '0_0' },
       marks: [],
-      weapon: null,
-      'body-armour': null,
+      worn: {},
     },
   });
 

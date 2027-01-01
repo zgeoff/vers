@@ -427,7 +427,7 @@ test.skipIf(slow)(
 test.skipIf(slow)('it gives up a released drop once and detects altered observations', async () => {
   const source = await import('./start-world.ts');
   const checks = await import('./check-world.ts');
-  const world = await source.startWorld();
+  const world = await source.startWorld(9);
 
   try {
     const device = await world.open();

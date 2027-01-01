@@ -1,4 +1,4 @@
-import type { AvatarID, ItemClass, ItemID, Party } from '@vers/ledger-contract';
+import type { AvatarID, ItemClass, ItemID } from '@vers/ledger-contract';
 import type { FigureName } from './names.generated';
 
 export interface Report {
@@ -25,13 +25,6 @@ interface StoredFigure {
 export interface Worn {
   readonly itemID: ItemID;
   readonly class: ItemClass;
-  readonly lentBy: Lender | null;
 }
 
 export type OwnFigure<ID extends string> = Figure & { readonly name: `${ID}/${string}` };
-
-export interface Lender {
-  readonly feature: string;
-  readonly holdID: string;
-  readonly owner: Party;
-}

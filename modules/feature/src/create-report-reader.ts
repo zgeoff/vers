@@ -3,6 +3,7 @@ import { metrics } from '@opentelemetry/api';
 import type { BatchObservableCallback } from '@opentelemetry/api';
 import { unbuilt } from '@vers/caller';
 import type { CallsToGame, ReportPage } from '@vers/play/contract';
+import { MAX_WORN } from '@vers/report';
 import { ReplacedError, StorageError, createQueries } from '@vers/sqlite';
 import type { SQLiteFile, Tx } from '@vers/sqlite';
 import { z } from 'zod';
@@ -46,7 +47,6 @@ const figureSchema = z.strictObject({
 const wornSchema = z.strictObject({
   itemID: z.string().min(1),
   class: z.string().min(1),
-  lentBy: z.null(),
 });
 
 const reportSchema = z
@@ -55,7 +55,7 @@ const reportSchema = z
     avatarID: z.string().min(1),
     number: z.int().positive(),
     playedAtMs: z.int().nonnegative(),
-    worn: z.array(wornSchema).max(2),
+    worn: z.array(wornSchema).max(MAX_WORN),
     figures: z.array(figureSchema).min(1).max(200),
   })
   .refine(

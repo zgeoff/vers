@@ -12,7 +12,6 @@ export function buildGearRowSchema<Stat extends string>(stat: z.ZodType<Stat, St
       item,
       feature: nameSchema,
       holdID: nameSchema,
-      lentTo: z.null(),
     }),
   ]);
 }

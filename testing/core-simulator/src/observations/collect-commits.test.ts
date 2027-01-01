@@ -3,7 +3,7 @@ import { collectCommits } from './collect-commits';
 
 test('it joins a report only to its own committed settlement', () => {
   const commits = collectCommits();
-  const report = { stream: 'play', avatarID: 'a', number: 1, figures: [] };
+  const report = { stream: 'play', avatarID: 'a', number: 1, worn: [], figures: [] };
   const row = { kind: 'report', avatar: 'a', id: 1, value: JSON.stringify(report) };
 
   commits.record([row, { kind: 'paid', avatar: 'a', id: 'first', value: 5 }]);

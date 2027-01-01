@@ -1,8 +1,9 @@
 # What an avatar wears and uses
 
-A player picks a weapon, body armour and one skill. A change made during a fight, even with no
-connection, counts from the next fight. At each start, the device and the replay service build the
-same fighter from the avatar's choices, the game's facts about the items and that start's content.
+A player picks an item for each gear slot of the content, and one skill. A change made during a
+fight, even with no connection, counts from the next fight. At each start, the device and the replay
+service build the same fighter from the avatar's choices, the game's facts about the items and that
+start's content.
 
 ## Shape
 
@@ -19,6 +20,18 @@ flowchart LR
 ```
 
 ## Contracts
+
+### The slots
+
+```ts
+// modules/rules, in the content's gear. A new slot, or a second one for rings, needs no code
+interface SlotContent {
+  id: Slot;
+  title: string;
+  takes: ReadonlyArray<ItemClass>; // two slots can take one class
+  emptyLines: ReadonlyArray<StatLine>; // what the slot adds while nothing is in it
+}
+```
 
 ### A choice
 
@@ -110,12 +123,16 @@ damage and attack times. Gear never changes the choice.
 - The avatar screen lists the avatar's own gear through
   [`readGoods`](./delivery.md#what-the-device-reads). It offers Wear only for free items, and marks
   a held one.
-- The content holds the only list of slots, in order. Each slot has a title and the classes that it
-  takes, so two ring slots can take one class. Taking a slot away frees the item that was in it.
+- Keep the only list of slots in the content, in order, with at most ten.
+- When a slot is gone from the content, or no longer takes the item's class, the next start still
+  names the item, adds none of its lines and removes it from the build record. A `wear` choice
+  removes each item whose slot is gone. The player can sell the item once the game has settled that
+  entry and has the right back.
+- The player can empty a slot that is gone from the content while the build record still fills it.
 - A rule refuses an extra field, a wrong slot or an unknown skill as `malformed`, and a missing fact
   as `not-revealed`. The device then writes nothing, and says how to choose again.
-- A choice has the role `other`, a `playedMs` of 0 and no pay. It changes one field of the build
-  record, and never the core, the steps, the clock or the plan.
+- A choice has the role `other`, a `playedMs` of 0 and no pay. It changes the build record, and
+  never the core, the steps, the clock or the plan.
 - The device saves the entry and the record in one write, before it shows the choice or starts
   another fight.
 - A choice made while a stage is open uses that stage's version. Delivery takes it for as long as it
@@ -127,8 +144,8 @@ damage and attack times. Gear never changes the choice.
 
 - Every start, a repeat included, reads the build record. When its items differ from the tap's, the
   rule refuses with `build-differs`, even for two swords with equal lines.
-- `pickBuild` takes the level's lines, then each worn item's, in slot order. Only an empty weapon
-  slot gets the starting weapon's lines. The chosen skill is the only one in `Build.skills`.
+- `pickBuild` takes the level's lines, then each slot's in the content's order: the worn item's
+  lines, or the slot's `emptyLines`. The chosen skill is the only one in `Build.skills`.
 - The opening build holds for the whole stage, its pay and the report. A choice changes no step.
 - After the first entry, link each entry to the one before it. Link each step to the last step of
   its own opening, even with a choice between them.
@@ -151,7 +168,7 @@ damage and attack times. Gear never changes the choice.
 
 When you settle a close, write the items equipped at opening into
 [`Report.worn`](./reports.md#reading-one) in slot order, even if the player changed them during the
-fight. Omit empty slots and the starting weapon.
+fight. Omit empty slots.
 
 ## Tests
 
@@ -166,14 +183,16 @@ fight. Omit empty slots and the starting weapon.
 | Take over in the middle of a fight, after a choice                                             | The fight goes on from the same step, and the choice counts from the next one                         |
 | Restore the game to before a preparation, and send the play again                              | The entry lands with the same fact, and pays once                                                     |
 | Deliver a choice and a close after the version's days ran out                                  | Both land, and the next start uses the current version                                                |
-| Remove every choice                                                                            | The starting weapon and the first skill                                                               |
+| Remove every choice                                                                            | Each slot's `emptyLines`, such as the starting weapon's, and the first skill                          |
+| Publish a helmet slot and two ring slots, and wear all three                                   | The lines of all three count on the device and in replay, with no change of code                      |
+| Publish content without the vest's slot while the avatar wears the vest                        | The next fight is proved without the vest's lines, and the vest can then be sold                      |
 
 Play the valid cases online and completely offline.
 
 ## Decisions
 
 - **Gear counts in every fight.**
-- **Two slots and two skills are enough to prove it.** The owner designs the real ones.
+- **The toy slots and skills are enough to prove it.** The owner designs the real ones.
 
 ## Designer's calls and assumptions
 
@@ -198,4 +217,4 @@ Play the valid cases online and completely offline.
 
 ## Out of scope
 
-- Classes, passives, more slots and borrowed gear.
+- Classes, passives and borrowed gear.

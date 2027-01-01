@@ -1,4 +1,5 @@
 export * from './avatar/content/is-content-document';
+export * from './avatar/collect-worn-ids';
 export * from './avatar/hash-read-fact';
 export * from './avatar/is-wear-fact';
 export * from './avatar/parse-build-record';

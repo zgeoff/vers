@@ -75,7 +75,7 @@ test('it keeps an item that the proven build wears in use after 1,000 later retu
   const ctx = setupTest();
 
   ctx.send([ctx.writeWear(ctx.fact)]);
-  ctx.settleAll({ weapon: 'sword', 'body-armour': null });
+  ctx.settleAll({ weapon: 'sword' });
   ctx.giveBack(ctx.right);
   ctx.giveBackMany(1001);
 

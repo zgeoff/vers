@@ -41,7 +41,11 @@ function pickBuild(avatar: SavedAvatar, gear: SavedGear, saved: SavedRules): Jso
     core,
     {
       kind: 'open-stage',
-      body: { run: { kind: 'start', activityID, nodeID: '0_0' }, marks: [], ...gear.shown.worn },
+      body: {
+        run: { kind: 'start', activityID, nodeID: '0_0' },
+        marks: [],
+        worn: gear.shown.worn,
+      },
     },
   );
 

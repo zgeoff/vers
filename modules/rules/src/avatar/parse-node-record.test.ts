@@ -2,12 +2,12 @@ import { expect, test } from 'bun:test';
 import { parseNodeRecord } from './parse-node-record';
 
 test('it starts an unseen node at zero starts with no clear', () => {
-  expect(parseNodeRecord(undefined)).toStrictEqual({ shape: 3, starts: 0, isCleared: false });
+  expect(parseNodeRecord(undefined)).toStrictEqual({ shape: 4, starts: 0, isCleared: false });
 });
 
 test.each([
-  { shape: 3, starts: 1, isCleared: false },
-  { shape: 3, starts: Number.MAX_SAFE_INTEGER, isCleared: true },
+  { shape: 4, starts: 1, isCleared: false },
+  { shape: 4, starts: Number.MAX_SAFE_INTEGER, isCleared: true },
 ])('it keeps the stored starts and clear flag for %p', (record) => {
   expect(parseNodeRecord(record)).toStrictEqual(record);
 });
@@ -19,12 +19,12 @@ test('it rejects an array in place of a node', () => {
 test.each([
   null,
   { shape: 1, starts: 1, isCleared: true },
-  { shape: 3, starts: -1, isCleared: false },
-  { shape: 3, starts: 1.5, isCleared: false },
-  { shape: 3, starts: Number.MAX_SAFE_INTEGER + 1, isCleared: false },
-  { shape: 3, starts: 0, isCleared: 0 },
-  { shape: 3, starts: 0 },
-  { shape: 3, starts: 0, isCleared: true, extra: true },
+  { shape: 4, starts: -1, isCleared: false },
+  { shape: 4, starts: 1.5, isCleared: false },
+  { shape: 4, starts: Number.MAX_SAFE_INTEGER + 1, isCleared: false },
+  { shape: 4, starts: 0, isCleared: 0 },
+  { shape: 4, starts: 0 },
+  { shape: 4, starts: 0, isCleared: true, extra: true },
 ])('it rejects a malformed stored node %p', (record) => {
   expect(() => parseNodeRecord(record)).toThrow();
 });

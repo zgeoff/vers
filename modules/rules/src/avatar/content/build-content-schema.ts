@@ -1,7 +1,9 @@
 import { MAX_ENTRY_BYTES } from '@vers/chain';
+import { MAX_WORN } from '@vers/report';
 import type { StatName } from '@vers/stats';
 import { z } from 'zod/mini';
-import { MAX_XP, SLOTS } from '../constants';
+import { MAX_XP } from '../constants';
+import { isSlotID } from '../is-slot-id';
 import { buildEnemy } from '../map/build-enemy';
 import { countArrivals } from '../map/count-arrivals';
 import type { ContentDocument } from '../types';
@@ -86,7 +88,7 @@ export function buildContentSchema(
     }),
   });
 
-  // the opening entry holds the lines of the weapon and the armour twice, in 8 KiB with its marks
+  // the opening entry holds the lines of each worn item twice
   const gearLines = lines.check(z.maxLength(10));
 
   const base = z.strictObject({
@@ -141,7 +143,15 @@ export function buildContentSchema(
 
   const thing = z.strictObject({ name, title, trades: z.boolean(), most: count });
   const drop = z.strictObject({ enemy: id, gives: z.array(gives) });
-  const slotRule = z.strictObject({ class: name, slot: z.enum(SLOTS) });
+
+  const slot = z.strictObject({
+    id: z.string().check(z.refine(isSlotID)),
+    title,
+    takes: fits,
+    emptyLines: gearLines,
+  });
+
+  const slots = z.array(slot).check(z.maxLength(MAX_WORN));
 
   return z
     .strictObject({
@@ -155,8 +165,7 @@ export function buildContentSchema(
         crafts: z.array(craft),
       }),
       gear: z.strictObject({
-        slots: z.array(slotRule),
-        startingWeapon: gearLines,
+        slots,
         skills: z.tuple([titledSkill], titledSkill),
       }),
       counted: z.array(thing),
@@ -187,8 +196,10 @@ function isUnique(values: ReadonlyArray<string>) {
   return new Set(values).size === values.length;
 }
 
-// The opening entry of a stage also holds the avatar's build, its marks and its facts.
-const MAX_ENEMY_BYTES = MAX_ENTRY_BYTES - 8 * 1024;
+// The opening entry of a stage also holds the avatar's build, its marks and its facts. Each slot adds
+// an item of up to 20 lines, twice, with its ID and the hash of its fact.
+const START_BYTES = 4 * 1024;
+const SLOT_BYTES = 2 * 1024;
 
 function isEncounterValid(content: ContentDocument) {
   const encounter = content.encounter;
@@ -203,6 +214,7 @@ function isEncounterValid(content: ContentDocument) {
   );
 
   const mostArrivals = Math.max(0, ...counts);
+  const maxEnemyBytes = MAX_ENTRY_BYTES - START_BYTES - content.gear.slots.length * SLOT_BYTES;
   const mostEnemies = Math.max(mostArrivals, tuning.waveCountMax * tuning.waveSizeMax);
 
   return (
@@ -241,8 +253,8 @@ function isEncounterValid(content: ContentDocument) {
           const wave = 1 + tuning.waveSizeMax * (bytes + 1);
 
           return (
-            1 + tuning.waveCountMax * (wave + 1) <= MAX_ENEMY_BYTES &&
-            1 + mostArrivals * (bytes + 1) <= MAX_ENEMY_BYTES
+            1 + tuning.waveCountMax * (wave + 1) <= maxEnemyBytes &&
+            1 + mostArrivals * (bytes + 1) <= maxEnemyBytes
           );
         }),
     )
@@ -281,7 +293,7 @@ function areItemsValid(content: ContentDocument, solo: ReadonlyArray<string>) {
   const crafts = items.crafts;
 
   // a class may outlive its last base, because players keep the items
-  const classes = new Set(content.gear.slots.map((rule) => rule.class));
+  const classes = new Set(content.gear.slots.flatMap((slot) => slot.takes));
 
   const known = (value: string) => classes.has(value);
 
@@ -312,13 +324,17 @@ function areItemsValid(content: ContentDocument, solo: ReadonlyArray<string>) {
 
 function isGearValid(content: ContentDocument) {
   const gear = content.gear;
-  const classes = gear.slots.map((rule) => rule.class);
+
+  const classes = new Set(gear.slots.flatMap((slot) => slot.takes));
 
   return (
-    isUnique(classes) &&
+    isUnique(gear.slots.map((slot) => slot.id)) &&
     isUnique(gear.skills.map((skill) => skill.id)) &&
-    content.items.bases.every((base) => classes.includes(base.class)) &&
-    areTotalsValid(gear.startingWeapon, 0)
+    content.items.bases.every((base) => classes.has(base.class)) &&
+    areTotalsValid(
+      gear.slots.flatMap((slot) => slot.emptyLines),
+      0,
+    )
   );
 }
 

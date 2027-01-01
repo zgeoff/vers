@@ -73,10 +73,15 @@ test('it adds nothing when the live content fails on the rules', async () => {
   });
 });
 
-test('it checks content published before gear as the migration leaves it', async () => {
+test('it checks content published before it named the slots as the migration leaves it', async () => {
   const ctx = setupTest();
   const checked: Array<object> = [];
-  const live: object = { contentVersion: '2', counted: [] };
+
+  const live: object = {
+    contentVersion: '2',
+    counted: [],
+    gear: { slots: [{ class: 'sword', slot: 'weapon' }], startingWeapon: [], skills: [] },
+  };
 
   invariant(isContentDocument(live));
 
@@ -94,7 +99,10 @@ test('it checks content published before gear as the migration leaves it', async
     {
       contentVersion: '2',
       counted: [],
-      gear: expect.objectContaining({ slots: expect.any(Array) }),
+      gear: {
+        slots: [{ id: 'weapon', title: 'Weapon', takes: ['sword'], emptyLines: [] }],
+        skills: [],
+      },
     },
   ]);
 });

@@ -729,14 +729,8 @@
                           "properties": {
                             "worn": {
                               "type": "object",
-                              "propertyNames": {
-                                "type": "string",
-                                "enum": ["weapon", "body-armour"]
-                              },
-                              "additionalProperties": {
-                                "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
-                              },
-                              "required": ["weapon", "body-armour"]
+                              "propertyNames": { "type": "string", "minLength": 1 },
+                              "additionalProperties": { "type": "string", "minLength": 1 }
                             },
                             "skillID": {
                               "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
@@ -827,10 +821,14 @@
                           "items": {
                             "type": "object",
                             "properties": {
-                              "class": { "type": "string", "minLength": 1 },
-                              "slot": { "type": "string", "enum": ["weapon", "body-armour"] }
+                              "slot": { "type": "string", "minLength": 1 },
+                              "title": { "type": "string", "minLength": 1 },
+                              "takes": {
+                                "type": "array",
+                                "items": { "type": "string", "minLength": 1 }
+                              }
                             },
-                            "required": ["class", "slot"],
+                            "required": ["slot", "title", "takes"],
                             "additionalProperties": false
                           }
                         }
@@ -1239,7 +1237,7 @@
                       "body": {
                         "type": "object",
                         "properties": {
-                          "slot": { "type": "string", "enum": ["weapon", "body-armour"] },
+                          "slot": { "type": "string", "minLength": 1 },
                           "itemID": {
                             "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
                           }
@@ -2616,10 +2614,9 @@
                                         "type": "string",
                                         "minLength": 1,
                                         "pattern": "^[^\\uD800-\\uDFFF]+$"
-                                      },
-                                      "lentTo": { "type": "null" }
+                                      }
                                     },
-                                    "required": ["kind", "item", "feature", "holdID", "lentTo"],
+                                    "required": ["kind", "item", "feature", "holdID"],
                                     "additionalProperties": false
                                   }
                                 ]

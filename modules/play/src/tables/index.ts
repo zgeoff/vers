@@ -10,6 +10,7 @@ import { createReports } from './create-reports';
 import { wipeAvatars } from './wipe-avatars';
 import { wipeForGear } from './wipe-for-gear';
 import { wipeForRights } from './wipe-for-rights';
+import { wipeForSlots } from './wipe-for-slots';
 
 export const gameShape = {
   name: 'game.db',
@@ -26,6 +27,7 @@ export const gameShape = {
     addGearRights,
     wipeForGear,
     wipeForRights,
+    wipeForSlots,
   ],
   onRestore: (all, copiedAtMs?: number) => {
     replaceRewardGeneration(all);

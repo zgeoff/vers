@@ -1,7 +1,6 @@
 import { jsonSchema, planSchema, versionSchema } from '@vers/chain-contract';
 import { toListSchema } from '@vers/ledger-contract';
 import { z } from 'zod';
-import { slotSchema } from './slot-schema';
 
 const id = z.string().min(1);
 
@@ -66,7 +65,8 @@ const sentSchema = z.strictObject({
 });
 
 const gearSchema = z.strictObject({
-  worn: z.record(slotSchema, id.nullable()),
+  // the item in each slot. An empty slot has no key
+  worn: z.record(id, id),
 
   // null until the avatar's first choice
   skillID: id.nullable(),

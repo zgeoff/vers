@@ -82,8 +82,7 @@ async function setupTest() {
       content: {
         contentVersion: 'one',
         gear: {
-          slots: [{ class: 'weapon', slot: 'weapon' }],
-          startingWeapon: [],
+          slots: [{ id: 'weapon', title: 'Weapon', takes: ['weapon'], emptyLines: [] }],
           skills: [{ id: 'weapon', title: 'Swing', damageMilli: 1, attackMs: 1 }],
         },
         encounter: {

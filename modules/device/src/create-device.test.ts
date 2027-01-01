@@ -815,11 +815,11 @@ test('it asks around clears and caches only facts game returns', async () => {
             records: [
               {
                 key: { kind: 'node', id: settled && input.lastStoredID === 'paid' ? '4_0' : '2_0' },
-                value: { shape: 3, starts: 1, isCleared: true },
+                value: { shape: 4, starts: 1, isCleared: true },
               },
               {
                 key: { kind: 'node', id: '0_2' },
-                value: { shape: 3, starts: 1, isCleared: false },
+                value: { shape: 4, starts: 1, isCleared: false },
               },
             ],
             nextID: null,

@@ -1,11 +1,15 @@
 import type { Json } from '@vers/canonical-json';
 import type { ChainLink, Plan, RulesVersion } from '@vers/play/contract';
-import type { ApplyInput, EntryDraft } from '@vers/rules';
-import { hashReadFact, parseBuildRecord, parseRecordKey } from '@vers/rules/contract';
-import { collectWornIDs } from './gear/collect-worn-ids';
+import type { ApplyInput, EntryDraft, WornItems } from '@vers/rules';
+import {
+  collectWornIDs,
+  hashReadFact,
+  parseBuildRecord,
+  parseRecordKey,
+} from '@vers/rules/contract';
 import { findUsableRight } from './gear/find-usable-right';
 import { pickRightUses } from './gear/pick-right-uses';
-import type { ChoiceTap } from './gear/types';
+import type { ChoiceTap, SavedRight } from './gear/types';
 import { collectVersions } from './open-avatar';
 import { buildPlay, buildSteps, hasMatchingSteps } from './play/build-play';
 import type { FrameFeed, PlayedStage, StageMoment } from './play/create-frame-feed';
@@ -237,6 +241,8 @@ export async function playStage(
       return refused('update-needed');
     }
 
+    // read before the items' facts, as for a choice
+    const rights = await ports.store.readRights(id);
     const worn = await readWorn(ports.store, id);
 
     for (const version of versions) {
@@ -244,7 +250,7 @@ export async function playStage(
         kind: 'open-stage',
         body: {
           run: { ...run },
-          ...worn,
+          worn: { ...worn },
           marks: (avatar.sent.news?.marks ?? []).map((mark) => ({
             name: mark.name,
             grantID: mark.grantID,
@@ -318,6 +324,7 @@ export async function playStage(
 
       pending = {
         ...opened.write,
+        ...pickGearUses(opened.write, rights, worn),
         links,
         puts: [...(pending?.puts ?? []), ...opened.write.puts],
         play: { ...opened.write.play, playedUntilMs: from + cost },
@@ -388,11 +395,7 @@ async function playChoice(turn: Turn, choice: ChoiceTap): Promise<TapAnswer | { 
     if (applied.kind === 'built') {
       const worn = await readWorn(store, avatarID);
 
-      const put = applied.write.puts.find((one) => parseRecordKey(one.key)?.kind === 'build');
-      const next = parseBuildRecord(put?.value ?? undefined);
-      const uses = pickRightUses(rights, collectWornIDs(worn), collectWornIDs(next));
-
-      return writeTurn(turn, { ...applied.write, rights: uses });
+      return writeTurn(turn, { ...applied.write, ...pickGearUses(applied.write, rights, worn) });
     }
 
     if (applied.reason !== 'needs-connection') {
@@ -574,4 +577,21 @@ async function writeTurn(
   }
 
   return { kind: 'written' };
+}
+
+// A choice changes what the avatar wears, and so does a start on content that took a slot away.
+function pickGearUses(
+  write: LinksWrite,
+  rights: ReadonlyArray<SavedRight>,
+  worn: WornItems,
+): Pick<LinksWrite, 'rights'> {
+  const put = write.puts.find((one) => parseRecordKey(one.key)?.kind === 'build');
+
+  if (!put) {
+    return {};
+  }
+
+  const next = parseBuildRecord(put.value ?? undefined).worn;
+
+  return { rights: pickRightUses(rights, collectWornIDs(worn), collectWornIDs(next)) };
 }

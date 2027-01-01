@@ -1,6 +1,10 @@
 import type { WearFact } from '@vers/rules';
-import { hashReadFact, parseBuildRecord, parseRecordKey } from '@vers/rules/contract';
-import { collectWornIDs } from '../gear/collect-worn-ids';
+import {
+  collectWornIDs,
+  hashReadFact,
+  parseBuildRecord,
+  parseRecordKey,
+} from '@vers/rules/contract';
 import type { SavedRight } from '../gear/types';
 import type { BaseWrite } from '../types';
 
@@ -20,7 +24,7 @@ export function collectOpenedRights(
   const build = parseBuildRecord(record?.value ?? undefined);
   const gear = base.gear ?? [];
 
-  const facts = collectWornIDs(build).flatMap(
+  const facts = collectWornIDs(build.worn).flatMap(
     (itemID) => gear.find((fact) => fact.id === itemID) ?? [],
   );
 

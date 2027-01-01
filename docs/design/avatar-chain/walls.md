@@ -112,8 +112,10 @@ can make replay diverge and leave the fight unpaid. Enforce the list with one li
 10. **Only its own folders name a feature or an effect.** No other TypeScript file under the `src`
     of an app, a module, a service, a lib or an adapter holds the name, in a string, an identifier
     or a comment. The generated lists, the tests and the original game are left out.
+11. **Only the content names a gear slot.** No module or contract names a slot of the starting
+    content, except in a test, in a migration and in the shop, which prices an item by its class.
 
-Checks 1 to 6, 9 and 10 run in `bun run walls` on every pull request. Each contract lib commits a
+Checks 1 to 6 and 9 to 11 run in `bun run walls` on every pull request. Each contract lib commits a
 snapshot of its calls, and CI fails when the snapshot is stale.
 
 ### Generated lists
@@ -174,9 +176,8 @@ The tests need Docker, and the command starts the database that they use.
 - Remove the guild. Two players still trade.
 - Remove the market. A player still joins a guild.
 - Remove every toy item and quest together, and pay for a fight against a replacement enemy.
-- Replace the weapon and body armour slots with a different set in test content. Only the content
-  changes. The gear counts in the next fight on the device and in replay, with no change to the
-  engine, the ledger or replay.
+- Add a helmet slot and two ring slots in test content, and take the body armour slot away. Only the
+  content changes. The gear counts in the next fight on the device and in replay.
 
 Check [the table of toys](./architecture.md#what-the-toys-prove) for what else must work after each
 removal.
@@ -199,6 +200,7 @@ rule has no planted fault.
 | `shop` compares `report.stream` with `'quests'`       | Check 10                |
 | A call that takes `{ base, affixes }`                 | Check 3                 |
 | An effect whose example ends the same without it      | Check 5                 |
+| `build.weapon` in the device's code                   | Check 11                |
 
 ## Clear a core change
 

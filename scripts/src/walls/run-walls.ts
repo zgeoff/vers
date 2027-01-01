@@ -13,6 +13,7 @@ import { readCallFaults } from './read-call-faults';
 import { readFeatureExamples, readFeatures, readRegistered } from './read-features';
 import { readPublicNames } from './read-public-names';
 import { readRegistration } from './read-registration';
+import { readSlotNames } from './read-slot-names';
 import { readTableFaults } from './read-table-faults';
 import { readToyNames } from './read-toy-names';
 import { readWorkshopNames } from './read-workshop-names';
@@ -83,7 +84,7 @@ export async function runWalls(
 
   const toys = metadata.features.map((feature) => feature.name);
 
-  const [names, inputs, workshopNames, toyNames] = await Promise.all([
+  const [names, inputs, workshopNames, toyNames, slotNames] = await Promise.all([
     readPublicNames(process.cwd()),
     readCallFaults(typed, folders, process.cwd()),
     readWorkshopNames(process.cwd()),
@@ -92,6 +93,7 @@ export async function runWalls(
       lists: Object.keys(expected),
       old: walls.old,
     }),
+    readSlotNames(process.cwd()),
   ]);
 
   if (writing) {
@@ -116,6 +118,7 @@ export async function runWalls(
       tables: shapes.flatMap((shape) => readTableFaults(shape)),
       workshopNames,
       toyNames,
+      slotNames,
     }),
     ...checkEffectExamples(metadata.effects, createStage),
   );

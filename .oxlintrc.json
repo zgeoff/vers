@@ -67,8 +67,8 @@
           "device": ["modules/device", "modules/device/**"],
           "sqlite": ["modules/sqlite", "modules/sqlite/**"],
           "rules": [
-            "libs/canonical-json",
-            "libs/canonical-json/**",
+            "libs/{canonical-json,report}",
+            "libs/{canonical-json,report}/**",
             "modules/{chain,effect-*,fight,item,rolls,rules,stats,worldmap}",
             "modules/{chain,effect-*,fight,item,rolls,rules,stats,worldmap}/**"
           ],
@@ -929,7 +929,7 @@
         "**/libs/game/idle-core/src/**",
         "**/libs/game/game-utils/src/**",
         "**/libs/game/item-gen/src/**",
-        "libs/canonical-json/**",
+        "libs/{canonical-json,report}/**",
         "modules/chain/**",
         "modules/effect-*/**",
         "modules/fight/**",
@@ -944,7 +944,7 @@
     },
     {
       "files": [
-        "libs/canonical-json/**",
+        "libs/{canonical-json,report}/**",
         "modules/chain/**",
         "modules/effect-*/**",
         "modules/fight/**",
