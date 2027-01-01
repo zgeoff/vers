@@ -1,6 +1,5 @@
 import { pickPlayPath } from '../lib/pick-play-path';
 
-// Sends an address that the original game had to the same screen of the game under /play.
 export function redirectToPlay(request: Request, next: () => Promise<Response>): Promise<Response> {
   const url = new URL(request.url);
 

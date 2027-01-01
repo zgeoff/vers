@@ -37,6 +37,12 @@ Call the game. Expect: status 401.
 bun verify http request --method POST --path /api/game/listAvatars --body '{"json":{}}'
 ```
 
+Open an old address. Expect: `data.url` ends in `/play/respite`.
+
+```wringer
+bun verify browser goto /respite
+```
+
 ## Gotchas
 
 - On `prod`, the only POST that `http request` sends is the anonymous `listAvatars` call above,

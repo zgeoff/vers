@@ -100,6 +100,7 @@ export default defineDeployManifest({
 
       probes: [
         { expectStatus: 200, kind: 'http', url: 'https://vers-app-web.fly.dev/health' },
+        { expectStatus: 200, kind: 'http', url: 'https://vers-app-web.fly.dev/play' },
 
         // the service itself refuses a call with no token, and the web server answers 503 for a
         // service that it has no address for

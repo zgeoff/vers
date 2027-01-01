@@ -12,7 +12,7 @@ test.each([
   ['/explore/node/0_0', '/play/explore/node/0_0'],
   ['/market', '/play/market'],
   ['/respite', '/play/respite'],
-  ['/Respite', '/play/Respite'],
+  ['/Respite', '/play/respite'],
   ['/settings', '/play/settings'],
   ['/stash?sort=new', '/play/stash?sort=new'],
   ['/stash#top', '/play/stash#top'],

@@ -14,9 +14,11 @@ test('it sends an address of the original game to the same screen under /play', 
 });
 
 test('it leaves every other address to the rest of the site', async () => {
+  const page = new Response('login page');
+
   const response = await redirectToPlay(new Request('https://example.test/login'), () =>
-    Promise.resolve(new Response('login page')),
+    Promise.resolve(page),
   );
 
-  await expect(response.text()).resolves.toBe('login page');
+  expect(response).toBe(page);
 });
