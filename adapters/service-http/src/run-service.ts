@@ -34,7 +34,7 @@ export async function runService(
       }
     }
 
-    clearTimeout(deadline);
+    deadline.unref();
 
     process.exitCode = code;
 

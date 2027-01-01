@@ -5,7 +5,8 @@ import { createBackgroundWork } from '@zgeoff/std';
 import invariant from 'tiny-invariant';
 import type { AccountsTables } from '../tables/accounts.generated';
 import { queries } from '../tables/queries';
-import type { JobDef, JobDefMap, JobPayloads, RunInTrace } from './types';
+import type { RunInTrace } from '../types';
+import type { JobDef, JobDefMap, JobPayloads } from './types';
 
 const CHECK_INTERVAL_MS = 5000;
 
