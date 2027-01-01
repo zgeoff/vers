@@ -1,4 +1,4 @@
 {
-  "optional": ["FILE", "GIT_SHA", "THREADS"],
+  "optional": ["GIT_SHA", "THREADS"],
   "required": ["PORT", "PUBLIC_KEYS"]
 }

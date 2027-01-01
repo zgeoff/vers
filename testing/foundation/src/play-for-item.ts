@@ -4,10 +4,9 @@ import type { Stated, Step } from '@vers/chain';
 import type { ApplyInput, RevealedNode, RuleAnswer } from '@vers/rules';
 import { createFakeRulesFiles } from '@vers/rules-file/fake';
 import { buildContent, isJson } from '@vers/rules/fixtures';
-import { isRecord } from '@zgeoff/std';
 import { sendPlayerCall } from './calls/send-player-call';
 import { passExampleTime } from './example-clock/pass-example-time';
-import type { startProcesses } from './processes/start-processes';
+import type { startProcesses } from './start-processes';
 
 type Services = Awaited<ReturnType<typeof startProcesses>>;
 
@@ -55,7 +54,7 @@ export async function runJourney(journey: Journey) {
 
   const offered = await call('openAvatar', request);
 
-  assert.ok(isRecord(offered) && isRecord(offered['news']));
+  assert.ok(isRow(offered) && isRow(offered['news']));
 
   const [version] = readRows(offered['news']['versions']);
 
@@ -70,7 +69,7 @@ export async function runJourney(journey: Journey) {
 
   const file = await call('readRulesFile', { fileHash });
 
-  assert.ok(isRecord(file) && typeof file['source'] === 'string');
+  assert.ok(isRow(file) && typeof file['source'] === 'string');
 
   const source = file['source'];
   const files = createFakeRulesFiles(new Map([[fileHash, source]]));
@@ -117,7 +116,7 @@ export async function runJourney(journey: Journey) {
   for (let attempt = 0; attempt < 12; attempt++) {
     const opened = await call('openAvatar', request);
 
-    assert.ok(isRecord(opened) && opened['kind'] === 'opened');
+    assert.ok(isRow(opened) && opened['kind'] === 'opened');
 
     const historyID = opened['historyID'];
     const afterID = opened['lastStoredID'];
@@ -136,7 +135,7 @@ export async function runJourney(journey: Journey) {
 
     const page = await call('readRecords', { avatarID, lastStoredID: afterID, afterID: null });
 
-    assert.ok(isRecord(page) && page['kind'] === 'page' && page['nextID'] === null);
+    assert.ok(isRow(page) && page['kind'] === 'page' && page['nextID'] === null);
 
     const records = new Map<string, Stated['core']>();
 
@@ -144,7 +143,7 @@ export async function runJourney(journey: Journey) {
       const key = row['key'];
       const value = row['value'];
 
-      assert.ok(isRecord(key) && typeof key['id'] === 'string' && isJson(value));
+      assert.ok(isRow(key) && typeof key['id'] === 'string' && isJson(value));
       records.set(key['id'], value);
     }
 
@@ -237,7 +236,7 @@ export async function runJourney(journey: Journey) {
         links: [{ kind: 'entry', entry: opening }],
       });
 
-      assert.ok(isRecord(begun) && begun['lastStoredID'] === opening.id);
+      assert.ok(isRow(begun) && begun['lastStoredID'] === opening.id);
 
       await journey.duringFight();
     }
@@ -277,7 +276,7 @@ export async function runJourney(journey: Journey) {
 
       const before = await call('openAvatar', request);
 
-      assert.ok(isRecord(before) && before['lastStoredID'] === afterID);
+      assert.ok(isRow(before) && before['lastStoredID'] === afterID);
 
       const missing = buildEntry({
         ...replacement,
@@ -316,13 +315,11 @@ export async function runJourney(journey: Journey) {
 
         const during = await call('openAvatar', request);
 
-        assert.ok(isRecord(during) && during['lastStoredID'] === opening.id);
+        assert.ok(isRow(during) && during['lastStoredID'] === opening.id);
 
         const wait = await pending;
 
-        assert.ok(
-          isRecord(wait) && isRecord(wait['outcome']) && wait['outcome']['kind'] === 'wait',
-        );
+        assert.ok(isRow(wait) && isRow(wait['outcome']) && wait['outcome']['kind'] === 'wait');
       } finally {
         await silent.stop(true);
         await services.restart('keys');
@@ -340,7 +337,7 @@ export async function runJourney(journey: Journey) {
         links: [prefix, { kind: 'step', step: late }],
       });
 
-      assert.ok(isRecord(stepReply) && stepReply['lastStoredID'] === opening.id);
+      assert.ok(isRow(stepReply) && stepReply['lastStoredID'] === opening.id);
 
       assert.deepEqual(stepReply['outcome'], {
         kind: 'never',
@@ -353,7 +350,7 @@ export async function runJourney(journey: Journey) {
         links: [prefix, { kind: 'entry', entry: long }],
       });
 
-      assert.ok(isRecord(refused) && refused['lastStoredID'] === opening.id);
+      assert.ok(isRow(refused) && refused['lastStoredID'] === opening.id);
 
       assert.deepEqual(refused['outcome'], {
         kind: 'never',
@@ -365,7 +362,7 @@ export async function runJourney(journey: Journey) {
     for (let send = 0; send < 2; send++) {
       const reply = await deliverInTime(services, () => call('deliver', delivery));
 
-      assert.ok(isRecord(reply) && isRecord(reply['outcome']));
+      assert.ok(isRow(reply) && isRow(reply['outcome']));
       assert.equal(reply['outcome']['kind'], 'landed');
       assert.equal(reply['lastStoredID'], close.id);
 
@@ -376,7 +373,7 @@ export async function runJourney(journey: Journey) {
       if (interrupt && send === 0) {
         const waiting = await call('openAvatar', request);
 
-        assert.ok(isRecord(waiting) && isRecord(waiting['news']));
+        assert.ok(isRow(waiting) && isRow(waiting['news']));
         assert.equal(waiting['news']['isHeld'], false);
         assert.equal(waiting['news']['settledID'], null);
 
@@ -399,7 +396,7 @@ export async function runJourney(journey: Journey) {
     for (;;) {
       const current = await call('openAvatar', request);
 
-      assert.ok(isRecord(current) && isRecord(current['news']));
+      assert.ok(isRow(current) && isRow(current['news']));
 
       if (
         (mode === 'mismatch' || mode === 'invalid-figure') &&
@@ -425,7 +422,7 @@ export async function runJourney(journey: Journey) {
 
     const paid = await call('readRewards', { avatarID, cursor: null });
 
-    assert.ok(isRecord(paid) && paid['kind'] === 'page' && paid['nextCursor'] === null);
+    assert.ok(isRow(paid) && paid['kind'] === 'page' && paid['nextCursor'] === null);
 
     if (interrupt) {
       await services.kill('game');
@@ -433,7 +430,7 @@ export async function runJourney(journey: Journey) {
 
       const resent = await call('deliver', delivery);
 
-      assert.ok(isRecord(resent) && isRecord(resent['outcome']));
+      assert.ok(isRow(resent) && isRow(resent['outcome']));
       assert.equal(resent['outcome']['kind'], 'landed');
 
       const restartedRewards = await call('readRewards', { avatarID, cursor: null });
@@ -459,10 +456,10 @@ export async function runJourney(journey: Journey) {
 
       const goods = await call('readGoods', { avatarID, afterID: null });
 
-      assert.ok(isRecord(goods));
+      assert.ok(isRow(goods));
 
       const owned = readRows(goods['gear']).find(
-        (row) => isRecord(row['item']) && row['item']['id'] === id,
+        (row) => isRow(row['item']) && row['item']['id'] === id,
       );
 
       assert.deepEqual(owned, { kind: 'free', item });
@@ -483,10 +480,10 @@ export async function runJourney(journey: Journey) {
 async function deliverInTime(services: Services, deliver: () => Promise<unknown>) {
   const reply = await deliver();
 
-  const outcome = isRecord(reply) ? reply['outcome'] : null;
+  const outcome = isRow(reply) ? reply['outcome'] : null;
 
   if (
-    !isRecord(outcome) ||
+    !isRow(outcome) ||
     outcome['reason'] !== 'not-enough-time' ||
     typeof outcome['retryAfterMs'] !== 'number'
   ) {
@@ -498,8 +495,12 @@ async function deliverInTime(services: Services, deliver: () => Promise<unknown>
   return deliver();
 }
 
+function isRow(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
 function readRows(value: unknown): ReadonlyArray<Record<string, unknown>> {
-  assert.ok(Array.isArray(value) && value.every((row) => isRecord(row)));
+  assert.ok(Array.isArray(value) && value.every((row) => isRow(row)));
 
   return value;
 }

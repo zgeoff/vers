@@ -278,6 +278,7 @@
         "@vers/sqlite": "workspace:*",
         "@vers/trace": "workspace:*",
         "@zgeoff/std": "catalog:",
+        "ts-pattern": "catalog:",
         "zod": "catalog:",
       },
       "devDependencies": {

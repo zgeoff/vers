@@ -38,7 +38,7 @@
     },
     "testing/core-simulator": { "entry": ["blast-worker.ts", "main.ts"] },
     "testing/foundation": {
-      "entry": ["src/check-replay.ts", "src/processes/run-service-child.ts", "src/bin/pay-fight.ts"]
+      "entry": ["src/check-replay.ts", "src/run-service-child.ts", "src/bin/pay-fight.ts"]
     },
     "testing/rules-file": {
       "entry": ["src/runtime/replay.ts", "src/runtime/bare.ts"]

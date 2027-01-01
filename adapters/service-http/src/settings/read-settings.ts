@@ -5,8 +5,8 @@ import { accountsShape } from './accounts-shape';
 import { buildSettingsShape } from './build-settings-shape';
 import { commonShape } from './common-shape';
 import { isOwnKey } from './is-own-key';
+import { optionalShape } from './optional-shape';
 import { urlFields } from './url-fields';
-import { workShape } from './work-shape';
 
 export function readSettings(
   service: Settings['service'],
@@ -25,7 +25,7 @@ export function readSettings(
   }
 
   const data = z.object(commonShape).parse(environment);
-  const work = z.object(workShape).parse(checked.data);
+  const optional = z.object(optionalShape).parse(checked.data);
   const urls = z.record(z.string(), z.string()).parse(pick(environment, urlFields[service]));
   const signingKey = 'SIGNING_KEY' in checked.data ? environment['SIGNING_KEY'] : undefined;
   const root = 'LOOT_ROOT' in checked.data ? environment['LOOT_ROOT'] : undefined;
@@ -45,11 +45,11 @@ export function readSettings(
     settings: {
       service,
       port: data.PORT,
-      file: data.FILE ?? `${service}.db`,
+      file: optional.FILE ?? `${service}.db`,
       release: data.GIT_SHA,
       publicKeys: data.PUBLIC_KEYS,
-      threads: work.THREADS,
-      fightsAtOnce: work.FIGHTS_AT_ONCE,
+      threads: optional.THREADS,
+      fightsAtOnce: optional.FIGHTS_AT_ONCE,
       root: Uint8Array.from(Buffer.from(root ?? '', 'hex')),
       urls,
       ...(signingKey !== undefined && { signingKey }),

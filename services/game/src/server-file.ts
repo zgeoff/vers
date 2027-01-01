@@ -5,7 +5,8 @@ import { openBunEngine } from '@vers/sqlite-bun';
 import { startMetricsExport } from '@vers/telemetry-otel/otel';
 
 // A restored game has forgotten which yeses it used, so it waits until the last of them has ended.
-// The extra minute covers the time that the old game takes to stop.
+// The wait starts when the copy is ready, and the old game stops within 11 seconds of that. The extra
+// minute covers it.
 await runServerFile({
   shape: gameShape,
   waitMs: YES_LASTS_MS + 60_000,

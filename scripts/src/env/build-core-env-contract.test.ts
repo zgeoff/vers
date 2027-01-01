@@ -34,7 +34,7 @@ test('it asks accounts for each of its keys, except the one that a rotation reti
 
 test('it asks the replay service for no secret', () => {
   expect(buildCoreEnvContract('replay')).toStrictEqual({
-    optional: ['FILE', 'GIT_SHA', 'THREADS'],
+    optional: ['GIT_SHA', 'THREADS'],
     required: ['PORT', 'PUBLIC_KEYS'],
   });
 });

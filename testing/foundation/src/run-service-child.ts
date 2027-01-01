@@ -1,6 +1,6 @@
 import { readSettings } from '@vers/service-http';
 import type { Settings } from '@vers/service-http';
-import { createExampleClock } from '../example-clock/create-example-clock';
+import { createExampleClock } from './example-clock/create-example-clock';
 
 type ChildService = Exclude<Settings['service'], 'accounts'>;
 
