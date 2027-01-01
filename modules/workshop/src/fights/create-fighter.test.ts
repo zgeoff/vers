@@ -1,13 +1,13 @@
 import { expect, test } from 'bun:test';
 import { createStage, defineEffect } from '@vers/fight';
 import type { StageInput } from '@vers/fight';
-import starting from '@vers/play/starting-content.json';
 import * as rules from '@vers/rules';
 import type { ContentDocument, RulesFile } from '@vers/rules';
 import { buildContentSchema } from '@vers/rules/content';
 import { buildContent } from '@vers/rules/fixtures';
 import { statNames } from '@vers/stats/names';
 import invariant from 'tiny-invariant';
+import { buildWoodsContent } from '../test-utils/build-woods-content';
 import { buildFightSeed } from './build-fight-seed';
 import { createFighter } from './create-fighter';
 
@@ -317,7 +317,10 @@ test('it plays every fight through the encounter and the stage of the rules file
     new URL('../../../../preview/fight-14.json', import.meta.url),
   ).json();
 
-  const playFight = createFighter(watched, { ...ctx.setup, content: buildContent(starting) });
+  const playFight = createFighter(watched, {
+    ...ctx.setup,
+    content: buildContent(buildWoodsContent()),
+  });
 
   const answer = playFight(buildFightSeed('1', 14), (moment) => {
     moments.push(JSON.stringify(moment));

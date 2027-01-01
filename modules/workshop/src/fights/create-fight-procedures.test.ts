@@ -1,8 +1,10 @@
 import { expect, test } from 'bun:test';
 import { createRouterClient } from '@orpc/server';
-import content from '@vers/play/starting-content.json';
 import invariant from 'tiny-invariant';
+import { buildWoodsContent } from '../test-utils/build-woods-content';
 import { createFightProcedures } from './create-fight-procedures';
+
+const content = buildWoodsContent();
 
 function setupTest() {
   const fight = createRouterClient(

@@ -54,7 +54,10 @@ test('it opens a saved draft in a later command', () => {
 test('it publishes an edited file as the next version', () => {
   const ctx = setupTest();
   const [vest, ...others] = content.counted;
-  const edited = { ...content, counted: [{ ...vest, title: 'Sharp claw' }, ...others] };
+  const counted = [{ ...vest, title: 'Sharp claw' }, ...others];
+
+  // the check plays each activity, and one is enough here
+  const edited = { ...content, counted, activities: content.activities.slice(0, 1) };
 
   const published = ctx.runGroup(
     'content',
@@ -188,7 +191,7 @@ test.each([
           ...content.encounter,
           archetypes: content.encounter.archetypes.map((enemy) => ({
             ...enemy,
-            lines: [{ stat: 'fight/life', amount: -15_000 }],
+            lines: [{ stat: 'fight/life', amount: -1000 * enemy.baseLife }],
           })),
         },
       },
