@@ -145,6 +145,8 @@ test('it refuses no call of two accounts that play from one address', async ({
           username: `e2ehome${index}${runID}`,
         });
 
+        await expect(page).toHaveURL(`${stack.webURL}/play/avatars/create`);
+
         await page.getByRole('textbox', { name: 'Name' }).fill(buildAvatarName());
         await page.getByRole('button', { name: 'Create Avatar' }).click();
         await page.getByRole('link', { name: 'Click to start' }).click();
