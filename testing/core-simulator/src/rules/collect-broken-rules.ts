@@ -1,14 +1,15 @@
 import { isDeepStrictEqual } from 'node:util';
 import { checkCommittedBatch } from '@vers/ledger-checks';
 import type { CommittedBatch } from '@vers/ledger-checks';
+import { collectUntoldLosses } from './collect-untold-losses';
+import type { LossRecord } from './collect-untold-losses';
 
 interface Fight {
   readonly avatarID: string;
   readonly closeID: string;
 }
 
-export interface Observations {
-  readonly saves: ReadonlyArray<Fight & { playedMs: number }>;
+export interface Observations extends LossRecord {
   readonly closes: ReadonlyArray<
     Fight & {
       xp: number;
@@ -17,14 +18,12 @@ export interface Observations {
       reportID: string;
     }
   >;
-  readonly settled: ReadonlyArray<Fight>;
   readonly xp: ReadonlyArray<Fight & { amount: number }>;
   readonly clears: ReadonlyArray<Fight & { place: number | null }>;
   readonly mints: ReadonlyArray<Fight & { items: ReadonlyArray<string> }>;
   readonly reports: ReadonlyArray<Fight & { reportID: string }>;
   readonly batches: ReadonlyArray<CommittedBatch>;
   readonly accepted: ReadonlyArray<{ linkID: string; history: string; live: string | null }>;
-  readonly notices: ReadonlyArray<{ avatarID: string; fights: number; playedMs: number }>;
   readonly pending: ReadonlyArray<string>;
 }
 
@@ -115,24 +114,7 @@ export function collectBrokenRules(record: Observations, when: 'now' | 'at-rest'
     }
   }
 
-  const lost = new Set<string>();
-
-  if (when === 'at-rest') {
-    // Step 8a has no takeover, sign-out or restore. No loss of honest play is permitted.
-    for (const save of record.saves) {
-      if (
-        !record.settled.some(
-          (row) => row.avatarID === save.avatarID && row.closeID === save.closeID,
-        )
-      ) {
-        lost.add(`${save.avatarID}/${save.closeID}`);
-      }
-    }
-
-    for (const notice of record.notices) {
-      lost.add(`unexpected notice ${notice.avatarID} ${notice.fights} ${notice.playedMs}`);
-    }
-  }
+  const lost = when === 'at-rest' ? collectUntoldLosses(record) : [];
 
   return [
     ...twice.map((detail) => ({ rule: 'fight-paid-twice', detail })),
@@ -141,7 +123,7 @@ export function collectBrokenRules(record: Observations, when: 'now' | 'at-rest'
     ...record.accepted
       .filter((row) => row.history !== row.live)
       .map((row) => ({ rule: 'landed-on-ended-history', detail: row.linkID })),
-    ...Array.from(lost, (detail) => ({ rule: 'loss-untold', detail })),
+    ...lost.map((detail) => ({ rule: 'loss-untold', detail })),
     ...(when === 'at-rest' ? record.pending : []).map((detail) => ({ rule: 'stuck', detail })),
   ];
 }

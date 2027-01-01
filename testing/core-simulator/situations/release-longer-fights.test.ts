@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { buildGoldContent } from '@vers/rules/fixtures';
 import { fight, readSaved, required, start, turn, until, withDevice } from '../with-device';
 import { deliverLinks } from './links/deliver-links';
 import { pickEntry } from './links/pick-entry';
@@ -52,6 +53,40 @@ test('it ends and pays an open fight on its own rules after an update, and start
     expect(held.news.isHeld).toBe(false);
     expect(held.news.versions.map((version) => version.number)).toStrictEqual([2]);
     expect(world.told).toStrictEqual([]);
+  });
+});
+
+// 57
+test('it gives an open fight the drops of its own version after an update, and the next one the new drops', async () => {
+  await withDevice({}, async (world, device) => {
+    const content = buildGoldContent();
+
+    const drops = content.drops.map((enemy) => ({
+      ...enemy,
+      gives: enemy.gives.map((drop) =>
+        drop.kind === 'item' ? { ...drop, chance: 1_000_000 } : drop,
+      ),
+    }));
+
+    await device.startStage({ ...start, avatarID: world.id });
+    await world.flush(device);
+    await world.releaseContent({ ...content, drops });
+    await world.flush(device);
+
+    world.advance(60_000);
+
+    await turn();
+
+    await world.flush(device);
+
+    await waitForPay(world, 1);
+    await fight(world, device);
+
+    const paid = await waitForPay(world, 2);
+    const held = await world.read();
+
+    expect(paid.map((row) => row.items.length)).toStrictEqual([0, 4]);
+    expect(held.news.isHeld).toBe(false);
   });
 });
 

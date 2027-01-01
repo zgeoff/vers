@@ -6,9 +6,10 @@ import { leaveFight } from './leave-fight';
 import type { waitForPay } from './wait-for-pay';
 
 interface Parts {
-  readonly world: Pick<World, 'commits' | 'id' | 'passTime' | 'recover' | 'scan' | 'store'>;
+  readonly world: Pick<World, 'commits' | 'id' | 'passTime' | 'recover' | 'scan' | 'signIns'>;
+  readonly store: World['laptop']['store'];
 
-  // a device online with its tab open, whatever the steps before left behind
+  // the device online and signed in with its tab open, whatever the steps before left behind
   readonly openOnline: () => Promise<Device>;
   readonly readStage: () => Promise<{ id: string } | null>;
   readonly waitForPay: () => ReturnType<typeof waitForPay>;
@@ -17,6 +18,19 @@ interface Parts {
 // Ends whatever plays, starts one more fight, leaves it, and passes time until the game has paid for it.
 // A device online always has time for a fight, so nothing may refuse it.
 export async function earnPay(parts: Parts) {
+  const signIns = parts.world.signIns.length;
+
+  const answer = await playFight(parts);
+
+  // A device that lost the account hears of it only when it sends, so its first fight can be lost. The
+  // player signs in again then, and nothing can take the account from them after that.
+  const isBack = answer.reason === 'signed-out' || parts.world.signIns.length > signIns;
+  const last = answer.kind !== 'paid' && isBack ? await playFight(parts) : answer;
+
+  return last.kind === 'paid' ? ({ kind: 'paid' } as const) : last;
+}
+
+async function playFight(parts: Parts) {
   const isIdle = await leavePlay(parts);
 
   if (!isIdle) {
@@ -34,24 +48,30 @@ export async function earnPay(parts: Parts) {
   const isLeft = await leavePlay(parts);
   const end = await parts.waitForPay();
 
+  if (end === 'signed-out') {
+    return { kind: 'stuck', reason: end } as const;
+  }
+
   const closeID = collectCloseAfter(parts.world.commits, started.entryID);
 
   const rewards = await readStable(parts.world.scan, parts.world.recover);
 
   return isLeft && end === 'paid' && rewards.some((reward) => reward.entryID === closeID)
-    ? ({ kind: 'paid' } as const)
+    ? ({ kind: 'paid', reason: null } as const)
     : ({ kind: 'stuck', reason: 'fight-not-paid' } as const);
 }
 
-// a tab that dies, or a repeat that begins as its fight ends, takes another try
-const TRIES = 8;
+// A tab that dies, or a repeat that begins as its fight ends, takes another try. The limit is real time,
+// because the device works in real time however far the clock moves.
+const LIMIT_MS = 15_000;
 
 async function leavePlay(parts: Parts) {
   const avatarID = parts.world.id;
+  const deadline = performance.now() + LIMIT_MS;
 
-  for (let tries = 0; tries < TRIES; tries++) {
+  while (performance.now() < deadline) {
     const device = await parts.openOnline();
-    const saved = await parts.world.store.readAvatar(avatarID);
+    const saved = await parts.store.readAvatar(avatarID);
 
     if (!saved?.play.openStage && !saved?.play.plan?.repeats) {
       return true;
@@ -70,17 +90,15 @@ async function leavePlay(parts: Parts) {
 
 async function passTurn(world: Pick<World, 'passTime'>, lengthMs: number) {
   await world.passTime(lengthMs);
-
-  await new Promise((resolve) => {
-    setImmediate(resolve);
-  });
+  await Bun.sleep(5);
 }
 
 async function startFight(parts: Parts) {
   const avatarID = parts.world.id;
+  const deadline = performance.now() + LIMIT_MS;
   let reason = 'never-started';
 
-  for (let tries = 0; tries < TRIES; tries++) {
+  while (performance.now() < deadline) {
     const device = await parts.openOnline();
 
     const answer = await device.startStage({
@@ -89,7 +107,7 @@ async function startFight(parts: Parts) {
       leavesStageID: null,
     });
 
-    const saved = await parts.world.store.readAvatar(avatarID);
+    const saved = await parts.store.readAvatar(avatarID);
 
     if (saved?.play.openStage) {
       return { kind: 'started', entryID: saved.play.openStage.entryID } as const;
@@ -98,6 +116,7 @@ async function startFight(parts: Parts) {
     reason = answer.kind === 'written' ? reason : answer.reason;
 
     await device.askForNews();
+    await Bun.sleep(5);
   }
 
   return { kind: 'stuck', reason } as const;

@@ -115,6 +115,7 @@ test('it stores a delivery whole or not at all when another device signs in mean
   });
 });
 
+// 20
 test('it lets another device end the fight that the first one left open, and pays it', async () => {
   await withDevice({}, async (world, device) => {
     const links = await playOffline(world, device, ['fight']);

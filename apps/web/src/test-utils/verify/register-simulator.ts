@@ -3,12 +3,14 @@ import { WringerError, local } from '@wringer/core';
 import type { AnyDrivers, DriveContext, WringerBuilder } from '@wringer/core';
 import { z } from 'zod';
 
-const device = z.literal('laptop').optional();
+const device = z.enum(['laptop', 'phone']).optional();
 const saves = z.int().nonnegative();
 
 const commands = {
   'open-tab': { device },
   'close-tab': { device },
+  'sign-in': { device },
+  'sign-out': { device },
   'start-fight': { device, place: z.int().nonnegative() },
   'leave-fight': { device },
   call: {
@@ -164,18 +166,6 @@ async function send(ctx: Link, route: 'blast' | 'player' | 'saved' | 'steps', bo
           body: JSON.stringify(body),
         }),
   });
-
-  if (response.status === 409) {
-    const bodyValue: unknown = await response.json();
-
-    const reason = z
-      .object({ kind: z.literal('unavailable'), part: z.enum(['content', 'rules']), step: z.int() })
-      .parse(bodyValue);
-
-    throw new WringerError('usage', {
-      message: `Simulator ${reason.part} updates are unavailable until step ${reason.step}.`,
-    });
-  }
 
   if (!response.ok) {
     throw new Error(`Simulator returned ${response.status}`);

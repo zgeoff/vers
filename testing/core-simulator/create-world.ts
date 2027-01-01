@@ -1,23 +1,18 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import type { Device } from '@vers/device';
-import type { FeatureCall } from '@vers/feature-contract';
-import { isRecord } from '@zgeoff/std';
 import { z } from 'zod';
 import { checkWorld } from './check-world.ts';
+import type { DevicePlayer } from './create-device-player.ts';
+import { createDevicePlayer } from './create-device-player.ts';
+import type { PlainStep } from './create-step-runner.ts';
+import { createStepRunner } from './create-step-runner.ts';
 import { earnPay } from './src/commands/earn-pay.ts';
-import { leaveFight } from './src/commands/leave-fight.ts';
-import { settlePlay } from './src/commands/settle-play.ts';
 import { waitForPay } from './src/commands/wait-for-pay.ts';
-import { wearItem } from './src/commands/wear-item.ts';
 import { readStable } from './src/observations/read-stable.ts';
 import { isEffective } from './src/steps/is-effective.ts';
 import type { Step } from './src/steps/step-schema.ts';
 import { stepSchema } from './src/steps/step-schema.ts';
 import { startWorld } from './start-world.ts';
-
-// what a step sends to name the first item that the avatar won
-const FIRST_DROP = 'drop-0';
 
 export const runSchema = z.object({
   kind: z.literal('online'),
@@ -29,6 +24,9 @@ export const runSchema = z.object({
 const STALLED = Symbol('stalled');
 const stuckSchema = z.looseObject({ kind: z.literal('stuck') });
 
+// an armed kill or a lost reply can strike each try, and each strikes once
+const ONLINE_TRIES = 8;
+
 interface Options {
   seed: number;
 }
@@ -38,54 +36,25 @@ export async function createWorld(options: Options) {
 
   const world = await startWorld(seed);
 
-  let device: Device | undefined;
-
-  const open = async () => {
-    if (device) {
-      return;
-    }
-
-    device = await world.open();
-
-    const chosen = await device.chooseAvatar(world.id);
-
-    // a tab can die while it opens, and `resume` closes it
-    assert.ok(chosen.kind === 'chosen' || world.killed(), JSON.stringify(chosen));
+  const players = {
+    laptop: createDevicePlayer(world, world.laptop),
+    phone: createDevicePlayer(world, world.phone),
   };
 
-  const close = async () => {
-    await world.close();
+  const run = createStepRunner(world, players);
 
-    device = undefined;
-  };
-
-  const stage = async () => {
-    const saved = await world.store.readAvatar(world.id);
-
-    assert.ok(saved);
-
-    const play = saved.play;
-
-    if (!play.openStage) {
+  const readCore = async () => {
+    if (world.readRow().deviceID === null) {
       return null;
     }
 
-    const loaded = await world.loader.load(play.openStage.version.number);
+    const avatar = await world.read();
 
-    assert.equal(loaded.kind, 'loaded');
-
-    return loaded.rules.readCore(play.core).openStage;
+    return avatar.core;
   };
 
   const read = async () => {
-    const avatar = await world.read();
-    const local = await world.store.readAvatar(world.id);
-
-    assert.ok(local);
-
-    const frame = world.frame();
-
-    const current = await stage();
+    const row = world.readRow();
 
     return {
       atMs: world.now(),
@@ -93,29 +62,16 @@ export async function createWorld(options: Options) {
       delayed: world.delayed(),
       restarts: [...world.restarts],
       player: {
-        clears: world.clears.filter((row) => row.place !== null),
-        core: avatar.core,
-        held: avatar.news.isHeld,
-        settledID: avatar.news.settledID,
+        clears: world.clears.filter((clear) => clear.place !== null),
+
+        // null while the player is signed in nowhere
+        core: await readCore(),
+        held: row.isHeld,
+        settledID: row.settledID,
         goods: await world.goods(),
         rewards: await world.scan(),
       },
-      devices: {
-        laptop: {
-          isSignedIn: true,
-          status: world.status(),
-          fight:
-            current && frame?.stageID === current.id
-              ? { stageID: current.id, atMs: frame.frame.atMs }
-              : null,
-          xp:
-            local.play.core === null
-              ? null
-              : z.object({ xp: z.number() }).parse(local.play.core).xp,
-          unsent: await world.unsent(),
-          told: world.told,
-        },
-      },
+      devices: { laptop: await players.laptop.read(), phone: await players.phone.read() },
     };
   };
 
@@ -129,107 +85,9 @@ export async function createWorld(options: Options) {
     return step;
   };
 
-  const resolveDrop = async (sent: FeatureCall['input']): Promise<FeatureCall['input']> => {
-    if (!isRecord(sent) || !Object.values(sent).includes(FIRST_DROP)) {
-      return sent;
-    }
-
-    const rewards = await readStable(world.scan, world.recover);
-
-    const [first] = rewards.flatMap((reward) => reward.items);
-
-    return Object.fromEntries(
-      Object.entries(sent).map(([key, value]) => [
-        key,
-        first && value === FIRST_DROP ? first.id : value,
-      ]),
-    );
-  };
-
-  const run = async (step: Step) => {
-    if (step.kind === 'call') {
-      if (!device) {
-        return { kind: 'refused', reason: 'no-avatar-chosen' };
-      }
-
-      if (!world.connected()) {
-        return { kind: 'refused', reason: 'needs-connection' };
-      }
-
-      const input = await resolveDrop(step.sent);
-      const result = await world.reply(() => world.callFeature(step.feature, step.name, input));
-
-      if (result.kind !== 'answered') {
-        return null;
-      }
-
-      const answer = result.value;
-
-      return answer.kind === 'answered' ? answer : { kind: 'refused', reason: answer.kind };
-    } else if (step.kind === 'lose-reply' || step.kind === 'delay-reply') {
-      world.armReply(step.kind);
-    } else if (step.kind === 'kill-tab') {
-      world.killTab(step.afterSaves);
-    } else if (step.kind === 'kill-service') {
-      await world.killService(step.service, step.afterSaves);
-    } else if (step.kind === 'lose-delivery-reply') {
-      world.loseNextReply();
-    } else if (step.kind === 'open-tab') {
-      await open();
-    } else if (step.kind === 'close-tab') {
-      await close();
-    } else if (step.kind === 'start-fight') {
-      if (device) {
-        return device.startStage({
-          avatarID: world.id,
-          run: { kind: 'start', nodeID: `${step.place}_0`, activityID: 'map-fight' },
-          leavesStageID: null,
-        });
-      }
-
-      return { kind: 'refused', reason: 'no-avatar-chosen' };
-    } else if (step.kind === 'leave-fight') {
-      const fight = device ? await stage() : null;
-
-      return leaveFight(device, world.id, fight);
-    } else if (step.kind === 'set-connection') {
-      world.connect(step.to === 'on');
-
-      if (device && step.to === 'on') {
-        await device.askForNews();
-      }
-    } else if (step.kind === 'pass-time') {
-      await world.passTime(step.ms);
-
-      await new Promise((resolve) => {
-        setImmediate(resolve);
-      });
-    } else if (step.kind === 'wear') {
-      if (!device) {
-        return { kind: 'refused', reason: 'no-avatar-chosen' };
-      }
-
-      const rewards = step.item === 'none' ? [] : await readStable(world.scan, world.recover);
-
-      return wearItem(device, world.id, step, rewards);
-    } else if (step.kind === 'settle') {
-      if (device) {
-        await device.askForNews();
-      }
-
-      await settlePlay(world);
-
-      if (device) {
-        await device.askForNews();
-      }
-    }
-
-    return null;
-  };
-
   try {
-    await open();
-    await close();
+    await players.laptop.open();
+    await players.laptop.close();
 
     const check = async (when: 'now' | 'at-rest') => {
       const result = await readStable(() => checkWorld(world, when), world.recover);
@@ -251,6 +109,9 @@ export async function createWorld(options: Options) {
     let releaseAt = 0;
     let pending: Promise<unknown> | undefined;
 
+    // counts the held step once its answer comes
+    let countHeld: ((answer: unknown) => void) | undefined;
+
     const resume = async () => {
       world.releaseReply();
 
@@ -265,6 +126,11 @@ export async function createWorld(options: Options) {
 
         if (isDone) {
           pending = undefined;
+
+          const answer = await held;
+
+          countHeld?.(answer);
+          countHeld = undefined;
         }
 
         world.releaseReply();
@@ -272,8 +138,12 @@ export async function createWorld(options: Options) {
 
       await world.recover();
 
-      if (world.killed()) {
-        await close();
+      for (const player of Object.values(players)) {
+        await player.endSession();
+
+        if (player.seat.killed()) {
+          await player.close();
+        }
       }
     };
 
@@ -290,7 +160,7 @@ export async function createWorld(options: Options) {
       return answer;
     };
 
-    const runWithDelay = async (step: Step) => {
+    const runWithDelay = async (step: PlainStep) => {
       if (pending && number < releaseAt) {
         const played = run(step);
 
@@ -313,68 +183,123 @@ export async function createWorld(options: Options) {
 
     const effects = new Map<Step['kind'], number>();
 
-    const look = () => ({
-      isOpen: device !== undefined,
-      isConnected: world.connected(),
+    const addEffect = (kind: Step['kind']) => {
+      effects.set(kind, (effects.get(kind) ?? 0) + 1);
+    };
+
+    const look = (player: DevicePlayer) => ({
+      isOpen: player.active() !== undefined,
+      isConnected: player.seat.connected(),
       settlements: world.settlements.length,
       batches: world.batches.filter((batch) => batch.feature !== undefined).length,
     });
 
-    const stayOpen = async () => {
-      await resume();
-      await open();
+    // The device online with its tab open, or null once it is signed out.
+    const stayOnline = async (player: DevicePlayer) => {
+      const seat = player.seat;
 
-      // each armed kill strikes once, so the second tab lives
-      await resume();
-      await open();
-
-      assert.ok(device);
-
-      return device;
-    };
-
-    const openOnline = async () => {
       world.disarmDelay();
 
-      const active = await stayOpen();
+      for (let tries = 0; tries < ONLINE_TRIES; tries++) {
+        await resume();
 
-      if (!world.connected()) {
-        world.connect(true);
+        if (!seat.isSignedIn()) {
+          return null;
+        }
 
-        await active.askForNews();
+        const isNew = player.active() === undefined || !seat.connected();
+
+        seat.connect(true);
+
+        await player.open();
+
+        const account = await player.readAccount();
+
+        // the player stays after a sign-out that got no answer, or repeats it once they play elsewhere
+        if (account?.isLeaving === true) {
+          await (world.signIns.at(-1) === seat.name ? player.signIn() : player.signOut());
+        }
+
+        if (isNew) {
+          await player.active()?.askForNews();
+        }
+
+        await resume();
+
+        const active = player.active();
+
+        const ready = await player.readAccount();
+
+        if (active && ready?.playingAvatarID === world.id && !ready.isLeaving) {
+          return active;
+        }
+
+        // the next try follows a lost reply, which a device asks again after a while
+        await world.passTime(1000);
       }
 
-      return active;
+      throw new Error('The device never came online');
     };
 
-    const playOnline = async (kind: 'earn-pay' | 'wait-for-pay') => {
+    const openOnline = async (player: DevicePlayer) => {
+      for (let tries = 0; tries < ONLINE_TRIES; tries++) {
+        const active = await stayOnline(player);
+
+        if (active) {
+          return active;
+        }
+
+        player.seat.connect(true);
+
+        await player.signIn();
+      }
+
+      throw new Error('The player never signed in');
+    };
+
+    const playOnline = async (player: DevicePlayer, kind: 'earn-pay' | 'wait-for-pay') => {
+      const wait = () =>
+        waitForPay({ world, seat: player.seat, stayOnline: () => stayOnline(player) });
+
       if (kind === 'earn-pay') {
         return earnPay({
           world,
-          openOnline,
-          readStage: stage,
-          waitForPay: () => waitForPay(world, stayOpen),
+          store: player.seat.store,
+          openOnline: () => openOnline(player),
+          readStage: player.readStage,
+          waitForPay: wait,
         });
       }
 
-      return { kind: await waitForPay(world, stayOpen) };
+      return { kind: await wait() };
     };
 
     const runStep = async (step: Step) => {
       number++;
 
-      const before = look();
-      const waits = step.kind === 'earn-pay' || step.kind === 'wait-for-pay' ? step.kind : null;
+      const named = 'device' in step ? step.device : undefined;
+      const player = players[named ?? world.signIns.at(-1) ?? 'laptop'];
+      const before = look(player);
+      const earlier = pending;
 
-      const answer = await (waits ? playOnline(waits) : runWithDelay(step));
+      const answer = await (step.kind === 'earn-pay' || step.kind === 'wait-for-pay'
+        ? playOnline(player, step.kind)
+        : runWithDelay(step));
 
-      if (isEffective(step.kind, before, look(), answer)) {
-        effects.set(step.kind, (effects.get(step.kind) ?? 0) + 1);
+      if (isEffective(step.kind, before, look(player), answer)) {
+        addEffect(step.kind);
+      } else if (pending && pending !== earlier) {
+        // steps played since may have moved goods of their own, so only the answer counts
+        countHeld = (held) => {
+          if (isEffective(step.kind, before, before, held)) {
+            addEffect(step.kind);
+          }
+        };
       }
 
       const failures = await check('now');
 
-      if (waits && stuckSchema.safeParse(answer).success) {
+      if (stuckSchema.safeParse(answer).success) {
         failures.add('stuck');
       }
 
@@ -385,45 +310,49 @@ export async function createWorld(options: Options) {
       return answer;
     };
 
-    const isOpen = () => device !== undefined;
+    // Ends the play of one device and sends all of it, or lets the device hear that it lost the account.
+    const finishPlay = async (player: DevicePlayer) => {
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const active = await stayOnline(player);
+
+        if (!active) {
+          return;
+        }
+
+        await active.askForNews();
+
+        await resume();
+        await run({ kind: 'leave-fight', device: player.seat.name });
+        await resume();
+        await run({ kind: 'settle' });
+        await resume();
+
+        const unsent = await player.seat.unsent();
+
+        if (player.active() && unsent.fights === 0) {
+          return;
+        }
+      }
+    };
 
     const rest = async () => {
       world.disarmDelay();
 
       await resume();
 
-      world.connect(true);
+      // the device that holds the account sends its play before the other one can take it
+      const order =
+        world.readRow().deviceID === 'phone'
+          ? [players.phone, players.laptop]
+          : [players.laptop, players.phone];
 
-      for (let attempt = 0; attempt < 4; attempt++) {
-        await open();
+      for (const player of order) {
+        await finishPlay(player);
+      }
 
-        const active = device;
-
-        assert.ok(active);
-
-        await active.askForNews();
-
-        await resume();
-
-        if (!isOpen()) {
-          continue;
-        }
-
-        await run({ kind: 'leave-fight', device: 'laptop' });
-        await resume();
-
-        if (!isOpen()) {
-          continue;
-        }
-
-        await run({ kind: 'settle' });
-        await resume();
-
-        const unsent = await world.unsent();
-
-        if (isOpen() && unsent.fights === 0) {
-          break;
-        }
+      if (world.readRow().deviceID === null) {
+        await openOnline(players.laptop);
+        await finishPlay(players.laptop);
       }
 
       const failures = await check('at-rest');
@@ -474,14 +403,14 @@ const traceLink = z.looseObject({
 
 const writeSchema = z.looseObject({ links: z.array(traceLink) });
 const saveSchema = z.looseObject({ write: writeSchema });
-const laptopState = z.looseObject({ unsent: z.json() });
+const deviceState = z.looseObject({ unsent: z.json() });
 const rewardsSchema = z.array(z.json());
 
 const stateSchema = z.looseObject({
   lostReplies: z.int(),
   restarts: z.array(z.string()),
   player: z.looseObject({ rewards: rewardsSchema }),
-  devices: z.looseObject({ laptop: laptopState }),
+  devices: z.looseObject({ laptop: deviceState, phone: deviceState }),
 });
 
 const traceSchema = z.looseObject({

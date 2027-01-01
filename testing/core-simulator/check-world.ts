@@ -1,13 +1,14 @@
 import type { OwnGoods } from '@vers/play/contract';
 import { z } from 'zod';
-import type { Observations } from './src/collect-broken-rules';
-import { collectBrokenRules } from './src/collect-broken-rules.ts';
+import { collectFights } from './src/observations/collect-fights.ts';
+import type { Observations } from './src/rules/collect-broken-rules';
+import { collectBrokenRules } from './src/rules/collect-broken-rules.ts';
 import type { World } from './start-world';
 
 export async function checkWorld(world: World, when: 'now' | 'at-rest') {
   const avatarID = world.id;
+  const avatar = world.readRow();
 
-  const avatar = await world.read();
   const paid = await world.scan();
 
   const reports = world.reports.filter((row) => row.avatarID === avatarID);
@@ -45,82 +46,23 @@ export async function checkWorld(world: World, when: 'now' | 'at-rest') {
     }
   }
 
-  const latest = await world.read();
+  const latest = world.readRow();
 
   if (
     !nodes ||
     avatar.lastStoredID !== latest.lastStoredID ||
-    avatar.news.settledID !== latest.news.settledID
+    avatar.settledID !== latest.settledID
   ) {
     return null;
   }
 
-  const saves = [];
-  const closes: Array<Observations['closes'][number]> = [];
+  const saved = collectFights(world.commits);
+
+  const closes: Array<Observations['closes'][number]> = saved.closes.map((close) =>
+    Object.assign(close, { items: [] }),
+  );
+
   const pending = [];
-  const accepted = world.accepted;
-  let prior = 0;
-
-  const cleared = new Set<string>();
-
-  let open = null;
-
-  for (const commit of world.commits) {
-    const write = commit.write;
-
-    for (const link of write.links) {
-      const entry = link.kind === 'entry' ? link.entry : null;
-
-      if (!entry) {
-        continue;
-      }
-
-      if (entry.role === 'opens') {
-        open = entry.id;
-      }
-
-      if (entry.role !== 'closes') {
-        continue;
-      }
-
-      const closeID = entry.id;
-
-      open = null;
-
-      const core = z.object({ xp: z.number() }).parse(entry.stated.core);
-      let clear = null;
-
-      for (const row of entry.stated.puts) {
-        const id = z.object({ id: z.string() }).parse(row.key).id;
-
-        if (
-          !cleared.has(id) &&
-          z.object({ isCleared: z.literal(true) }).safeParse(row.value).success
-        ) {
-          cleared.add(id);
-
-          clear = Number(id.split('_')[0]);
-        }
-      }
-
-      saves.push({ avatarID, closeID, playedMs: entry.playedMs });
-
-      closes.push({
-        avatarID,
-        closeID,
-        xp: core.xp - prior,
-        clear,
-        reportID: String(closes.length + 1),
-        items: [],
-      });
-
-      prior = core.xp;
-    }
-  }
-
-  if (open !== null) {
-    saves.push({ avatarID, closeID: open, playedMs: 0 });
-  }
 
   for (const delivery of world.deliveries) {
     const reply = delivery.reply;
@@ -130,22 +72,43 @@ export async function checkWorld(world: World, when: 'now' | 'at-rest') {
     }
   }
 
-  const unsent = await world.store.readUnsent(avatarID);
+  const devices = [world.laptop, world.phone];
+  const unsent = [];
+  const notices = [];
+
+  for (const device of devices) {
+    unsent.push(...(await device.store.readUnsent(avatarID)));
+
+    // a notice that waits in the save shows as soon as the player opens a tab there
+    const waiting = await device.store.readNotices(world.accountID);
+
+    const shown = new Map(
+      [...device.told, ...waiting].map((notice) => [notice.id, notice] as const),
+    );
+
+    for (const notice of shown.values()) {
+      notices.push({ ...notice, device: device.name });
+    }
+  }
 
   if (
-    avatar.news.isHeld ||
-    avatar.tipEntryID !== avatar.news.settledID ||
-    avatar.openStage ||
+    avatar.isHeld ||
+    avatar.tipEntryID !== avatar.settledID ||
+    avatar.openEntryID !== null ||
     unsent.length > 0
   ) {
     pending.push(avatarID);
   }
 
   const records = {
-    saves,
+    saves: saved.fights,
     closes,
-    accepted,
+    accepted: world.accepted,
     pending,
+    signIns: world.signIns,
+    historyID: avatar.historyID,
+    signedAway: world.signedAway,
+    notices,
     settled: paid.map((row) => ({ avatarID, closeID: row.entryID })),
     xp: paid.map((row) => ({ avatarID, closeID: row.entryID, amount: row.xp })),
     clears: world.clears,
@@ -162,17 +125,6 @@ export async function checkWorld(world: World, when: 'now' | 'at-rest') {
       reportID: String(row.number),
     })),
     batches: world.batches,
-    notices: world.told.flatMap((notice) =>
-      notice.lost && notice.avatarID !== null
-        ? [
-            {
-              avatarID: notice.avatarID,
-              playedMs: notice.lost.playedMs,
-              fights: notice.lost.fights,
-            },
-          ]
-        : [],
-    ),
   };
 
   world.checkObservations();
@@ -197,16 +149,19 @@ export async function checkWorld(world: World, when: 'now' | 'at-rest') {
     broken.push({ rule: 'goods-wrong', detail: 'owner inventory' });
   }
 
-  const tip = avatar.news.settledID === null ? undefined : world.proofs.get(avatar.news.settledID);
+  const tip = avatar.settledID === null ? undefined : world.proofs.get(avatar.settledID);
 
-  if (avatar.tipEntryID === avatar.news.settledID && avatar.news.settledID !== null) {
-    const savedAvatar = await world.store.readAvatar(avatarID);
+  if (avatar.tipEntryID === avatar.settledID && avatar.settledID !== null) {
+    const writer = devices.find((device) => device.name === avatar.deviceID);
+
+    const savedAvatar = await writer?.store.readAvatar(avatarID);
 
     if (
       when === 'at-rest' &&
-      !avatar.openStage &&
+      avatar.openEntryID === null &&
       tip &&
-      z.object({ xp: z.number() }).safeParse(savedAvatar?.play.core).data?.xp !== tip.proof.state.xp
+      savedAvatar &&
+      z.object({ xp: z.number() }).safeParse(savedAvatar.play.core).data?.xp !== tip.proof.state.xp
     ) {
       broken.push({ rule: 'fight-half-paid', detail: 'saved XP' });
     }
@@ -303,13 +258,13 @@ export async function checkWorld(world: World, when: 'now' | 'at-rest') {
     const close = closes.find((entry) => entry.closeID === row.closeID);
     const proof = close ? world.proofs.get(close.closeID)?.proof : undefined;
 
-    const saved = world.commits
+    const link = world.commits
       .flatMap((commit) => commit.write.links)
-      .find((link) => link.kind === 'entry' && link.entry.id === close?.closeID);
+      .find((entry) => entry.kind === 'entry' && entry.entry.id === close?.closeID);
 
     const amount =
-      saved?.kind === 'entry'
-        ? z.object({ xp: z.number() }).parse(saved.entry.stated.core).xp
+      link?.kind === 'entry'
+        ? z.object({ xp: z.number() }).parse(link.entry.stated.core).xp
         : undefined;
 
     if (

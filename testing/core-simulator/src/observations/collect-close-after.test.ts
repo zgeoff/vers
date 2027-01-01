@@ -38,6 +38,22 @@ test('it finds no end of a fight that is still open', async () => {
   expect(collectCloseAfter(ctx.open, ctx.openID)).toBeNull();
 });
 
+test('it passes over a fight that another device ended in between', () => {
+  const entries = [
+    { id: 'theirs', previousID: 'start', role: 'opens' },
+    { id: 'ours', previousID: 'start', role: 'opens' },
+    { id: 'their-end', previousID: 'theirs', role: 'closes' },
+    { id: 'gear', previousID: 'ours', role: 'other' },
+    { id: 'our-end', previousID: 'gear', role: 'closes' },
+  ];
+
+  const commits = entries.map((entry) => ({
+    write: { links: [{ kind: 'entry' as const, entry }] },
+  }));
+
+  expect(collectCloseAfter(commits, 'ours')).toBe('our-end');
+});
+
 test('it never gives the end of another fight for a start it does not know', async () => {
   const ctx = await setupTest();
 

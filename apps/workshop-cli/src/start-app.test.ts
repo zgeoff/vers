@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRouterClient } from '@orpc/server';
+import { buildGoldContent } from '@vers/rules/fixtures';
 import { startApp } from './start-app';
 
 function setupTest() {
@@ -64,10 +65,13 @@ test('it keeps what one start published for the next start', async () => {
   const counted = [{ name: 'fang', title: 'Fang', trades: true, most: 10 }];
   const drops = [{ enemy: 'wolf', gives: [] }];
 
-  await first.content.publish({ content: { ...pulled, counted, drops } });
+  // a publish plays sample fights of each activity
+  const activities = buildGoldContent().activities.slice(0, 1);
+
+  await first.content.publish({ content: { ...pulled, activities, counted, drops } });
 
   const next = await ctx.start();
   const repulled = await next.content.pull({});
 
-  expect(repulled).toStrictEqual({ ...pulled, contentVersion: '2', counted, drops });
+  expect(repulled).toStrictEqual({ ...pulled, contentVersion: '2', activities, counted, drops });
 });

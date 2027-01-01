@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
-import { until, withDevice } from '../with-device';
+import { buildGoldContent } from '@vers/rules/fixtures';
+import { fight as playFight, readSaved, required, start, until, withDevice } from '../with-device';
 import { createWatchedReply } from './create-watched-reply';
 import { deliverLinks } from './links/deliver-links';
 import { pickEntry } from './links/pick-entry';
@@ -7,6 +8,131 @@ import { playOffline } from './play-offline';
 import { readUntilPaid } from './read-until-paid';
 import { waitForPay } from './wait-for-pay';
 import { waitTurns } from './wait-turns';
+
+// 3
+test('it pays the one kill of a fight that the player leaves early online, and only once it ends', async () => {
+  await withDevice({}, async (world, device) => {
+    await device.startStage({ ...start, avatarID: world.id });
+
+    // the fight starts after five seconds, and its two wolves fall 1.3 and 2.5 seconds later
+    world.advance(6500);
+
+    await world.flush(device);
+
+    const opened = await world.read();
+    const during = await world.scan();
+    const saved = await readSaved(world);
+
+    const stageID = required(required(saved.play.openStage).stageID);
+
+    await device.leaveStage({ avatarID: world.id, stageID });
+    await world.flush(device);
+
+    const paid = await waitForPay(world, 1);
+
+    expect(opened.openStage?.steps).toHaveLength(1);
+    expect(during).toStrictEqual([]);
+    expect(paid.map((row) => row.xp)).toStrictEqual([10]);
+  });
+});
+
+// 3
+test('it pays the kill of a fight that then kills the avatar, less what the defeat costs', async () => {
+  await withDevice({}, async (world, device) => {
+    const content = buildGoldContent();
+    const encounter = content.encounter;
+
+    const archetypes = encounter.archetypes.map((enemy) => ({
+      ...enemy,
+      skills: enemy.skills.map((skill) => ({ ...skill, leastMilli: 100_000, mostMilli: 100_000 })),
+    }));
+
+    await world.releaseContent({ ...content, encounter: { ...encounter, archetypes } });
+    await world.flush(device);
+
+    await playFight(world, device);
+
+    const paid = await waitForPay(world, 1);
+
+    // ten for the first wolf, less a tenth of the progress into the level
+    expect(paid.map((row) => row.xp)).toStrictEqual([9]);
+  });
+});
+
+// 54
+test('it pays a fight on cleared ground in full, and counts the clear once', async () => {
+  await withDevice({}, async (world, device) => {
+    await playOffline(world, device, ['fight', 'fight']);
+
+    world.connect(true);
+
+    await device.sendAll();
+
+    const paid = await waitForPay(world, 2);
+
+    expect(paid.map((row) => row.xp)).toStrictEqual([45, 45]);
+    expect(world.clears.map((clear) => clear.place)).toStrictEqual([0, null]);
+  });
+});
+
+// 13
+test('it fights at the level of XP that is not paid yet, on this device and the next', async () => {
+  const gate = Promise.withResolvers<void>();
+
+  await withDevice(
+    {
+      async replay(_, run) {
+        await gate.promise;
+
+        return run();
+      },
+    },
+    async (world, laptop) => {
+      await playOffline(world, laptop, ['fight', 'fight', 'fight', 'fight']);
+
+      world.connect(true);
+
+      await laptop.sendAll();
+
+      world.phone.setSignedIn(true);
+
+      const phone = await world.phone.open();
+
+      await phone.chooseAvatar(world.id);
+      await phone.startStage({ ...start, avatarID: world.id });
+      await world.phone.flush(phone);
+
+      const unpaid = await world.scan();
+
+      const fights = world.deliveries.flatMap((delivery) =>
+        delivery.input.links.flatMap((link) =>
+          link.kind === 'entry' && link.entry.role === 'opens'
+            ? [[delivery.input.deviceID, link.entry.body]]
+            : [],
+        ),
+      );
+
+      const first = expect.objectContaining({ build: expect.objectContaining({ level: 1 }) });
+      const second = expect.objectContaining({ build: expect.objectContaining({ level: 2 }) });
+
+      gate.resolve();
+
+      const paid = await waitForPay(world, 4);
+
+      expect(unpaid).toStrictEqual([]);
+
+      expect(fights).toStrictEqual([
+        ['laptop', first],
+        ['laptop', first],
+        ['laptop', first],
+        ['laptop', second],
+        ['phone', second],
+      ]);
+
+      expect(paid.map((row) => row.xp)).toStrictEqual([45, 45, 45, 45]);
+    },
+  );
+});
 
 test('it pays no later fight while the check of the first one is blocked', async () => {
   const gate = Promise.withResolvers<void>();

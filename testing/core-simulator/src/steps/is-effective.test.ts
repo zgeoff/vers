@@ -19,6 +19,12 @@ test.each([
   ['wait-for-pay', {}, { kind: 'paid' }, false],
   ['earn-pay', {}, { kind: 'paid' }, true],
   ['earn-pay', {}, { kind: 'refused', reason: 'no-time-left' }, false],
+  ['sign-in', {}, { kind: 'signed-in' }, true],
+  ['sign-in', {}, { kind: 'refused', reason: 'signed-in' }, false],
+  ['sign-out', {}, { kind: 'signed-out' }, true],
+  ['sign-out', {}, { kind: 'no-answer' }, false],
+  ['ship-update', {}, { kind: 'shipped' }, true],
+  ['ship-update', {}, { kind: 'refused', reason: 'not-checked' }, false],
   ['lose-reply', {}, null, false],
 ] as const)('it tells whether %s took effect, case %#', (kind, change, answer, took) => {
   const before = { isOpen: false, isConnected: true, settlements: 0, batches: 0 };

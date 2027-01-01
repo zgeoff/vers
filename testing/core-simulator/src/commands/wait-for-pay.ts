@@ -1,6 +1,5 @@
 import type { Device } from '@vers/device';
 import type { World } from '../../start-world';
-import { readStable } from '../observations/read-stable';
 
 const LIMIT_MS = 15_000;
 const SHORTEST_MS = 1000;
@@ -10,64 +9,58 @@ const LONGEST_MS = 60_000;
 // payments show that the game keeps up.
 const REPEAT_PAYMENTS = 3;
 
-type PaidWorld = Pick<
-  World,
-  | 'connect'
-  | 'connected'
-  | 'disarmDelay'
-  | 'id'
-  | 'isCalling'
-  | 'passTime'
-  | 'read'
-  | 'recover'
-  | 'store'
-  | 'unsent'
->;
+interface Parts {
+  readonly world: Pick<World, 'id' | 'isCalling' | 'passTime' | 'readRow' | 'recover'>;
+  readonly seat: Pick<World['laptop'], 'store' | 'unsent'>;
+
+  // the device online with its tab open, or null once it is signed out
+  readonly stayOnline: () => Promise<Device | null>;
+}
 
 // Passes time as a player does who stays online, and forces nothing. The limit is real time, and starts
 // again each time that the game pays.
-export async function waitForPay(world: PaidWorld, stayOpen: () => Promise<Device>) {
+export async function waitForPay(parts: Parts) {
+  const world = parts.world;
   let deadline = performance.now() + LIMIT_MS;
   let settledID: string | null = null;
   let stepMs = SHORTEST_MS;
   let payments = 0;
 
-  world.disarmDelay();
-
   while (performance.now() < deadline) {
-    const device = await stayOpen();
+    const device = await parts.stayOnline();
 
-    if (!world.connected()) {
-      world.connect(true);
-
-      await device.askForNews();
+    if (!device) {
+      return 'signed-out';
     }
 
-    const avatar = await readStable(world.read, world.recover);
-    const unsent = await world.unsent();
+    await world.recover();
 
-    if (avatar.news.isHeld) {
+    const avatar = world.readRow();
+
+    const unsent = await parts.seat.unsent();
+
+    if (avatar.isHeld) {
       return 'stuck';
     }
 
     if (unsent.fights === 0) {
-      if (avatar.openStage) {
+      if (avatar.openEntryID !== null) {
         return 'fight-open';
       }
 
-      if (avatar.tipEntryID === avatar.news.settledID) {
+      if (avatar.tipEntryID === avatar.settledID) {
         return 'paid';
       }
     }
 
-    if (avatar.news.settledID !== settledID) {
-      settledID = avatar.news.settledID;
+    if (avatar.settledID !== settledID) {
+      settledID = avatar.settledID;
       deadline = performance.now() + LIMIT_MS;
       stepMs = SHORTEST_MS;
       payments++;
     }
 
-    const repeats = await readRepeats(world);
+    const repeats = await readRepeats(parts);
 
     if (repeats && payments > REPEAT_PAYMENTS) {
       return 'fight-open';
@@ -86,8 +79,8 @@ export async function waitForPay(world: PaidWorld, stayOpen: () => Promise<Devic
   return 'stuck';
 }
 
-async function readRepeats(world: Pick<World, 'id' | 'store'>) {
-  const saved = await world.store.readAvatar(world.id);
+async function readRepeats(parts: Pick<Parts, 'seat' | 'world'>) {
+  const saved = await parts.seat.store.readAvatar(parts.world.id);
 
   return Boolean(saved?.play.openStage && saved.play.plan?.repeats);
 }

@@ -87,21 +87,6 @@ export function serve<Step>(world: World<Step>) {
         return await writeFile(input.name);
       }
 
-      if (
-        input !== null &&
-        typeof input === 'object' &&
-        'kind' in input &&
-        input.kind === 'ship-update' &&
-        'part' in input &&
-        (input.part === 'rules' || input.part === 'content') &&
-        Object.keys(input).length === 2
-      ) {
-        return Response.json(
-          { kind: 'unavailable', part: input.part, step: input.part === 'content' ? 19 : 20 },
-          { status: 409 },
-        );
-      }
-
       step = world.parse(input);
     } catch {
       return new Response(null, { status: 400 });

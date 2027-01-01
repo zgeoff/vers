@@ -28,23 +28,16 @@ function setupTest() {
   return { calls, url: `http://127.0.0.1:${server.port}` };
 }
 
-test.each([
-  ['content', 19],
-  ['rules', 20],
-] as const)('it refuses unavailable %s updates without recording a step', async (part, step) => {
+test('it refuses a step that the world cannot read, without recording it', async () => {
   const ctx = setupTest();
 
   const response = await fetch(`${ctx.url}/steps`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ kind: 'ship-update', part }),
+    body: JSON.stringify('fly'),
   });
 
-  expect(response.status).toBe(409);
-
-  const reason: unknown = await response.json();
-
-  expect(reason).toStrictEqual({ kind: 'unavailable', part, step });
+  expect(response.status).toBe(400);
 
   const history = await fetch(`${ctx.url}/steps`);
   const saved: unknown = await history.json();

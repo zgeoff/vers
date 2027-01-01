@@ -608,10 +608,14 @@ test.skipIf(slow)('it gives up a released drop once and detects altered observat
 
     await verify(
       {
-        store: {
-          ...world.store,
-          readAvatar: () => Promise.resolve(stale),
-          readUnsent: () => Promise.resolve([]),
+        laptop: {
+          ...world.laptop,
+          store: {
+            ...world.store,
+            readAvatar: () => Promise.resolve(stale),
+            readUnsent: () => Promise.resolve([]),
+            readNotices: () => Promise.resolve([]),
+          },
         },
       },
       'fight-half-paid',
@@ -644,12 +648,9 @@ test.skipIf(slow)('it gives up a released drop once and detects altered observat
     await verify({ accepted }, 'landed-on-ended-history');
     await verify({ scan: () => Promise.resolve(paid.slice(1)) }, 'loss-untold');
 
-    const avatar = await world.read();
+    const row = world.readRow();
 
-    await verify(
-      { read: () => Promise.resolve({ ...avatar, news: { ...avatar.news, isHeld: true } }) },
-      'stuck',
-    );
+    await verify({ readRow: () => ({ ...row, isHeld: true }) }, 'stuck');
   } finally {
     await world.stop();
   }

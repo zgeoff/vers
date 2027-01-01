@@ -1,7 +1,6 @@
 import type { World } from '../../start-world';
-import { readStable } from '../observations/read-stable';
 
-type SettledWorld = Pick<World, 'advanceRetry' | 'read' | 'recover'>;
+type SettledWorld = Pick<World, 'advanceRetry' | 'readRow' | 'recover'>;
 
 export async function settlePlay(world: SettledWorld) {
   const visited = new Set<string | null>();
@@ -12,14 +11,14 @@ export async function settlePlay(world: SettledWorld) {
   while (true) {
     await world.recover();
 
-    const avatar = await readStable(world.read, world.recover);
+    const avatar = world.readRow();
 
-    if (avatar.news.isHeld || avatar.tipEntryID === avatar.news.settledID) {
+    if (avatar.isHeld || avatar.tipEntryID === avatar.settledID) {
       return;
     }
 
-    if (!visited.has(avatar.news.settledID)) {
-      visited.add(avatar.news.settledID);
+    if (!visited.has(avatar.settledID)) {
+      visited.add(avatar.settledID);
 
       retries = 0;
       deadline = performance.now() + 15_000;
