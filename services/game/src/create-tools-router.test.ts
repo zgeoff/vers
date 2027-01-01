@@ -147,9 +147,9 @@ test('it lists the held avatars for an agent, and retries the ones it names', as
   });
 });
 
-test('it makes an avatar for a test account and resets the account, for the web app', async () => {
+test("it passes the web app's two calls for a test account on, and returns each answer", async () => {
   const ctx = setupTest();
-  const avatar = { accountID: 'ada', name: 'Heron', way: 'trade' };
+  const avatar = { accountID: 'ada', requestID: 'seed-1', name: 'Heron', way: 'trade' };
 
   const replies = [
     await ctx.send('web', 'createTestAvatar', avatar),

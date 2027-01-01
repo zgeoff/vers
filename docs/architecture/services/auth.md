@@ -169,7 +169,8 @@ The edge checks each request to `/api/qa` in this order:
    digests of the two tokens in constant time.
 3. When the URL path after `/api/qa/` names no QA procedure, the edge answers 404. The procedures
    are the game service's `createTestAvatar` and `resetTestAccount`, and `createUser`, `getUser` and
-   `removeUser` of the accounts service's `qa` group.
+   `removeUser` of the accounts service's `qa` group. The edge also answers 404 to a game procedure
+   while the web app's `GAME_URL` or `SIGNING_KEY` variable is unset.
 4. When a request for the game names a user ID that the accounts service doesn't hold as a QA user,
    the edge answers 403. The game service can't check this, because it stores no email address.
 

@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { ORPCError, safe } from '@orpc/client';
 import { readErrorStatus } from '@vers/contract-base';
 import { runCommandLine } from '@vers/scripts';
@@ -13,6 +13,7 @@ import { findOriginRefusal } from '../target/find-origin-refusal';
 import { parseHostTarget } from '../target/parse-host-target';
 import { formatNameConflict } from '../user/format-name-conflict';
 import { formatQAUserRefusal } from '../user/format-qa-user-refusal';
+import { formatUnfinishedSeed } from '../user/format-unfinished-seed';
 import { parseQAUser } from '../user/parse-qa-user';
 
 const PASSWORD_ENTROPY_BYTES = 20;
@@ -66,40 +67,56 @@ const entry = define({
       throw new Error(formatQARequestError(userError, { host: target.host, user }));
     }
 
-    const [error, answer] = await safe(
-      client.createTestAvatar({ accountID: created.id, name: user.avatarName, way: 'trade' }),
-    );
-
-    if (error !== null) {
-      // a refusal wrote no avatar, so the user goes too and the name stays free
-      if (error instanceof ORPCError && readErrorStatus(error) < 500) {
-        await client.qa.removeUser({ email: user.email });
-      }
-
-      throw new Error(formatQARequestError(error, { host: target.host, user }));
-    }
-
-    if (answer.kind !== 'created') {
-      await client.qa.removeUser({ email: user.email });
-
-      throw new Error(
-        match(answer)
-          .with({ kind: 'name-taken' }, () => formatNameConflict('avatar name', user.avatarName))
-          .with({ kind: 'too-many' }, () => `${user.email} already has every avatar it can have`)
-          .exhaustive(),
-      );
-    }
-
-    const avatar = answer.avatar;
-
+    // printed before the avatar is made, so the operator can sign in to an account that a failed seed
+    // leaves
     console.log(`email: ${user.email}`);
     console.log(`user id: ${created.id}`);
-    console.log(`avatar: ${avatar.name} (${avatar.avatarID}) level ${avatar.level}`);
 
     if (created.twoFactor !== null) {
       console.log(`two-factor secret: ${created.twoFactor.secret}`);
       console.log(`two-factor uri: ${created.twoFactor.uri}`);
     }
+
+    const removeUser = async (reason: string): Promise<Error> => {
+      const [removeError] = await safe(client.qa.removeUser({ email: user.email }));
+
+      const message = removeError === null ? reason : formatUnfinishedSeed(user.email, reason);
+
+      return new Error(message);
+    };
+
+    const [error, answer] = await safe(
+      client.createTestAvatar({
+        accountID: created.id,
+        requestID: randomUUID(),
+        name: user.avatarName,
+        way: 'trade',
+      }),
+    );
+
+    if (error !== null) {
+      const reason = formatQARequestError(error, { host: target.host, user });
+
+      // a refusal wrote no avatar, so the user goes too and the name stays free
+      if (error instanceof ORPCError && readErrorStatus(error) < 500) {
+        throw await removeUser(reason);
+      }
+
+      throw new Error(formatUnfinishedSeed(user.email, reason));
+    }
+
+    if (answer.kind !== 'created') {
+      const reason = match(answer)
+        .with({ kind: 'name-taken' }, () => formatNameConflict('avatar name', user.avatarName))
+        .with({ kind: 'too-many' }, () => `${user.email} already has every avatar it can have`)
+        .exhaustive();
+
+      throw await removeUser(reason);
+    }
+
+    const avatar = answer.avatar;
+
+    console.log(`avatar: ${avatar.name} (${avatar.avatarID}) level ${avatar.level}`);
   },
 });
 

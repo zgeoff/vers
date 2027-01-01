@@ -196,7 +196,7 @@ test.each([
   {
     answer: { kind: 'name-taken' },
     call: 'createTestAvatar',
-    input: { accountID: 'user_1', name: 'Heron', way: 'trade' },
+    input: { accountID: 'user_1', requestID: 'seed_1', name: 'Heron', way: 'trade' },
   },
   {
     answer: { avatars: 1 },

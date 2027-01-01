@@ -61,7 +61,13 @@ const entry = define({
 
     if (options.all) {
       // the user goes last, because the web app resets only an account it can look up
-      await client.qa.removeUser({ email: user.email });
+      const removal = await client.qa.removeUser({ email: user.email });
+
+      if (!removal.removed) {
+        throw new Error(
+          `deleted ${reset.avatars} avatar(s), but no account holds ${user.email} any more`,
+        );
+      }
     }
 
     const summary = options.all

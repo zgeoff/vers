@@ -14,7 +14,7 @@ one without asking. Leave an account alone when another pass uses it or an agent
    starts in `/play` at level 1. To raise its level, play it. If seeding returns `503`, try signing
    in with the password from the first attempt before you retry or reset the account. The first
    attempt may have created the account. See
-   [request identity](../architecture/services/auth.md#qa-seeding-route).
+   [the QA seeding route](../architecture/services/auth.md#qa-seeding-route).
 3. On Linux, run `bun run qa:chrome start`. To take every tab and worker offline together,
    [start with `--netns`](#cut-the-whole-browsers-network).
 4. To capture worker traffic, start `qa:capture` before you run the flow. Use `qa:cdp new` without
@@ -27,9 +27,7 @@ one without asking. Leave an account alone when another pass uses it or an agent
 6. Collect the evidence before closing the browser. Stop the capture and the browser you started.
 7. To erase avatar progress and items, check the QA address and the web app's address in `--origin`.
    Put the web app's `QA_SEED_TOKEN` in your environment. For a target that isn't loopback, add
-   `--yes`. To delete the account and its sessions, add `--all`. Then run `qa:reset`. A browser that
-   was signed in says at its next load that the avatar was deleted. Close the notice, and choose the
-   new avatar of the same name.
+   `--yes`. To delete the account and its sessions, add `--all`. Then run `qa:reset`.
 
 ## Recover a paused worker
 

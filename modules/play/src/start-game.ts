@@ -5,7 +5,7 @@ import { createQueries } from '@vers/sqlite';
 import type { NotAPromise, Tx } from '@vers/sqlite';
 import { statNames } from '@vers/stats/names';
 import invariant from 'tiny-invariant';
-import { createAvatar, createID, listAvatars, readDeliveryAvatar } from './create-avatar';
+import { createAvatar, listAvatars, readDeliveryAvatar } from './create-avatar';
 import { createOwners } from './create-owners';
 import { deleteAvatar } from './delete-avatar';
 import { deliver } from './deliver';
@@ -445,11 +445,11 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
         },
         addVersion,
         testAccounts: {
-          createAvatar: (input) =>
-            players.createAvatar(
-              { accountID: input.accountID, sessionID: null },
-              { requestID: createID(parts.random), name: input.name, way: input.way },
-            ),
+          createAvatar: (input) => {
+            const { accountID, ...avatar } = input;
+
+            return players.createAvatar({ accountID, sessionID: null }, avatar);
+          },
           reset: (input) =>
             runAccount({ accountID: input.accountID, sessionID: null }, (tx) => {
               const owned = ledger.transaction(tx);

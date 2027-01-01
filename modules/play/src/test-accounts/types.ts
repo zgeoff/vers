@@ -9,7 +9,7 @@ export interface TestAccounts {
   readonly reset: (input: ResetAccountInput) => Promise<{ readonly avatars: number }>;
 }
 
-interface TestAvatarInput extends Omit<CreateAvatarInput, 'requestID'> {
+interface TestAvatarInput extends CreateAvatarInput {
   readonly accountID: AccountID;
 }
 

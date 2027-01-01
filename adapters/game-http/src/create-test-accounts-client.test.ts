@@ -43,15 +43,17 @@ test('it sends each call to the game and returns the answer', async () => {
     Response.json({ json: { avatars: 1 } }),
   );
 
+  const avatar = { accountID: 'ada', requestID: 'seed-1', name: 'Heron', way: 'trade' } as const;
+
   const answers = [
-    await ctx.client.createAvatar({ accountID: 'ada', name: 'Heron', way: 'trade' }),
+    await ctx.client.createAvatar(avatar),
     await ctx.client.reset({ accountID: 'ada', keepsAvatars: true }),
   ];
 
   expect({ answers, requests: ctx.requests }).toStrictEqual({
     answers: [{ kind: 'name-taken' }, { avatars: 1 }],
     requests: [
-      ['/services/createTestAvatar', { json: { accountID: 'ada', name: 'Heron', way: 'trade' } }],
+      ['/services/createTestAvatar', { json: avatar }],
       ['/services/resetTestAccount', { json: { accountID: 'ada', keepsAvatars: true } }],
     ],
   });

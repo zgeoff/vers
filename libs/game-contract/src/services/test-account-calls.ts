@@ -7,7 +7,7 @@ const accountID = nameSchema;
 // these calls change any account they name, so the web app checks first that it is a test account
 export const testAccountCalls = {
   createTestAvatar: {
-    input: screenCalls.createAvatar.input.omit({ requestID: true }).extend({ accountID }),
+    input: screenCalls.createAvatar.input.extend({ accountID }),
     output: screenCalls.createAvatar.output,
   },
   resetTestAccount: {

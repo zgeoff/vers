@@ -1,6 +1,6 @@
 import type { ServiceName } from '@vers/service-auth';
 
-// the edge's QA route calls these behind its own token gate, so a browser never reaches them
+// these make or change a test account on the service's word alone, so a browser never reaches them
 const EDGE_ONLY_PROCEDURES: Readonly<Partial<Record<ServiceName, ReadonlySet<string>>>> = {
   accounts: new Set(['qa']),
   activity: new Set(['createQAAccount']),

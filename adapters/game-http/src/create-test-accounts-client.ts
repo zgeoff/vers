@@ -9,7 +9,7 @@ import type { TestAccounts } from '@vers/play/contract';
 const peer = { to: 'game', timeoutMs: 5000 } as const;
 
 // a call with no reply may still have changed the account
-export interface TestAccountsClient {
+interface TestAccountsClient {
   readonly createAvatar: (
     input: Parameters<TestAccounts['createAvatar']>[0],
   ) => Promise<Awaited<ReturnType<TestAccounts['createAvatar']>> | Unknown>;
