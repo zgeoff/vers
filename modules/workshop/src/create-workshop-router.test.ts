@@ -137,7 +137,6 @@ test('it lists the items that each slot takes, with the affixes that fit them', 
           title: 'Rusty sword',
           mostAffixes: 2,
           affixes: [
-            { name: 'jagged', title: 'Jagged' },
             { name: 'keen', title: 'Keen' },
             { name: 'sturdy', title: 'Sturdy' },
           ],

@@ -42,6 +42,12 @@ test("#dropContent leaves out the title of an effect that went, and no other eff
   expect(dropContent(content, ['flame'])).toStrictEqual({ effects: [frost] });
 });
 
+test('#dropContent leaves out the title of an effect from content that a file nests', () => {
+  const document = { content: { effects: [{ id: 'flame', title: 'Flame', kind: 'debuff' }] } };
+
+  expect(dropContent(document, ['flame'])).toStrictEqual({ content: { effects: [] } });
+});
+
 test('#pickContentLines lists each line that holds the name, with its place', () => {
   const source = '{\n  "group": "flame",\n  "stat": "flame/power",\n  "name": "flames"\n}';
 

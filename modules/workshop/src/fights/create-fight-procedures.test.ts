@@ -107,7 +107,7 @@ test.each([
   [
     { weapon: { base: 'rusty-sword', affixes: ['keen', 'blunt'] } },
     ['build', 'worn', 'weapon', 'affixes', 1],
-    'jagged, keen, sturdy',
+    'keen, sturdy',
   ],
 ])('it refuses to wear %j, and names what the content has', async (worn, path, names) => {
   const ctx = setupTest();

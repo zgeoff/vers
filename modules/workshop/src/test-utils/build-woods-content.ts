@@ -1,7 +1,7 @@
 import startingContent from '@vers/play/starting-content.json';
 
-// The starting content with fight numbers of its own, so that no test follows a change of the real
-// ones. A new avatar loses about 3 of 10 of these fights, and each one is short.
+// The starting content with fight numbers and affixes of its own, so that no test follows a change of
+// the real ones, and each still passes once an effect is removed. A new avatar loses about 3 of 10 of these fights, and each one is short.
 export function buildWoodsContent() {
   const encounter = startingContent.encounter;
 
@@ -37,6 +37,27 @@ export function buildWoodsContent() {
           }
         : activity,
     ),
+    items: {
+      ...startingContent.items,
+      affixes: [
+        {
+          name: 'keen',
+          title: 'Keen',
+          group: 'damage',
+          weight: 1,
+          fits: ['sword'],
+          line: { stat: 'fight/damage', least: 2000, most: 4000 },
+        },
+        {
+          name: 'sturdy',
+          title: 'Sturdy',
+          group: 'life',
+          weight: 1,
+          fits: ['sword', 'body-armour'],
+          line: { stat: 'fight/life', least: 1000, most: 10_000 },
+        },
+      ],
+    },
     gear: {
       slots: startingContent.gear.slots.map((slot) => ({
         id: slot.id,

@@ -402,6 +402,9 @@ Put everything that belongs to one feature in these places, so the command finds
 - `testing/<name>-suite/`, for its simulator tests;
 - `testing/device-suite/e2e/<name>/`, for its browser tests.
 
+Put an effect's browser tests in `testing/device-suite/e2e/effect-<name>/`, beside its
+`modules/effect-<name>`. The same command finds both.
+
 Step 2 also adds 1 to the name's count in the generated `removals` list. When the kit opens a file
 that has seen fewer removals of a name, it deletes that name's rows and its cursor together, before
 any feature starts. A new feature can therefore take the name, even in the same change. Remove the

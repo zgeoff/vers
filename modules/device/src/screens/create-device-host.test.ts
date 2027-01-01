@@ -280,7 +280,11 @@ test('it reads the titles of the content, and what the avatar can start', async 
       { kind: 'counted', name: 'wolf-claw', title: 'Wolf claw' },
     ],
     stats: saved.stats.map((stat) => ({ stat: stat.name, title: stat.title, unit: stat.unit })),
-    effects: [{ effectID: 'bleeding', title: 'Bleeding', kind: 'debuff' }],
+    effects: saved.effects.map((effect) => ({
+      effectID: effect.id,
+      title: effect.title,
+      kind: effect.kind,
+    })),
     skills: [
       {
         skillID: 'weapon',

@@ -107,14 +107,20 @@ can make replay diverge and leave the fight unpaid. Enforce the list with one li
 6. **Order doesn't matter.** Each example fight gives the same result with the effects shuffled.
 7. **Online and offline agree,** as [below](#play-both-ways).
 8. **Each feature comes out cleanly,** as [below](#take-each-feature-out).
-9. **Game code never names the workshop.** No file in `modules`, `services` or `libs` holds the word
-   or has it in its path, except in `modules/workshop` and `libs/workshop-contract`. This stops an
-   export that only the workshop calls, which no import rule sees.
+9. **Nothing outside the workshop names it.** No file in `apps`, `modules`, `services`, `libs`,
+   `adapters` or `testing` holds the word or has it in its path. The workshop's own packages are
+   left out: `apps/workshop-*`, `modules/workshop`, `libs/workshop-contract` and
+   `adapters/drafts-*`. So is the list of what [`bun verify`](./verify.md) can check. This stops an
+   export that only the workshop calls, and a release check that runs it. The import rules don't see
+   either one.
 10. **Only its own folders name a feature or an effect.** No other TypeScript file under the `src`
     of an app, a module, a service, a lib or an adapter holds the name, in a string, an identifier
-    or a comment. The generated lists, the tests and the original game are left out.
-11. **Only the content names a gear slot.** No module or contract names a slot of the starting
-    content, except in a test, in a migration and in the shop, which prices an item by its class.
+    or a comment. The generated lists, the tests, and the original game's services and libs are left
+    out.
+11. **Only the content names a gear slot.** No other TypeScript file under the `src` of an app, a
+    module, a service, a lib or an adapter names a slot of the starting content. A test, a migration
+    and the original game's services are left out. So are the shop, which prices an item by its
+    class, and the engine's example fight, which names a skill.
 
 Checks 1 to 6 and 9 to 11 run in `bun run walls` on every pull request. Each contract lib commits a
 snapshot of its calls, and CI fails when the snapshot is stale.
@@ -211,6 +217,7 @@ rule has no planted fault.
 | A call that takes `{ base, affixes }`                 | Check 3                 |
 | An effect whose example ends the same without it      | Check 5                 |
 | `build.weapon` in the device's code                   | Check 11                |
+| A release check that runs `bun workshop`              | Check 9                 |
 
 ## Clear a core change
 

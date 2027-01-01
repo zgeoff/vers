@@ -1,17 +1,22 @@
 import { join } from 'node:path';
 import { z } from 'zod';
 
-const CODE = new Bun.Glob('{modules,libs}/*/src/**/*.{ts,tsx}');
+const CODE = new Bun.Glob('{apps,modules,services,libs,adapters}/*/src/**/*.{ts,tsx,mts,cts}');
 
 // Tests plant slots of their own, and a released migration keeps the names of its day. The shop prices
-// an item by its class, and the engine's example names a skill, which can share a slot's name.
-const LEFT_OUT = /\.test\.tsx?$|\/test-utils\/|\/src\/tables\/|^modules\/(?:shop|fight)\//u;
+// an item by its class, and the engine's example fight names a skill, which can share a slot's name.
+const LEFT_OUT =
+  /\.test\.[cm]?tsx?$|\/test-utils\/|\/src\/tables\/(?:add|create|remove|wipe)-[^/]+$|^modules\/shop\/|^modules\/fight\/src\/build-example-fight\.ts$/u;
+
 const slotSchema = z.object({ id: z.string() });
 const contentSchema = z.object({ gear: z.object({ slots: slotSchema.array() }) });
 
 // Lists each file of the game's code that names a slot of the starting content, which alone says what
-// slots there are.
-export async function readSlotNames(root: string): Promise<Array<string>> {
+// slots there are. The original game's services, in the `old` folders, have slots of their own.
+export async function readSlotNames(
+  root: string,
+  old: ReadonlyArray<string>,
+): Promise<Array<string>> {
   const file = Bun.file(join(root, 'modules/play/starting-content.json'));
 
   const document: unknown = await file.json();
@@ -30,7 +35,7 @@ export async function readSlotNames(root: string): Promise<Array<string>> {
   const named: Array<string> = [];
 
   for (const path of CODE.scanSync({ cwd: root })) {
-    if (LEFT_OUT.test(path)) {
+    if (LEFT_OUT.test(path) || old.some((folder) => path.startsWith(`${folder}/`))) {
       continue;
     }
 

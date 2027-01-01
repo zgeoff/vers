@@ -13,6 +13,7 @@
     "./read-working-copy": "./src/rules/read-working-copy.ts",
     "./run-checkpoint-sweep": "./src/checkpoint-archive/run-checkpoint-sweep.ts",
     "./run-row-types": "./src/sqlite/run-row-types.ts",
+    "./require-env-var": "./src/utils/require-env-var.ts",
     "./run-rules-build": "./src/rules/run-rules-build.ts",
     "./run-walls": "./src/walls/run-walls.ts",
     "./start-game-proxy": "./src/live-game/start-game-proxy.ts",
