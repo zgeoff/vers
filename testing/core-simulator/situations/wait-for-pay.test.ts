@@ -44,7 +44,7 @@ test('it pays the kill of a fight that then kills the avatar, less what the defe
 
     const archetypes = encounter.archetypes.map((enemy) => ({
       ...enemy,
-      skills: enemy.skills.map((skill) => ({ ...skill, damageMilli: 100_000 })),
+      skills: enemy.skills.map((skill) => ({ ...skill, leastMilli: 100_000, mostMilli: 100_000 })),
     }));
 
     await world.releaseContent({ ...content, encounter: { ...encounter, archetypes } });
