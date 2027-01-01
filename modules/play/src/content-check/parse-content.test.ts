@@ -75,9 +75,12 @@ test.each(startingContent.items.affixes)(
   (row) => {
     const ctx = setupTest();
     const affix = ctx.content.items.affixes.find((item) => item.name === row.name);
-    const base = ctx.content.items.bases.find((item) => affix?.fits.includes(item.class));
 
-    invariant(affix && base);
+    invariant(affix);
+
+    const base = ctx.content.items.bases.find((item) => affix.fits.includes(item.class));
+
+    invariant(base);
 
     const slot = ctx.content.gear.slots.find((item) => item.takes.includes(base.class));
 
