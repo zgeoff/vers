@@ -142,10 +142,9 @@ test('it keeps the message above the buttons when the list scrolls', async () =>
 
   await message.waitFor();
 
-  // so low that the list has to scroll
-  await ctx.page.setViewportSize({ width: 1000, height: 160 });
-
   const covering = await button.evaluate((element) => {
+    // the drops decide how long the list is, so this makes room to scroll any button to the top
+    element.closest('ul')?.style.setProperty('padding-bottom', '200vh');
     element.scrollIntoView({ block: 'start' });
 
     const box = element.getBoundingClientRect();
