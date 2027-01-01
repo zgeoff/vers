@@ -1,3 +1,4 @@
+import { isJson } from '@vers/canonical-json';
 import type { Json } from '@vers/canonical-json';
 import type { DeviceRefusal } from '@vers/device-contract';
 import type { ChainLink, Plan, RulesVersion } from '@vers/play/contract';
@@ -543,16 +544,6 @@ async function apply(turn: Turn, avatar: SavedAvatar, entry: EntryInput): Promis
   }
 
   return { kind: 'built', write };
-}
-
-function isJson(value: unknown): value is Json {
-  return (
-    value === null ||
-    typeof value === 'boolean' ||
-    typeof value === 'string' ||
-    Number.isSafeInteger(value) ||
-    (typeof value === 'object' && Object.values(value).every((item) => isJson(item)))
-  );
 }
 
 async function writeTurn(

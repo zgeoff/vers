@@ -1,8 +1,8 @@
+import { isJson } from '@vers/canonical-json';
 import type { Json } from '@vers/canonical-json';
 import type { RecordKey } from '@vers/rules';
 import { parseRecordKey } from '@vers/rules/contract';
 import type { Tx } from '@vers/sqlite';
-import { isJson } from '../open-avatar';
 import { play } from '../storage/play';
 
 interface StoredRecord {

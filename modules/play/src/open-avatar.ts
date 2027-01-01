@@ -1,4 +1,4 @@
-import type { Json } from '@vers/canonical-json';
+import { isJson } from '@vers/canonical-json';
 import type { Tx } from '@vers/sqlite';
 import { createID, readAvatar } from './create-avatar';
 import { measureTimeLeft } from './delivery/measure-time-left';
@@ -217,14 +217,4 @@ export function openAvatar(
       avatar.last_link_at_ms === null ? null : Math.max(0, now - avatar.last_link_at_ms),
     news: readNews(avatar, measureTimeLeft(writer, ports.dayLimitMs, now), ports.readNews),
   };
-}
-
-export function isJson(value: unknown): value is Json {
-  return (
-    value === null ||
-    typeof value === 'string' ||
-    typeof value === 'boolean' ||
-    Number.isSafeInteger(value) ||
-    (typeof value === 'object' && Object.values(value).every((child: unknown) => isJson(child)))
-  );
 }

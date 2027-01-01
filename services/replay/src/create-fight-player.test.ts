@@ -1,10 +1,11 @@
 import { expect, test } from 'bun:test';
 import assert from 'node:assert/strict';
+import { isJson } from '@vers/canonical-json';
 import { buildEntry, buildStep } from '@vers/chain';
 import type { Stated, Step } from '@vers/chain';
 import * as rules from '@vers/rules';
 import type { FactKey, RecordKey } from '@vers/rules';
-import { hashReadFact, isJson } from '@vers/rules/contract';
+import { hashReadFact } from '@vers/rules/contract';
 import { buildChains } from '@vers/rules/fixtures';
 import { createFightPlayer } from './create-fight-player';
 import type { Fight } from './types';

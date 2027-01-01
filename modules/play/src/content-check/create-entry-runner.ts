@@ -1,8 +1,8 @@
+import { isJson } from '@vers/canonical-json';
 import { buildEntry, hashFact } from '@vers/chain';
 import type { Entry, Stated } from '@vers/chain';
 import type { StageOutcome } from '@vers/fight';
 import type { ContentDocument, RuleAnswer, Rules } from '@vers/rules';
-import { isJson } from '@vers/rules/contract';
 import { resolveThreshold } from '@vers/rules/tools';
 import invariant from 'tiny-invariant';
 import { areEnemiesAlive } from './are-enemies-alive';

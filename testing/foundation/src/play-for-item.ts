@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
+import { isJson } from '@vers/canonical-json';
 import { buildEntry, buildStep, hashFact } from '@vers/chain';
 import type { Stated, Step } from '@vers/chain';
 import type { ApplyInput, RevealedNode, RuleAnswer } from '@vers/rules';
 import { createFakeRulesFiles } from '@vers/rules-file/fake';
-import { buildContent, isJson } from '@vers/rules/fixtures';
+import { buildContent } from '@vers/rules/fixtures';
 import { isRecord } from '@zgeoff/std';
 import { sendPlayerCall } from './calls/send-player-call';
 import { passExampleTime } from './example-clock/pass-example-time';

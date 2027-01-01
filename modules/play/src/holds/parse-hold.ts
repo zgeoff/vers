@@ -1,4 +1,4 @@
-import { isJson } from '../open-avatar';
+import { isJson } from '@vers/canonical-json';
 import type { Difference } from '../types';
 
 interface StoredHold {

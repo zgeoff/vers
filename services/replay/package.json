@@ -12,6 +12,7 @@
   "dependencies": {
     "@orpc/server": "catalog:",
     "@vers/caller": "workspace:*",
+    "@vers/canonical-json": "workspace:*",
     "@vers/chain": "workspace:*",
     "@vers/play": "workspace:*",
     "@vers/replay-contract": "workspace:*",

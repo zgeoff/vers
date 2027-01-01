@@ -1,6 +1,5 @@
 export { withWaves } from '../../avatar/test-utils/with-waves';
 export { LOWEST_APP_NUMBER, PLAY_FORMAT } from '../../constants';
-export { isJson } from '../../is-json';
 export { buildChains } from './build-chains';
 export { buildContent } from './build-content';
 export { buildGoldContent } from './build-gold-content';

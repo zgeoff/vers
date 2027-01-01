@@ -1,8 +1,8 @@
+import { isJson } from '@vers/canonical-json';
 import type { Json } from '@vers/canonical-json';
 import { hashStated } from '@vers/chain';
 import type { Stated } from '@vers/chain';
 import { parseRecordKey } from './avatar/parse-record-key';
-import { isJson } from './is-json';
 import type { ApplyInput, ChainResult, RecordKey, Rules, SharedChain } from './types';
 
 export function runChain(rules: Rules, input: SharedChain) {

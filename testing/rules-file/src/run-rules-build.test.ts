@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
-import { buildChains, isJson, runReplay } from '@vers/rules/fixtures';
+import { isJson } from '@vers/canonical-json';
+import { buildChains, runReplay } from '@vers/rules/fixtures';
 import invariant from 'tiny-invariant';
 import { readRules } from './read-rules';
 import { runRulesBuild } from './run-rules-build';

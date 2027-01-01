@@ -1,6 +1,6 @@
+import { isJson } from '@vers/canonical-json';
 import { readRecord } from './avatar/index';
 import { createStage } from './create-stage';
-import { isJson } from './is-json';
 import type {
   ApplyInput,
   AvatarCore,
