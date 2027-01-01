@@ -63,7 +63,7 @@
       },
       {
         "name": "bleeding/chance",
-        "title": "chance to bleed",
+        "title": "bleeding chance",
         "unit": "chance"
       }
     ],

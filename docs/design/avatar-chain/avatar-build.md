@@ -98,6 +98,8 @@ await game.returnGear({ avatarID, deviceID, historyID, itemID, rightID });
   too, for later, with `device.prepareGear({ avatarID, itemID })`, and give it back unworn with
   `device.releaseGear({ avatarID, itemID })`. With no connection and no fact, say that the item
   needs one.
+- The saved avatar lists each prepared item with its class and lines, from the fact. The fact has no
+  name, so a page that opens with no connection calls the item by its slot.
 - The device saves a new `rightID` before it asks, and repeats a lost call with the same one. A late
   `prepareGear` never reopens a right that was returned. When no answer came and the player doesn't
   ask again, the device returns the right with its next news.

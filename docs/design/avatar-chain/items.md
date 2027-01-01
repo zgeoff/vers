@@ -97,6 +97,7 @@ const items: ItemContent = {
   affixes: [
     {
       name: 'jagged',
+      title: 'Jagged',
       group: 'bleeding',
       weight: 1,
       fits: ['sword'],
@@ -104,6 +105,7 @@ const items: ItemContent = {
     },
     {
       name: 'keen',
+      title: 'Keen',
       group: 'damage',
       weight: 1,
       fits: ['sword'],
@@ -111,6 +113,7 @@ const items: ItemContent = {
     },
     {
       name: 'sturdy',
+      title: 'Sturdy',
       group: 'life',
       weight: 1,
       fits: ['sword', 'body-armour'],
@@ -149,6 +152,7 @@ interface BaseContent {
 }
 interface AffixContent {
   name: Name;
+  title: string;
   group: Name; // an item never has two affixes of one group
   weight: number; // as a rarity's
   fits: ReadonlyArray<ItemClass>;
@@ -161,6 +165,27 @@ interface CraftContent {
   change: { kind: 'add'; affixes: ReadonlyArray<Name> }; // one of these, in an empty slot
 }
 ```
+
+### The words for an item
+
+```ts
+// modules/rules. The `stats` part of a ContentDocument, beside `items`
+const stats: ReadonlyArray<StatContent> = [
+  { name: 'fight/damage', title: 'damage', unit: 'points' },
+  { name: 'fight/life', title: 'life', unit: 'points' },
+  { name: 'bleeding/chance', title: 'bleeding chance', unit: 'chance' },
+];
+
+interface StatContent {
+  name: StatName;
+  title: string;
+  unit: 'chance' | 'points'; // a chance reads as whole percent, and the rest as whole points
+}
+```
+
+Every screen names a reward, or an item from the game's list, by its rarity and base. It gives each
+line in the same words, such as "Keen: +1 damage". The content titles each stat, so the game client
+names no effect.
 
 ### Rolling an item
 
@@ -271,6 +296,7 @@ revision to check which recipe produced the result.
 
 - a name used twice in one list, or an affix or a craft that names a class, an affix or a stat that
   doesn't exist. A class exists when a base has it, and a stat when it is a `StatName`;
+- a stat that a base, an affix or an empty slot gives and `stats` doesn't title;
 - a rarity or an affix whose `weight` isn't a whole number from 1, or a rarity whose `least` is over
   its `most`;
 - a `slots` outside 0 to 10, a `least` over its `most`, or an amount that isn't a safe integer. An

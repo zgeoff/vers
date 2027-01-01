@@ -71,13 +71,6 @@ function isUntitled(document: unknown): document is UntitledContent {
   );
 }
 
-// what a player reads for each stat that content of the formats before this one could give
-const statTitles = [
-  { name: 'fight/damage', title: 'damage', unit: 'points' },
-  { name: 'fight/life', title: 'life', unit: 'points' },
-  { name: 'bleeding/chance', title: 'chance to bleed', unit: 'chance' },
-];
-
 function buildTitledContent(document: UntitledContent): object {
   const items = document.items;
   const gear = document.gear;
@@ -90,8 +83,16 @@ function buildTitledContent(document: UntitledContent): object {
 
   return {
     ...document,
-    stats: statTitles.filter((stat) => given.has(stat.name)),
+    stats: [...given].map((name) => buildTitledStat(name)),
     items: { ...items, affixes: items.affixes.map((affix) => buildTitledAffix(affix)) },
+  };
+}
+
+function buildTitledStat(name: string) {
+  return {
+    name,
+    title: name.replace(/^fight\//u, '').replaceAll('/', ' '),
+    unit: name.endsWith('/chance') ? 'chance' : 'points',
   };
 }
 

@@ -236,7 +236,7 @@ test('it reads the titles of the content, and what the avatar can start', async 
     stats: [
       { stat: 'fight/damage', title: 'damage', unit: 'points' },
       { stat: 'fight/life', title: 'life', unit: 'points' },
-      { stat: 'bleeding/chance', title: 'chance to bleed', unit: 'chance' },
+      { stat: 'bleeding/chance', title: 'bleeding chance', unit: 'chance' },
     ],
     skills: [
       { skillID: 'weapon', title: 'Swing', damageMilli: 14_000, attackMs: 1250 },

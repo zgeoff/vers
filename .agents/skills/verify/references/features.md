@@ -22,6 +22,8 @@
   active one, and see its level and XP
 - [fight](feature-fight.md): Start a fight from a node on the map, win or leave it, and see the XP
   that the game pays
+- [gear](feature-gear.md): See what the player owns in the stash, put gear on or take it off, choose
+  a skill, and wear a readied item offline
 - [offline-play](feature-offline-play.md): Play with the network cut, and see the game take and pay
   the play once the network returns
 - [device-takeover](feature-device-takeover.md): Sign in on a second device while an avatar fights,

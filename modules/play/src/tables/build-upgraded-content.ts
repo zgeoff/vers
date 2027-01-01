@@ -1,10 +1,3 @@
-// what a player reads for each stat that content of the format before this one could give
-const statTitles = [
-  { name: 'fight/damage', title: 'damage', unit: 'points' },
-  { name: 'fight/life', title: 'life', unit: 'points' },
-  { name: 'bleeding/chance', title: 'chance to bleed', unit: 'chance' },
-];
-
 // The published content as the wipe-8 migration leaves it. A migration never imports today's code, so
 // this copies what it changes. The release checks the live content through it before the deploy,
 // because the game migrates its content only once the new image starts.
@@ -24,7 +17,7 @@ export function buildUpgradedContent(document: object): object {
 
   return {
     ...document,
-    stats: statTitles.filter((stat) => given.has(stat.name)),
+    stats: [...given].map((name) => buildTitledStat(name)),
     items: { ...items, affixes: items.affixes.map((affix) => buildTitledAffix(affix)) },
   };
 }
@@ -57,6 +50,14 @@ function isUntitled(document: unknown): document is UntitledContent {
     'affixes' in document.items &&
     'gear' in document
   );
+}
+
+function buildTitledStat(name: string) {
+  return {
+    name,
+    title: name.replace(/^fight\//u, '').replaceAll('/', ' '),
+    unit: name.endsWith('/chance') ? 'chance' : 'points',
+  };
 }
 
 function buildTitledAffix(affix: UntitledAffix) {
