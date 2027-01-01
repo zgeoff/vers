@@ -20,20 +20,14 @@ test('it signs up, plays a fight on the new game and is paid for it', async ({
   const stack = await startBuiltStack(codeSource);
 
   try {
-    // the page asks the site who is signed in before it mounts the game
-    const held = Promise.withResolvers<void>();
-
-    await page.route('**/api/accounts/readToken**', async (route) => {
-      await held.promise;
-
-      await route.continue();
-    });
-
+    // the page has to say so before any script runs
+    await page.route('**/play/assets/*.js', (route) => route.abort());
     await page.goto(`${stack.webURL}/play`);
 
     await expect(page.getByText('Loading your game…')).toBeVisible();
 
-    held.resolve();
+    await page.unroute('**/play/assets/*.js');
+    await page.reload();
 
     await expect(page.getByText('Sign in to play')).toBeVisible();
 
@@ -122,7 +116,8 @@ test('it refuses no call of two accounts that play from one address', async ({
   browser,
   codeSource,
 }) => {
-  test.setTimeout(120_000);
+  // measured at 39 s and 49 s on a host with 2 cores and no graphics card
+  test.setTimeout(100_000);
 
   const stack = await startBuiltStack(codeSource);
   const contexts = await Promise.all([browser.newContext(), browser.newContext()]);
@@ -145,8 +140,7 @@ test('it refuses no call of two accounts that play from one address', async ({
           username: `e2ehome${index}${runID}`,
         });
 
-        await expect(page).toHaveURL(`${stack.webURL}/play/avatars/create`);
-
+        await page.waitForURL(`${stack.webURL}/play/avatars/create`);
         await page.getByRole('textbox', { name: 'Name' }).fill(buildAvatarName());
         await page.getByRole('button', { name: 'Create Avatar' }).click();
         await page.getByRole('link', { name: 'Click to start' }).click();
@@ -154,22 +148,23 @@ test('it refuses no call of two accounts that play from one address', async ({
         const won = page.getByText(/(?<waves>\d+) of \k<waves> waves cleared/u);
         const lost = page.getByRole('heading', { name: 'Your avatar fell' });
 
-        await expect(won.or(lost)).toBeVisible({ timeout: 60_000 });
+        await won.or(lost).waitFor({ timeout: 60_000 });
       }),
     );
 
     // each account's device plays in a worker of its own
     await expect
       .poll(async () => {
-        const calls = await readWorkerCalls(browser);
+        const workers = await readWorkerCalls(browser);
 
-        return calls.filter((call) => call.path === '/api/game/deliver').length;
+        return workers.filter((calls) => calls.some((call) => call.path === '/api/game/deliver'))
+          .length;
       })
-      .toBeGreaterThanOrEqual(2);
+      .toBe(2);
 
-    const calls = await readWorkerCalls(browser);
+    const workers = await readWorkerCalls(browser);
 
-    expect(calls.filter((call) => call.status !== 200)).toStrictEqual([]);
+    expect(workers.flat().filter((call) => call.status !== 200)).toStrictEqual([]);
   } finally {
     await Promise.all(contexts.map((context) => context.close()));
     await stack.stop();

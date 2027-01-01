@@ -202,6 +202,11 @@ async function signInPage(
 ): Promise<GameResult<'signIn'>> {
   await page.goto(new URL('/login?redirect=/play', webURL).href);
 
+  // the login page sends a browser that is signed in straight on
+  if (new URL(page.url()).pathname !== '/login') {
+    return { url: page.url(), tookOver: false };
+  }
+
   // the form's submit handler attaches only once React commits; an earlier click falls back to the
   // browser's native GET submit and never leaves /login
   await page.locator('html[data-hydrated]').waitFor();
@@ -222,7 +227,16 @@ async function signInPage(
     await page.waitForURL((url) => url.pathname !== takeoverPath);
   }
 
-  return { url: page.url(), tookOver };
+  const url = new URL(page.url());
+
+  if (!url.pathname.startsWith('/play')) {
+    throw new WringerError('check-failed', {
+      message: `The sign-in ended on ${url.pathname}, and not in the game.`,
+      hint: 'Use an account with no two-factor, or finish the sign-in in the browser.',
+    });
+  }
+
+  return { url: url.href, tookOver };
 }
 
 type AriaRole = Parameters<Page['getByRole']>[0];

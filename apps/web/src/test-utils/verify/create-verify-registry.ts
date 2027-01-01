@@ -109,13 +109,13 @@ export function createVerifyRegistry(options: VerifyRegistryOptions): Wringer {
     .secret(testAccountPasswordEnv)
     .action({
       name: 'sign-in',
-      summary: `Sign in to the lasting test account, or to --email, and open /play. The password comes from ${testAccountPasswordEnv}`,
+      summary: `Sign in as ${testAccountEmail}, the lasting test account, and open /play. The password comes from ${testAccountPasswordEnv}`,
       effect: 'write',
       targets: ['live', 'local'],
-      input: z.strictObject({ email: z.email().default(testAccountEmail) }),
+      input: z.strictObject({}),
       data: z.strictObject({ url: z.string(), tookOver: z.boolean() }),
       timeoutMs: 60_000,
-      run: (input, ctx) => {
+      run: (_input, ctx) => {
         const password = process.env[testAccountPasswordEnv] ?? '';
 
         if (password === '') {
@@ -125,7 +125,7 @@ export function createVerifyRegistry(options: VerifyRegistryOptions): Wringer {
           });
         }
 
-        return ctx.drivers.game.signIn({ email: input.email, password });
+        return ctx.drivers.game.signIn({ email: testAccountEmail, password });
       },
     })
     .action({
