@@ -59,8 +59,6 @@ interface Rules {
   readonly applyEntry: (input: ApplyInput, core: AvatarCore, draft: EntryDraft) => RuleAnswer;
   readonly createStage: (input: StageInput, options?: StageOptions) => Stage; // a listener, for the
   // device's hit numbers
-  // the encounter that a node or a content pool gives
-  readonly buildEncounter: (input: EncounterInput) => EncounterDefinition;
 
   // replay calls it once a closing entry is proved. An offline game calls it on the stated pay
   readonly rollDrops: (input: RollDropsInput) => ReadonlyArray<Drop>;
@@ -70,6 +68,12 @@ interface Rules {
     place: StagePlace,
     body: OpenStageBody,
   ) => StageInput;
+}
+
+// everything that the file exports. A tool needs one more function to play fights of its own
+interface RulesFile extends Rules {
+  // the encounter that a node or a content pool gives
+  readonly buildEncounter: (input: EncounterInput) => EncounterDefinition;
 }
 
 // the rule's context, with the stage already playing on this device in place of playStage.
@@ -218,6 +222,9 @@ app can't use the file, because a function of `Rules` changed or it needs more f
 fails when those functions change and the number doesn't. The number never stops an older app from
 [sending what it played](./delivery.md#taking-a-request).
 
+**An older file** stays playable after a change to what the file exports. The game asks a file only
+for the functions of `Rules`, and ignores any other export.
+
 **Undoing a bad rule.** The author reverts the rule in source. That makes a new file and a new
 number, by the same steps. When the bad rule raised `PLAY_FORMAT`, the revert raises it again. The
 release never points a new number at an older file.
@@ -318,8 +325,8 @@ the recording in every runtime below.
 - The chains cover a win, a defeat after a kill, a stage left before and after a kill, a fight of
   each kind of encounter, a start over an open stage, a close under another version, a level gained,
   lost progress, a first clear that opens a neighbour, and each refusal.
-- In each runtime, compare the hash of 2,000 drops, the hash of 8,000 map nodes and the full
-  workshop sample results with the recording.
+- In each runtime, compare the hash of 2,000 drops, the hash of 8,000 map nodes, and four encounters
+  with how their fights end, with the recording.
 - For each version still taking entries, a new file starts from the last state that the old file's
   results recorded, and plays a start and a close. This check fails when a stored shape changed and
   its author forgot to raise `PLAY_FORMAT`. After a wipe, no older version takes entries.

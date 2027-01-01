@@ -88,8 +88,8 @@ can make replay diverge and leave the fight unpaid. Enforce the list with one li
 1. **The generated lists are fresh,** and each feature and effect is in its list. This stops a
    feature that nobody loads.
 2. **The core's public names match `walls.json`.** The file at the repo's root lists the name of
-   each export of `fight`, `item`, `ledger`, `play`, `feature`, `stats` and `report`. A new name
-   then shows in the diff, and stops a quiet change that every feature comes to depend on.
+   each export of `fight`, `item`, `ledger`, `play`, `feature`, `rules`, `stats` and `report`. A new
+   name then shows in the diff, and stops a quiet change that every feature comes to depend on.
 3. **The server takes choices, never state.** In each contract that a page can call, no part of an
    input, however deep, has a type that fits an item, an affix, an avatar or a save. No part is
    `any`, `unknown` or `Json`, which could hide one, except in four places: an entry's `stated` and
@@ -103,9 +103,12 @@ can make replay diverge and leave the fight unpaid. Enforce the list with one li
 6. **Order doesn't matter.** Each example fight gives the same result with the effects shuffled.
 7. **Online and offline agree,** as [below](#play-both-ways).
 8. **Each feature comes out cleanly,** as [below](#take-each-feature-out).
+9. **Game code never names the workshop.** No file in `modules`, `services` or `libs` holds the word
+   or has it in its path, except in `modules/workshop` and `libs/workshop-contract`. This stops an
+   export that only the workshop calls, which no import rule sees.
 
-Checks 1 to 6 run in `bun run walls` on every pull request. Each contract lib commits a snapshot of
-its calls, and CI fails when the snapshot is stale.
+Checks 1 to 6 and check 9 run in `bun run walls` on every pull request. Each contract lib commits a
+snapshot of its calls, and CI fails when the snapshot is stale.
 
 ### Generated lists
 
