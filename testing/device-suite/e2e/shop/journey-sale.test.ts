@@ -39,7 +39,9 @@ async function setupTest() {
 
     await page.getByRole('link', { name: 'Engage' }).click();
     await page.getByRole('button', { name: 'END RUN' }).click();
-    await page.getByText('server has every finished fight').waitFor();
+
+    // the save line shows only while a run goes on
+    await page.getByText(/^This device: saved/u).waitFor({ state: 'hidden' });
   };
 
   const readGold = async () => {
