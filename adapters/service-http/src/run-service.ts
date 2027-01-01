@@ -86,11 +86,11 @@ export async function runService(
 
     await stop(0);
   } catch (error) {
-    // no logger has a sink until telemetry has started
+    logger.error('The service failed', { step, error });
+
+    // telemetry can fail before or after it gives the logger a sink
     if (step === 'telemetry') {
       console.error(service, step, error);
-    } else {
-      logger.error('The service failed', { step, error });
     }
 
     await stop(1);

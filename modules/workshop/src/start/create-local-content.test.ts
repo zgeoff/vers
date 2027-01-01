@@ -1,4 +1,4 @@
-import { expect, onTestFinished, test } from 'bun:test';
+import { expect, onTestFinished, spyOn, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -140,4 +140,27 @@ test('it says how to start again when another program made the file', async () =
   });
 
   await expect(local.content.readLive()).rejects.toThrow('Delete the file');
+});
+
+test('it prints a fault of its game to the console', async () => {
+  const printed = spyOn(console, 'error').mockImplementation(() => {});
+
+  onTestFinished(() => {
+    printed.mockRestore();
+  });
+
+  const ctx = setupTest();
+
+  const local = createLocalContent({
+    ...ctx.parts,
+    replay: { ...ctx.parts.replay, playChains: () => Promise.resolve({ kind: 'stopped' }) },
+    openEngine: () => openBunEngine(':memory:'),
+    buildRulesFile: () => Promise.resolve({ hash: 'one', source: 'one' }),
+  });
+
+  await expect(local.content.readLive()).rejects.toThrow();
+
+  expect(printed.mock.calls).toStrictEqual([
+    [new Error('The replay service stopped on the chains of a new rules version')],
+  ]);
 });

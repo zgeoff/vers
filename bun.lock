@@ -373,6 +373,7 @@
     "apps/offline": {
       "name": "@vers/offline",
       "dependencies": {
+        "@logtape/logtape": "catalog:",
         "@vers/feature": "workspace:*",
         "@vers/game-client": "workspace:*",
         "@vers/link-worker": "workspace:*",

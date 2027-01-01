@@ -9,6 +9,7 @@
     "test:offline": "playwright test"
   },
   "dependencies": {
+    "@logtape/logtape": "catalog:",
     "@vers/feature": "workspace:*",
     "@vers/game-client": "workspace:*",
     "@vers/link-worker": "workspace:*",

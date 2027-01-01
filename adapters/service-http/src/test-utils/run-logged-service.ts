@@ -1,8 +1,8 @@
 import { configureSync, getJsonLinesFormatter } from '@logtape/logtape';
 import { runService } from '../run-service';
 
-// A service that writes its log lines to stdout. Its start fails when the first argument says so,
-// and its stop always fails.
+// A service that writes its log lines to stdout. Its telemetry or its start fails when the first
+// argument says so, and its stop always fails.
 await runService('replay', startLoggedService, startLogging);
 
 function startLoggedService() {
@@ -38,5 +38,7 @@ function startLogging() {
     },
   });
 
-  return Promise.resolve();
+  return process.argv[2] === 'telemetry-fails'
+    ? Promise.reject(new Error('no telemetry'))
+    : Promise.resolve();
 }

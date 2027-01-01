@@ -126,9 +126,12 @@ test('it logs the port that it listens on, and a part that fails to stop', async
   });
 });
 
-test('it logs the step that a start failed in', async () => {
+test.each([
+  { fails: 'telemetry-fails', step: 'telemetry', message: 'no telemetry' },
+  { fails: 'start-fails', step: 'start', message: 'no start' },
+])('it logs the step that failed when $fails', async (row) => {
   const child = Bun.spawn(
-    [process.execPath, resolve(import.meta.dir, 'test-utils/run-logged-service.ts'), 'start-fails'],
+    [process.execPath, resolve(import.meta.dir, 'test-utils/run-logged-service.ts'), row.fails],
     {
       env: {
         PORT: '8888',
@@ -154,7 +157,7 @@ test('it logs the step that a start failed in', async () => {
     line: {
       level: 'ERROR',
       message: 'The service failed',
-      properties: { step: 'start', error: { message: 'no start' } },
+      properties: { step: row.step, error: { message: row.message } },
     },
     code: 1,
   });
