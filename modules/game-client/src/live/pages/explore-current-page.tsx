@@ -7,6 +7,7 @@ import { pickCurrentRun } from '../../device/pick-current-run';
 import { useContent } from '../../device/reads/use-content';
 import { useSavedAvatar } from '../../device/reads/use-saved-avatar';
 import { setEngagedNode } from '../../device/state/set-engaged-node';
+import { setStartAsked } from '../../device/state/set-start-asked';
 import { usePlayStore } from '../../device/state/use-play-store';
 import { useSelectedNode } from '../../map';
 import { EndedRun } from '../fight/ended-run';
@@ -40,8 +41,8 @@ interface NodeVisitProps {
   readonly node: WorldMapNode;
 }
 
-// Opening a node starts a run on it, over any other, and takes the player to the fight once. Coming
-// back shows what the run has given so far.
+// A player who asks for a fight on the node gets a run on it, over any other, and is taken to the
+// fight once. Coming back shows what the run has given so far, and starts nothing.
 function NodeVisit(props: Readonly<NodeVisitProps>) {
   const avatar = props.avatar;
   const node = props.node;
@@ -49,29 +50,41 @@ function NodeVisit(props: Readonly<NodeVisitProps>) {
   const watched = usePlayStore((state) => state.watched);
   const engagedNodeID = usePlayStore((state) => state.engagedNodeID);
   const isLive = pickCurrentRun(avatar)?.nodeID === node.id;
+  const isAsked = usePlayStore((state) => state.isStartAsked);
   const [hasBeenLive, setHasBeenLive] = useState(isLive);
   const hasSentStart = useRef(false);
   const startRun = useStartRun(avatar);
   const isStarting = startRun.isStarting;
-  const outcome = pickRunOutcome(avatar, watched);
+  const lastOutcome = pickRunOutcome(avatar, watched);
+  const outcome = lastOutcome?.nodeID === node.id ? lastOutcome : null;
+  const hasBegun = hasBeenLive || startRun.hasTried;
+  const hasNothing = !isAsked && !hasBegun && !isLive && outcome === null;
 
   if (isLive && !hasBeenLive) {
     setHasBeenLive(true);
   }
 
   useEffect(() => {
-    if (!hasBeenLive && !hasSentStart.current) {
+    if (isAsked && hasBegun) {
+      setStartAsked(false);
+    } else if (isAsked && !hasSentStart.current) {
       hasSentStart.current = true;
 
       startRun.start(node.id);
     }
-  }, [hasBeenLive, node.id, startRun]);
+  }, [hasBegun, isAsked, node.id, startRun]);
+
+  useEffect(() => {
+    if (hasNothing) {
+      address.replace('/explore');
+    }
+  }, [address, hasNothing]);
 
   useEffect(() => {
     if (isLive && !isStarting && engagedNodeID !== node.id) {
       setEngagedNode(node.id);
 
-      // a step back from the fight leads to the map, for this page would start the node again
+      // a step back from the fight leads to the map, where the player asked for it
       address.replace('/activity');
     }
   }, [address, engagedNodeID, isLive, isStarting, node.id]);
@@ -91,7 +104,8 @@ function NodeVisit(props: Readonly<NodeVisitProps>) {
     return <LiveNodePanel avatar={avatar} node={node} />;
   }
 
-  if (outcome?.nodeID !== node.id || isStarting || !(hasBeenLive || startRun.hasTried)) {
+  // a fight that was asked for shows no outcome of the one before it
+  if (outcome === null || isStarting || (isAsked && !hasBegun)) {
     return <Spinner />;
   }
 

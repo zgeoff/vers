@@ -2,6 +2,7 @@ import { expect, mock, test } from 'bun:test';
 import { waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { DeviceInputs, DeviceLink } from '@vers/device-contract';
+import { setStartAsked } from '../../device/state/set-start-asked';
 import { buildMockAvatar } from '../../test-utils/build-mock-avatar';
 import { buildMockFightingAvatar } from '../../test-utils/build-mock-fighting-avatar';
 import { buildMockFrame } from '../../test-utils/build-mock-frame';
@@ -15,6 +16,8 @@ test('it starts a run on the node and takes the player to the fight, with no ste
 
   const stub = createStubDevice(buildMockAvatar(), { startStage });
   const game = openGame({ device: stub.device, path: '/explore/current' });
+
+  setStartAsked(true);
 
   await waitFor(() => {
     expect(startStage.mock.calls).toStrictEqual([
@@ -33,6 +36,38 @@ test('it starts a run on the node and takes the player to the fight, with no ste
   await waitFor(() => {
     expect(game.visited).toStrictEqual(['/activity']);
   });
+});
+
+test('it starts a run again on the node that the player just left, and nothing on a step back to it', async () => {
+  const startStage = mock((_: DeviceInputs['startStage']) =>
+    Promise.resolve({ kind: 'written' } as const),
+  );
+
+  const stub = createStubDevice(buildMockFightingAvatar(), { startStage });
+  const game = openGame({ device: stub.device, path: '/explore/current' });
+
+  await game.findByRole('heading', { name: 'Engagement' });
+
+  stub.writeSave(buildMockAvatar());
+
+  const start = await game.findByRole('link', { name: 'Click to start' });
+
+  await userEvent.click(start);
+
+  await waitFor(() => {
+    expect(startStage).toHaveBeenCalledTimes(1);
+  });
+
+  await userEvent.click(game.getByRole('link', { name: 'Explore' }));
+  await game.findByRole('link', { name: 'Click to start' });
+
+  game.goBack();
+
+  await waitFor(() => {
+    expect(game.visited).toStrictEqual(['/explore', '/explore']);
+  });
+
+  expect(startStage).toHaveBeenCalledTimes(1);
 });
 
 test('it takes the player to a fight that goes on there already, and starts nothing', async () => {
@@ -79,6 +114,8 @@ test('it says why a run cannot start, and tries again', async () => {
   const stub = createStubDevice(buildMockAvatar(), { startStage });
   const game = openGame({ device: stub.device, path: '/explore/current' });
 
+  setStartAsked(true);
+
   const button = await game.findByTestId('start-activity-retry');
 
   await userEvent.click(button);
@@ -96,6 +133,8 @@ test('it says that a game too old for the newest rules has to update', async () 
   });
 
   const game = openGame({ device: stub.device, path: '/explore/current' });
+
+  setStartAsked(true);
 
   const reason = await game.findByText(
     'This game needs newer rules. Connect, then reload to update it.',
@@ -162,6 +201,7 @@ test('it starts over a fight that came from the server, which only the core name
   const stub = createStubDevice(avatar, { startStage });
 
   openGame({ device: stub.device, path: '/explore/current' });
+  setStartAsked(true);
 
   await waitFor(() => {
     expect(startStage.mock.calls).toStrictEqual([

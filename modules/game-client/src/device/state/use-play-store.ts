@@ -30,6 +30,9 @@ interface PlayState {
   // the hits whose numbers float over that frame
   readonly hits: ReadonlyArray<ShownHit>;
 
+  // whether the player asked for a fight on the node they picked, which no step back does
+  readonly isStartAsked: boolean;
+
   // the node whose fight the player has already been taken to
   readonly engagedNodeID: string | null;
 
@@ -47,6 +50,7 @@ export const usePlayStore = create<PlayState>()(() => ({
   swings: new Map(),
   closedAt: new Map(),
   hits: [],
+  isStartAsked: false,
   engagedNodeID: null,
   signOut: null,
 }));

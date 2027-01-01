@@ -1,5 +1,6 @@
 import { match } from 'ts-pattern';
 import { CodexPanel } from '../codex';
+import { setStartAsked } from '../device/state/set-start-asked';
 import { ExploreNodeFocus, ExplorePanel } from '../explore';
 import { AvatarCreatePage } from '../live/avatars/avatar-create-page';
 import { AvatarPage } from '../live/avatars/avatar-page';
@@ -22,7 +23,11 @@ export function RouteScreen(props: Readonly<{ route: GameRoute }>) {
     .with('codex', () => <CodexPanel />)
     .with('explore', () => (
       <>
-        <ExplorePanel />
+        <ExplorePanel
+          onStart={() => {
+            setStartAsked(true);
+          }}
+        />
         {route.nodeID !== undefined && <ExploreNodeFocus nodeID={route.nodeID} />}
       </>
     ))

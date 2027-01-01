@@ -26,12 +26,16 @@ export function openGame(options: OpenGameOptions) {
   const chosen: Array<string | null> = [];
   const readPath = () => visited.at(-1) ?? options.path;
 
-  const open = (path: GamePath) => {
-    visited.push(path);
-
+  const tellListeners = () => {
     for (const tell of listeners) {
       tell();
     }
+  };
+
+  const open = (path: GamePath) => {
+    visited.push(path);
+
+    tellListeners();
   };
 
   const replace = (path: GamePath) => {
@@ -82,5 +86,11 @@ export function openGame(options: OpenGameOptions) {
     </GamePartsContext>,
   );
 
-  return { ...rendered, chosen, visited, readPath };
+  const goBack = () => {
+    visited.pop();
+
+    tellListeners();
+  };
+
+  return { ...rendered, chosen, visited, readPath, goBack };
 }

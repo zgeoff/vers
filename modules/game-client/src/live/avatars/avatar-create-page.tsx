@@ -24,7 +24,7 @@ export function AvatarCreatePage() {
 
   // A send whose answer got lost makes no second avatar when the player sends it again. A changed
   // form is another request, because the server answers a repeated one with the avatar it made.
-  const [sent, setSent] = useState<SentAvatar | null>(null);
+  const [sent, setSent] = useState<ReadonlyArray<SentAvatar>>([]);
 
   const creation = useMutation({
     networkMode: 'always',
@@ -33,20 +33,24 @@ export function AvatarCreatePage() {
         return { name: 'A name has 3 to 16 letters, and nothing else' };
       }
 
-      const isSameAsSent = sent?.name === avatar.name && sent.way === avatar.way;
+      const before = sent.find((form) => form.name === avatar.name && form.way === avatar.way);
 
-      const input = isSameAsSent
-        ? sent
-        : { requestID: crypto.randomUUID(), name: avatar.name, way: avatar.way };
+      const input = before ?? {
+        requestID: crypto.randomUUID(),
+        name: avatar.name,
+        way: avatar.way,
+      };
 
-      setSent(input);
+      if (!before) {
+        setSent([...sent, input]);
+      }
 
       const answer = await device.server.createAvatar({ accountID, input });
 
       if (answer.kind === 'answered' && answer.value.kind === 'created') {
         await queryClient.invalidateQueries({ queryKey: [SERVER_KEY, 'listAvatars'] });
 
-        setSent(null);
+        setSent([]);
 
         choice.choose(answer.value.avatar.avatarID);
       }

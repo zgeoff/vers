@@ -12,6 +12,7 @@ export function setActiveAvatar(avatarID: string | null) {
           watched: null,
           swings: new Map(),
           hits: [],
+          isStartAsked: false,
           engagedNodeID: null,
         },
   );
