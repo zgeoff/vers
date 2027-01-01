@@ -11,7 +11,7 @@ export interface TestRun {
   readonly output: string;
 }
 
-export interface Failure {
+interface Failure {
   readonly line: string;
   readonly error: string;
 }
