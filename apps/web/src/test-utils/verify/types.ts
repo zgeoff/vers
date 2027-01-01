@@ -1,0 +1,9 @@
+import type { E2EOptions } from '../test';
+
+export interface SignUp extends E2EOptions {
+  // the site's address, when it isn't the one that the config sets
+  readonly origin?: string;
+  readonly email: string;
+  readonly password: string;
+  readonly username: string;
+}

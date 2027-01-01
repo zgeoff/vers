@@ -21,7 +21,7 @@ session of its own, which ends the browser's session.
 
 ## How to drive it
 
-Sign up first, as the [signup map](feature-signup.md) says. The link names the address that the
+Sign up first, as in the [signup map](feature-signup.md). The link holds the address that the
 browser goes back to. Use the port of the run's web app, which `bun verify status` prints in
 `endpoints.web`. The challenge below matches a verifier of 43 letters `v`. Open the link with
 `bun verify browser goto "/app-sign-in?challenge=7w_YNF9DSfIdPf_pRjSq646_kPr-2-o9NAl16JGghdM&redirectAddress=http%3A%2F%2F127.0.0.1%3A<port>%2Fback&state=ssssssssssssssssssssss"`,
@@ -36,11 +36,11 @@ bun verify browser snapshot --until-url /back
 The code in the URL lasts a minute. Swap it with
 `bun verify http request --method POST --path /api/accounts/swapAppCode --body <json>`. Put `code`,
 the same `redirectAddress` and `verifier` in the JSON. Read the account's sessions before and after
-the swap, then open a game page to see the browser signed out:
+the swap, then open the game to see the browser signed out:
 
 ```wringer
-bun verify action query-accounts --query "select s.id, s.created_at_ms from accounts_sessions s join accounts_users u on u.id = s.user_id where u.email = 'wv-heron@qa.versidle.com'"
-bun verify browser goto /explore
+bun verify action query-file --service accounts --query "select s.id, s.created_at_ms from accounts_sessions s join accounts_users u on u.id = s.user_id where u.email = 'wv-heron@qa.versidle.com'"
+bun verify browser goto /play
 ```
 
 ## Gotchas

@@ -4,7 +4,6 @@ import type { ServiceInstance, ServiceMethod } from '@wringer/core';
 import { WringerError } from '@wringer/core';
 import type { z } from 'zod';
 import { createNetworkCut } from '../create-network-cut';
-import { navigateClientRoute } from '../navigate-client-route';
 import { waitForHoneypotWindow } from '../wait-for-honeypot-window';
 import { gameServiceContract } from './game-service-contract';
 import type { GameArgs, GameMethod, GameResult } from './game-service-contract';
@@ -76,21 +75,7 @@ export function startGameBridge(options: GameBridgeOptions): Promise<ServiceInst
     return state.second.page;
   };
 
-  const readDevicePage = (device: GameArgs<'readState'>['device']): Promise<Page> | Page =>
-    device === 'first' ? readFirstPage() : readSecondPage();
-
   const handlers: GameHandlers = {
-    readState: async (args) => {
-      const page = await readDevicePage(args.device);
-
-      const snapshot = await page.evaluate(async () => {
-        const answered = await globalThis.__versQA?.snapshot();
-
-        return answered ?? null;
-      });
-
-      return { url: page.url(), state: snapshot };
-    },
     loadPage: async (args) => {
       const page = await readFirstPage();
 
@@ -120,13 +105,6 @@ export function startGameBridge(options: GameBridgeOptions): Promise<ServiceInst
         page.off('console', onConsole);
         page.off('pageerror', onPageError);
       }
-    },
-    navigate: async (args) => {
-      const page = await readDevicePage(args.device);
-
-      await navigateClientRoute(page, args.path);
-
-      return { url: page.url() };
     },
     setNetwork: async (args) => {
       const browser = await readBrowser();
@@ -216,7 +194,7 @@ async function signInPage(
   page: Page,
   credentials: GameArgs<'signInSecond'>,
 ): Promise<GameResult<'signInSecond'>> {
-  await page.goto('/login');
+  await page.goto('/login?redirect=/play');
 
   // the form's submit handler attaches only once React commits; an earlier click falls back to the
   // browser's native GET submit and never leaves /login
@@ -261,9 +239,7 @@ function isAriaRole(role: string): role is AriaRole {
 
 function toGameServiceMethods(handlers: GameHandlers): Readonly<Record<GameMethod, ServiceMethod>> {
   return {
-    readState: bindMethod(gameServiceContract.readState.args, handlers.readState),
     loadPage: bindMethod(gameServiceContract.loadPage.args, handlers.loadPage),
-    navigate: bindMethod(gameServiceContract.navigate.args, handlers.navigate),
     setNetwork: bindMethod(gameServiceContract.setNetwork.args, handlers.setNetwork),
     signInSecond: bindMethod(gameServiceContract.signInSecond.args, handlers.signInSecond),
     clickSecond: bindMethod(gameServiceContract.clickSecond.args, handlers.clickSecond),
