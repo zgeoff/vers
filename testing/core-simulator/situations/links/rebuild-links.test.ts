@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import assert from 'node:assert/strict';
 import type { Entry } from '@vers/chain';
 import { mergeDeep } from '@zgeoff/std';
 import { until, withDevice } from '../../with-device';
@@ -9,7 +10,41 @@ import { pickEntry } from './pick-entry';
 import { rebuildHashes } from './rebuild-hashes';
 import { rebuildLinks } from './rebuild-links';
 
+// 60
+test.each([
+  { name: 'at another moment', change: { atMs: 1250 } },
+  { name: 'with another result', change: { result: 'a'.repeat(64) } },
+])('it holds a fight with a first step $name, though its end is honest', async (row) => {
+  await withDevice({}, async (world, device) => {
+    const links = await playOffline(world, device, ['fight']);
+
+    const [opens, first, ...rest] = links;
+
+    assert.ok(opens && first?.kind === 'step');
+
+    const step = { ...first.step, ...row.change };
+    const changed = rebuildLinks([opens, { kind: 'step', step }, ...rest], (entry) => entry);
+
+    const reply = await deliverLinks(world, changed);
+
+    expect(reply.outcome).toStrictEqual({ kind: 'landed' });
+
+    await until(async () => {
+      const latest = await world.read();
+
+      return latest.news.isHeld || latest.news.settledID === latest.tipEntryID;
+    });
+
+    const opened = await world.read();
+    const paid = await world.scan();
+
+    expect(opened.news.isHeld).toBe(true);
+    expect(paid).toStrictEqual([]);
+  });
+});
+
 // Every ID and hash in the changed play is right, so only playing the fight again can tell.
+// 23
 test.each([
   { name: 'an XP one higher', role: 'closes', change: { stated: { core: { xp: 46 } } } },
   { name: 'an XP of zero', role: 'closes', change: { stated: { core: { xp: 0 } } } },

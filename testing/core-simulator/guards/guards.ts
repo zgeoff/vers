@@ -4,9 +4,29 @@ const retryTests = 'situations/wait-for-retry.test.ts';
 const payTests = 'situations/wait-for-pay.test.ts';
 const awayTests = 'situations/play-offline.test.ts';
 const updateTests = 'situations/release-longer-fights.test.ts';
+const gearTests = 'situations/gear/win-gear.test.ts';
 const worldTests = 'create-world.test.ts';
 
 export const guards: ReadonlyArray<Guard> = [
+  {
+    patch: 'worn-right',
+    file: gearTests,
+    test: 'it takes no fight in a sword that the avatar gave back and then sold',
+    assertion: 'expect(reply.outcome).toStrictEqual({',
+  },
+  {
+    patch: 'sign-out-rights',
+    file: gearTests,
+    test: 'it frees a readied item at sign-out, and goes on with the worn one after the next sign-in',
+    assertion: "expect(burns).toStrictEqual(['done', 'in-use']);",
+  },
+  {
+    // the device cuts as it reads the links and as it builds the request, so the patch takes out both
+    patch: 'long-delivery',
+    file: awayTests,
+    test: 'it fills one request with a long time away, up to its limit',
+    assertion: 'expect(size).toBeWithin(258_145, 262_145);',
+  },
   {
     // the check of the entry before hides a wrong order, so the patch takes out both
     patch: 'settlement-order',

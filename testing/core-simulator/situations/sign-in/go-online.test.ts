@@ -10,6 +10,7 @@ import { goOnline } from './go-online';
 import { refuseClose } from './refuse-close';
 import { signInAs } from './sign-in-as';
 
+// 18
 test('it tells an old device what it lost to a takeover, and sends none of its later play', async () => {
   await withDevice({}, async (world, device) => {
     const links = await playOffline(world, device, ['fight', 'fight']);

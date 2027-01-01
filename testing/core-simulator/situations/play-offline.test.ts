@@ -101,6 +101,43 @@ test('it sends a long time away in requests under the limits, and keeps what lan
   );
 });
 
+// 19
+test('it fills one request with a long time away, up to its limit', async () => {
+  const sent: Array<DeliverInput> = [];
+
+  await withDevice(
+    {
+      deliver(input, send) {
+        if (input.links.length === 0) {
+          return send();
+        }
+
+        sent.push(input);
+
+        return Promise.resolve({ kind: 'no-answer' });
+      },
+    },
+    async (world, device) => {
+      await playOffline(
+        world,
+        device,
+        Array.from({ length: 80 }, () => 'fight' as const),
+      );
+
+      sent.length = 0;
+
+      world.connect(true);
+
+      await device.sendAll();
+
+      const size = new TextEncoder().encode(JSON.stringify(required(sent[0]))).length;
+
+      // no link here is over 4,000 bytes, so one more would pass the limit
+      expect(size).toBeWithin(258_145, 262_145);
+    },
+  );
+});
+
 test('it drops the steps of a paid fight, and keeps its entries and the steps of an open one', async () => {
   const gate = Promise.withResolvers<void>();
   const checked: Array<string> = [];

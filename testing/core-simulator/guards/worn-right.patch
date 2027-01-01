@@ -1,0 +1,13 @@
+--- a/modules/play/src/deliver.ts
++++ b/modules/play/src/deliver.ts
+@@ -450,10 +450,6 @@
+       const named = { itemID: fact.id.slice('wear:'.length), hash: fact.hash };
+       const right = resolveLiveRight(tx, input, named, ports.ledger);
+ 
+-      if (right.kind === 'gone') {
+-        return { issue: pickMissing(avatar, id), lost: [] };
+-      }
+-
+       if (right.kind === 'lost') {
+         lost.push(right.preparation);
+       }

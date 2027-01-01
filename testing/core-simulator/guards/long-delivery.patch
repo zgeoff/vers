@@ -1,0 +1,22 @@
+--- a/modules/device/src/delivery/build-delivery.ts
++++ b/modules/device/src/delivery/build-delivery.ts
+@@ -9,7 +9,7 @@
+   for (const link of input.links) {
+     bytes += encoder.encode(JSON.stringify(link)).length + (links.length > 0 ? 1 : 0);
+ 
+-    if (bytes > 256 * 1024 || links.length === 500) {
++    if (bytes > 256 * 1024 * 1024) {
+       break;
+     }
+ 
+--- a/modules/device/src/store/collect-unsent.ts
++++ b/modules/device/src/store/collect-unsent.ts
+@@ -11,7 +11,7 @@
+ 
+     bytes += new TextEncoder().encode(JSON.stringify(link)).length + (links.length > 0 ? 1 : 0);
+ 
+-    if (bytes > 256 * 1024) {
++    if (bytes > 256 * 1024 * 1024) {
+       break;
+     }
+ 

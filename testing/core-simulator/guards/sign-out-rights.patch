@@ -1,0 +1,10 @@
+--- a/modules/play/src/sign-in/leave-device.ts
++++ b/modules/play/src/sign-in/leave-device.ts
+@@ -84,7 +84,6 @@
+     tx.all(play.updateTable('play_avatars').set({ history_id: null }).where('id', '=', avatar.id));
+ 
+     // the device forgets its rights as it leaves, so it can't give them back later
+-    returnUnworn(tx, avatar.id, nowMs);
+   }
+ 
+   tx.all(

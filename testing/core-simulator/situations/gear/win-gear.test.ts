@@ -196,6 +196,45 @@ test('it writes nothing for an item that the avatar has given up', async () => {
   });
 });
 
+// The device here lies: it tells the game that it gave the sword back, and fights with it all the same.
+test('it takes no fight in a sword that the avatar gave back and then sold', async () => {
+  await withDevice({}, async (world, device) => {
+    const gear = await winGear(world, device);
+
+    const avatarID = world.id;
+    const itemID = gear.sword.id;
+
+    await device.prepareGear({ avatarID, itemID });
+
+    const before = await world.read();
+    const saved = await readSaved(world);
+    const rights = await world.store.readRights(avatarID);
+
+    world.connect(false);
+
+    await device.writeChoice({ avatarID, kind: 'wear', body: { slot: 'weapon', itemID } });
+
+    const links = await playOffline(world, device, ['fight']);
+
+    const historyID = saved.identity.historyID;
+    const rightID = required(rights[0]).rightID;
+    const returned = { avatarID, deviceID: 'laptop', historyID, itemID, rightID };
+
+    await world.callGame((game) => game.returnGear(returned));
+
+    const sold = await burnItem(world, itemID);
+    const reply = await deliverLinks(world, links, before.lastStoredID);
+
+    expect(sold).toBe('done');
+
+    expect(reply.outcome).toStrictEqual({
+      kind: 'never',
+      reason: 'fact-lost',
+      fromID: pickEntry(links, 0).id,
+    });
+  });
+});
+
 test('it puts on an item that it never readied only with a connection', async () => {
   await withDevice({}, async (world, device) => {
     const gear = await winGear(world, device);
