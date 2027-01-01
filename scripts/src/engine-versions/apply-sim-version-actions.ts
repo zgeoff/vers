@@ -1,9 +1,9 @@
 import { createDB } from '@vers/db';
 import { upsertSimVersion } from '@vers/sim-registry';
 import type { UpsertSimVersionInput } from '@vers/sim-registry';
+import { applyIPPostureActions } from '../deploy/apply-ip-posture-actions';
 import { requireEnvVar } from '../utils/require-env-var';
 import { runFlyctl } from '../utils/run-flyctl';
-import { applyIPPostureActions } from './apply-ip-posture-actions';
 import type { SimVersionAction } from './types';
 
 export async function applySimVersionActions(

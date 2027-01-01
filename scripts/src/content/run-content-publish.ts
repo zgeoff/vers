@@ -1,7 +1,7 @@
 import { createContentVersion } from '@vers/content-registry';
 import { createDB } from '@vers/db';
 import { readCurrentSimVersion } from '@vers/sim-registry';
-import { findContentCoverageGap } from '../deploy/find-content-coverage-gap';
+import { findContentCoverageGap } from '../engine-versions/find-content-coverage-gap';
 import { parseContentDocumentSource } from './parse-content-document-source';
 
 interface RunContentPublishInput {

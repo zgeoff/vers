@@ -219,6 +219,7 @@
     "db:migrate:production": "bun scripts/src/bin/db-migrate-production.ts",
     "db:restore-drill": "bun scripts/src/bin/restore-drill.ts",
     "deploy": "bun scripts/src/bin/deploy.ts",
+    "engine-versions": "bun scripts/src/bin/engine-versions.ts",
     "env:contract": "bun scripts/src/bin/write-env-contracts.ts",
     "env:contract:check": "bun scripts/src/bin/write-env-contracts.ts --check",
     "env:coverage": "bun scripts/src/bin/check-env-coverage.ts",

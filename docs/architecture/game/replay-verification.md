@@ -89,16 +89,16 @@ activity start to the appended head.
 The replay service serves deterministic replay for one engine build per request, and several engine
 builds can be live at once, with older builds answered by their own provider apps. An engine build's
 sim version derives from the compiled replay engine, and the replay service and the web app bake the
-same value. After the replay service deploys, the deploy CLI reconciles the sim-version registry
-against the fleet: a sim version with no provider app gets one, and its row records the newest
-content version this engine build derives and replays.
+same value. After the fleet deploys, `bun run engine-versions register` reconciles the sim-version
+registry against the replay service: a sim version with no provider app gets one, and its row
+records the newest content version this engine build derives and replays.
 
 The activity service refuses a start whose sim version supports an older content version than the
 start pins, answering `SIM_VERSION_EXPIRED` rather than admitting a start it could never replay. An
 engine build must therefore deploy and reconcile its row before a content publish that depends on it
-goes out. The deploy preflight fails when the current content version is newer than the newest
-active engine row supports, and the content publish refuses to move the current pointer past what
-that row supports.
+goes out. The release stops before it migrates the database when the current content version is
+newer than the newest active engine row supports, and the content publish refuses to move the
+current pointer past what that row supports.
 
 ### Retention sweep
 

@@ -1,5 +1,4 @@
 import { appendFile } from 'node:fs/promises';
-import { BUNDLED_CONTENT_VERSION } from '@vers/content-version';
 import { createDB } from '@vers/db';
 import type { DB } from '@vers/db';
 import { readLatestRelease, recordRelease } from '@vers/release-registry';
@@ -14,9 +13,7 @@ import { applyDeploy } from '../deploy/apply-deploy';
 import { applyIPPostureActions } from '../deploy/apply-ip-posture-actions';
 import { applyMachineSweepActions } from '../deploy/apply-machine-sweep-actions';
 import { applyScheduledMachineActions } from '../deploy/apply-scheduled-machine-actions';
-import { applySimVersionActions } from '../deploy/apply-sim-version-actions';
 import { buildImageRef } from '../deploy/build-image-ref';
-import { buildProviderAppName } from '../deploy/build-provider-app-name';
 import { DEPLOY_APP_ARGS } from '../deploy/deploy-args';
 import { DEPLOY_BOUNDS } from '../deploy/deploy-bounds';
 import { findStaleReason } from '../deploy/find-stale-reason';
@@ -26,23 +23,18 @@ import { formatMachineTable } from '../deploy/format-machine-table';
 import { imageRefsSchema } from '../deploy/image-refs';
 import type { ImageRefs } from '../deploy/image-refs';
 import { loadDeployManifest } from '../deploy/load-deploy-manifest';
-import { PINNED_BUN_VERSION, loadEngineHash } from '../deploy/load-engine-hash';
+import { loadEngineHash } from '../deploy/load-engine-hash';
 import { pinImageRef } from '../deploy/pin-image-ref';
 import { planAlwaysOnActions } from '../deploy/plan-always-on-actions';
 import { planIPPosture } from '../deploy/plan-ip-posture';
 import { planMachineSweep } from '../deploy/plan-machine-sweep';
 import { planScheduledMachineActions } from '../deploy/plan-scheduled-machine-actions';
-import { planSimVersionActions } from '../deploy/plan-sim-version-actions';
 import { readAppState } from '../deploy/read-app-state';
 import { readChangesSince } from '../deploy/read-changes-since';
-import { readCommitRelation } from '../deploy/read-commit-relation';
 import { readFleetImage } from '../deploy/read-fleet-image';
 import { readIPList } from '../deploy/read-ip-list';
-import { readProviderAppState } from '../deploy/read-provider-app-state';
-import { readSimVersionRows } from '../deploy/read-sim-version-rows';
 import { runPreflight } from '../deploy/run-preflight';
 import { runProbes } from '../deploy/run-probes';
-import { runSweepReplay } from '../deploy/run-sweep-replay';
 import { runVerify } from '../deploy/run-verify';
 import type { DeployManifest, DeployTarget } from '../deploy/types';
 import { waitForDeployedSHA } from '../deploy/wait-for-deployed-sha';
@@ -101,7 +93,7 @@ const verifyCommand = define({
 const preflightCommand = define({
   name: 'preflight',
   description:
-    "assert every app's required env keys are covered by its fly env, secrets, or baked build args, and that the active engine covers the current content",
+    "assert every app's required env keys are covered by its fly env, secrets, or baked build args",
   run: async () => {
     await runPreflight();
   },
@@ -125,15 +117,6 @@ const engineHashCommand = define({
     const hash = await loadEngineHash();
 
     await writeValue(hash, ctx.values.output);
-  },
-});
-
-const sweepReplayCommand = define({
-  name: 'sweep-replay',
-  description:
-    'tombstone expired sim versions, destroy their provider apps, and unpark newly-registered activities',
-  run: async () => {
-    await runSweepReplay();
   },
 });
 
@@ -263,18 +246,6 @@ async function runReconcilesForCurrentTarget(staleness: TargetStaleness): Promis
 
   await runAlwaysOnReconcile(staleness.target);
   await runScheduledMachineReconcile(staleness.target);
-
-  const deployedSHA = staleness.state.deployedSHA;
-
-  // a rerun of an older release holds an older engine than the fleet runs, and registering it would
-  // start the retention days of the engine in service
-  if (deployedSHA !== null && (await readCommitRelation(deployedSHA)) === 'descendant') {
-    console.log(`${staleness.target.app} runs a newer commit — leaving the sim-version registry`);
-
-    return;
-  }
-
-  await runSimVersionReconcile(staleness.target);
 }
 
 async function withReleaseDB(run: (db: Kysely<DB>) => Promise<void>): Promise<void> {
@@ -327,7 +298,6 @@ async function runRollout(
   await waitForDeployedSHA(target.app, sha);
   await runAlwaysOnReconcile(target);
   await runScheduledMachineReconcile(target);
-  await runSimVersionReconcile(target);
 
   const findings = await runProbes(target.probes ?? []);
 
@@ -455,49 +425,6 @@ async function runScheduledMachineReconcile(target: DeployTarget): Promise<void>
   await applyScheduledMachineActions(target.app, state.deployedSHA, actions);
 }
 
-async function runSimVersionReconcile(target: DeployTarget): Promise<void> {
-  if (target.simVersionProvider === undefined) {
-    return;
-  }
-
-  const fleetImage = await readFleetImage(target.app);
-  const engineHash = await loadEngineHashOnce();
-
-  const providerApp = buildProviderAppName(engineHash);
-
-  const [registryRows, providerAppState] = await Promise.all([
-    readSimVersionRows(engineHash),
-    readProviderAppState(providerApp),
-  ]);
-
-  const actions = planSimVersionActions({
-    bunVersion: PINNED_BUN_VERSION,
-    currentEngineHash: registryRows.current?.engineHash,
-    engineHash,
-    fleetImage,
-    maxContentVersion: BUNDLED_CONTENT_VERSION,
-    providerAppExists: providerAppState.exists,
-    providerMachineExists: providerAppState.hasMachine,
-    providerMachineID: providerAppState.machineID,
-    providerMachineImageDigest: providerAppState.machineImageDigest,
-    providerMachineRegion: providerAppState.machineRegion,
-    providerMachineState: providerAppState.machineState,
-    region: target.simVersionProvider.region,
-    registryRow: registryRows.registered,
-    retentionDays: target.simVersionProvider.retentionDays,
-  });
-
-  await applySimVersionActions(actions);
-}
-
-let engineHashPromise: Promise<string> | null = null;
-
-function loadEngineHashOnce(): Promise<string> {
-  engineHashPromise ??= loadEngineHash();
-
-  return engineHashPromise;
-}
-
 function requireTarget(manifest: DeployManifest, app: string): DeployTarget {
   const target = manifest.apps.find((candidate) => candidate.app === app);
 
@@ -530,7 +457,6 @@ const ran = await runCommandLine(process.argv.slice(2), entry, {
     images: imagesCommand,
     list: listCommand,
     preflight: preflightCommand,
-    'sweep-replay': sweepReplayCommand,
     verify: verifyCommand,
   },
 });

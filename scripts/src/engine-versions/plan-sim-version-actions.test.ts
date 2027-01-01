@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 import { createMockSimVersionRow } from '@vers/sim-registry/test-utils';
+import type { FleetImage } from '../deploy/types';
 import { buildProviderAppName } from './build-provider-app-name';
 import { planSimVersionActions } from './plan-sim-version-actions';
-import type { FleetImage } from './types';
 
 test('it provisions everything for a fresh engine hash', () => {
   const fleetImage: FleetImage = {

@@ -24,13 +24,20 @@ jobs:
         with:
           bun-version-file: .bun-version
 
+      # Renovate bumps this exact version, as in main.yml
+      - name: Setup flyctl
+        uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
+        with:
+          version: 0.5.28
+
+      - name: Install Dependencies
+        run: bun install --frozen-lockfile
+
       - name: Sweep
-        uses: ./.github/actions/fly-deploy
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        with:
-          args: sweep-replay
-          fly-api-token: ${{ secrets.FLY_API_TOKEN }}
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: bun run engine-versions sweep
 
       # a refused prune (unverified work still pinned to an expired version) or a failed sweep
       # alarms the channel, since nobody watches a scheduled run's Actions tab

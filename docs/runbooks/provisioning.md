@@ -29,7 +29,7 @@ serve.
    number. The command backs up the database before migrating. If the command fails, check what
    persisted before retrying. To roll back, follow [Database restore](./database-restore.md). On a
    blank database, migrations publish content. Deploy replay in step 9 to register the engine that
-   preflight checks.
+   the release checks.
 
 4. Create missing Fly apps from `deploy.config.ts` and allocate public addresses for the public
    apps. Cutover allocates private Flycast addresses when the private apps exist. Create the Fly org
@@ -66,15 +66,16 @@ serve.
    test dotenv secrets at repository scope.
 
 9. Once the apps, secrets and migrated database are ready, push to `main` to start the release. If
-   preflight fails on engine coverage, get the owner's approval to deploy replay from that run's
-   image. You will change the replay fleet before the full-stack tests pass. From the same revision,
-   run `bun run deploy cutover --app vers-service-replay` with Fly access, `DATABASE_URL`,
-   `SERVICE_AUTH_JWKS` and the `IMAGE_REFS` JSON pinned by that run's manifest job. If the job
-   output is unavailable, use Docker Buildx and `bun run deploy images` from that revision with the
-   owner's approval because the tags can point to different digests. If cutover creates the provider
-   app but fails to allocate its private Flycast address, allocate the address before retrying. Once
-   `bun run deploy preflight` passes, rerun the failed jobs in `Main`. If the rollout stops partway
-   through, use the failed job and cutover recovery to resume.
+   `Migrate database` fails on engine coverage, get the owner's approval to deploy replay from that
+   run's image, outside the release. From the same revision, run
+   `bun run deploy cutover --app vers-service-replay` with Fly access, `DATABASE_URL` and the
+   `IMAGE_REFS` JSON pinned by that run's manifest job. If the job output is unavailable, use Docker
+   Buildx and `bun run deploy images` from that revision with the owner's approval because the tags
+   can point to different digests. Then run `bun run engine-versions register` with Fly access,
+   `DATABASE_URL` and `SERVICE_AUTH_JWKS`. If it creates the provider app but fails to allocate its
+   private Flycast address, allocate the address before retrying. Once
+   `bun run engine-versions check` passes, rerun the failed jobs in `Main`. If the rollout stops
+   partway through, use the failed job and cutover recovery to resume.
 
 10. Restore agent database access after migration. As the database owner on `main`, grant `mcp_ro`
     usage on `public` and select on its existing and future tables. Set its default transactions to
