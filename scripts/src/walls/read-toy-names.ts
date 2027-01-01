@@ -2,15 +2,19 @@ import { join } from 'node:path';
 import type { ToyName } from './types';
 
 // The game's own code. The folders of the original game sit one level deeper, or are in `old`.
-const CODE = new Bun.Glob('{modules,services,libs,adapters}/*/src/**/*.{ts,tsx}');
+const CODE = new Bun.Glob('{apps,modules,services,libs,adapters}/*/src/**/*.{ts,tsx}');
 
-// what an install or a generator writes, and the tests, whose stand-ins a removal never breaks
+// the original game's pages, what an install writes, and the tests, whose stand-ins a removal never
+// breaks
 const LEFT_OUT =
-  /\/node_modules\/|\/styled-system\/|\.generated\.ts$|\.(?:test|spec|bench)\.tsx?$|\/(?:test-utils|e2e)\//u;
+  /^apps\/web\/src\/(?:components|lib|routes|server)\/|\/node_modules\/|\/styled-system\/|\.(?:test|spec|bench)\.tsx?$|\/(?:test-utils|e2e)\//u;
 
 interface Names {
   // each feature and effect, without its `effect-`
   readonly names: ReadonlyArray<string>;
+
+  // the generated lists, which alone name every one
+  readonly lists: ReadonlyArray<string>;
 
   // the folders of the original game's services
   readonly old: ReadonlyArray<string>;
@@ -23,7 +27,11 @@ export async function readToyNames(root: string, data: Names): Promise<Array<Toy
   const found: Array<ToyName> = [];
 
   for (const path of [...CODE.scanSync({ cwd: root })].toSorted()) {
-    if (LEFT_OUT.test(path) || data.old.some((folder) => path.startsWith(`${folder}/`))) {
+    if (
+      LEFT_OUT.test(path) ||
+      data.lists.includes(path) ||
+      data.old.some((folder) => path.startsWith(`${folder}/`))
+    ) {
       continue;
     }
 

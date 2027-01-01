@@ -384,15 +384,15 @@ interface FeatureScreen {
 1. Run `bun run walls --delete <name>`. It removes the feature from a copy of the repo, and runs
    every check there. Expect: no error.
 2. Run `bun run walls --delete <name> --apply`. It deletes the feature's folders from your working
-   copy, and every module that joins the feature to another. It also takes the packages out of each
-   manifest and writes the lists again. Expect: the folders that went, and each content line that
-   names the feature.
+   copy, and every module that joins the feature to another. Expect: the folders that went, and each
+   content line that names the feature.
 3. Edit those content lines, then follow [Wiping saved avatars](./switch.md#wiping-saved-avatars).
 4. Run `bun install`, then `bun run walls`.
 
 Put everything that belongs to one feature in these places, so the command finds it:
 
 - `modules/<name>`, `libs/<name>-contract` and `modules/game-client/src/<name>`;
+- `adapters/<name>-<system>`, for an adapter that fills a port of `modules/<name>`;
 - `testing/<name>-suite/`, for its simulator tests;
 - `apps/web/e2e/<name>/`, for its browser tests.
 

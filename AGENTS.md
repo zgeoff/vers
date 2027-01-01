@@ -83,9 +83,10 @@ testing/    the simulator and other tools that only tests import
 to where the table puts it, and never add an exception. When you add an adapter or a lib, add it to
 its zone under `zgeoff/import-zones` in `.oxlintrc.json`. When you add a module that is no feature
 and no effect, list it as core there and in `walls.json`. When you add a feature or an effect, or
-change a name that the core exports, run `bun run walls --write` to regenerate the lists. Remove a
-feature or an effect with `bun run walls --delete <name> --apply`. Run `bun run walls` before you
-push. Read [Hold the boundaries](docs/design/avatar-chain/walls.md) for each rule and check.
+change a name that the core exports, run `bun run walls --write` to regenerate the lists. To remove
+one, follow [Remove a feature](docs/design/avatar-chain/features.md#remove-a-feature). Run
+`bun run walls` before you push. Read [Hold the boundaries](docs/design/avatar-chain/walls.md) for
+each rule and check.
 
 The technical lead decides each new fight event, ledger move and item field, inside the plan. Ask
 the lead when the core lacks something that your feature needs. Never fake it.

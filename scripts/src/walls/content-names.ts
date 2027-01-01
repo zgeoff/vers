@@ -1,6 +1,5 @@
 import { isRecord } from '@zgeoff/std';
 
-// The files that name what a feature or an effect adds to the content.
 export const contentPaths = [
   'modules/play/starting-content.json',
   'modules/rules/chains/content.json',
@@ -8,20 +7,50 @@ export const contentPaths = [
 
 export function pickContentLines(path: string, source: string, names: ReadonlyArray<string>) {
   return source.split('\n').flatMap((line, index) => {
-    const strings = [...line.matchAll(/"(?<text>[^"]*)"/gu)].map((found) => found.groups?.['text']);
+    const strings = [...line.matchAll(/"(?<text>[^"]*)"/gu)].map(
+      (found) => found.groups?.['text'] ?? '',
+    );
 
-    return strings.some((text) => isNamed(text, names))
+    return strings.some((text) => names.includes(text) || isOwned(text, names))
       ? [`${path}:${index + 1}: ${line.trim()}`]
       : [];
   });
 }
 
-// Leaves out the smallest entry of a list that holds each name.
+// Leaves out the smallest entry of a list that holds what a feature or an effect owns, such as
+// `bleeding/chance`, then what refers by name to an entry that went.
 export function dropContent(value: unknown, names: ReadonlyArray<string>): unknown {
+  let gone: Array<string> = [];
+  let kept = value;
+
+  do {
+    const sought = gone;
+
+    gone = [];
+    kept = dropEntries(kept, (text) => isOwned(text, names) || sought.includes(text), gone);
+  } while (gone.length > 0);
+
+  return kept;
+}
+
+type IsGone = (text: string) => boolean;
+
+// Adds the name of each entry that it leaves out to `gone`.
+function dropEntries(value: unknown, isGone: IsGone, gone: Array<string>): unknown {
   if (Array.isArray(value)) {
-    return value
-      .filter((entry: unknown) => !isNaming(entry, names))
-      .map((entry: unknown) => dropContent(entry, names));
+    const entries: Array<unknown> = value;
+
+    return entries.flatMap((entry) => {
+      if (!isNaming(entry, isGone)) {
+        return [dropEntries(entry, isGone, gone)];
+      }
+
+      if (isRecord(entry) && typeof entry['name'] === 'string') {
+        gone.push(entry['name']);
+      }
+
+      return [];
+    });
   }
 
   if (!isRecord(value)) {
@@ -29,19 +58,16 @@ export function dropContent(value: unknown, names: ReadonlyArray<string>): unkno
   }
 
   return Object.fromEntries(
-    Object.entries(value).map(([key, entry]) => [key, dropContent(entry, names)]),
+    Object.entries(value).map(([key, entry]) => [key, dropEntries(entry, isGone, gone)]),
   );
 }
 
-function isNaming(value: unknown, names: ReadonlyArray<string>): boolean {
+function isNaming(value: unknown, isGone: IsGone): boolean {
   return isRecord(value)
-    ? Object.values(value).some((entry) => isNaming(entry, names))
-    : isNamed(value, names);
+    ? Object.values(value).some((entry) => isNaming(entry, isGone))
+    : typeof value === 'string' && isGone(value);
 }
 
-function isNamed(value: unknown, names: ReadonlyArray<string>) {
-  return (
-    typeof value === 'string' &&
-    names.some((name) => value === name || value.startsWith(`${name}/`))
-  );
+function isOwned(text: string, names: ReadonlyArray<string>) {
+  return names.some((name) => text.startsWith(`${name}/`));
 }

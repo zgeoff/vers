@@ -90,19 +90,21 @@ test('it removes an effect in place, and lists the content that still names it',
   );
 });
 
-test('it keeps a folder that holds work nobody committed', async () => {
-  const ctx = setupTest();
+test.each(['modules/effect-flame/src/draft.ts', 'modules/effect-flame/.env.local'])(
+  'it keeps a folder that holds work nobody committed: %s',
+  async (path) => {
+    const ctx = setupTest();
 
-  ctx.write('modules/effect-flame/src/draft.ts', 'export {}');
+    ctx.write('.gitignore', '.env.local\nnode_modules/\n');
+    ctx.write('modules/effect-flame/node_modules/tool/index.js', '');
+    ctx.write(path, 'export {}');
 
-  const result = await applyRemoval(ctx.root, 'flame', ctx.inventory);
+    const result = await applyRemoval(ctx.root, 'flame', ctx.inventory);
 
-  expect(result.faults).toStrictEqual([
-    {
-      check: 8,
-      message: 'Commit or remove your changes to modules/effect-flame/src/draft.ts.',
-    },
-  ]);
+    expect(result.faults).toStrictEqual([
+      { check: 8, message: `Commit or remove your changes to ${path}.` },
+    ]);
 
-  expect(existsSync(join(ctx.root, 'modules/effect-flame/src/draft.ts'))).toBe(true);
-});
+    expect(existsSync(join(ctx.root, path))).toBe(true);
+  },
+);

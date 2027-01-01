@@ -48,6 +48,11 @@ test('it refuses a planted mistake with each import rule', () => {
       rules: ['Only a generated list imports a feature or an effect'],
     },
     {
+      path: 'modules/play/src/planted-toy.generated.ts',
+      source: "import '@vers/planted-toy';",
+      rules: ['Only a generated list imports a feature or an effect'],
+    },
+    {
       path: 'services/game/src/planted-toy.ts',
       source: "import '@vers/planted-toy';",
       rules: ['Only a generated list imports a feature or an effect'],
@@ -368,7 +373,7 @@ test('it accepts the imports that each kind of file is allowed', () => {
       "import '@vers/fight'; import '@vers/report'; import './own';",
     'modules/planted-toy-and-other/src/planted.ts':
       "import '@vers/planted-toy'; import '@vers/feature';",
-    'services/features/src/planted.generated.ts': "import '@vers/planted-toy';",
+    'services/features/src/features.generated.ts': "import '@vers/planted-toy';",
     'testing/planted-toy-suite/e2e/planted.test.ts': "import '@vers/planted-toy';",
     'modules/play/src/planted-ledger.ts': "import '@vers/ledger';",
     'modules/play/src/planted.test.ts': "import '@vers/sqlite-bun';",

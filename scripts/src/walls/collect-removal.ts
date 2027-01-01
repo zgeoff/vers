@@ -36,7 +36,11 @@ const manifest = z.object({
 export function collectRemoval(asked: string, tree: Tree): Removal | null {
   const sought = asked.replace(/^modules\//u, '').replace(/\/$/u, '');
   const folders = tree.features.filter((feature) => getLeaf(feature) === sought);
-  const named = tree.features.filter((feature) => feature.name === sought);
+
+  // a folder is never ambiguous, where a bare name can be a feature's and an effect's
+  const named = asked.startsWith('modules/')
+    ? []
+    : tree.features.filter((feature) => feature.name === sought);
 
   const [target, second] = new Set([...folders, ...named]);
 
@@ -101,9 +105,9 @@ export function collectRemoval(asked: string, tree: Tree): Removal | null {
   );
 
   const links = [...tree.manifests].flatMap(([path, source]) =>
-    isDoomed(path) || tree.registrations.includes(path)
+    isDoomed(path)
       ? []
-      : listDependencies(source)
+      : listDependencies(source, tree.registrations.includes(path))
           .filter((name) => packages.includes(name))
           .map((name) => `${path} depends on ${name}`),
   );
@@ -124,11 +128,12 @@ function isJoined(name: string, target: string) {
   return name.includes('-and-') && name.split('-and-').includes(target);
 }
 
-function listDependencies(source: string) {
+// `bun run walls --write` keeps the `dependencies` of a registration, and no other section.
+function listDependencies(source: string, isRegistration = false) {
   const pkg = manifest.parse(JSON.parse(source));
 
   return Object.keys({
-    ...pkg.dependencies,
+    ...(isRegistration ? {} : pkg.dependencies),
     ...pkg.devDependencies,
     ...pkg.peerDependencies,
     ...pkg.optionalDependencies,

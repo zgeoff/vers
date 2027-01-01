@@ -64,6 +64,32 @@ test.each(['flame', 'effect-flame', 'modules/effect-flame'])(
   },
 );
 
+test('it lists a registration that holds what goes outside its dependencies', () => {
+  const ctx = setupTest();
+
+  ctx.tree.manifests.set(
+    'modules/rules/package.json',
+    '{"name":"@vers/rules","devDependencies":{"@vers/effect-flame":"workspace:*"}}',
+  );
+
+  const removal = collectRemoval('flame', ctx.tree);
+
+  expect(removal?.links).toStrictEqual([
+    'modules/rules/package.json depends on @vers/effect-flame',
+  ]);
+});
+
+test('it takes the feature of a folder when an effect has its name', () => {
+  const ctx = setupTest();
+  const guild = { name: 'guild', kind: 'solo' as const, exports: 1, figures: [], stats: [] };
+  const features = [guild, { ...guild, kind: 'effect' as const }];
+  const named = collectRemoval('guild', { ...ctx.tree, features });
+  const folder = collectRemoval('modules/guild', { ...ctx.tree, features });
+
+  expect(named).toBeNull();
+  expect(folder?.removed).toStrictEqual([guild]);
+});
+
 test('it lists each package that stays and depends on what goes', () => {
   const ctx = setupTest();
 

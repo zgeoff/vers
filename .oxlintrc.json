@@ -153,7 +153,12 @@
             "to": ["module"],
             "allow": ["core"],
             "allowWithin": "modules/*",
-            "ignore": ["**/*.generated.ts", "modules/*-and-*/**", "testing/**"],
+            "ignore": [
+              "{services/features,apps/offline}/src/features.generated.ts",
+              "modules/rules/src/effects.generated.ts",
+              "modules/*-and-*/**",
+              "testing/**"
+            ],
             "reason": "the command that removes it edits no other code, so find it through its list"
           },
           {

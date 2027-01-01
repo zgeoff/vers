@@ -81,7 +81,11 @@ export async function runWalls(
     readPublicNames(process.cwd()),
     readCallFaults(typed, folders, process.cwd()),
     readWorkshopNames(process.cwd()),
-    readToyNames(process.cwd(), { names: toys, old: walls.old }),
+    readToyNames(process.cwd(), {
+      names: toys,
+      lists: Object.keys(expected),
+      old: walls.old,
+    }),
   ]);
 
   if (writing) {

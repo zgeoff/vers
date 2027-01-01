@@ -15,7 +15,6 @@ interface Applied {
   readonly contentLines: ReadonlyArray<string>;
 }
 
-// Removes a feature or an effect from the working copy, and commits nothing.
 export async function applyRemoval(
   root: string,
   asked: string,
@@ -55,6 +54,9 @@ export async function applyRemoval(
   return { faults: [], folders: plan.folders, contentLines };
 }
 
+// what an install, a build or a test run writes again
+const rebuilt = /\/(?:node_modules|\.turbo|dist|test-report\.junit\.xml)(?:\/|$)/u;
+
 function readUnsaved(root: string, folders: ReadonlyArray<string>) {
   const staged = Bun.spawnSync(
     ['git', 'diff', '--cached', '--name-only', '-z', '--', ...folders],
@@ -65,16 +67,9 @@ function readUnsaved(root: string, folders: ReadonlyArray<string>) {
     throw new Error(staged.stderr.toString());
   }
 
-  return [
-    ...new Set([
-      ...staged.stdout.toString().split('\0').filter(Boolean),
-      ...readPaths(root, [
-        '--modified',
-        '--others',
-        '--exclude-per-directory=.gitignore',
-        '--',
-        ...folders,
-      ]),
-    ]),
-  ];
+  // with no exclusion, this also lists what git ignores, such as a local .env file
+  const changed = readPaths(root, ['--modified', '--others', '--', ...folders]);
+  const paths = [...staged.stdout.toString().split('\0').filter(Boolean), ...changed];
+
+  return [...new Set(paths)].filter((path) => !rebuilt.test(path));
 }

@@ -24,12 +24,11 @@ type Run = (command: Array<string>, env?: Readonly<Record<string, string>>) => P
 
 const secrets = /(?:^|\/)\.env(?:$|\.)/u;
 
-// Removes a feature or an effect from a copy of the working copy, and hands the copy to `verify`.
 export async function runRemoval(
   root: string,
   asked: string,
   data: Parameters<typeof buildLists>[0],
-  verify: (copy: string, run: Run) => void | Promise<void>,
+  verify: (copy: string, run: Run) => Array<Fault> | Promise<Array<Fault>>,
 ): Promise<Array<Fault>> {
   const plan = await readRemoval(root, asked, data);
 
@@ -45,6 +44,8 @@ export async function runRemoval(
     if (!result.success) {
       throw new Error(`git ${args[0]} failed in the copy: ${result.stderr.toString()}`);
     }
+
+    return result.stdout.toString();
   };
 
   try {
@@ -55,12 +56,14 @@ export async function runRemoval(
     );
 
     // a service's committed defaults come from the commit, so no local value reaches the copy
-    const tracked = new Set(readPaths(root, ['--cached']));
+    const settings = kept.filter((path) => secrets.test(path));
 
-    const defaults = kept.filter((path) => secrets.test(path) && tracked.has(path));
+    if (settings.length > 0) {
+      const committed = git('ls-tree', '-r', '-z', '--name-only', 'HEAD', '--', ...settings);
 
-    if (defaults.length > 0) {
-      git('restore', '--source=HEAD', '--worktree', '--', ...defaults);
+      for (const path of committed.split('\0').filter(Boolean)) {
+        git('restore', '--source=HEAD', '--worktree', '--', path);
+      }
     }
 
     for (const path of kept.filter((entry) => !secrets.test(entry))) {
@@ -116,7 +119,11 @@ export async function runRemoval(
       git('add', '--force', 'bun.lock');
     }
 
-    await verify(copy, run);
+    const faults = await verify(copy, run);
+
+    if (faults.length > 0) {
+      return faults;
+    }
 
     const changed = readPaths(copy, [
       '--modified',

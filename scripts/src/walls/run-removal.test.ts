@@ -223,6 +223,8 @@ test('it removes only the feature and joint registration in a copy', async () =>
     expect(existsSync(join(copy, 'modules/counter-and-badge/package.json'))).toBe(false);
     expect(existsSync(join(copy, 'libs/counter-contract/package.json'))).toBe(false);
     expect(existsSync(join(copy, 'libs/badge-contract/package.json'))).toBe(true);
+
+    return [];
   });
 
   expect(result).toStrictEqual([]);
@@ -250,6 +252,8 @@ test.each([
     mkdirSync(join(copy, 'apps/web/generated-output'));
     writeFileSync(join(copy, 'apps/web/generated-output/bundle.js'), 'ignored');
     writeFileSync(join(copy, path), 'unexpected');
+
+    return [];
   });
 
   expect(result).toStrictEqual([{ check: 8, message: `Unexpected change to ${path}` }]);
@@ -298,10 +302,15 @@ test('it restores committed service defaults with a locked source index', async 
   ctx.write(path, 'SYNTHETIC=original');
   ctx.commit();
   ctx.write(path, 'SYNTHETIC=local');
+  ctx.write('apps/offline/.env.example', 'SYNTHETIC=staged');
+  Bun.spawnSync(['git', 'add', 'apps/offline/.env.example'], readRemovalOptions(ctx.root));
   ctx.write('.git/index.lock', 'held');
 
   const result = await runRemoval(ctx.root, 'counter', ctx.inventory, (copy) => {
     expect(readFileSync(join(copy, path), 'utf8')).toBe('SYNTHETIC=original');
+    expect(existsSync(join(copy, 'apps/offline/.env.example'))).toBe(false);
+
+    return [];
   });
 
   expect(result).toStrictEqual([]);
@@ -357,6 +366,8 @@ await Bun.write(process.argv[2], 'ok');`,
     expect(readFileSync(join(copy, 'validated'), 'utf8')).toBe('ok');
 
     rmSync(join(copy, 'validated'));
+
+    return [];
   });
 
   expect(result).toStrictEqual([]);

@@ -48,11 +48,16 @@ export function buildManifest(
     ([key, version]) => version !== 'workspace:*' || present.has(key),
   );
 
-  const listed = Object.fromEntries([...kept, ...wanted.map((key) => [key, 'workspace:*'])]);
-  const names = Object.keys(listed).toSorted();
+  const listed = new Map<string, unknown>(kept);
+
+  for (const key of wanted) {
+    listed.set(key, 'workspace:*');
+  }
+
+  const names = [...listed.keys()].toSorted();
 
   if (names.length > 0 || Object.hasOwn(pkg, 'dependencies')) {
-    pkg['dependencies'] = Object.fromEntries(names.map((key) => [key, listed[key]]));
+    pkg['dependencies'] = Object.fromEntries(names.map((key) => [key, listed.get(key)]));
   }
 
   return serialize();

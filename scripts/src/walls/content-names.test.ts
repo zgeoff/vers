@@ -18,6 +18,20 @@ test('#dropContent leaves out the smallest listed entry that holds the name', ()
   });
 });
 
+test('#dropContent leaves out what refers to an entry that went, and keeps a mere namesake', () => {
+  const content = {
+    affixes: [{ name: 'jagged', line: { stat: 'flame/power' } }, { name: 'keen' }],
+    crafts: [{ name: 'smith/sharpen', change: { kind: 'add', affixes: ['jagged', 'keen'] } }],
+    skills: [{ id: 'flame' }],
+  };
+
+  expect(dropContent(content, ['flame'])).toStrictEqual({
+    affixes: [{ name: 'keen' }],
+    crafts: [{ name: 'smith/sharpen', change: { kind: 'add', affixes: ['keen'] } }],
+    skills: [{ id: 'flame' }],
+  });
+});
+
 test('#pickContentLines lists each line that holds the name, with its place', () => {
   const source = '{\n  "group": "flame",\n  "stat": "flame/power",\n  "name": "flames"\n}';
 

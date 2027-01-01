@@ -59,15 +59,12 @@ These entries refine them:
 - A module's test files and `test-utils/` import a SQLite adapter to open a file. They can't get it
   from `testing/sqlite-test`, which imports each module that owns tables.
 - A type check with no browser types and no Bun types covers the device and the rules.
-- [Checks 9 and 10](#the-checks-that-vers-keeps) keep the workshop's name out of the game, and each
-  feature's and effect's name out of the core and the others. They stop a guild tied into the shop
-  with no import to show it.
-- Only a generated list, or a file in `testing/`, imports an effect. A module that joins two
-  features imports a feature too. The tests of the core import neither, so they still pass when it
-  goes.
+- [Checks 9 and 10](#the-checks-that-vers-keeps) stop a guild tied into the shop with no import to
+  show it.
+- Only a generated list, a file in `testing/` or a module that joins two features imports a feature
+  or an effect. The tests of the core import neither.
 - From the core, a feature imports only the kit and `item`, and an effect only `fight`. Lint takes
-  each module that `.oxlintrc.json` doesn't list as core for a feature or an effect. A test keeps
-  that list equal to `core` in `walls.json`.
+  each module that `.oxlintrc.json` doesn't list as core for a feature or an effect.
 
 `zgeoff/no-unported-call` stays on for apps and services. Give no package a `turbo.json` tag. Turbo
 counts test dependencies and follows every chain, so it would refuse a module whose tests use a real
@@ -112,19 +109,18 @@ can make replay diverge and leave the fight unpaid. Enforce the list with one li
 9. **Game code never names the workshop.** No file in `modules`, `services` or `libs` holds the word
    or has it in its path, except in `modules/workshop` and `libs/workshop-contract`. This stops an
    export that only the workshop calls, which no import rule sees.
-10. **Only its own folders name a feature or an effect.** No other file in `modules`, `services`,
-    `libs` or `adapters` holds the name, in a string, an identifier or a comment. The generated
-    lists, the tests and the original game are left out.
+10. **Only its own folders name a feature or an effect.** No other TypeScript file under the `src`
+    of an app, a module, a service, a lib or an adapter holds the name, in a string, an identifier
+    or a comment. The generated lists, the tests and the original game are left out.
 
 Checks 1 to 6, 9 and 10 run in `bun run walls` on every pull request. Each contract lib commits a
 snapshot of its calls, and CI fails when the snapshot is stale.
 
 ### Generated lists
 
-`bun run walls --write` writes these from the folders, and nobody edits them. It also writes the
-entry for each feature's and effect's package in the `package.json` of each list. It refuses a
-folder whose name doesn't match its ID. List each module that is no feature and no effect under
-`core` in `walls.json`.
+`bun run walls --write` writes these from the folders, and nobody edits them. It refuses a folder
+whose name doesn't match its ID. List each module that is no feature and no effect under `core` in
+`walls.json`.
 
 | List                     | In                             | Holds                                                                        |
 | ------------------------ | ------------------------------ | ---------------------------------------------------------------------------- |
