@@ -89,8 +89,8 @@ function AvatarActivity(props: Readonly<{ avatar: ShownAvatar }>) {
             }
           }}
           run={run}
+          lastFight={lastFight && <LastFight avatar={avatar} outcome={lastFight} />}
         />
-        {lastFight && <LastFight avatar={avatar} outcome={lastFight} />}
         {catchUp && catchUp.fromMs === askedFromMs && (
           <EndRunDialog
             leftMs={catchUp.toMs - catchUp.atMs}

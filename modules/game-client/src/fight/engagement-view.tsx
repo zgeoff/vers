@@ -1,5 +1,6 @@
 import { Spinner } from '@vers/design-system';
 import { css } from '@vers/styled-system/css';
+import type { ReactNode } from 'react';
 import { AvatarUnitPlate } from './avatar-unit-plate';
 import { EnemyUnitPlate } from './enemy-unit-plate';
 import { MissionHeader } from './mission-header';
@@ -23,8 +24,15 @@ const encounterRow = css({
   justifyContent: 'center',
 });
 
-const avatarArea = css({
-  maxWidth: '[640px]',
+// The last fight stands beside the avatar where the screen has room, so it's read without a scroll.
+const avatarRow = css({
+  '& > *': { maxWidth: '[640px]' },
+  '& > :first-child': { flex: '[2 1 360px]' },
+  '& > :not(:first-child)': { flex: '[1 1 260px]' },
+  alignItems: 'flex-start',
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: '4',
 });
 
 interface EngagementViewProps {
@@ -36,6 +44,7 @@ interface EngagementViewProps {
     readonly avatar: FightUnit;
     readonly enemies: ReadonlyArray<FightUnit>;
   } | null;
+  readonly lastFight?: ReactNode;
   readonly onEndRun?: () => void;
 }
 
@@ -59,8 +68,11 @@ export function EngagementView(props: Readonly<EngagementViewProps>) {
           <EnemyUnitPlate elapsed={fight.elapsed} enemy={enemy} key={enemy.id} />
         ))}
       </div>
-      <div className={avatarArea}>
-        <AvatarUnitPlate avatar={fight.avatar} elapsed={fight.elapsed} />
+      <div className={avatarRow}>
+        <div>
+          <AvatarUnitPlate avatar={fight.avatar} elapsed={fight.elapsed} />
+        </div>
+        {props.lastFight}
       </div>
     </div>
   );

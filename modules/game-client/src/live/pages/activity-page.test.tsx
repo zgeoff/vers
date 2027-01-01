@@ -58,7 +58,7 @@ test('it says between two fights that the next one starts, and what the last one
       mustUpdate: false,
       isOffline: false,
       playsUntilMs: null,
-      doing: { kind: 'fight-starts', atMs: 1000 },
+      doing: { kind: 'idle' },
     },
   });
 

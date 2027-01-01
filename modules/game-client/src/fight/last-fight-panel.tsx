@@ -12,8 +12,6 @@ const panel = css({
   display: 'flex',
   flexDirection: 'column',
   gap: '2',
-  marginTop: '4',
-  maxWidth: '[640px]',
   padding: '4',
 });
 
