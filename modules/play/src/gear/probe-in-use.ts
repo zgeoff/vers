@@ -1,5 +1,6 @@
+import { isJson } from '@vers/canonical-json';
 import type { ItemID } from '@vers/ledger-contract';
-import { collectWornIDs, isJson, parseBuildRecord } from '@vers/rules/contract';
+import { collectWornIDs, parseBuildRecord } from '@vers/rules/contract';
 import type { Tx } from '@vers/sqlite';
 import { play } from '../storage/play';
 

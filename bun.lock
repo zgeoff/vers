@@ -1974,6 +1974,7 @@
       "dependencies": {
         "@orpc/server": "catalog:",
         "@vers/caller": "workspace:*",
+        "@vers/canonical-json": "workspace:*",
         "@vers/chain": "workspace:*",
         "@vers/play": "workspace:*",
         "@vers/replay-contract": "workspace:*",
@@ -2191,6 +2192,7 @@
         "@types/node": "catalog:",
         "@vers/accounts-contract": "workspace:*",
         "@vers/accounts-http": "workspace:*",
+        "@vers/canonical-json": "workspace:*",
         "@vers/chain": "workspace:*",
         "@vers/feature": "workspace:*",
         "@vers/game-http": "workspace:*",

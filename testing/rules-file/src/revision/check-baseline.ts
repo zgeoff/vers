@@ -1,6 +1,7 @@
+import { isJson } from '@vers/canonical-json';
 import type { Stated } from '@vers/chain';
 import type { Rules } from '@vers/rules';
-import { LOWEST_APP_NUMBER, PLAY_FORMAT, checkPrevious, isJson } from '@vers/rules/fixtures';
+import { LOWEST_APP_NUMBER, PLAY_FORMAT, checkPrevious } from '@vers/rules/fixtures';
 
 export function checkBaseline(rules: Rules, stored: unknown) {
   if (

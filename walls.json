@@ -319,7 +319,6 @@
       "collectWornIDs",
       "hashReadFact",
       "isContentDocument",
-      "isJson",
       "isRules",
       "isWearFact",
       "parseBuildRecord",
@@ -333,7 +332,6 @@
       "buildContent",
       "buildGoldContent",
       "checkPrevious",
-      "isJson",
       "playChains",
       "runReplay",
       "withWaves"

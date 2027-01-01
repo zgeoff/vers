@@ -1,8 +1,8 @@
+import { isJson } from '@vers/canonical-json';
 import type { Entry } from '@vers/chain';
 import { buildStep, isEntryIntact } from '@vers/chain';
 import type { Tx } from '@vers/sqlite';
 import { readGearFacts } from '../gear/read-gear-facts';
-import { isJson } from '../open-avatar';
 import { play } from '../storage/play';
 import type { createVersionStore } from '../versions/create-version-store';
 import type { Pending } from './types';

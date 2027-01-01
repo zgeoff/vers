@@ -1,3 +1,4 @@
+import { isJson } from '@vers/canonical-json';
 import { buildEntry, buildStep } from '@vers/chain';
 import type { Stated, Step } from '@vers/chain';
 import type { Difference } from '@vers/play/contract';
@@ -233,14 +234,4 @@ function proveEntry(rules: Rules, fight: Fight): SentProof {
           })
         : [],
   };
-}
-
-function isJson(value: unknown): value is Stated['core'] {
-  return (
-    value === null ||
-    typeof value === 'boolean' ||
-    typeof value === 'string' ||
-    Number.isSafeInteger(value) ||
-    (typeof value === 'object' && Object.values(value).every((part) => isJson(part)))
-  );
 }

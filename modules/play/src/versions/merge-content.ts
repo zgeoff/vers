@@ -1,7 +1,7 @@
-import { stringifyCanonical } from '@vers/canonical-json';
+import { isJson, stringifyCanonical } from '@vers/canonical-json';
 import type { Json } from '@vers/canonical-json';
 import type { ContentDocument } from '@vers/rules';
-import { isContentDocument, isJson } from '@vers/rules/contract';
+import { isContentDocument } from '@vers/rules/contract';
 import invariant from 'tiny-invariant';
 
 interface ReleasedContent {

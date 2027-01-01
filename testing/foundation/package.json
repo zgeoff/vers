@@ -27,6 +27,7 @@
     "@types/node": "catalog:",
     "@vers/accounts-contract": "workspace:*",
     "@vers/accounts-http": "workspace:*",
+    "@vers/canonical-json": "workspace:*",
     "@vers/chain": "workspace:*",
     "@vers/feature": "workspace:*",
     "@vers/game-http": "workspace:*",

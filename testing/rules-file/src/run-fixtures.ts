@@ -1,4 +1,4 @@
-import { hashCanonical } from '@vers/canonical-json';
+import { hashCanonical, isJson } from '@vers/canonical-json';
 import { buildStep, hashFact, hashStageState, isEntryIntact } from '@vers/chain';
 import { buildChain } from '@vers/chain/fixtures';
 import type { ContentDocument, RulesFile } from '@vers/rules';
@@ -7,7 +7,6 @@ import {
   buildChains,
   buildContent,
   checkPrevious,
-  isJson,
   playChains,
   runReplay,
 } from '@vers/rules/fixtures';
