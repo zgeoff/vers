@@ -16,15 +16,15 @@ const CLEAR_PENDING_SESSION: VerifySessionData = {
 };
 
 export async function runForceLogout(formData: FormData): Promise<never> {
-  await requireAnonymous();
-
-  const intent = formData.get('intent');
-
   const verifySession = await readVerifySession();
 
+  const redirectTo = verifySession[VERIFY_SESSION_KEYS.loginLogout.redirect];
+
+  await requireAnonymous(redirectTo);
+
+  const intent = formData.get('intent');
   const sessionID = verifySession[VERIFY_SESSION_KEYS.loginLogout.sessionID];
   const actingUserID = verifySession[VERIFY_SESSION_KEYS.loginLogout.userID];
-  const redirectTo = verifySession[VERIFY_SESSION_KEYS.loginLogout.redirect];
 
   if (intent !== 'confirm' || sessionID === undefined || actingUserID === undefined) {
     await updateVerifySession(CLEAR_PENDING_SESSION);

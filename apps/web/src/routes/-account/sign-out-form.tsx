@@ -3,8 +3,8 @@ import { useServerFn } from '@tanstack/react-start';
 import { StatusButton, Text } from '@vers/design-system';
 import { ignoreRejection } from '@zgeoff/std';
 import { useState } from 'react';
-import { createSignOutRequest } from '../../play/create-sign-out-request';
 import { readSavedAccount } from '../../play/read-saved-account';
+import { startGameSignOut } from '../../start-game-sign-out';
 import { signOut } from './sign-out';
 
 interface SignOutFormProps {
@@ -20,7 +20,7 @@ export function SignOutForm(props: Readonly<SignOutFormProps>) {
   const signOutFn = useServerFn(signOut);
   const action = props.action ?? signOutFn;
   const readGameAccount = props.readGameAccount ?? readSavedAccount;
-  const openGameSignOut = props.openGameSignOut ?? openGame;
+  const openGameSignOut = props.openGameSignOut ?? startGameSignOut;
   const queryClient = useQueryClient();
   const [isPending, setIsPending] = useState(false);
   const [hasFailed, setHasFailed] = useState(false);
@@ -67,12 +67,6 @@ export function SignOutForm(props: Readonly<SignOutFormProps>) {
       )}
     </>
   );
-}
-
-function openGame(accountID: string) {
-  createSignOutRequest(sessionStorage).write(accountID);
-
-  location.assign('/play/settings');
 }
 
 function pickButtonStatus(isPending: boolean, hasFailed: boolean) {

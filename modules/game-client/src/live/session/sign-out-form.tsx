@@ -143,8 +143,13 @@ async function readAgreed(
     return { kind: 'signed-out' } as const;
   }
 
+  const askedID = match(request)
+    .with({ kind: 'asked-outside' }, (asked) => asked.accountID)
+    .with({ kind: 'pressed' }, () => accountID)
+    .exhaustive();
+
   // another tab can sign another account in while this page opens
-  if (request.kind === 'asked-outside' && request.accountID !== accountID) {
+  if (askedID !== accountID) {
     return { kind: 'signed-in-since' } as const;
   }
 

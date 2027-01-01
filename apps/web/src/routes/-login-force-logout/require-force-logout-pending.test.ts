@@ -26,12 +26,18 @@ test('it redirects to login when there is no pending force-logout', async () => 
   await expect(promise).rejects.toMatchObject({ options: { href: '/login' } });
 });
 
-test('it redirects home for an already signed-in caller', async () => {
+test('it sends an already signed-in caller to the return address', async () => {
   const signedIn = await createSignedInUser();
 
-  const promise = withRequestContext({ cookies: signedIn.cookies }, () =>
-    requireForceLogoutPending(),
+  const promise = withRequestContext(
+    {
+      cookies: {
+        ...signedIn.cookies,
+        en_verification: { [VERIFY_SESSION_KEYS.loginLogout.redirect]: '/play' },
+      },
+    },
+    () => requireForceLogoutPending(),
   );
 
-  await expect(promise).rejects.toMatchObject({ options: { href: '/' } });
+  await expect(promise).rejects.toMatchObject({ options: { href: '/play' } });
 });
