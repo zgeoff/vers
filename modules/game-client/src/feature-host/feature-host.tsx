@@ -12,7 +12,7 @@ import { useGoods } from '../live/items/use-goods';
 import { AskDialog } from './ask/ask-dialog';
 import { submitWithQuestion } from './ask/submit-with-question';
 import { useQuestion } from './ask/use-question';
-import { ScreenProvider } from './use-feature';
+import { ScreenContext } from './use-feature';
 
 interface FeatureHostProps {
   readonly children: ReactNode;
@@ -57,9 +57,8 @@ function OpenHost(props: Readonly<OpenHostProps>) {
   const asking = useQuestion();
 
   return (
-    <ScreenProvider
+    <ScreenContext
       value={{
-        hostID: accountID,
         avatarID: identity.avatarID,
         connected: !isOffline,
         call: async (request) => {
@@ -78,7 +77,7 @@ function OpenHost(props: Readonly<OpenHostProps>) {
             'the query reports its own failure',
           );
         },
-        payWithYes: (_feature, call) =>
+        payWithYes: (call) =>
           submitWithQuestion({ clock: parts.clock, askPlayer: asking.askPlayer }, call),
       }}
     >
@@ -92,6 +91,6 @@ function OpenHost(props: Readonly<OpenHostProps>) {
           words={props.content}
         />
       )}
-    </ScreenProvider>
+    </ScreenContext>
   );
 }

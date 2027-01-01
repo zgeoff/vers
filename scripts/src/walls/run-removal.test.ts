@@ -52,7 +52,7 @@ function setupTest() {
     }),
   );
 
-  write('apps/web/e2e/counter/count.spec.ts', 'export {}');
+  write('testing/device-suite/e2e/counter/journey-count.test.ts', 'export {}');
   write('modules/play/starting-content.json', '{ "drops": ["counter/medal", "sword"] }');
 
   write(
@@ -218,7 +218,11 @@ test('it removes only the feature and joint registration in a copy', async () =>
 
     expect(read('modules/play/starting-content.json')).toBe('{ "drops": ["sword"] }\n');
     expect(existsSync(join(copy, 'testing/counter-suite/package.json'))).toBe(false);
-    expect(existsSync(join(copy, 'apps/web/e2e/counter/count.spec.ts'))).toBe(false);
+
+    expect(existsSync(join(copy, 'testing/device-suite/e2e/counter/journey-count.test.ts'))).toBe(
+      false,
+    );
+
     expect(existsSync(join(copy, 'modules/game-client/src/counter/index.ts'))).toBe(false);
     expect(existsSync(join(copy, 'modules/counter-and-badge/package.json'))).toBe(false);
     expect(existsSync(join(copy, 'libs/counter-contract/package.json'))).toBe(false);

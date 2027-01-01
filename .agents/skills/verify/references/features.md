@@ -24,6 +24,8 @@
   that the game pays
 - [gear](feature-gear.md): See what the player owns in the stash, put gear on or take it off, choose
   a skill, and wear a readied item offline
+- [menu-pages](feature-menu-pages.md): Open a feature's page from its button in the menu, and agree
+  before goods leave the avatar, such as a sale
 - [offline-play](feature-offline-play.md): Play with the network cut, and see the game take and pay
   the play once the network returns
 - [device-takeover](feature-device-takeover.md): Sign in on a second device while an avatar fights,

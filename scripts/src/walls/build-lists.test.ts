@@ -78,7 +78,6 @@ export const soloFeatures = [listFeature('stall', createStall)] as const;
     `import { screen as stall } from './stall';
 import { screen as rareStall } from './rare-stall';
 
-export { ScreenProvider } from './feature-host/use-feature';
 export const screens = { stall, 'rare-stall': rareStall } as const;
 `,
     faucets,

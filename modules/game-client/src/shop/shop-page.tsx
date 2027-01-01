@@ -1,389 +1,224 @@
-import { useQuery } from '@tanstack/react-query';
-import { Button, Text } from '@vers/design-system';
-import type { Consent } from '@vers/ledger-contract';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
+import { Button, Spinner, Text } from '@vers/design-system';
+import type { DeviceOutputs, ShownAvatar } from '@vers/device-contract';
 import { contract } from '@vers/shop-contract';
-import { ignoreRejection } from '@zgeoff/std';
-import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { P, isMatching } from 'ts-pattern';
-import { z } from 'zod';
+import { css } from '@vers/styled-system/css';
+import { P, match } from 'ts-pattern';
+import { useContent } from '../device/reads/use-content';
+import { useSavedAvatar } from '../device/reads/use-saved-avatar';
 import { useFeature, useScreen } from '../feature-host/use-feature';
-import { describeInUse } from './describe-in-use';
-import { ShopView } from './shop-view';
+import { ItemEntry, ItemList } from '../items';
+import { collectOwnedItems } from '../live/items/collect-owned-items';
+import { formatState } from '../live/items/format-state';
+import type { OwnedItem } from '../live/items/types';
+import { useGoods } from '../live/items/use-goods';
+import { formatSale } from './format-sale';
 
-export function ShopPage() {
-  const host = useScreen();
-  const slot = host.slot('shop');
-  const [attempt, setAttempt] = useState(0);
+interface SaleTry {
+  readonly item: OwnedItem;
 
-  if (!host.connected) {
-    return <ShopView connected={false} />;
-  }
-
-  const handleCheck = () => {
-    setAttempt(attempt + 1);
-  };
-
-  return <OpenShop slot={slot} key={attempt} handleCheck={handleCheck} />;
+  // what the earlier tries left unanswered
+  readonly unanswered: OwnedItem | null;
 }
 
-const pendingSale = z.strictObject({
-  offer: z.strictObject({
-    itemID: z.string().min(1),
-    base: z.string().min(1),
-    price: z.int().positive(),
-  }),
-  terms: z.string().optional(),
-  submitted: z.boolean().optional(),
+interface SaleResult {
+  readonly message: string;
+
+  // the last item whose sale the player agreed to and got no answer for, or null
+  readonly unanswered: OwnedItem | null;
+}
+
+const status = css({
+  alignItems: 'center',
+  backgroundColor: 'bg.panel',
+  display: 'flex',
+  gap: '4',
+  padding: '2',
+  position: 'sticky',
+  top: '0',
 });
 
-type Pending = z.infer<typeof pendingSale>;
-
-interface ShopProps {
-  slot: ReturnType<ReturnType<typeof useScreen>['slot']>;
-  handleCheck: () => void;
-}
-
-function OpenShop(props: ShopProps) {
-  const host = useScreen();
+export function ShopPage() {
+  const screen = useScreen();
   const shop = useFeature('shop', contract);
-  const instance = useId();
-  const scope = JSON.stringify([host.hostID, host.avatarID]);
-  const slot = props.slot;
-  const occupied = () => Boolean(slot.owner);
-  const owner = useMemo(() => Symbol('sale'), []);
+  const avatar = useSavedAvatar().data;
+  const content = useContent().data;
 
-  useLayoutEffect(
-    () => () => {
-      slot.release(owner);
-    },
-    [slot, owner],
-  );
-
-  const revised = useRef(false);
-  const [message, setMessage] = useState('');
-  const [waiting, setWaiting] = useState(false);
-  const original = useMemo(() => slot.value, [slot]);
-  const [saved, setSaved] = useState(() => readPending(original, host.avatarID));
-
-  const recovery = useQuery({
-    queryKey: ['shop', scope, instance, 'receipt'],
-    enabled: Boolean(saved),
-    staleTime: Infinity,
+  // it outlives the list, which goes with the connection
+  const sale = useMutation({
+    networkMode: 'always',
     throwOnError: true,
-    retry: false,
-    queryFn: async (context) => {
-      if (!saved) {
-        throw new Error('Missing sale');
+    mutationFn: async (attempt: SaleTry): Promise<SaleResult> => {
+      const item = attempt.item;
+      const isCheck = attempt.unanswered?.id === item.id;
+      const refusal = isCheck ? null : formatWorn(item);
+
+      if (refusal !== null) {
+        return { message: refusal, unanswered: attempt.unanswered };
       }
 
-      if (occupied() || slot.value !== original) {
-        return { kind: 'unknown' } as const;
+      let hasAgreed = isCheck;
+
+      const answer = await screen.payWithYes((yes) => {
+        hasAgreed ||= yes !== null;
+
+        return shop.sell({ itemID: item.id, yes });
+      });
+
+      const message = formatSale({ answer, name: item.name, hasAgreed });
+
+      if (answer.kind === 'unknown' && hasAgreed) {
+        return { message, unanswered: item };
       }
 
-      const signal = context.signal;
-
-      const result = await shop.sell({ itemID: saved.offer.itemID, yes: null });
-
-      signal.throwIfAborted();
-
-      if (occupied() || slot.value !== original) {
-        return { kind: 'unknown' } as const;
-      }
-
-      if (result.kind === 'needs-yes' && !writeQuote(saved, result.ask, host.avatarID)) {
-        return { kind: 'unknown' } as const;
-      }
-
-      if (result.kind !== 'unknown' && result.kind !== 'needs-yes') {
-        slot.write(undefined);
-      }
-
-      return result;
+      return { message, unanswered: isCheck ? null : attempt.unanswered };
     },
   });
 
-  const result = recovery.data;
-  const renew = saved !== undefined && result?.kind === 'needs-yes';
+  const unanswered = sale.data?.unanswered ?? null;
+  const message = sale.isPending ? `Selling ${sale.variables.item.name}…` : sale.data?.message;
 
-  const query = useQuery({
-    enabled: !waiting && (!saved || (Boolean(result) && !renew && result?.kind !== 'unknown')),
-    queryKey: ['shop', scope, instance],
-    throwOnError: true,
-    retry: false,
-    queryFn: async (context) => {
-      const items = [];
-      let afterID: string | null = null;
-
-      do {
-        context.signal.throwIfAborted();
-
-        const page = await shop.listOffers({ afterID });
-
-        if ('kind' in page) {
-          return null;
-        }
-
-        items.push(...page.offers);
-
-        afterID = page.nextID;
-      } while (afterID !== null);
-
-      return items;
-    },
-  });
-
-  if (waiting || result?.kind === 'unknown') {
-    return (
-      <section aria-label="Shop">
-        <output>Sale pending. The result is still unknown.</output>
-        <Button type="button" onClick={props.handleCheck}>
-          Check sale
-        </Button>
-      </section>
-    );
-  }
-
-  if (saved && !result) {
-    return <Text>Checking sale…</Text>;
-  }
-
-  const offers = saved && renew ? [saved.offer] : query.data;
-  const receipt = message || (result && saved ? describeSale(result) : '');
-
-  if (!offers) {
-    if (receipt) {
-      return <output>{receipt}</output>;
+  const sell = (item: OwnedItem) => {
+    // the button stays enabled, so it has the focus again once the question closes
+    if (!sale.isPending) {
+      sale.mutate({ item, unanswered });
     }
-
-    return <Text>{offers === null ? 'Offers unavailable.' : 'Loading offers…'}</Text>;
-  }
+  };
 
   return (
     <>
-      <ShopView<Consent>
-        connected
-        avatarID={host.avatarID}
-        offers={offers}
-        sell={async (input) => {
-          const offer = offers.find((row) => row.itemID === input.itemID);
-
-          if (!offer) {
-            throw new Error('Missing offer');
-          }
-
-          if (slot.owner !== owner) {
-            return { kind: 'unknown' };
-          }
-
-          const sale: Pending =
-            renew && input.yes === null
-              ? { ...saved }
-              : (readPending(slot.value, host.avatarID) ?? { offer });
-
-          if (sale.offer.itemID !== input.itemID) {
-            return { kind: 'unknown' };
-          }
-
-          if (input.yes !== null) {
-            if (sale.terms === undefined || sale.terms === '') {
-              return { kind: 'unknown' };
-            }
-
-            sale.submitted = true;
-          }
-
-          slot.write(sale);
-
-          const answer = await shop.sell(input);
-
-          if (slot.owner !== owner || slot.value !== sale) {
-            return { kind: 'unknown' };
-          }
-
-          if (answer.kind === 'needs-yes') {
-            if (input.yes !== null) {
-              sale.submitted = false;
-
-              return writeQuote(sale, answer.ask, host.avatarID) ? answer : { kind: 'unknown' };
-            }
-
-            const previousTerms = sale.terms;
-
-            if (!writeQuote(sale, answer.ask, host.avatarID)) {
-              return { kind: 'unknown' };
-            }
-
-            if (
-              sale.offer.price !== offer.price ||
-              (previousTerms !== undefined && previousTerms !== sale.terms)
-            ) {
-              revised.current = true;
-
-              return { kind: 'unknown' };
-            }
-
-            sale.submitted = false;
-          }
-
-          return answer;
-        }}
-        receipt={receipt}
-        payWithYes={async (feature, call) => {
-          const expected = renew ? original : undefined;
-
-          if (!slot.claim(owner, expected)) {
-            return { kind: 'unknown' as const };
-          }
-
-          try {
-            return await host.payWithYes(feature, call);
-          } catch (error) {
-            slot.release(owner);
-            throw error;
-          }
-        }}
-        refresh={(kind, status) => {
-          if (slot.owner !== owner) {
-            setWaiting(true);
-
-            return;
-          }
-
-          slot.release(owner);
-
-          if (revised.current) {
-            props.handleCheck();
-
-            return;
-          }
-
-          if (
-            kind === 'unknown' ||
-            (kind === 'cancelled' && readPending(slot.value, host.avatarID)?.submitted === true)
-          ) {
-            setWaiting(true);
-
-            return;
-          }
-
-          setMessage(status);
-
-          if (renew && kind === 'cancelled') {
-            slot.write(original);
-
-            return;
-          }
-
-          slot.write(undefined);
-
-          setSaved(undefined);
-
-          if (!renew) {
-            ignoreRejection(query.refetch(), 'The offers query reports errors to the boundary.');
-          }
-        }}
-        describe={describeSale}
-      />
-      {renew && message && (
-        <Button type="button" onClick={props.handleCheck}>
-          Check sale
-        </Button>
+      {message !== undefined && (
+        <div className={status}>
+          <output>{message}</output>
+          {unanswered && screen.connected && (
+            <Button
+              onClick={() => {
+                sell(unanswered);
+              }}
+              type="button"
+            >
+              {`Check sale of ${unanswered.name}`}
+            </Button>
+          )}
+        </div>
       )}
+      {match({ isConnected: screen.connected, avatar, content })
+        .with({ isConnected: false }, () => (
+          <Text>The shop needs a connection. It opens again once you are online.</Text>
+        ))
+        .with({ avatar: P.nonNullable, content: P.nonNullable }, (open) => (
+          <OfferList avatar={open.avatar} content={open.content} onSell={sell} shop={shop} />
+        ))
+        .otherwise(() => (
+          <Spinner />
+        ))}
     </>
   );
 }
 
-function readPending(value: unknown, avatarID: string): Pending | undefined {
-  if (value === undefined) {
-    return undefined;
+// The game refuses an item that an avatar wears, but only once the player has agreed to the sale.
+function formatWorn(item: OwnedItem): string | null {
+  if (item.state === 'worn') {
+    return `You are wearing ${item.name}. Take it off on the Avatar page to sell it.`;
   }
 
-  const sale = pendingSale.parse(value);
+  return item.state === 'ready'
+    ? `${item.name} is kept ready offline. Release it on the Avatar page to sell it.`
+    : null;
+}
 
-  if (sale.terms !== undefined) {
-    const schema = contract.sell['~orpc'].outputSchemas?.[0];
+type ShopClient = ReturnType<typeof useFeature<typeof contract>>;
 
-    if (!(schema instanceof z.ZodType)) {
-      throw new TypeError('Missing sale schema');
+interface OfferListProps {
+  readonly avatar: ShownAvatar;
+  readonly content: NonNullable<DeviceOutputs['readContent']>;
+  readonly onSell: (item: OwnedItem) => void;
+  readonly shop: ShopClient;
+}
+
+const ASK_AGAIN_MS = 10_000;
+
+function OfferList(props: Readonly<OfferListProps>) {
+  const screen = useScreen();
+  const read = useGoods(props.avatar);
+  const goods = read?.goods ?? null;
+
+  // the prices are asked for again each time that the player's goods change, such as after a sale
+  const offers = useQuery({
+    queryKey: ['shop', 'listOffers', screen.avatarID, goods?.account.changeNumber],
+    enabled: goods !== null,
+    networkMode: 'always',
+    placeholderData: keepPreviousData,
+    retry: false,
+    throwOnError: true,
+    refetchInterval: (asked) => (asked.state.data === null ? ASK_AGAIN_MS : false),
+    queryFn: () => readOffers(props.shop),
+  });
+
+  const prices = offers.data;
+
+  if ((read?.hasFailed === true && !goods) || prices === null) {
+    return <output>The shop could not be reached. It asks again by itself.</output>;
+  }
+
+  if (!goods || !prices) {
+    return <Spinner />;
+  }
+
+  const offered = collectOwnedItems({
+    rows: goods.gear,
+    gear: props.avatar.gear,
+    words: props.content,
+    slots: props.content.slots,
+  }).flatMap((item) => {
+    const price = prices.get(item.id);
+
+    return price === undefined ? [] : [{ ...item, price }];
+  });
+
+  return (
+    <>
+      {offered.length === 0 && <Text>Nothing to sell. Win a fight to find some gear.</Text>}
+      <ItemList
+        items={offered}
+        renderItem={(item) => (
+          <ItemEntry item={item} mark={formatState(item.state)}>
+            <Text>{`${item.price} gold`}</Text>
+            <Button
+              aria-label={`Sell ${item.name}`}
+              onClick={() => {
+                props.onSell(item);
+              }}
+              type="button"
+            >
+              Sell
+            </Button>
+          </ItemEntry>
+        )}
+      />
+    </>
+  );
+}
+
+// the price of each item that the shop buys, or null when it gave no answer
+async function readOffers(shop: ShopClient): Promise<ReadonlyMap<string, number> | null> {
+  const prices = new Map<string, number>();
+
+  let afterID: string | null = null;
+
+  do {
+    const page: Awaited<ReturnType<ShopClient['listOffers']>> = await shop.listOffers({ afterID });
+
+    if ('kind' in page) {
+      return null;
     }
 
-    const ask: unknown = JSON.parse(sale.terms);
-    const quote: unknown = schema.parse({ kind: 'needs-yes', ask });
-
-    if (
-      !isMatching(
-        {
-          kind: 'needs-yes',
-          ask: {
-            key: sale.offer.itemID,
-            moves: [
-              { from: { avatarID }, goods: { items: [sale.offer.itemID] } },
-              { to: { avatarID }, goods: { counts: [{ amount: sale.offer.price }] } },
-            ],
-          },
-        },
-        quote,
-      )
-    ) {
-      throw new Error('Invalid retained quote');
+    for (const offer of page.offers) {
+      prices.set(offer.itemID, offer.price);
     }
-  } else if (sale.submitted === true) {
-    throw new Error('Missing submitted terms');
-  }
 
-  return sale;
-}
+    afterID = page.nextID;
+  } while (afterID !== null);
 
-interface Quote {
-  key: string;
-  moves: readonly [
-    { from: { avatarID: string }; goods: { items: readonly [string] } },
-    { to: { avatarID: string }; goods: { counts: readonly [{ amount: number }] } },
-  ];
-}
-
-function writeQuote(sale: Pending, ask: Quote, avatarID: string) {
-  const terms = JSON.stringify(ask);
-
-  if (
-    ask.key !== sale.offer.itemID ||
-    ask.moves[0].goods.items[0] !== ask.key ||
-    ask.moves[0].from.avatarID !== avatarID ||
-    ask.moves[1].to.avatarID !== avatarID
-  ) {
-    return false;
-  }
-
-  sale.offer = { ...sale.offer, price: ask.moves[1].goods.counts[0].amount };
-  sale.terms = terms;
-
-  return true;
-}
-
-function describeSale(
-  answer:
-    | { kind: 'done'; moved: ReadonlyArray<unknown> }
-    | { kind: 'refused'; why: string }
-    | { kind: 'in-use'; untilMs: number | null }
-    | { kind: 'not-wanted' | 'needs-yes' | 'unknown' },
-) {
-  if (answer.kind === 'done') {
-    const payment = answer.moved.find(
-      isMatching({ kind: 'count', count: { name: 'gold', amount: P.number } }),
-    );
-
-    return payment ? `Item sold for ${payment.count.amount} gold.` : 'Item sold.';
-  }
-
-  if (answer.kind === 'refused') {
-    return answer.why === 'over-daily-limit'
-      ? 'The shop buys again after midnight UTC.'
-      : `Sale refused (${answer.why}).`;
-  }
-
-  if (answer.kind === 'in-use') {
-    return describeInUse(answer.untilMs);
-  }
-
-  return answer.kind === 'not-wanted' ? 'The shop does not buy this item.' : '';
+  return prices;
 }

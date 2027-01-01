@@ -129,13 +129,15 @@ answers `done` again, even when a restore has lost its offer.
 
 ### Its screen
 
-- Save the first offer before asking for consent. If the player cancels, keep the saved price and
-  request no signature. If a reply is lost, retry on the
-  [shared schedule](#asking-for-a-yes-and-the-screens-side).
-- When a reply is lost, or the page reloads, call `sell` with the same item ID and a null yes. A
-  sale that went through answers `done` again. One that didn't is priced and asked again, at the
-  saved price when there is one.
-- On `done`, read the player's goods again. Never infer a sale from a missing item.
+- List each offer as the stash shows the item, with its rarity, its lines, its mark and its price.
+  Read the offers again each time that the player's goods change.
+- Refuse an item that the avatar wears or keeps ready offline before you call `sell`, and say how to
+  free it. The ledger refuses it too, but only once the player has agreed.
+- When no reply to a sale comes, offer the player a button that calls `sell` again for the same
+  item, even when the item has left the list. For a sale that went through, `sell` answers `done`
+  again. For one that didn't, `payWithYes` asks the player again, at the saved price. Never infer a
+  sale from a missing item.
+- Say for each refusal what the player still has and what to do next.
 
 ```ts
 // modules/game-client/src/shop
@@ -143,16 +145,14 @@ export const screen: FeatureScreen = { title: 'Shop', Icon: Icon.Market, Page: S
 
 // in ShopPage. `shop` calls the feature for the avatar that is open
 const shop = useFeature('shop', contract);
-const { payWithYes } = useContext(ScreenContext);
+const { payWithYes } = useScreen();
 
-// inside the Sell button's async click handler
-const answer = await payWithYes('shop', (yes) => shop.sell({ itemID, yes }));
+// once the player presses Sell
+const answer = await payWithYes((yes) => shop.sell({ itemID, yes }));
 // → a PayAnswer other than 'needs-yes', or { kind: 'not-wanted' }, or { kind: 'cancelled' }
 ```
 
-The page lists each offer with its price and a Sell button, and says so when there's nothing to
-sell. It reads the list again after each answer. In an online game it needs a connection, and
-without one it says why it is off.
+In an online game the page needs a connection, and without one it says why it is off.
 
 ## Contracts of the kit
 
@@ -310,9 +310,8 @@ type PayAnswer = LedgerAnswer | { readonly kind: 'needs-yes'; readonly ask: Ask 
 type Ask = Omit<Batch, 'consents'>; // the key and the moves, which the player is shown and signs
 
 // modules/game-client
-// Callback supplied by the host through ScreenContext
+// useScreen gives it, beside the open avatar's ID and whether the device is connected
 type PayWithYes = <Answer extends { readonly kind: string }>(
-  feature: string,
   call: (yes: Consent | null) => Promise<Answer>, // FeatureClient adds 'unknown' to each answer
 ) => Promise<Exclude<Answer, { readonly kind: 'needs-yes' }> | { readonly kind: 'cancelled' }>;
 declare function useFeature<Contract extends FeatureContract>(
@@ -331,14 +330,14 @@ interface FeatureScreen {
 
 - `submitWithYes` answers `needs-yes` when `yes` is null, and when the ledger refuses with
   `no-consent`. It submits otherwise, and gives the ledger's answer.
-- During render, read `ScreenContext` with React's `useContext`. The game client fills it, with a
-  `payWithYes` that asks for each yes through [the device's port](./device.md#the-interface).
+- During render, call `useScreen`. The game client fills it, with a `payWithYes` that asks for each
+  yes through [the device's port](./device.md#the-interface).
 - `payWithYes` calls with null first. On `needs-yes`, it asks the player, with what leaves the
   avatar and what comes, each by name. Once they agree, [accounts](./accounts.md) signs the moves
-  for `feature`, and it calls again with the yes. Offline, it asks the same, and the signer agrees
-  at once. A player who leaves the page doesn't agree.
-- It asks twice at most for one press. After that, it shows a fault, because a yes that was just
-  signed can't be refused twice.
+  for `feature`, and `payWithYes` calls again with the yes. Offline, it asks the same, and the
+  signer agrees at once. A player who leaves the page doesn't agree.
+- `payWithYes` asks twice at most for one press. After that, it shows a fault, because a yes that
+  was just signed can't be refused twice.
 - When a call answers `done`, `useFeature` has the device [ask for news](./device.md#playing). Each
   fight that starts once that news is saved names a mark that the call gave.
 - On `unknown`, `payWithYes` sends the same yes after 1, 2 and 4 seconds. It then tells the player
@@ -398,7 +397,7 @@ Put everything that belongs to one feature in these places, so the command finds
 - `modules/<name>`, `libs/<name>-contract` and `modules/game-client/src/<name>`;
 - `adapters/<name>-<system>`, for an adapter that fills a port of `modules/<name>`;
 - `testing/<name>-suite/`, for its simulator tests;
-- `apps/web/e2e/<name>/`, for its browser tests.
+- `testing/device-suite/e2e/<name>/`, for its browser tests.
 
 Step 2 also adds 1 to the name's count in the generated `removals` list. When the kit opens a file
 that has seen fewer removals of a name, it deletes that name's rows and its cursor together, before

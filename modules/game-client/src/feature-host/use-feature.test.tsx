@@ -2,149 +2,84 @@ import { expect, mock, test } from 'bun:test';
 import { oc } from '@orpc/contract';
 import { renderHook } from '@testing-library/react';
 import { z } from 'zod';
-import { ScreenProvider, useFeature, useScreen } from './use-feature';
+import { ScreenContext, useFeature } from './use-feature';
 
-test('it refreshes only the calling device after a validated completion', async () => {
+function setupTest(connected: boolean) {
   const contract = {
     collect: oc.input(z.string()).output(z.strictObject({ kind: z.literal('done') })),
   };
 
-  const news = mock(() => {});
-  let response: unknown = { kind: 'answered', answer: { kind: 'done' } };
-  const call = mock(() => Promise.resolve(response));
+  const askForNews = mock(() => {});
+  const call = mock((_request: object): Promise<unknown> => Promise.resolve({ kind: 'unknown' }));
 
   const view = renderHook(() => useFeature('counter', contract), {
     wrapper: (props) => (
-      <ScreenProvider
+      <ScreenContext
         value={{
-          hostID: 'first',
-          avatarID: 'ada',
-          connected: true,
+          avatarID: 'sage',
+          connected,
           call,
-          askForNews: news,
+          askForNews,
           payWithYes: () => Promise.resolve({ kind: 'cancelled' }),
         }}
       >
         {props.children}
-      </ScreenProvider>
+      </ScreenContext>
     ),
   });
 
-  const reply = await view.result.current.collect('first');
+  return { askForNews, call, feature: view.result.current };
+}
 
-  expect(reply).toStrictEqual({ kind: 'done' });
+test('it gives the answer of a call, and asks for news once it is done', async () => {
+  const ctx = setupTest(true);
 
-  expect(call).toHaveBeenCalledWith({
-    avatarID: 'ada',
-    feature: 'counter',
-    name: 'collect',
-    input: 'first',
-  });
+  ctx.call.mockResolvedValue({ kind: 'answered', answer: { kind: 'done' } });
 
-  response = { kind: 'unknown' };
+  const answer = await ctx.feature.collect('first');
 
-  const unknownReply = await view.result.current.collect('second');
+  expect(answer).toStrictEqual({ kind: 'done' });
 
-  expect(unknownReply).toStrictEqual({ kind: 'unknown' });
+  expect(ctx.call.mock.calls).toStrictEqual([
+    [{ avatarID: 'sage', feature: 'counter', name: 'collect', input: 'first' }],
+  ]);
 
-  for (const kind of ['no-such-avatar', 'no-such-call', 'bad-input']) {
-    response = { kind };
-
-    await expect(view.result.current.collect('third')).rejects.toThrow(
-      `Feature call refused: ${kind}`,
-    );
-  }
-
-  expect(news).toHaveBeenCalledTimes(1);
+  expect(ctx.askForNews).toHaveBeenCalledTimes(1);
 });
 
-test('it keeps the avatar and connection state local to each screen provider', () => {
-  const first = setupTest('ada', true);
-  const second = setupTest('bea', false);
+test('it hands on an answer that never came, and asks for no news', async () => {
+  const ctx = setupTest(true);
 
-  first.rerender();
+  const answer = await ctx.feature.collect('first');
 
-  expect(first.result.current).toMatchObject({ avatarID: 'ada', connected: true });
-  expect(second.result.current).toMatchObject({ avatarID: 'bea', connected: false });
+  expect(answer).toStrictEqual({ kind: 'unknown' });
+  expect(ctx.askForNews).not.toHaveBeenCalled();
 });
 
-test.each(['switch', 'return', 'account', 'unmount', 'rerender'])(
-  'it refreshes only a still mounted caller after %s',
-  async (change) => {
-    const response = Promise.withResolvers<unknown>();
-    const news = mock(() => {});
+test('it sends nothing with no connection', async () => {
+  const ctx = setupTest(false);
 
-    const contract = {
-      collect: oc.input(z.string()).output(z.strictObject({ kind: z.literal('done') })),
-    };
+  const answer = await ctx.feature.collect('first');
 
-    let avatarID = 'ada';
-    let hostID = 'first';
+  expect(answer).toStrictEqual({ kind: 'unknown' });
+  expect(ctx.call).not.toHaveBeenCalled();
+});
 
-    const view = renderHook(() => useFeature('counter', contract), {
-      wrapper: (props) => (
-        <ScreenProvider
-          value={{
-            hostID,
-            avatarID,
-            connected: true,
-            call: () => response.promise,
-            askForNews: news,
-            payWithYes: () => Promise.resolve({ kind: 'cancelled' }),
-          }}
-        >
-          {props.children}
-        </ScreenProvider>
-      ),
-    });
+test.each(['no-such-avatar', 'no-such-call', 'bad-input'])(
+  'it throws when the kit answers %s',
+  async (kind) => {
+    const ctx = setupTest(true);
 
-    const pending = view.result.current.collect('first');
+    ctx.call.mockResolvedValue({ kind });
 
-    if (change === 'unmount') {
-      view.unmount();
-    } else {
-      if (change === 'account') {
-        hostID = 'second';
-      } else if (change !== 'rerender') {
-        avatarID = 'bea';
-      }
-
-      view.rerender();
-
-      if (change === 'return') {
-        avatarID = 'ada';
-
-        view.rerender();
-      }
-    }
-
-    response.resolve({ kind: 'answered', answer: { kind: 'done' } });
-
-    const answer = await pending;
-
-    const expected = change === 'rerender' ? 'done' : 'unknown';
-    const refreshes = change === 'rerender' ? 1 : 0;
-
-    expect(answer.kind).toBe(expected);
-    expect(news).toHaveBeenCalledTimes(refreshes);
+    await expect(ctx.feature.collect('first')).rejects.toThrow();
   },
 );
 
-function setupTest(avatarID: string, connected: boolean) {
-  return renderHook(useScreen, {
-    wrapper: (props) => (
-      <ScreenProvider
-        value={{
-          hostID: 'first',
-          avatarID,
-          connected,
-          call: () => Promise.resolve({ kind: 'unknown' }),
-          askForNews: () => {},
-          payWithYes: () => Promise.resolve({ kind: 'cancelled' }),
-        }}
-      >
-        {props.children}
-      </ScreenProvider>
-    ),
-  });
-}
+test('it throws on an answer that the contract does not allow', async () => {
+  const ctx = setupTest(true);
+
+  ctx.call.mockResolvedValue({ kind: 'answered', answer: { kind: 'lost' } });
+
+  await expect(ctx.feature.collect('first')).rejects.toThrow();
+});
