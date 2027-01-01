@@ -249,7 +249,7 @@ A service's env contract is the `envShape` it passes to `createService`, merged 
   pulls the real values from 1Password. Never commit a `.env` file.
 - Commit each service's key lists as `env-contract.generated.json`, and regenerate it with
   `bun run env:contract`, because CI fails on a stale one. CI also fails on a required key missing
-  from the service's dev env files, the compose stacks, or the app's Fly env and secrets.
+  from the service's dev env files, the dev compose file, or the app's Fly env and secrets.
 - List in `secrets-manifest.json`, by name, each 1Password vault, item and field that `.mcp.json`,
   the workflows and `infra/` read. Never list a value. `bun run secrets:check` runs in CI and fails
   on an `op://` reference the manifest lacks, and on a listed field that nothing reads. It also

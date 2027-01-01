@@ -52,8 +52,9 @@ metadata:
   strands green machines, and Fly then fails every later deploy with "found multiple image
   versions". With these settings, no run cancels a rollout and no waiting run replaces another.
 - Run the `full-stack-e2e` gate among the release jobs, with no entry under `slow-tests`. It boots
-  the images that the `manifest` job pinned by digest, which exist on a push only, and it stops
-  every job that changes production.
+  the new game's services and the web app from the images that the `manifest` job pinned by digest,
+  which exist on a push only. A failed gate stops every job that changes production. Start no
+  service of the original game there, and no Postgres.
 - Keep `find-workflow-faults.ts` in `scripts`, which `bun test` runs. It checks that the release
   jobs run in `release`, wait for every test job and read no secret that only tests read. chex
   checks none of these, and its needs rule misses vers, which has no job named `release`.

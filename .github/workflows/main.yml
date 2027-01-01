@@ -783,39 +783,13 @@ jobs:
           IMAGE_REFS: ${{ needs.manifest.outputs.refs }}
         run: bun run deploy image-env >> "$GITHUB_ENV"
 
-      # postgres first, migrated before any service boots: a service must
-      # never observe the unmigrated schema, even transiently
-      - name: Boot the stack database
-        run:
-          docker compose -f apps/web/docker-compose.stack.yml up -d --quiet-pull --wait postgres
-          resend-stub
-
-      - name: Migrate the stack database
-        env:
-          DATABASE_URL: postgresql://admin:password@localhost:5533/vers
-        run: bun run --cwd libs/data/db db:migrate
-
-      - name: Boot the stack
-        run: docker compose -f apps/web/docker-compose.stack.yml up -d --quiet-pull --wait
-
-      # the demo accounts every seeded-login spec signs in as: the accounts service creates each user,
-      # and the avatars go straight to the database
-      - name: Seed the stack
-        env:
-          ACCOUNTS_SERVICE_URL: http://localhost:3201
-          DATABASE_URL: postgresql://admin:password@localhost:5533/vers
-        run: bun run --cwd apps/web stack:seed
-
       - name: Install E2E browsers
         run: bun run ci:install-e2e-browsers chromium
 
+      # starts the new game's services and the web app from the pinned images, and prints their logs
       - name: Full-stack journeys
         id: journeys
         run: bun run --cwd apps/web e2e:stack
-
-      - name: Dump stack logs on failure
-        if: ${{ failure() }}
-        run: docker compose -f apps/web/docker-compose.stack.yml logs --tail 100
 
       - name: Upload results of failed journeys
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

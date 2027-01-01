@@ -1,24 +1,17 @@
 import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { tmpdir, userInfo } from 'node:os';
 import { join } from 'node:path';
 import { ignoreRejection, toSettledResult } from '@zgeoff/std';
 import type { Subprocess } from 'bun';
 import { buildServiceFile } from './build-service-file';
 import { buildServiceEnvs, buildWebEnv, stackServiceNames } from './build-stack-env';
+import { collectImageChildren } from './collect-image-children';
 import { createStackKeys } from './create-stack-keys';
 import { readFreePorts } from './read-free-port';
-import type { StackPorts } from './types';
+import type { StackChild, StackPorts } from './types';
 
 const repoRoot = join(import.meta.dir, '..', '..', '..', '..', '..', '..');
 const webRoot = join(repoRoot, 'apps', 'web');
-
-export interface StackChild {
-  readonly name: string;
-  readonly command: ReadonlyArray<string>;
-  readonly env: Readonly<Record<string, string>>;
-  readonly cwd?: string;
-  readonly healthURL: string;
-}
 
 export interface StackChildContext {
   readonly dataDirectory: string;
@@ -39,6 +32,24 @@ export const localStackParts: LocalStackParts = {
   readChildren: readStackChildren,
 };
 
+// the same stack from the images that IMAGE_* names, such as the ones a release is about to ship
+const imageStackParts: LocalStackParts = {
+  // killing the docker command leaves its container running, so each one gets longer to stop
+  stopGraceMs: 10_000,
+  runBuild: () => Promise.resolve(),
+  readChildren: async (context) => {
+    const children = await readStackChildren(context);
+
+    const user = userInfo();
+
+    return collectImageChildren(children, {
+      dataDirectory: context.dataDirectory,
+      environment: process.env,
+      user: `${user.uid}:${user.gid}`,
+    });
+  },
+};
+
 export async function runLocalStack(parts: LocalStackParts): Promise<number> {
   const stopController = new AbortController();
 
@@ -55,7 +66,7 @@ export async function runLocalStack(parts: LocalStackParts): Promise<number> {
   try {
     await runParts(cleanup, { parts, signal: stopController.signal });
   } catch (error) {
-    process.stderr.write(`verify local: the start failed: ${String(error)}\n`);
+    process.stderr.write(`verify local: the stack failed: ${String(error)}\n`);
 
     exitCode = 1;
   }
@@ -170,9 +181,9 @@ async function runParts(cleanup: AsyncDisposableStack, options: RunPartsOptions)
 
   const stackChildren = await parts.readChildren({ dataDirectory, ports });
 
-  await Promise.all(
-    stackChildren.map((spec) => waitForHealthy(startChild(children, spec), spec, signal)),
-  );
+  const running = stackChildren.map((spec) => ({ spec, child: startChild(children, spec) }));
+
+  await Promise.all(running.map((part) => waitForHealthy(part.child, part.spec, signal)));
 
   if (signal.aborted) {
     return;
@@ -198,7 +209,11 @@ async function runParts(cleanup: AsyncDisposableStack, options: RunPartsOptions)
 
   process.stdout.write(`${ready}\n`);
 
-  await waitForAbort(signal);
+  // the stack ends when a part of it does, so a run never passes over a service that crashed
+  await Promise.race([
+    waitForAbort(signal),
+    ...running.map((part) => waitForCrash(part.child, part.spec, signal)),
+  ]);
 }
 
 function readPorts(): StackPorts {
@@ -242,28 +257,6 @@ async function stopChild(child: Subprocess, stopGraceMs: number): Promise<void> 
   clearTimeout(forceKill);
 }
 
-const healthPollMs = 250;
-
-async function waitForHealthy(
-  child: Subprocess,
-  spec: StackChild,
-  signal: AbortSignal,
-): Promise<void> {
-  while (!signal.aborted) {
-    if (child.exitCode !== null || child.signalCode !== null) {
-      throw new Error(`${spec.name} stopped before it answered ${spec.healthURL}`);
-    }
-
-    const response = await toSettledResult(fetch(spec.healthURL, { signal }));
-
-    if (response.status === 'fulfilled' && response.value.ok) {
-      return;
-    }
-
-    await Bun.sleep(healthPollMs);
-  }
-}
-
 function startChild(children: Set<Subprocess>, spec: StackChild): Subprocess {
   const child = Bun.spawn([...spec.command], {
     cwd: spec.cwd ?? repoRoot,
@@ -301,6 +294,30 @@ async function copyOutput(name: string, output: ReadableStream<Uint8Array>): Pro
   }
 }
 
+const healthPollMs = 250;
+
+async function waitForHealthy(
+  child: Subprocess,
+  spec: StackChild,
+  signal: AbortSignal,
+): Promise<void> {
+  while (!signal.aborted) {
+    if (child.exitCode !== null || child.signalCode !== null) {
+      throw new Error(`${spec.name} stopped before it answered ${spec.healthURL}`);
+    }
+
+    const response = await toSettledResult(fetch(spec.healthURL, { signal }));
+
+    if (response.status === 'fulfilled' && response.value.ok) {
+      return;
+    }
+
+    await Bun.sleep(healthPollMs);
+  }
+
+  process.stderr.write(`verify local: ${spec.name} never answered ${spec.healthURL}\n`);
+}
+
 function waitForAbort(signal: AbortSignal): Promise<void> {
   const aborted = Promise.withResolvers<void>();
 
@@ -315,14 +332,27 @@ function waitForAbort(signal: AbortSignal): Promise<void> {
   return aborted.promise;
 }
 
+async function waitForCrash(
+  child: Subprocess,
+  spec: StackChild,
+  signal: AbortSignal,
+): Promise<void> {
+  const exitCode = await child.exited;
+
+  if (!signal.aborted) {
+    throw new Error(`${spec.name} stopped with code ${exitCode} while the stack was up`);
+  }
+}
+
 if (import.meta.main) {
   // the browser tests serve the build that turbo made for them, and a second one would replace it
   const isBuilt = process.argv.includes('--built');
 
-  const exitCode = await runLocalStack({
-    ...localStackParts,
-    ...(isBuilt && { runBuild: () => Promise.resolve() }),
-  });
+  const parts = process.argv.includes('--images')
+    ? imageStackParts
+    : { ...localStackParts, ...(isBuilt && { runBuild: () => Promise.resolve() }) };
+
+  const exitCode = await runLocalStack(parts);
 
   process.exit(exitCode);
 }

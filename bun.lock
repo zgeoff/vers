@@ -484,7 +484,6 @@
         "@types/react": "catalog:",
         "@types/react-dom": "catalog:",
         "@vers/client-test-utils": "workspace:*",
-        "@vers/db": "workspace:*",
         "@vers/mock-services": "workspace:*",
         "@vers/scripts": "workspace:*",
         "@vers/service-http": "workspace:*",

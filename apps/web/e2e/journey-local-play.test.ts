@@ -9,11 +9,14 @@ import { appHeader } from './constants';
 
 // Node serves the built site here, and passes each call on to the five services of the new game, as
 // it does on the live site.
-test('it signs up, plays a fight on the new game and is paid for it', async ({ page }) => {
+test('it signs up, plays a fight on the new game and is paid for it', async ({
+  codeSource,
+  page,
+}) => {
   // measured at 31 s on a host with 2 cores and no graphics card
   test.setTimeout(75_000);
 
-  const stack = await startBuiltStack();
+  const stack = await startBuiltStack(codeSource);
 
   try {
     const runID = Date.now();
@@ -79,19 +82,31 @@ test('it signs up, plays a fight on the new game and is paid for it', async ({ p
         intervals: [2000],
         timeout: 30_000,
       })
-      .toMatchObject({ kind: 'page', rewards: [{ entryID: expect.any(String) }] });
+      .toStrictEqual({
+        kind: 'page',
+        nextCursor: null,
+        rewards: [
+          {
+            counts: expect.any(Array),
+            entryID: expect.any(String),
+            items: expect.any(Array),
+            xp: expect.any(Number),
+          },
+        ],
+      });
   } finally {
     await stack.stop();
   }
 });
 
 test('it turns on two-factor from the game, and a log-out on the account page ends the game too', async ({
+  codeSource,
   page,
 }) => {
   // measured at 27 s on a host with 2 cores and no graphics card
   test.setTimeout(75_000);
 
-  const stack = await startBuiltStack();
+  const stack = await startBuiltStack(codeSource);
 
   try {
     const runID = Date.now();
@@ -111,6 +126,10 @@ test('it turns on two-factor from the game, and a log-out on the account page en
 
     await page.getByRole('textbox', { name: 'Name' }).fill(buildAvatarName());
     await page.getByRole('button', { name: 'Create Avatar' }).click();
+
+    // the page opens the map once the avatar is saved, which would close a screen opened before it
+    await expect(page.getByRole('link', { name: 'Click to start' })).toBeVisible();
+
     await page.getByRole('link', { name: 'Settings' }).click();
     await page.getByRole('tab', { name: 'Game' }).click();
 

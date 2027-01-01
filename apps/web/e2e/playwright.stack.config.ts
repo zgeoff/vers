@@ -1,22 +1,17 @@
 import { defineConfig, devices } from '@playwright/test';
-import type { E2EOptions } from '../src/test-utils/test';
-
-const baseURL = process.env['STACK_BASE_URL'] ?? 'http://localhost:3200';
+import type { E2EOptions } from '../src/test-utils/types';
 
 export default defineConfig<E2EOptions>({
   expect: {
     timeout: 10 * 1000,
   },
-  fullyParallel: true,
+  globalSetup: '../src/test-utils/setup-image-stack.ts',
   outputDir: '../.stack-test-results',
   testDir: './',
-  testMatch: /.*\.test\.ts/u,
 
-  // the device-state specs seed their live run, and the offline specs read an admitted start,
-  // through the mock activity service, which the real stack does not run. journey-local-play
-  // starts a stack of its own.
-  testIgnore:
-    /(?:compat-cross-engine-corpus|recover-device-reload|runtime-device-(?:second-tab|takeover)|build-offline|enforce-offline-refusal|journey-(?:local-play|offline-navigation)|recover-offline-[a-z-]+|stop-offline)\.test\.ts/u,
+  // what a release must do with no part of the original game running
+  testMatch:
+    /(?:enforce-account-form-limit|journey-(?:app-sign-in|local-play)|runtime-analytics-tracker|start-production-boot)\.test\.ts/u,
   projects: [
     {
       name: 'chromium',
@@ -29,10 +24,13 @@ export default defineConfig<E2EOptions>({
   reporter: 'list',
   retries: process.env['CI'] === undefined ? 0 : 1,
   timeout: 60 * 1000,
+
+  // journey-local-play draws the live map, so it needs a machine with nothing beside it
+  workers: 1,
   use: {
-    baseURL,
+    baseURL: process.env['STACK_BASE_URL'],
     codeSource: 'stack',
-    resendStubURL: process.env['RESEND_STUB_URL'] ?? 'http://localhost:3020',
+    resendStubURL: process.env['RESEND_STUB_URL'],
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },

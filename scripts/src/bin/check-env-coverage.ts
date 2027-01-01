@@ -16,7 +16,6 @@ interface ComposeStack {
 
 const COMPOSE_STACKS: ReadonlyArray<ComposeStack> = [
   { directory: '.', file: 'docker-compose.yml' },
-  { directory: 'apps/web', file: 'apps/web/docker-compose.stack.yml' },
 ];
 
 const composeDocs = new Map<string, unknown>();
@@ -94,7 +93,7 @@ if (failed) {
 
   process.exitCode = 1;
 } else {
-  console.log('✓ every service env contract is covered by its dev, example, and stack env');
+  console.log('✓ every service env contract is covered by its dev, example, and compose env');
 }
 
 async function readEnvFileSource(path: string): Promise<EnvKeySource> {
