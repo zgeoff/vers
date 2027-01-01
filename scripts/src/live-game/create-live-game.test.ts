@@ -75,6 +75,41 @@ test('it opens the game again after a stop', async () => {
   expect(ctx.stubs.flyctl.readCalls()).toBeArrayOfSize(2);
 });
 
+test('it names the program to install when the vault has none', async () => {
+  const ctx = setupTest();
+
+  updateEnv('PATH', '/nonexistent');
+
+  await expect(ctx.liveGame.open()).rejects.toThrowWithMessage(NoReplyError, /through op/u);
+});
+
+test('it sends nothing through a web proxy from the environment', async () => {
+  const ctx = setupTest();
+
+  const seen = new Array<string>();
+
+  await using webProxy = Bun.serve({
+    hostname: '127.0.0.1',
+    port: 0,
+    fetch: (request) => {
+      seen.push(request.url);
+
+      return Response.json({ service: 'game' });
+    },
+  });
+
+  updateEnv('HTTP_PROXY', webProxy.url.href);
+  updateEnv('http_proxy', webProxy.url.href);
+  updateEnv('NO_PROXY', '');
+  updateEnv('no_proxy', '');
+
+  const game = await ctx.liveGame.open();
+  const answer = await game.send(new Request(`${game.url}/health`), 2000);
+
+  expect(answer.ok).toBeTrue();
+  expect(seen).toStrictEqual([]);
+});
+
 test('it asks the vault again after the vault refused', async () => {
   const ctx = setupTest();
 

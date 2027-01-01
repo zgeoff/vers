@@ -67,7 +67,7 @@ function createOperatorClient(game: ReachedGame) {
       origin: new URL(game.url).origin,
       privateKey: game.operatorKey,
       clock: systemClock,
-      send: (request, timeoutMs) => fetch(request, { signal: AbortSignal.timeout(timeoutMs) }),
+      send: game.send,
       readTrace: () => {},
     },
     isContentDocument,

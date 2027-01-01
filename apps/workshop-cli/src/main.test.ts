@@ -273,6 +273,7 @@ test('it opens the live game with --live, and exits with the code for "try again
   const programs = createTempDir('programs').path;
   const op = createStubBin(programs, 'op', { answers: [{ args: [], exitCode: 1 }] });
 
+  createStubBin(programs, 'flyctl');
   updateEnv('PATH', `${programs}:${process.env['PATH'] ?? ''}`);
 
   const result = ctx.runGroup('content', 'pull', ['--live']);
@@ -291,7 +292,7 @@ test('it pulls from the game on this computer, and says so apart from the file',
   const result = ctx.runGroup('content', 'pull', []);
 
   expect(JSON.parse(result.stdout)).toStrictEqual(content);
-  expect(result.stderr).toContain('Pulled from the game on this computer.');
+  expect(result.stderr).toContain('Reaching the game on this computer.');
 });
 
 test('it runs without git and leaves the commit unknown', () => {

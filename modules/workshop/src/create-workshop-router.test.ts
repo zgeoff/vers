@@ -364,14 +364,22 @@ test('it reaches the live game only when a call asks for it, and names the game 
   const live = await ctx.client.content.status({ live: true });
   const other = await ctx.client.content.status({});
 
-  await ctx.client.content.pull({ live: true });
-  await ctx.client.content.pull({});
-
   expect(published).toStrictEqual({ game: 'the live game', version: '2' });
   expect(checked.game).toBe('the live game');
   expect(live).toStrictEqual({ game: 'the live game', contentVersion: '2' });
   expect(other).toStrictEqual({ game: 'the test game', contentVersion: '1' });
-  expect(ctx.notes).toStrictEqual(['Pulled from the live game.\n', 'Pulled from the test game.\n']);
+});
+
+test('it notes the game that it reaches, for a refusal too', async () => {
+  const ctx = setupTest();
+
+  await ctx.client.content.pull({});
+
+  await expect(ctx.client.content.pull({ contentVersion: '7', live: true })).rejects.toMatchObject({
+    code: 'VERSION_UNKNOWN',
+  });
+
+  expect(ctx.notes).toStrictEqual(['Reaching the test game.\n', 'Reaching the live game.\n']);
 });
 
 test('it pulls an older version that a publish accepts', async () => {

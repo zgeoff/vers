@@ -12,7 +12,14 @@ import { runContentCheck } from './run-content-check';
 const procedures = implement(contract).content;
 
 export function createContentProcedures(parts: WorkshopParts) {
-  const pickGame = (isLive: boolean) => (isLive ? parts.liveGame : parts.game);
+  // the note names the game for a refusal too, and while the live game opens
+  const reachGame = (isLive: boolean) => {
+    const game = isLive ? parts.liveGame : parts.game;
+
+    parts.writeNote(`Reaching ${game.name}.\n`);
+
+    return game;
+  };
 
   const loadRules = async (hash: string, game: Game) => {
     const rules = await parts.loadRulesFile(hash, game);
@@ -27,14 +34,14 @@ export function createContentProcedures(parts: WorkshopParts) {
 
   return {
     status: procedures.status.handler(async (options) => {
-      const game = pickGame(options.input.live);
+      const game = reachGame(options.input.live);
 
       const live = await game.content.readLive();
 
       return { game: game.name, contentVersion: live.contentVersion };
     }),
     pull: procedures.pull.handler(async (options) => {
-      const game = pickGame(options.input.live);
+      const game = reachGame(options.input.live);
       const store = game.content;
 
       const live = await store.readLive();
@@ -43,9 +50,6 @@ export function createContentProcedures(parts: WorkshopParts) {
       if (answer.kind === 'not-found') {
         throw options.errors.VERSION_UNKNOWN({ data: { live: live.contentVersion } });
       }
-
-      // the answer is a file to edit, which has no place for the game's name
-      parts.writeNote(`Pulled from ${game.name}.\n`);
 
       return { ...answer.content, contentVersion: live.contentVersion };
     }),
@@ -66,7 +70,7 @@ export function createContentProcedures(parts: WorkshopParts) {
       };
     }),
     check: procedures.check.handler(async (options) => {
-      const game = pickGame(options.input.live);
+      const game = reachGame(options.input.live);
       const store = game.content;
 
       const live = await store.readLive();
@@ -86,7 +90,7 @@ export function createContentProcedures(parts: WorkshopParts) {
     }),
     publish: procedures.publish.handler(async (options) => {
       const errors = options.errors;
-      const game = pickGame(options.input.live);
+      const game = reachGame(options.input.live);
       const store = game.content;
       const content = options.input.content;
       const version = content['contentVersion'];

@@ -6,6 +6,8 @@ export interface ReachedGame {
 
   // the private key that signs each call as the operator, which no message or program may see
   readonly operatorKey: string;
+
+  readonly send: (request: Request, timeoutMs: number) => Promise<Response>;
 }
 
 type Proxy = NonNullable<Awaited<ReturnType<typeof startGameProxy>>>;
@@ -62,6 +64,13 @@ export function createLiveGame() {
 }
 
 async function openGame(): Promise<OpenGame> {
+  for (const program of ['op', 'flyctl']) {
+    // without a PATH, Bun.which looks on the one that Bun started with, not the live one
+    if (Bun.which(program, { PATH: process.env['PATH'] ?? '' }) === null) {
+      throw new NoReplyError(`The live game opens through ${program}. Install it, then try again.`);
+    }
+  }
+
   const operatorKey = await readOperatorKey();
   const proxy = await startGameProxy();
 
@@ -71,7 +80,14 @@ async function openGame(): Promise<OpenGame> {
     );
   }
 
-  return { ...proxy, operatorKey };
+  return {
+    ...proxy,
+    operatorKey,
+
+    // the address is on this machine, and a web proxy from the environment would see the token
+    send: (request, timeoutMs) =>
+      fetch(request, { signal: AbortSignal.timeout(timeoutMs), proxy: false }),
+  };
 }
 
 async function readOperatorKey() {

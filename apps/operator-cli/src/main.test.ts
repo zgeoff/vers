@@ -66,6 +66,7 @@ test('it exits with the code for "try again" when the vault gives no key', async
   const ctx = setupTest();
 
   createStubBin(ctx.programs, 'op', { answers: [{ args: [], exitCode: 1 }] });
+  createStubBin(ctx.programs, 'flyctl');
 
   const result = await ctx.run(['holds', 'list']);
 

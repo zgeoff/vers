@@ -352,8 +352,8 @@ answers `stale` when the document's `contentVersion` isn't the live one. It answ
   agents publish freely. It reads the operator's key from 1Password with `op` and keeps it in
   memory, and opens the game's private port with `flyctl`. It does both at the first call, and
   closes the port when it ends.
-- Each check and publish answers with the game that it reached. A pull answers with a file, so it
-  names the game on stderr.
+- Each pull, check and publish names the game that it reaches on stderr, for a refusal too. Each
+  check and publish names it in its answer as well.
 - Every command comes from the contract, through `@zgeoff/orpc-cli`. Commit the CLI's snapshot, with
   the test that fails when it is stale.
 
@@ -422,8 +422,9 @@ can therefore undo a change, and never overwrites one that the file's author did
 1. If `content.json` holds changes that you want, copy it, because the next command replaces it. Run
    `bun workshop content pull --live > content.json`. Git ignores that file.
 2. Change the number in the file, such as an enemy's life, and try it with the fight commands.
-3. Run `bun workshop content check --live --content-file content.json`. Within 10 seconds, it prints
-   each pool's figures beside the live ones, every failure, and whether its rules are live.
+3. Run `bun workshop content check --live --content-file content.json`. Within 10 seconds of opening
+   the game, it prints each pool's figures beside the live ones, every failure, and whether its
+   rules are live.
 4. Run `bun workshop content publish --live --content-file content.json`. The command checks the
    file on what players have and makes it live under the next version number. Expect: the number,
    and "the live game".
@@ -439,8 +440,9 @@ and keeps what was published.
 ### Publishing
 
 The game and the workshop read one kind of content file, and content is apart from what tests
-record. To undo a publish, pull the older version with `--content-version 7`, then publish that.
-When two publishes meet, [the first one wins](./rules-versions.md#how-a-version-is-made).
+record. To undo a publish on the live game, pull the older version with `--live` and
+`--content-version 7`, then publish that file with `--live`. When two publishes meet,
+[the first one wins](./rules-versions.md#how-a-version-is-made).
 
 **The check:**
 

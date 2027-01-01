@@ -19,14 +19,15 @@ export async function startGameProxy() {
   bindToParent(proxy);
 
   const url = `http://localhost:${port}`;
+  const isOpen = () => proxy.exitCode === null && proxy.signalCode === null;
 
-  for (let attempt = 0; attempt < MOST_TRIES && proxy.exitCode === null; attempt++) {
+  for (let attempt = 0; attempt < MOST_TRIES && isOpen(); attempt++) {
     const healthy = await probeHealth(url);
 
     if (healthy) {
       return {
         url,
-        isOpen: () => proxy.exitCode === null && proxy.signalCode === null,
+        isOpen,
         stop: () => {
           proxy.kill();
         },
@@ -53,7 +54,11 @@ function pickFreePort() {
 
 async function probeHealth(url: string) {
   try {
-    const reply = await fetch(`${url}/health`, { signal: AbortSignal.timeout(2000) });
+    const reply = await fetch(`${url}/health`, {
+      signal: AbortSignal.timeout(2000),
+      proxy: false,
+    });
+
     const health: unknown = await reply.json();
 
     return reply.ok && isRecord(health) && health['service'] === 'game';
