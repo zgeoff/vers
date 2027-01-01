@@ -71,7 +71,10 @@ test('it wears a sword that it won during a fight, hits harder in the next, and 
 
   await running.filter({ hasText: '–' }).waitFor({ timeout: 30_000 });
   await running.filter({ hasText: String(before) }).waitFor({ timeout: 30_000 });
-  await ctx.page.getByRole('button', { name: 'Wear' }).first().click();
+
+  // a real click waits for steady frames, which takes 4 s or more where the map is drawn in software,
+  // and the fight can end before it lands
+  await ctx.page.getByRole('button', { name: 'Wear' }).first().dispatchEvent('click');
   await ctx.page.getByRole('button', { name: 'Take off' }).waitFor();
 
   const during = await ctx.readDamage('running');

@@ -57,7 +57,7 @@ test('it plays on while the server is gone, and sends the play later', async () 
   ctx.world.setConnected(false);
 
   await ctx.page.getByText('No connection to the game.').waitFor();
-  await ctx.page.getByText('waits to be sent').waitFor();
+  await ctx.page.getByText(/^This device: saved · \d+ fight/u).waitFor();
 
   ctx.world.setConnected(true);
 
