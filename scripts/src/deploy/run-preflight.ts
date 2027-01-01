@@ -1,10 +1,5 @@
-import { readCurrentContentVersion } from '@vers/content-registry';
-import { createDB } from '@vers/db';
-import { readCurrentSimVersion } from '@vers/sim-registry';
 import { findEnvGaps } from '../env/find-env-gaps';
 import { loadEnvContract } from '../env/load-env-contract';
-import { requireEnvVar } from '../utils/require-env-var';
-import { findContentCoverageGap } from './find-content-coverage-gap';
 import { loadDeployManifest } from './load-deploy-manifest';
 import { readFlyEnvKeys } from './read-fly-env-keys';
 import { readFlySecrets } from './read-fly-secrets';
@@ -62,42 +57,5 @@ export async function runPreflight(): Promise<void> {
     );
 
     process.exitCode = 1;
-  }
-
-  await runContentCoveragePreflight();
-}
-
-// a content publish that outruns the engine strands every start at SIM_VERSION_EXPIRED; the
-// preflight checks the ordering the activity admission assumes
-async function runContentCoveragePreflight(): Promise<void> {
-  const databaseURL = requireEnvVar(
-    'DATABASE_URL',
-    'the content coverage preflight reads the sim-version and content registries',
-  );
-
-  const db = createDB({ databaseURL });
-
-  try {
-    const [engine, currentContentVersion] = await Promise.all([
-      readCurrentSimVersion(db),
-      readCurrentContentVersion(db),
-    ]);
-
-    const gap = findContentCoverageGap({
-      contentVersion: currentContentVersion,
-      maxContentVersion: engine?.maxContentVersion,
-    });
-
-    if (gap === null) {
-      console.log('✓ content coverage — the active engine covers the current content version');
-
-      return;
-    }
-
-    console.error(`✗ content coverage — ${gap}`);
-
-    process.exitCode = 1;
-  } finally {
-    await db.destroy();
   }
 }

@@ -15,7 +15,7 @@
     "./run-rules-build": "./src/rules/run-rules-build.ts",
     "./run-walls": "./src/walls/run-walls.ts",
     "./test-utils/start-stub-s3": "./src/test-utils/start-stub-s3.ts",
-    "./update-parked-activities": "./src/deploy/update-parked-activities.ts"
+    "./update-parked-activities": "./src/engine-versions/update-parked-activities.ts"
   },
   "scripts": {
     "test": "bun test --randomize"

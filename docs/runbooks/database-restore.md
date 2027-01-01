@@ -73,16 +73,17 @@ erase. Before you restore production from the restore branch, pass the drill on 
    ```
 
 4. Check that the running replay engine has an active, unexpired row in production. A missing row
-   can prevent players from starting activities. Before release preflight, confirm that the newest
-   active engine covers the restored published content.
+   can prevent players from starting activities. Before the release, confirm with
+   `bun run engine-versions check` that the newest active engine covers the restored published
+   content.
 
    If the row is missing, expired or pruned, get the owner's approval to reconcile the provider and
    registry. Confirm that all replay machines run the same revision and image. From that revision,
-   run `bun run deploy cutover --app vers-service-replay` with Fly access, the production
-   `DATABASE_URL` and `SERVICE_AUTH_JWKS`. Cutover can renew an expired or pruned row if its image
-   or content version differs from the fleet's, or if the provider needs repair. Recheck the row and
-   content coverage. If either check fails, keep releases paused and tell the owner what you found.
-   See [simulation versions](../architecture/game/replay-verification.md#sim-version-registry).
+   run `bun run engine-versions register` with Fly access, the production `DATABASE_URL` and
+   `SERVICE_AUTH_JWKS`. It can renew an expired or pruned row if its image or content version
+   differs from the fleet's, or if the provider needs repair. Recheck the row and content coverage.
+   If either check fails, keep releases paused and tell the owner what you found. See
+   [simulation versions](../architecture/game/replay-verification.md#sim-version-registry).
 
 5. Confirm that the release commit excludes every migration that must stay out, because the next
    release can apply pending migrations. Enable `Main`, then have the owner merge the revert PR. If
