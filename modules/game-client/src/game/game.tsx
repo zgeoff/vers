@@ -3,6 +3,7 @@ import { AddressContext } from '../address';
 import { useAccountID } from '../device/reads/use-account-id';
 import { useAvatarList } from '../device/reads/use-avatar-list';
 import { setActiveAvatar } from '../device/state/set-active-avatar';
+import { setStartNode } from '../device/state/set-start-node';
 import { usePlayStore } from '../device/state/use-play-store';
 import { useDeviceSync } from '../device/sync/use-device-sync';
 import { useGameParts } from '../device/use-game-parts';
@@ -70,6 +71,18 @@ export function Game() {
       setSceneState([route]);
     }
   }, [route]);
+
+  // A start that still waits is over as soon as the player goes elsewhere, before the next screen
+  // shows, so neither the old screen nor a step back to it makes it.
+  useEffect(
+    () =>
+      parts.address.subscribe(() => {
+        if (parts.address.read() !== '/explore/current') {
+          setStartNode(null);
+        }
+      }),
+    [parts],
+  );
 
   if (signOut !== null && (accountID === null || signOut.step !== 'leaving')) {
     return <SignOutEnding signOut={signOut} />;

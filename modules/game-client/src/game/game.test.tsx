@@ -18,7 +18,7 @@ test('it opens and goes from screen to screen with no connection', async () => {
 
   expect(heading).toBeInTheDocument();
   expect(document.title).toBe('vers | Avatar');
-  expect(game.opened).toStrictEqual(['/explore', '/avatar']);
+  expect(game.visited).toStrictEqual(['/explore', '/avatar']);
 });
 
 test('it closes a sheet onto the map', async () => {
@@ -61,6 +61,29 @@ test('it sends a player with no avatar to make one', async () => {
   const heading = await game.findByRole('heading', { name: 'Create an Avatar' });
 
   expect(heading).toBeInTheDocument();
+});
+
+test('it keeps an avatar that is saved here and missing from what the server listed before', async () => {
+  const stub = createStubDevice(buildMockAvatar(), {
+    server: {
+      listAvatars: () =>
+        Promise.resolve({
+          kind: 'answered',
+          value: [
+            { avatarID: 'rowan', name: 'Rowan', way: 'trade', xp: 0, level: 2, createdAtMs: 0 },
+          ],
+        }),
+    },
+  });
+
+  const game = openGame({ device: stub.device, path: '/avatars' });
+
+  await game.findByRole('button', { name: /Rowan/u });
+
+  const saved = await game.findByRole('button', { name: /Sage/u });
+
+  expect(saved).toBeInTheDocument();
+  expect(game.chosen).toStrictEqual(['sage']);
 });
 
 test('it lets go of an avatar that the account no longer has', async () => {

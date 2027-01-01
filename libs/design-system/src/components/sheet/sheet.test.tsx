@@ -34,6 +34,26 @@ test('it names the dialog with the given label', () => {
   expect(screen.getByRole('dialog', { name: 'Game panel' })).toBeInTheDocument();
 });
 
+test('it takes the focus as it opens', () => {
+  render(
+    <Sheet label="Game panel" open>
+      <p>panel body</p>
+    </Sheet>,
+  );
+
+  expect(screen.getByRole('dialog')).toHaveFocus();
+});
+
+test('it leaves the focus on a field inside that took it', () => {
+  render(
+    <Sheet label="Game panel" open>
+      <input aria-label="Name" ref={(field) => field?.focus()} />
+    </Sheet>,
+  );
+
+  expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus();
+});
+
 test('it reports a close request from the close trigger', async () => {
   const user = userEvent.setup();
   const onOpenChange = mock<(open: boolean) => void>();

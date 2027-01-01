@@ -7,11 +7,14 @@ interface GameLinkProps {
   readonly 'aria-label'?: string;
   readonly children: ReactNode;
   readonly className?: string;
+
+  // runs before this page goes there, and never for a link that opens in a new tab
+  readonly onOpen?: (() => void) | undefined;
   readonly to: GamePath;
 }
 
 export function GameLink(props: Readonly<GameLinkProps>) {
-  const { children, to, ...anchorProps } = props;
+  const { children, onOpen, to, ...anchorProps } = props;
   const address = useAddress();
 
   return (
@@ -32,6 +35,7 @@ export function GameLink(props: Readonly<GameLinkProps>) {
         }
 
         event.preventDefault();
+        onOpen?.();
         address.open(to);
       }}
     >

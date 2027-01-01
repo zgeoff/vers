@@ -32,7 +32,12 @@ export function useLiveAddress(source: GameAddressSource): GameAddress {
   }, [source]);
 
   return useMemo(
-    () => ({ current, buildHref: source.buildHref, open: source.open }),
+    () => ({
+      current,
+      buildHref: source.buildHref,
+      open: source.open,
+      replace: source.replace,
+    }),
     [current, source],
   );
 }

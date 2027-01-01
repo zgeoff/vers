@@ -47,14 +47,19 @@ export function useAvatarList(): AvatarList {
 
 type Listed = DeviceOutputs['server']['listAvatars'];
 
-// a level that is saved here counts play that the server hasn't been sent yet
+// A level that is saved here counts play that the server hasn't been sent yet. An avatar that
+// another tab made since the server answered is saved here, and the answer lacks it.
 function joinAvatars(listed: Extract<Listed, { kind: 'answered' }>, saved: Avatars): Avatars {
   const levels = new Map(saved.map((avatar) => [avatar.avatarID, avatar.level]));
+  const listedIDs = new Set(listed.value.map((avatar) => avatar.avatarID));
 
-  return listed.value.map((avatar) => ({
-    avatarID: avatar.avatarID,
-    name: avatar.name,
-    way: avatar.way,
-    level: levels.get(avatar.avatarID) ?? avatar.level,
-  }));
+  return [
+    ...listed.value.map((avatar) => ({
+      avatarID: avatar.avatarID,
+      name: avatar.name,
+      way: avatar.way,
+      level: levels.get(avatar.avatarID) ?? avatar.level,
+    })),
+    ...saved.filter((avatar) => !listedIDs.has(avatar.avatarID)),
+  ];
 }

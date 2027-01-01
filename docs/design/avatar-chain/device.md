@@ -355,9 +355,10 @@ Three things can still differ, and each is settled:
   makes room ends that stop, and the repeat goes on by itself.
 - The player can leave at any moment. `playedUntilMs` and the open stage are saved, so the next
   opening resumes the stage and catches up. Finished fights are already saved.
-- A tap takes its turn between two slices of play. Another fight starts at the time that play has
-  reached, and its plan plays the rest. When the player stops instead, the time that is left isn't
-  played, and the screen says so before they do.
+- A fight that the player picks starts once play has caught up. Going to another screen or picking
+  another node first cancels it.
+- Ending the run takes its turn between two slices of play. The time that is left isn't played, and
+  the screen says so before the player ends it.
 - In a catch-up, one write may hold the links of several stages, 500 at most, because the screen
   shows nothing until it is saved.
 - Completely offline, the game's worker settles behind the device. Entries not yet settled when the
@@ -368,7 +369,8 @@ Three things can still differ, and each is settled:
 - The device prepares the newest version when a reply names it, and uses it once its file and
   content are saved. It skips a version whose `lowestAppNumber` is above `APP_NUMBER`. An app too
   old for the live version plays on under the last version it can load, until that version's days
-  run out. Every start then answers `update-needed`, and the screen says to update.
+  run out. Every start then answers `update-needed`, and the screen says to update. Once the device
+  holds a version it can play under, the repeat goes on by itself.
 - After the device opens an avatar, and after each settlement, it asks to reveal every node that
   `isNodeRevealed` allows from the origin and the settled clears, and saves them.
 - An open stage keeps its version's row, file and content until it closes, on a new device too.

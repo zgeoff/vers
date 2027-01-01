@@ -44,6 +44,7 @@ function AvatarActivity(props: Readonly<{ avatar: ShownAvatar }>) {
   const address = useAddress();
   const device = useGameParts().device;
   const watched = usePlayStore((state) => state.watched);
+  const isCatchingUp = usePlayStore((state) => state.status?.doing.kind === 'catching-up');
   const startRun = useStartRun(avatar);
   const run = pickCurrentRun(avatar);
   const outcome = pickRunOutcome(avatar, watched);
@@ -51,7 +52,7 @@ function AvatarActivity(props: Readonly<{ avatar: ShownAvatar }>) {
 
   useEffect(() => {
     if (hasNoRun) {
-      address.open('/explore');
+      address.replace('/explore');
     }
   }, [address, hasNoRun]);
 
@@ -66,7 +67,7 @@ function AvatarActivity(props: Readonly<{ avatar: ShownAvatar }>) {
             'the rail still offers a run that goes on',
           );
 
-          address.open('/explore');
+          address.replace('/explore');
         }}
         run={run}
       />
@@ -77,9 +78,9 @@ function AvatarActivity(props: Readonly<{ avatar: ShownAvatar }>) {
     <>
       <EndedRun
         avatar={avatar}
-        isRetryPending={startRun.isStarting}
+        isRetryPending={startRun.isStarting || isCatchingUp}
         onBackToMap={() => {
-          address.open('/explore');
+          address.replace('/explore');
         }}
         onRetry={() => {
           startRun.start(outcome.nodeID);

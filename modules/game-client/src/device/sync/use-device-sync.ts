@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import { createBackgroundWork } from '@zgeoff/std';
 import { useEffect, useState } from 'react';
 import { match } from 'ts-pattern';
@@ -37,7 +38,7 @@ export function useDeviceSync() {
       },
     });
 
-    const showPlaying = () => followPlayingAvatar(parts, aborter.signal);
+    const showPlaying = () => followPlayingAvatar(parts, queryClient, aborter.signal);
     const refresh = createRefresh(() => queryClient.invalidateQueries({ queryKey: [SAVE_KEY] }));
 
     background.run('watch the device', () =>
@@ -62,7 +63,7 @@ export function useDeviceSync() {
               setDeviceStatus(said.status);
 
               // another tab can choose another avatar while none plays, and then play it
-              if (avatarID !== null && said.status.doing.kind === 'playing') {
+              if (said.status.doing.kind === 'playing') {
                 background.run('show the avatar that plays', showPlaying);
               }
 
@@ -104,7 +105,7 @@ export function useDeviceSync() {
 
             if (answer === 'another-avatar-is-playing') {
               background.run('show the avatar that plays', () =>
-                followPlayingAvatar(parts, aborter.signal),
+                followPlayingAvatar(parts, queryClient, aborter.signal),
               );
             }
           },
@@ -115,7 +116,7 @@ export function useDeviceSync() {
     return () => {
       aborter.abort();
     };
-  }, [avatarID, device, hasLeft, parts]);
+  }, [avatarID, device, hasLeft, parts, queryClient]);
 
   useEffect(() => {
     const background = createBackgroundWork({
@@ -153,10 +154,21 @@ export function useDeviceSync() {
 
 // One avatar plays at a time on this device, so every tab shows that one. The node that this tab had
 // open was picked for the avatar before, and opening it for this one would end its fight.
-async function followPlayingAvatar(parts: GameParts, signal: AbortSignal) {
+async function followPlayingAvatar(
+  parts: GameParts,
+  queryClient: QueryClient,
+  signal: AbortSignal,
+) {
   const playing = await readPlayingAvatar(parts.device);
 
   if (!playing || signal.aborted || playing.avatarID === usePlayStore.getState().activeAvatarID) {
+    return;
+  }
+
+  // the other tab may have made it just now, and the game lets go of an avatar that no list has
+  await queryClient.refetchQueries({ queryKey: [SAVE_KEY, 'listAvatars'] });
+
+  if (signal.aborted) {
     return;
   }
 

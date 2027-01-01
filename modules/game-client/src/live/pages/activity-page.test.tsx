@@ -44,15 +44,16 @@ test('it leaves the fight and goes back to the map when the player ends the run'
     expect(leaveStage.mock.calls).toStrictEqual([[{ avatarID: 'sage', stageID: '0_0:0:0' }]]);
   });
 
-  expect(game.readPath()).toBe('/explore');
+  // a step back never opens the page of a run that is over
+  expect(game.visited).toStrictEqual(['/explore']);
 });
 
-test('it goes to the map when nothing plays', async () => {
+test('it goes to the map when nothing plays, with no step back to the fight', async () => {
   const stub = createStubDevice(buildMockAvatar());
   const game = openGame({ device: stub.device, path: '/activity' });
 
   await waitFor(() => {
-    expect(game.readPath()).toBe('/explore');
+    expect(game.visited).toStrictEqual(['/explore']);
   });
 });
 
@@ -107,4 +108,32 @@ test('it says that a lost fight waits to be sent, and offers it again', async ()
       },
     ],
   ]);
+});
+
+test('it holds back another try of a lost fight while play catches up', async () => {
+  const stub = createStubDevice(buildMockFightingAvatar());
+  const game = openGame({ device: stub.device, path: '/activity' });
+
+  await game.findByRole('heading', { name: 'Engagement' });
+
+  stub.send(buildMockFrame({ end: 'defeated', closeID: 'close' }));
+
+  await game.findByText('Grey wolf');
+
+  stub.writeSave(buildMockAvatar({ play: { tipEntryID: 'close' } }));
+
+  const button = await game.findByRole('button', { name: 'Retry' });
+
+  stub.send({
+    kind: 'status',
+    status: {
+      mustSignIn: false,
+      mustUpdate: false,
+      doing: { kind: 'catching-up', fromMs: 1, atMs: 1, toMs: 10_800_000 },
+    },
+  });
+
+  await waitFor(() => {
+    expect(button).toBeDisabled();
+  });
 });

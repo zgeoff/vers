@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { DeviceOutputs } from '@vers/device-contract';
+import type { DeviceInputs, DeviceOutputs } from '@vers/device-contract';
 import type { ComponentProps } from 'react';
 import { useState } from 'react';
 import { match } from 'ts-pattern';
@@ -13,6 +13,8 @@ type FormProps = ComponentProps<typeof AvatarCreateForm>;
 
 type NewAvatar = Parameters<FormProps['onCreate']>[0];
 
+type SentAvatar = DeviceInputs['server']['createAvatar']['input'];
+
 export function AvatarCreatePage() {
   const device = useGameParts().device;
   const accountID = useAccountID() ?? '';
@@ -20,8 +22,23 @@ export function AvatarCreatePage() {
   const choice = useChooseAvatar();
   const message = choice.message;
 
-  // a send whose answer got lost makes no second avatar when the player sends it again
-  const [requestID, setRequestID] = useState(() => crypto.randomUUID());
+  // A send whose answer got lost makes no second avatar when the player sends it again. A changed
+  // form is another request, because the server answers a repeated one with the avatar it made.
+  const [sent, setSent] = useState<ReadonlyArray<SentAvatar>>([]);
+
+  // an earlier send may have made it, when the page that sent it got no answer
+  const readIsOwnName = async (name: string) => {
+    const queryKey = [SERVER_KEY, 'listAvatars', accountID];
+
+    await queryClient.refetchQueries({ queryKey });
+
+    const listed = queryClient.getQueryData<DeviceOutputs['server']['listAvatars']>(queryKey);
+
+    return (
+      listed?.kind === 'answered' &&
+      listed.value.some((avatar) => avatar.name.toLowerCase() === name.toLowerCase())
+    );
+  };
 
   const creation = useMutation({
     networkMode: 'always',
@@ -30,17 +47,33 @@ export function AvatarCreatePage() {
         return { name: 'A name has 3 to 16 letters, and nothing else' };
       }
 
-      const answer = await device.server.createAvatar({
-        accountID,
-        input: { requestID, name: avatar.name, way: avatar.way },
-      });
+      const before = sent.find((form) => form.name === avatar.name && form.way === avatar.way);
+
+      const input = before ?? {
+        requestID: crypto.randomUUID(),
+        name: avatar.name,
+        way: avatar.way,
+      };
+
+      if (!before) {
+        setSent([...sent, input]);
+      }
+
+      const answer = await device.server.createAvatar({ accountID, input });
 
       if (answer.kind === 'answered' && answer.value.kind === 'created') {
         await queryClient.invalidateQueries({ queryKey: [SERVER_KEY, 'listAvatars'] });
 
-        setRequestID(crypto.randomUUID());
+        setSent([]);
 
         choice.choose(answer.value.avatar.avatarID);
+      }
+
+      const isTaken = answer.kind === 'answered' && answer.value.kind === 'name-taken';
+      const isOwn = isTaken ? await readIsOwnName(avatar.name) : false;
+
+      if (isOwn) {
+        return { name: 'You already have an avatar with that name' };
       }
 
       return buildErrors(answer, avatar.way);

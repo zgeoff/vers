@@ -12,6 +12,9 @@ interface PlayState {
   // null until the device has said it
   readonly status: ShownStatus | null;
 
+  // when the catch-up began whose news the player has closed
+  readonly closedCatchUpMs: number | null;
+
   // whether play has ended on this device since the page opened, as after a takeover
   readonly hasLeft: boolean;
 
@@ -27,6 +30,9 @@ interface PlayState {
   // the hits whose numbers float over that frame
   readonly hits: ReadonlyArray<ShownHit>;
 
+  // the node where the player asked for a fight that hasn't begun, which no step back does
+  readonly startNodeID: string | null;
+
   // the node whose fight the player has already been taken to
   readonly engagedNodeID: string | null;
 
@@ -38,11 +44,13 @@ export const usePlayStore = create<PlayState>()(() => ({
   activeAvatarID: null,
   choice: 'waiting',
   status: null,
+  closedCatchUpMs: null,
   hasLeft: false,
   watched: null,
   swings: new Map(),
   closedAt: new Map(),
   hits: [],
+  startNodeID: null,
   engagedNodeID: null,
   signOut: null,
 }));
