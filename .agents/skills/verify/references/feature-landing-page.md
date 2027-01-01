@@ -1,8 +1,8 @@
 # landing-page
 
 A visitor who isn't signed in gets the landing page at `/`, with links to log in and to sign up.
-Behind the page, the web server answers `/health`, and its RPC proxy passes calls on to the
-services. No command here writes game data, so drive it on `local` or on `prod`.
+Behind the page, the web server answers `/health`, and passes calls on to the services. No command
+here writes game data, so drive it on `local` or on `prod`.
 
 ## Sub-features
 
@@ -10,14 +10,16 @@ services. No command here writes game data, so drive it on `local` or on `prod`.
   about the game below them. The page raises no console error while it loads.
 - Health endpoint: `/health` answers whether the server is up, and which commit it serves. A `local`
   run serves no commit.
-- RPC proxy: a call to a service through `/api/rpc/` with no session gets the contract's typed
-  `UNAUTHORIZED` error, with the reason `missing-session`.
+- RPC proxy, on `prod` alone: a call to an original service through `/api/rpc/` with no session gets
+  the contract's typed `UNAUTHORIZED` error, with the reason `missing-session`.
+- Game calls, on `local` alone: a call through `/api/game/` with no token reaches the game, which
+  refuses it with a 401.
 
 ## How a user reaches it
 
 - Open the site's root, `/`, signed out. A signed-in player who opens `/` gets a "Welcome back"
   heading with their name instead, and no `Log in` link.
-- `/health` and `/api/rpc/` are what the page and the game call; no link leads there.
+- The page and the game call `/health`, `/api/rpc/` and `/api/game/`. No link leads there.
 
 ## How to drive it
 
@@ -28,7 +30,18 @@ network is idle, and lists each console error and uncaught page error in `data.e
 bun verify action load-page --path /
 bun verify browser snapshot
 bun verify http request --path /health
+```
+
+On `prod`, also call an original service:
+
+```wringer
 bun verify http request --method POST --path /api/rpc/avatar/getAvatars --body '{"json":{}}'
+```
+
+On `local`, call the game instead:
+
+```wringer
+bun verify http request --method POST --path /api/game/listAvatars --body '{"json":{}}'
 ```
 
 `http request` prints the parsed body as `data.json`. oRPC wraps each body in a `json` field of its

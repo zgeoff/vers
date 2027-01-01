@@ -1,14 +1,13 @@
 # account-settings
 
-A signed-in player sees their account on the Account tab of the settings screen, and changes its
-email address or its password there.
+A signed-in player changes the account's email address or its password, each on a page of its own.
 
 ## Sub-features
 
-- Account tab: `/settings` shows the username, the name, the email, and whether 2FA is on, with the
-  links "Change email", "Change password" and "Enable 2FA", and the "Log out" button.
+- Account tab: `/play/settings` shows the buttons "Open your account" and "Log out". Can't be
+  driven: "Open your account" opens `/account`, a page that the site doesn't have.
 - Change email: `/account/change-email` takes a new address, and emails a code to it. Enter the code
-  to confirm the change, and the Account tab then shows the new address.
+  to confirm the change. The site then opens a page of the original game, which `local` doesn't run.
 - Change password: `/account/change-password` takes the current password and the new one twice. You
   can then log in with the new password, and the old one fails.
 - Step-up: on an account with 2FA, each change first asks for an authenticator code. Can't be
@@ -23,30 +22,27 @@ email address or its password there.
 
 ## How a user reaches it
 
-- The `Settings` link in the game's navigation, then the Account tab, which opens first.
-- Each change page also opens from its path while signed in.
+- Each change page opens from its path while signed in.
 
 ## How to drive it
 
-Sign up first, as the [signup map](feature-signup.md) says, and open the change from the Account
-tab:
+Sign up first, as the [signup map](feature-signup.md) says, and open the change:
 
 ```wringer
-bun verify browser goto /settings
-bun verify browser click --role link --name "Change email"
+bun verify browser goto /account/change-email
 bun verify browser type --role textbox --name "New email address" --value wv-wren@qa.versidle.com
 bun verify browser click --role button --name "Change email"
 ```
 
 Then run `bun verify action read-email --to wv-wren@qa.versidle.com`, and type the code it prints as
-the page asks. For a password, click "Change password", fill "Current password", "New password" and
-"Confirm new password", and send the form.
+the page asks. For a password, open `/account/change-password`, fill "Current password", "New
+password" and "Confirm new password", and send the form.
 
 To show a change reached the account, read its row before and after. Select it by username, which
 stays the same when the email changes:
 
 ```wringer
-bun verify action query-accounts --query "select id, email, updated_at_ms from accounts_users where username = 'wv_heron'"
+bun verify action query-file --service accounts --query "select id, email, updated_at_ms from accounts_users where username = 'wv_heron'"
 ```
 
 Then log out and log in, as the [sign-in map](feature-sign-in.md) says, with the new email or
@@ -66,6 +62,4 @@ The snapshot shows the error. With the network back, click the button again to s
 
 ## Gotchas
 
-- A new address keeps the `wv-` prefix and the `qa.versidle.com` domain, as the conventions say, or
-  the game's state hook stops answering for the account.
 - Every later map types the account's email and password, so note the new ones after a change.

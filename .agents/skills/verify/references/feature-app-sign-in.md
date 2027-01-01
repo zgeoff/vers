@@ -36,11 +36,11 @@ bun verify browser snapshot --until-url /back
 The code in the URL lasts a minute. Swap it with
 `bun verify http request --method POST --path /api/accounts/swapAppCode --body <json>`. Put `code`,
 the same `redirectAddress` and `verifier` in the JSON. Read the account's sessions before and after
-the swap, then open a game page to see the browser signed out:
+the swap, then open the game to see the browser signed out:
 
 ```wringer
-bun verify action query-accounts --query "select s.id, s.created_at_ms from accounts_sessions s join accounts_users u on u.id = s.user_id where u.email = 'wv-heron@qa.versidle.com'"
-bun verify browser goto /explore
+bun verify action query-file --service accounts --query "select s.id, s.created_at_ms from accounts_sessions s join accounts_users u on u.id = s.user_id where u.email = 'wv-heron@qa.versidle.com'"
+bun verify browser goto /play
 ```
 
 ## Gotchas

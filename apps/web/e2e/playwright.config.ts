@@ -4,12 +4,11 @@ import type { E2EOptions, MockActivityOptions } from '../src/test-utils/test';
 
 const CROSS_ENGINE_CORPUS_SPEC = /compat-cross-engine-corpus\.test\.ts/u;
 
-// only the live world map reveals nodes and caches their start inputs, so a spec that starts an
-// activity at a node runs against an artifact with the renderer on, built with
-// VITE_SIM_ENGINE_HASH set, as CI's e2e step sets it. play-local-stack starts servers of its own,
-// and draws the new game's map, which needs the same quiet machine.
+// Each spec draws the live map, so it needs a machine with nothing beside it. One that starts an
+// activity at a node also needs an artifact built with VITE_SIM_ENGINE_HASH set, as CI's e2e step
+// sets it, and journey-local-play starts servers of its own.
 const RENDERER_SPEC =
-  /(?:build-offline|enforce-offline-refusal|journey-offline-navigation|play-local-stack|recover-offline-(?:engagement|opening|reload|run-end)|stop-offline)\.test\.ts/u;
+  /(?:build-offline|enforce-offline-refusal|journey-(?:local-play|offline-navigation)|recover-offline-(?:engagement|opening|reload|run-end)|stop-offline)\.test\.ts/u;
 
 // it calls the accounts service's own paths, which the mock services don't answer
 const STACK_SPEC = /journey-app-sign-in\.test\.ts/u;

@@ -3,12 +3,12 @@
 ## Public site
 
 - [landing-page](feature-landing-page.md): See the landing page signed out, with the health endpoint
-  and the RPC proxy answering
+  and the services behind it answering
 
 ## Account
 
-- [signup](feature-signup.md): Sign up with an emailed code, fill in the profile, and create a first
-  avatar
+- [signup](feature-signup.md): Sign up with an emailed code, fill in the profile, and open the game
+  signed in
 - [sign-in](feature-sign-in.md): Log in, log out, and reset a forgotten password from the emailed
   link (can't be driven: 2FA at login, no command makes an authenticator code)
 - [app-sign-in](feature-app-sign-in.md): Sign in to the desktop app from the browser, which signs
@@ -17,19 +17,16 @@
   change its email or password (can't be driven: enabling 2FA, no command makes an authenticator
   code)
 
-## Avatars
+## Play
 
 - [avatar-roster](feature-avatar-roster.md): Create avatars in either economy mode, switch the
   active one, and see its level and XP
-
-## Runs
-
-- [world-map-run](feature-world-map-run.md): Start a run from a world-map node, end it or let it
-  end, and see the outcome, the rewards and the XP it settles
-- [offline-run](feature-offline-run.md): Play a run with the network cut, and see it sync and verify
-  once the network returns
-- [device-takeover](feature-device-takeover.md): Sign in on a second device while a run plays, and
-  see the first device signed out
+- [fight](feature-fight.md): Start a fight from a node on the map, win or leave it, and see the XP
+  that the game pays
+- [offline-play](feature-offline-play.md): Play with the network cut, and see the game take and pay
+  the play once the network returns
+- [device-takeover](feature-device-takeover.md): Sign in on a second device while an avatar fights,
+  and see the first one stop
 - [simulator](feature-simulator.md): Play a fight in the simulator and check what survives an
   interruption
 

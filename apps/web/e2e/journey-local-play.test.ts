@@ -5,8 +5,6 @@ import { buildAvatarName } from '../src/test-utils/verify/build-avatar-name';
 import { runSignUp } from '../src/test-utils/verify/run-sign-up';
 import { startBuiltStack } from '../src/test-utils/verify/start-built-stack';
 
-const TokenSchema = z.object({ kind: z.literal('token'), token: z.string() });
-
 // Node serves the built site here, and passes each call on to the five services of the new game, as
 // it does on the live site.
 test('it signs up, wins a fight on the new game and is paid for it', async ({ page }) => {
@@ -44,14 +42,17 @@ test('it signs up, wins a fight on the new game and is paid for it', async ({ pa
       headers: { origin: stack.webURL },
     });
 
-    const session = TokenSchema.parse(await signedIn.json());
+    const signedInBody: unknown = await signedIn.json();
+    const session = z.object({ token: z.string() }).parse(signedInBody);
 
     const answer = await page.request.post(`${stack.webURL}/api/features/callFeature`, {
       headers: { authorization: `Bearer ${session.token}` },
       data: { json: { feature: 'none', name: 'none', avatarID: 'none', input: null } },
     });
 
-    expect(await answer.json()).toStrictEqual({ json: { kind: 'no-such-call' } });
+    const answered: unknown = await answer.json();
+
+    expect(answered).toStrictEqual({ json: { kind: 'no-such-call' } });
 
     // the game reports a fight once it has paid for it, and the features service asks for each report
     const features = new DatabaseSync(stack.featuresFile, { readOnly: true });

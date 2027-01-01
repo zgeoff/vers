@@ -13,9 +13,10 @@ export default defineConfig<E2EOptions>({
   testMatch: /.*\.test\.ts/u,
 
   // the device-state specs seed their live run, and the offline specs read an admitted start,
-  // through the mock activity service, which the real stack does not run. play-local-stack starts a stack of its own.
+  // through the mock activity service, which the real stack does not run. journey-local-play
+  // starts a stack of its own.
   testIgnore:
-    /(?:compat-cross-engine-corpus|recover-device-reload|runtime-device-(?:second-tab|takeover)|build-offline|enforce-offline-refusal|journey-offline-navigation|play-local-stack|recover-offline-[a-z-]+|stop-offline)\.test\.ts/u,
+    /(?:compat-cross-engine-corpus|recover-device-reload|runtime-device-(?:second-tab|takeover)|build-offline|enforce-offline-refusal|journey-(?:local-play|offline-navigation)|recover-offline-[a-z-]+|stop-offline)\.test\.ts/u,
   projects: [
     {
       name: 'chromium',

@@ -75,6 +75,26 @@ export async function runLocalStack(parts: LocalStackParts = localStackParts): P
   return exitCode;
 }
 
+// turbo restores the web build from its cache when no input changed. The game's codegen writes the
+// rules and the content that its service starts with.
+async function runStackBuild(signal: AbortSignal): Promise<void> {
+  const build = Bun.spawn(
+    ['bunx', 'turbo', 'run', '@vers/web#build', '@vers/game#codegen', '--output-logs=errors-only'],
+    {
+      cwd: repoRoot,
+      stdout: 'ignore',
+      stderr: 'inherit',
+      signal,
+    },
+  );
+
+  const exitCode = await build.exited;
+
+  if (exitCode !== 0 && !signal.aborted) {
+    throw new Error(`the build exited with code ${exitCode}`);
+  }
+}
+
 async function readStackChildren(context: StackChildContext): Promise<ReadonlyArray<StackChild>> {
   const ports = context.ports;
   const keys = await createStackKeys();
@@ -225,23 +245,25 @@ async function stopChild(child: Subprocess, stopGraceMs: number): Promise<void> 
   clearTimeout(forceKill);
 }
 
-// turbo restores the web build from its cache when no input changed. The game's codegen writes the
-// rules and the content that its service starts with.
-async function runStackBuild(signal: AbortSignal): Promise<void> {
-  const build = Bun.spawn(
-    ['bunx', 'turbo', 'run', '@vers/web#build', '@vers/game#codegen', '--output-logs=errors-only'],
-    {
-      cwd: repoRoot,
-      stdout: 'ignore',
-      stderr: 'inherit',
-      signal,
-    },
-  );
+const healthPollMs = 250;
 
-  const exitCode = await build.exited;
+async function waitForHealthy(
+  child: Subprocess,
+  spec: StackChild,
+  signal: AbortSignal,
+): Promise<void> {
+  while (!signal.aborted) {
+    if (child.exitCode !== null || child.signalCode !== null) {
+      throw new Error(`${spec.name} stopped before it answered ${spec.healthURL}`);
+    }
 
-  if (exitCode !== 0 && !signal.aborted) {
-    throw new Error(`the build exited with code ${exitCode}`);
+    const response = await toSettledResult(fetch(spec.healthURL, { signal }));
+
+    if (response.status === 'fulfilled' && response.value.ok) {
+      return;
+    }
+
+    await Bun.sleep(healthPollMs);
   }
 }
 
@@ -279,28 +301,6 @@ async function copyOutput(name: string, output: ReadableStream<Uint8Array>): Pro
         process.stderr.write(`[${name}] ${line}\n`);
       }
     }
-  }
-}
-
-const healthPollMs = 250;
-
-async function waitForHealthy(
-  child: Subprocess,
-  spec: StackChild,
-  signal: AbortSignal,
-): Promise<void> {
-  while (!signal.aborted) {
-    if (child.exitCode !== null || child.signalCode !== null) {
-      throw new Error(`${spec.name} stopped before it answered ${spec.healthURL}`);
-    }
-
-    const response = await toSettledResult(fetch(spec.healthURL, { signal }));
-
-    if (response.status === 'fulfilled' && response.value.ok) {
-      return;
-    }
-
-    await Bun.sleep(healthPollMs);
   }
 }
 

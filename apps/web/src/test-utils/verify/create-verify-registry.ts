@@ -23,7 +23,7 @@ const fileRowSchema = z.record(z.string(), z.unknown());
 const fileRowsSchema = z.strictObject({ rows: z.array(fileRowSchema) });
 const stackCheckDataSchema = z.strictObject({ healthy: z.array(z.string()) });
 const prodOrigin = 'https://versidle.com';
-const anonymousRPCPath = '/api/rpc/accounts/user/getCurrentUser';
+const anonymousRPCPath = '/api/rpc/avatar/getAvatars';
 
 const refusalHint =
   'This target refuses the command. Leave it undone, skip `done` for this feature, and report the command you needed.';
@@ -220,7 +220,7 @@ export function createVerifyRegistry(options: VerifyRegistryOptions): Wringer {
         name: 'landing-page',
         area: 'Public site',
         summary:
-          'See the landing page signed out, with the health endpoint and the RPC proxy answering',
+          'See the landing page signed out, with the health endpoint and the services behind it answering',
       },
       {
         name: 'signup',
