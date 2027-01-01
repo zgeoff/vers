@@ -554,7 +554,6 @@
         "@types/node": "catalog:",
         "@zgeoff/bun-test-extended": "catalog:",
         "@zgeoff/testing": "catalog:",
-        "jose": "catalog:",
         "typescript": "catalog:",
         "zod": "catalog:",
       },
