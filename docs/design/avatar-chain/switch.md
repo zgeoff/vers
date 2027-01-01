@@ -41,7 +41,3 @@ Then:
 - To wipe with no change of format, such as to clear a stuck hold, raise all three numbers and add
   the migrations alone.
 - Build no reader of an older core, record or entry.
-
-## Decisions
-
-- **Saved avatars are disposable** until the owner is attached to one. Accounts are kept.

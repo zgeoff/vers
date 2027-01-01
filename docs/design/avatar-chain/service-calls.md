@@ -199,10 +199,11 @@ interface PublicKeys {
 - A device sends every call for the game and the features to the web service, with the player token
   in the `Authorization` header. `/api/game/` and `/api/features/` each lead to that service's
   players' port, and the rest of the path goes on unchanged. The web service answers
-  [two routes under `/api/accounts/`](./accounts.md#the-web-services-two-routes) itself. The web
-  service passes the call and its answer on unchanged. It checks no token, because each service
-  does. It keeps the original limits on how many calls one address makes in a minute, with the lower
-  one for signing in. It never repeats a call.
+  [the routes under `/api/accounts/`](./accounts.md#the-web-services-two-routes) itself, and
+  [the desktop's swap](./accounts.md#signing-in-from-the-desktop-app). The web service passes the
+  call and its answer on unchanged. It checks no token, because each service does. It limits how
+  many calls one address makes in a minute, and allows the fewest for signing in. Leave room for two
+  accounts that play from one address. It never repeats a call.
 - A player's call names an avatar, and the service checks that the account in the token owns it. The
   game reads that from its own file. The features service asks `readAccountID`, and remembers the
   answer, because an avatar never changes account.

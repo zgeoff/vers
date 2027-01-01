@@ -441,8 +441,7 @@ workshop command may touch a player.
 
 - **The workshop CLI and page call the same core.**
 - **Impossible builds are allowed, and so is a check on unreleased rules.**
-- **A publish checks on what players have. Agents publish freely** while the owner is still playing
-  with it.
+- **A publish checks on what players have.**
 
 ## Designer's calls and assumptions
 

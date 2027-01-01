@@ -1,8 +1,8 @@
 # Manual QA
 
 Run a manual pass to reproduce a player flow in a browser or investigate a bug that occurs only in
-production. For a production pass, use a QA account on `https://versidle.com`. Get the repo owner's
-approval before you seed, reset, or delete a production QA account.
+production. For a production pass, use a QA account on `https://versidle.com`. Seed, reset or delete
+one without asking. Leave an account alone when another pass uses it or an agent keeps its save.
 
 ## Run a pass
 
@@ -25,10 +25,10 @@ approval before you seed, reset, or delete a production QA account.
    the email. If the worker stops responding after a reload, see
    [Recover a paused worker](#recover-a-paused-worker).
 6. Collect the evidence before closing the browser. Stop the capture and the browser you started.
-7. If you have approval to erase avatar progress and items, verify the QA address, the web app's
-   address in `--origin` and that web app's database in `DATABASE_URL`. Put the web app's
-   `QA_SEED_TOKEN` in your environment, then run `qa:reset`. Pass `--yes` for a non-loopback target.
-   To delete the account and its sessions, add `--all`.
+7. To erase avatar progress and items, check the QA address, the web app's address in `--origin` and
+   that web app's database in `DATABASE_URL`. Put the web app's `QA_SEED_TOKEN` in your environment.
+   For a target that isn't loopback, add `--yes`. To delete the account and its sessions, add
+   `--all`. Then run `qa:reset`.
 
 ## Recover a paused worker
 

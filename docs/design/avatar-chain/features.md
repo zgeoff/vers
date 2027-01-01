@@ -391,7 +391,8 @@ interface FeatureScreen {
 At startup and hourly, the kit opens each retired name's ledger to list and release its holds. Use a
 stable cleanup key per hold. On failure, resume from the open holds next pass. After the last
 release, delete that feature's rows and cursor together. Keep reports until all remaining readers
-pass them. Never reuse retired names.
+pass them. After that, a new feature can take the name. Start its batch keys with a prefix that no
+feature of that name has used, because the ledger keeps each batch's key for good.
 
 The kit releases a deleted owner's holds every hour. When the ledger returns `hold-ended`, remove
 the feature's row. A feature that holds items also releases each hold whose terms
@@ -407,6 +408,7 @@ the feature's row. A feature that holds items also releases each hold whose term
 | The day's gold runs out in the middle of two sales                  | The second is refused, and its item stays                  |
 | The features service is killed before and after the ledger's answer | One sale, once the screen sends it again                   |
 | A player names an avatar of another account                         | `no-such-avatar`, and the feature never ran                |
+| A new feature takes a removed one's name                            | Its first batch pays                                       |
 | A row in an old shape                                               | The call throws, and changes nothing                       |
 | A feature loops for ever on one report                              | Fights are paid, and an agent is told                      |
 | Remove the market with an open hold. Lose the first release reply   | The hold ends and the seller can use the item again        |

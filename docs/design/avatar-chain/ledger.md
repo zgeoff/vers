@@ -175,7 +175,6 @@ interface Hold {
   economy: Economy; // on reads, the ledger supplies the owner's economy for listing recovery
   itemID: ItemID;
   terms: ReadonlyArray<Term>;
-  lentTo: null;
   endedAtMs: number | null;
 }
 interface Account {
@@ -187,7 +186,7 @@ interface Account {
 type HeldCount = Count & { grantID: string };
 type GearRow = { item: Item } & (
   | { kind: 'free' }
-  | { kind: 'held'; feature: string; holdID: string; lentTo: null }
+  | { kind: 'held'; feature: string; holdID: string }
 );
 ```
 
@@ -209,7 +208,7 @@ interface LedgerTransaction {
   // what the batch with this key made, burnt items too. Null when no batch has it
   readBatch(key: string): { items: ReadonlyArray<Item>; counts: ReadonlyArray<Count> } | null;
   // null unless this avatar may wear the item
-  readRight(avatarID: AvatarID, itemID: ItemID): { item: Item; lentBy: null } | null;
+  readRight(avatarID: AvatarID, itemID: ItemID): { item: Item } | null;
 }
 type MintBatch = { key: string; moves: ReadonlyArray<Mint> };
 type Mint = {

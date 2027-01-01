@@ -273,8 +273,7 @@ type FightEvent =
   the avatar played.
 - **An effect acts through one move,** `hurt`, and reads stats of its own.
 - **The first engine has one kind of damage, one pool of life and stats that add up.** Defer the
-  [full damage model](./engine-effects.md#where-later-mechanics-fit). Damage over time does not
-  count as a hit.
+  [full damage model](./engine-effects.md#where-later-mechanics-fit).
 
 ## What the toys prove
 
@@ -311,7 +310,7 @@ differently, and nothing else changes.
 2. When two features must interact, put the integration in a third module named for both.
 3. When a current example needs a missing mechanism, change the core in a pull request of its own.
    One feature is enough. The lead decides the new event, ledger move or item field.
-4. Until then, leave the behaviour out and say so in the pull request's title. Never fake it.
+4. Until then, leave the behaviour out and say so in the pull request's title.
 
 ## Decisions
 
@@ -320,9 +319,6 @@ differently, and nothing else changes.
 - **Run plain SQLite on both sides,** with a small owner for each avatar and no hosted database for
   play.
 - **Keep the loot key roots in a service of their own,** because a leaked one predicts all drops.
-- **Each kill pays in full,** when the player leaves too. A defeat costs the usual loss of XP.
-- **Keep fight events few.** Saved avatars are disposable until the owner says otherwise.
-- **Agents publish content freely** while the owner is still playing with it.
 
 ## Designer's calls and assumptions
 

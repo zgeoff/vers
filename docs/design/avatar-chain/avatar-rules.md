@@ -82,9 +82,8 @@ starting weapon's lines. Keep these replaceable defaults inside the
 [versioned rules](./rules-versions.md#what-a-version-covers). The starter needs no ledger item or
 content field. Core tests supply their own defaults.
 
-The placeholder starting weapon attacks every 1,250 ms, as in the live game. Its base damage is
-fixed at 15,000 milli-damage, the midpoint of the live weapon's 10–20 damage roll. Individual fights
-can end differently than in the live game.
+The placeholder starting weapon attacks every 1,250 ms, as in the live game. Each hit rolls 10 to 20
+damage, as in the live game.
 
 ### One rule
 
@@ -187,7 +186,7 @@ interface CloseStageBody {
 // content, one for each activity
 interface ActivityPolicy {
   readonly id: string;
-  readonly startCostMs: number; // 5,000 to begin with
+  readonly startCostMs: number; // the wait before a fight. The content sets it
   readonly maximumMs: number; // 1,800,000 to begin with, and never over 7,200,000
   readonly encounter:
     | { readonly kind: 'waves' } // the encounter's tuning sets how many, and how big
@@ -221,7 +220,7 @@ type RunBreak = {
   it.
 - While a break waits, `start` answers `run-at-break`, and `next` with no break answers the same.
 
-A player with 120 XP taps the origin for the first time:
+A player with 120 XP taps the origin for the first time, and the content sets a wait of 1 second:
 
 ```ts
 const tap = { run: { kind: 'start', activityID: 'map-fight', nodeID: '0_0' }, marks: [] } as const;
@@ -233,8 +232,8 @@ const body = rule.completeBody(context, core, tap);
 // → { ...tap, build: { level: 2, lines: […], … }, condition: { lifeMilli: 220_000 } }
 
 rule.apply(context, core, body);
-// → { kind: 'applied', playedMs: 5_000, pay: null,
-//     core: { ...core, playedMs: core.playedMs + 5_000, openStage: { id: '0_0:0:0', … } },
+// → { kind: 'applied', playedMs: 1_000, pay: null,
+//     core: { ...core, playedMs: core.playedMs + 1_000, openStage: { id: '0_0:0:0', … } },
 //     puts: [{ key: { kind: 'node', id: '0_0' }, value: { shape, starts: 1, isCleared: false } }] }
 ```
 
@@ -335,12 +334,9 @@ one pull request.
 
 - **Leaving a fight is cheap by default.** The owner accepts that a player can leave each losing
   fight.
-- **Every start costs a few seconds.** A player can't burn starts for free, and each start leaves a
-  count behind.
-- **The pay for each kill arrives when the stage closes,** and so do the losses.
+- **The content sets the wait before each fight.** Its length is tuning. Each start leaves a count
+  behind.
 - **Active play is rewarded only through better choices.** The same choices pay the same.
-- **Each kill pays in full.** Dying costs the usual loss of XP and nothing else, and leaving costs
-  nothing. No content can change it.
 - **One agent can change one rule from one module and its doc.**
 
 ## Designer's calls and assumptions
@@ -364,7 +360,7 @@ one pull request.
 
 - The file layout, how the types above fit `Json`, and how the table avoids a type assertion.
 - Use the [example fight](./engine-effects.md#an-example-fight) for test attacks. Keep each
-  placeholder's damage and interval on its skill. Leave tuning for the owner.
+  placeholder's damage and interval on its skill.
 
 ## Out of scope
 

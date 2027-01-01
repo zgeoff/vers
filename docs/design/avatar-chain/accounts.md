@@ -168,20 +168,23 @@ await accounts.swapAppCode({ code, redirectAddress, verifier }); // passed on fo
 ```
 
 1. The Bun program makes a secret and its S256 challenge (PKCE) and a random `state`. It listens on
-   a local address, then opens the hosted sign-in in the system's browser.
-2. The player signs in as usual. A page then asks before it signs in the app, and warns that the
-   browser will be signed out, because an account has one session.
+   a loopback address alone, stops when the attempt ends, and opens the hosted sign-in in the
+   system's browser.
+2. The player signs in as usual. A page then asks before it signs in the app. The browser stays
+   signed in.
 3. The browser returns to the local address with the `state` and a code. The code lasts one minute,
    and is tied to the browser's session, that exact address and the challenge.
-4. The program checks `state`, then swaps the code with its secret. In one transaction, the accounts
-   service locks the account's row, deletes the browser's session, and creates the app's only if it
-   deleted a live one. A takeover or a password reset therefore ends the code.
+4. The program takes the callback only at that exact address, checks `state`, then swaps the code
+   with its secret. In one write transaction, the accounts service checks that the browser's session
+   is live, and puts a new app session in place of any older one. A takeover or a password reset
+   therefore ends the code.
 5. When the reply is lost, the same program can repeat the swap within that minute, and gets the
-   same session.
+   same app session. Once either session has ended, the repeat is refused.
 
 The program keeps the session in the system's keychain, and sends it in a header to the two routes
 above at a fixed address. Those routes skip the `Origin` check for a request with that header and no
-cookie. The web view gets no session and no token.
+cookie. To sign out in the app, the device leaves first. The program then sends the same header to a
+sign-out route, which ends that session alone. The web view gets no session and no token.
 
 ### The test signer
 
@@ -203,6 +206,8 @@ signer.endSession(ada.sessionID); // readSession now answers ended
 
 **The session:**
 
+- An account has at most one session in a browser and one in the app. A new one replaces only the
+  older one of its own kind, in the transaction that creates it.
 - A session's end is fixed when it starts, and play never renews it.
 - The device asks for a play token a minute before the last one runs out, or after a 401. It asks
   for an account token right before the call that needs it. It keeps both in memory alone.
@@ -256,24 +261,28 @@ failed to deliver and those that expired before they were sent, and alert on eit
 
 Move every test of the original four services with its code. Add these:
 
-| Case                                                                       | What must hold                                       |
-| -------------------------------------------------------------------------- | ---------------------------------------------------- |
-| A laptop's session ends, and its device asks for a sign-in number          | Refused, and so are a takeover, a delete and a leave |
-| Two browsers confirm a takeover at once                                    | One session is left, and the other gets `signed-out` |
-| A yes signed by another account, or for a deleted avatar                   | The ledger answers `no-consent`, and nothing moves   |
-| One character of the moves, the key or the end time changes                | The same                                             |
-| A play token is sent to delete an avatar, or as a yes                      | Refused                                              |
-| The game's key tries to create a session                                   | Refused                                              |
-| A form on another site posts to `signYes`                                  | 403                                                  |
-| Two tabs ask for tokens while a page renews the session                    | Both get one, and the session stays                  |
-| The password is reset while a sign-in with the old one is under way        | No session from the old password is left             |
-| The password is changed while another device is signed in, or signing in   | Only the device that changed it stays signed in      |
-| An email moves to another account during a sign-in                         | The account whose password was checked is signed in  |
-| Deleting the session fails during a sign-out                               | The player is told, and is still signed in           |
-| The desktop's code is used twice by the app, late, or with another secret  | The same session within a minute, and then refused   |
-| A password is reset between the desktop's code and its swap                | Refused                                              |
-| The service is killed after it writes a code, before it sends the email    | The email goes once the service is back              |
-| An account with two-factor on signs in with its password and authenticator | It gets a session, a token and a yes                 |
+| Case                                                                       | What must hold                                               |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| A laptop's session ends, and its device asks for a sign-in number          | Refused, and so are a takeover, a delete and a leave         |
+| Two browsers confirm a takeover at once                                    | One browser session is left, and the other gets `signed-out` |
+| A yes signed by another account, or for a deleted avatar                   | The ledger answers `no-consent`, and nothing moves           |
+| One character of the moves, the key or the end time changes                | The same                                                     |
+| A play token is sent to delete an avatar, or as a yes                      | Refused                                                      |
+| The game's key tries to create a session                                   | Refused                                                      |
+| A form on another site posts to `signYes`                                  | 403                                                          |
+| Two tabs ask for tokens while a page renews the session                    | Both get one, and the session stays                          |
+| The password is reset while a sign-in with the old one is under way        | No session from the old password is left                     |
+| The password is changed while another device is signed in, or signing in   | Only the device that changed it stays signed in              |
+| An email moves to another account during a sign-in                         | The account whose password was checked is signed in          |
+| Deleting the session fails during a sign-out                               | The player is told, and is still signed in                   |
+| The desktop's code is used twice by the app                                | The same app session within a minute, and then refused       |
+| The desktop's code comes with another secret                               | Refused                                                      |
+| The desktop's code is repeated after either session ended                  | Refused                                                      |
+| Two desktop programs swap their codes at once                              | One app session is left                                      |
+| The app signs in, and then the account signs in on another browser         | The app's session stays, and the older browser's ends        |
+| A password is reset between the desktop's code and its swap                | Refused                                                      |
+| The service is killed after it writes a code, before it sends the email    | The email goes once the service is back                      |
+| An account with two-factor on signs in with its password and authenticator | It gets a session, a token and a yes                         |
 
 ## Decisions
 

@@ -336,7 +336,6 @@ moves of one answer happen in their order.
 ## Decisions
 
 - **The engine moves from event to event, on whole-number time,** with no hidden breakpoints.
-- **When two skills are due at the same moment, the avatars' side goes first.**
 - **Fight events are few, and the lead decides each new one.**
 
 ## Designer's calls and assumptions
