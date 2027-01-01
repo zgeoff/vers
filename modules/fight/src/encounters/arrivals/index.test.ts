@@ -92,13 +92,30 @@ test('it restarts the avatar when a wolf arrives and no other was living', () =>
 
   stage.advance(1700);
 
-  expect(stage.readSnapshot()).toMatchObject({
-    encounter: { group: 1, progress: '3 s left' },
-    fighters: [
-      { id: 'avatar-0', next: { skillID: 'strike', readyAtMs: 2700 } },
-      { id: 'group-1-enemy-0', next: { skillID: 'weapon', readyAtMs: 2700 } },
+  const snapshot = stage.readSnapshot();
+
+  expect({
+    encounter: snapshot.encounter,
+    next: snapshot.fighters.map((fighter) => [
+      fighter.id,
+      fighter.next.skillID,
+      fighter.next.readyAtMs,
+    ]),
+  }).toStrictEqual({
+    encounter: { progress: '3 s left' },
+    next: [
+      ['avatar-0', 'strike', 2700],
+      ['group-1-enemy-0', 'weapon', 2700],
     ],
   });
+});
+
+test('it refuses a saved fight that sends two enemies at once', () => {
+  const ctx = setupTest();
+  const input = ctx.buildInput({});
+  const encounter = { ...input.encounter, groups: [input.encounter.groups.flat()] };
+
+  expect(() => createStage([], { ...input, encounter })).toThrow('Expected one enemy at a time');
 });
 
 test('it drops a wolf from the snapshot when it dies after a later one arrived', () => {

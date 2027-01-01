@@ -178,15 +178,8 @@
                                     },
                                     "encounter": {
                                       "type": "object",
-                                      "properties": {
-                                        "group": {
-                                          "type": "integer",
-                                          "minimum": -9007199254740991,
-                                          "maximum": 9007199254740991
-                                        },
-                                        "progress": { "type": "string" }
-                                      },
-                                      "required": ["group", "progress"],
+                                      "properties": { "progress": { "type": "string" } },
+                                      "required": ["progress"],
                                       "additionalProperties": false
                                     },
                                     "fighters": {

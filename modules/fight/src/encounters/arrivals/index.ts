@@ -28,6 +28,11 @@ export function createArrivals() {
     start(definition, maximumMs) {
       const lastsMs = definition.lastsMs;
 
+      invariant(
+        definition.groups.every((group) => group.length === 1),
+        'Expected one enemy at a time',
+      );
+
       invariant(isDuration(definition.everyMs), 'Invalid time between arrivals');
       invariant(isDuration(lastsMs) && lastsMs <= maximumMs, 'Invalid encounter duration');
 

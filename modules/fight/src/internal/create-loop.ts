@@ -101,7 +101,7 @@ export function createLoop(
   let latest: ReadonlySet<Fighter> = new Set();
 
   let enemies: ReadonlyArray<Fighter> = [];
-  let fighters: ReadonlyArray<Fighter> = [];
+  let fighters: ReadonlyArray<Fighter> = avatars;
   let asking: Booking | null = null;
   let isAskDue = false;
   let pending = 0;
@@ -460,7 +460,11 @@ export function createLoop(
 
     if (!started) {
       started = true;
-      onMoment?.({ kind: 'enemies-arrived', group: 0, atUs });
+
+      if (groups > 0) {
+        onMoment?.({ kind: 'enemies-arrived', group: 0, atUs });
+      }
+
       checkListener();
     }
 
@@ -530,7 +534,6 @@ export function createLoop(
     readSnapshot: () => ({
       atMs: toMs(atUs),
       encounter: {
-        group: groups - 1,
         progress: encounter.formatProgress({
           atUs,
           enemiesLiving: enemies.filter((enemy) => isAlive(enemy)).length,

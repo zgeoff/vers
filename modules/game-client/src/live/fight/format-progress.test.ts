@@ -9,7 +9,7 @@ test('it shows the progress of the fight, and counts the enemies that still stan
 test('it says that the next fight of a repeat is on its way, in place of the enemies left', () => {
   const won = buildMockFrame({
     end: 'won',
-    frame: { encounter: { group: 1, progress: '2 of 2 waves cleared' } },
+    frame: { encounter: { progress: '2 of 2 waves cleared' } },
   });
 
   expect(formatProgress(won, true)).toBe('2 of 2 waves cleared · The next fight is about to start');

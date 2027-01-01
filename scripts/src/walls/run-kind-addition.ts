@@ -35,7 +35,6 @@ export async function runKindAddition(root: string): Promise<Array<Fault>> {
 
 async function runKindChecks(_copy: string, run: RunInCopy): Promise<Array<Fault>> {
   const steps = [
-    ['scripts/src/bin/write-game-image.ts'],
     ['run', 'typecheck'],
     ['run', 'walls'],
     ['testing/foundation/src/bin/pay-fight.ts', activity.id],

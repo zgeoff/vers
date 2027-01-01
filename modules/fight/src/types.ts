@@ -76,9 +76,6 @@ export interface StageSnapshot {
 }
 
 export interface EncounterView {
-  // the last group to arrive, from 0
-  readonly group: number;
-
   // in the words of the kind, such as "1 of 4 waves cleared"
   readonly progress: string;
 }

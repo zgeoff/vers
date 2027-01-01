@@ -1,5 +1,74 @@
 import { expect, test } from 'bun:test';
+import { buildChains, isJson, runReplay } from '@vers/rules/fixtures';
+import invariant from 'tiny-invariant';
+import { readRules } from './read-rules';
 import { runRulesBuild } from './run-rules-build';
+
+test('it plays a kind of fight that one more line in the list adds, from before any enemy comes', async () => {
+  const file = await runRulesBuild([
+    {
+      name: 'add-a-kind',
+      setup(builder) {
+        builder.onLoad(
+          { filter: /\/modules\/fight\/src\/encounters\/index[.]ts$/u },
+          async (args) => {
+            const list = await Bun.file(args.path).text();
+
+            const line = "export { createAmbush } from '../test-utils/ambush/index';";
+
+            return { contents: `${list}${line}`, loader: 'ts' };
+          },
+        );
+      },
+    },
+  ]);
+
+  const rules = await readRules(file.source);
+
+  const starter = buildChains().find((chain) => chain.name === 'starter');
+
+  invariant(starter);
+
+  const opened = JSON.stringify(runReplay(rules, starter).opening.stated.core);
+
+  const ambushed: unknown = JSON.parse(
+    opened.replace('"kind":"waves"', '"kind":"ambush","afterMs":3000'),
+  );
+
+  invariant(isJson(ambushed));
+
+  const saved = rules.readCore(ambushed).openStage;
+
+  invariant(saved);
+
+  const arrivals: Array<number> = [];
+
+  const stage = rules.createStage(saved.input, {
+    onMoment: (moment) => {
+      if (moment.kind === 'enemies-arrived') {
+        arrivals.push(moment.atUs);
+      }
+    },
+  });
+
+  stage.advance(1000);
+
+  const waiting = stage.readSnapshot();
+
+  stage.advance(60_000);
+
+  expect({
+    waiting: [waiting.encounter.progress, waiting.fighters.map((fighter) => fighter.id)],
+    arrivals,
+    end: stage.readOutcome().end,
+    progress: stage.readSnapshot().encounter.progress,
+  }).toStrictEqual({
+    waiting: ['An ambush waits for 3000 ms', ['avatar-0']],
+    arrivals: [3_000_000],
+    end: 'won',
+    progress: 'Ambushed',
+  });
+});
 
 test('it builds the same single portable file twice', async () => {
   const first = await runRulesBuild();

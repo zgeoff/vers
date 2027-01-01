@@ -2348,6 +2348,7 @@
         "@vers/rules": "workspace:*",
         "@vers/scripts": "workspace:*",
         "@vers/stats": "workspace:*",
+        "tiny-invariant": "catalog:",
         "zod": "catalog:",
       },
       "devDependencies": {

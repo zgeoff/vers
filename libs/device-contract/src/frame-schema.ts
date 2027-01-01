@@ -35,7 +35,7 @@ const tallySchema = z.strictObject({
   figures: toListSchema(z.array(figureSchema)),
 });
 
-const encounterSchema = z.strictObject({ group: z.int(), progress: z.string() });
+const encounterSchema = z.strictObject({ progress: z.string() });
 
 export const frameSchema = z.strictObject({
   atMs: z.int(),

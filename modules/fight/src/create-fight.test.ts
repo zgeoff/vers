@@ -105,7 +105,7 @@ test('it shows partial progress, starting life and additive damage without rewin
   }).toStrictEqual({
     snapshot: {
       atMs: 400,
-      encounter: { group: 0, progress: '0 of 1 waves cleared' },
+      encounter: { progress: '0 of 1 waves cleared' },
       total: { xp: 0, drops: [], figures: [] },
       fighters: [
         {

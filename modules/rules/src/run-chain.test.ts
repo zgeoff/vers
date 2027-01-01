@@ -307,11 +307,12 @@ test('it checks the encounter against the opening entry size before making a sta
   }
 
   const replay = runReplay(rules, { ...chain, content: small.data });
+  const encounter = rules.readCore(replay.opening.stated.core).openStage?.input.encounter;
 
-  expect(rules.readCore(replay.opening.stated.core).openStage?.input.encounter).toMatchObject({
-    kind: 'waves',
-    groups: [[{ kind: 'wolf' }, { kind: 'wolf' }, { kind: 'wolf' }]],
-  });
+  expect({
+    kind: encounter?.kind,
+    groups: encounter?.groups.map((group) => group.map((enemy) => enemy.kind)),
+  }).toStrictEqual({ kind: 'waves', groups: [['wolf', 'wolf', 'wolf']] });
 
   expect(parse(1000).success).toBe(false);
 });
