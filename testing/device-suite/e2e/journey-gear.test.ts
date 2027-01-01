@@ -18,10 +18,10 @@ async function setupTest() {
     ),
   }));
 
-  // four hits each, and too weak to win
+  // too weak to win, and soon dead, because a page that draws in software plays a long fight slowly
   const archetypes = content.encounter.archetypes.map((enemy) => ({
     ...enemy,
-    baseLife: 60,
+    baseLife: 15,
     skills: enemy.skills.map((skill) => ({ ...skill, leastMilli: 1000, mostMilli: 1000 })),
   }));
 

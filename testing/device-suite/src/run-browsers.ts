@@ -9,8 +9,8 @@ import { writePlayPages } from './play-page/write-play-pages';
 const LIMIT_MS = 30_000;
 
 // a page draws its map in software on a host with no graphics card, and the slowest test of it takes
-// 45 seconds in Chromium on CI
-const PAGE_LIMIT_MS = 90_000;
+// 60 seconds in Chromium on CI
+const PAGE_LIMIT_MS = 120_000;
 const pages = mkdtempSync(join(tmpdir(), 'vers-play-pages-'));
 
 await writePlayPages(pages);
