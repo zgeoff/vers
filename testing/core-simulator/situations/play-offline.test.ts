@@ -195,7 +195,7 @@ test('it plays one day of two days away, and the game takes all of it', async ()
     expect(world.replies.map((reply) => reply.outcome.kind)).not.toContain('wait');
     expect(landed.news.timeLeftMs).toBe(86_400_000 - landedMs);
     expect(again).toStrictEqual({ kind: 'sent' });
-    expect(same.tipEntryID).toBe(landed.tipEntryID);
+    expect(same.lastStoredID).toBe(landed.lastStoredID);
     expect(same.news.timeLeftMs).toBe(landed.news.timeLeftMs);
   });
 });
@@ -237,7 +237,7 @@ test('it sends a long time away in one go when the first reply takes a second', 
 
       expect(sent).toStrictEqual({ kind: 'sent' });
       expect(again).toStrictEqual({ kind: 'sent' });
-      expect(same.tipEntryID).toBe(landed.tipEntryID);
+      expect(same.lastStoredID).toBe(landed.lastStoredID);
       expect(same.news.timeLeftMs).toBe(landed.news.timeLeftMs);
     },
   );

@@ -12,6 +12,7 @@ export async function readAnswer<Value>(
 ): Promise<Value> {
   let interrupted = false;
   let isLate = false;
+  let status: number | null = null;
 
   const answer = await run({
     url: `${peer.origin}/players`,
@@ -20,7 +21,7 @@ export async function readAnswer<Value>(
       const call = request.url.slice(request.url.lastIndexOf('/') + 1);
 
       request.signal.addEventListener('abort', () => {
-        isLate = true;
+        isLate = status === null || status === 200;
       });
 
       const token = await peer.createToken(pickTokenUse(call));
@@ -29,6 +30,7 @@ export async function readAnswer<Value>(
 
       const reply = await peer.send(request);
 
+      status = reply.status;
       interrupted = isFenced(reply);
 
       return reply;

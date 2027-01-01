@@ -41,8 +41,6 @@ export interface Controls {
   // a run that jumps minutes ahead would time out each call in flight, so a test asks for them
   hasDeadlines?: boolean;
   beforeCloseReply?: (service: 'keys' | 'replay', id: string, kind: string) => Promise<void>;
-
-  // runs while a player's call is on its way to the game, named as its route is
   beforeCall?: (call: string) => Promise<void>;
   takeDevice?: Hook<'takeDevice'>;
   deliver?: Hook<'deliver'>;
@@ -132,6 +130,8 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
         const call = sent.url.slice(sent.url.lastIndexOf('/') + 1);
 
         await controls.beforeCall?.(call);
+
+        sent.signal.throwIfAborted();
 
         const reply = await services.send(sent);
 

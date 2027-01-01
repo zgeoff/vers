@@ -5,11 +5,12 @@ import { createClock } from '../create-clock';
 import { LateCallError } from './late-call-error';
 import { readAnswer } from './read-answer';
 
-test('it tells a call that time ran out on from one that the game failed', async () => {
+function setupTest() {
   const clock = createClock(0);
   const sent = Promise.withResolvers<void>();
+  const reply = Promise.withResolvers<Response>();
 
-  const late = readAnswer(
+  const answer = readAnswer(
     {
       origin: 'http://127.0.0.1:1',
       clock,
@@ -17,26 +18,37 @@ test('it tells a call that time ran out on from one that the game failed', async
       send: () => {
         sent.resolve();
 
-        return new Promise(() => {});
+        return reply.promise;
       },
     },
     (options) => createGameClient({ ...options, statNames }).listAvatars(),
   );
 
-  await sent.promise;
+  return { clock, sent: sent.promise, reply, answer };
+}
 
-  clock.jump(15_000);
+test('it throws a late call as one', async () => {
+  const ctx = setupTest();
 
-  const failed = readAnswer(
-    {
-      origin: 'http://127.0.0.1:1',
-      clock,
-      createToken: () => Promise.resolve('token'),
-      send: () => Promise.resolve(new Response(null, { status: 500 })),
-    },
-    (options) => createGameClient({ ...options, statNames }).listAvatars(),
-  );
+  await ctx.sent;
 
-  await expect(late).rejects.toBeInstanceOf(LateCallError);
-  await expect(failed).rejects.not.toBeInstanceOf(LateCallError);
+  ctx.clock.jump(15_000);
+
+  await expect(ctx.answer).rejects.toBeInstanceOf(LateCallError);
+});
+
+test('it never calls a failed call late, even when time runs out as the failure arrives', async () => {
+  const ctx = setupTest();
+
+  await ctx.sent;
+
+  ctx.reply.resolve(new Response(null, { status: 500 }));
+
+  // the failure has arrived, and the client's timer still runs
+  await Promise.resolve();
+  await Promise.resolve();
+
+  ctx.clock.jump(15_000);
+
+  await expect(ctx.answer).rejects.not.toBeInstanceOf(LateCallError);
 });
