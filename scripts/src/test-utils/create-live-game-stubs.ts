@@ -34,7 +34,7 @@ export function createLiveGameStubs(directory: string, game: StubbedGame) {
             process.exit(1);
           }
 
-          return fetch(new Request(new URL(url.pathname + url.search, ${JSON.stringify(game.url)}), request));
+          return fetch(new Request(new URL(url.pathname + url.search, ${JSON.stringify(game.url)}), request), { proxy: false });
         },
       });
     `,
