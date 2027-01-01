@@ -381,8 +381,9 @@ interface FeatureScreen {
 
 ## Remove a feature
 
-1. Delete the feature's module, contract, screen, tests and content. Remove any module that joins it
-   to another.
+1. Delete the feature's module, contract, screen, tests and content. Its simulator tests are in
+   `testing/<name>-suite/`, and its browser tests in `apps/web/e2e/<name>/`. Remove any module that
+   joins it to another.
 2. Remove the deleted packages from the manifests that register them. Refresh the lockfile with
    `bun install`.
 3. Run `bun run walls --write`. Check that the feature and its screens disappear from the active

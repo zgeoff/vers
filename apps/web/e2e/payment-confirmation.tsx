@@ -1,67 +1,61 @@
 import { Button } from '@vers/design-system';
 import type { ScreenProvider } from '@vers/game-client/screens';
+import { movesSchema } from '@vers/ledger-contract';
+import type { Ask, Move } from '@vers/ledger-contract';
 import { systemClock } from '@zgeoff/std';
 import type { ComponentProps, ReactNode } from 'react';
 import { useLayoutEffect, useRef, useState } from 'react';
+import { P, match } from 'ts-pattern';
 import { z } from 'zod';
 import { post } from './activity-request';
 
-interface Offer {
-  reason: string;
-  key: string;
-  item: string;
-  price: number;
+interface Payment {
+  ask: Ask;
   feature: string;
   resolve: (accept: boolean) => void;
 }
 
-export interface SaleScope {
+export interface PaymentScope {
   signal: AbortSignal;
-  show: (offer: Offer) => void;
+  show: (payment: Payment) => void;
 }
 
-interface SaleConfirmationProps {
+interface PaymentConfirmationProps {
   avatarID: string;
   avatarName: string;
   gear: ReadonlyArray<{ id: string; base: string }>;
   children: ReactNode;
-  onScope: (scope: SaleScope | undefined) => void;
+  onScope: (scope: PaymentScope | undefined) => void;
 }
 
-export function SaleConfirmation(props: SaleConfirmationProps) {
-  const [offer, setOffer] = useState<Offer>();
+export function PaymentConfirmation(props: PaymentConfirmationProps) {
+  const [payment, setPayment] = useState<Payment>();
   const summary = useRef<HTMLElement>(null);
 
   useLayoutEffect(() => {
-    if (offer) {
+    if (payment) {
       summary.current?.focus();
     }
-  }, [offer]);
-
-  const base = props.gear.find((item) => item.id === offer?.item)?.base;
-
-  const title = base
-    ?.replaceAll('-', ' ')
-    .replaceAll(/\b[a-z]/gu, (letter) => letter.toUpperCase());
+  }, [payment]);
 
   const onScope = props.onScope;
 
   useLayoutEffect(() => {
     let scope = new AbortController();
 
-    onScope({ signal: scope.signal, show: setOffer });
+    onScope({ signal: scope.signal, show: setPayment });
 
     const interrupt = () => {
       scope.abort();
 
-      setOffer(undefined);
+      setPayment(undefined);
     };
 
     const restore = () => {
       if (scope.signal.aborted) {
         scope = new AbortController();
 
-        onScope({ signal: scope.signal, show: setOffer });
+        onScope({ signal: scope.signal, show: setPayment });
       }
     };
 
@@ -80,9 +74,9 @@ export function SaleConfirmation(props: SaleConfirmationProps) {
 
   return (
     <>
-      {offer && (
+      {payment && (
         <section
-          aria-label="Sale confirmation"
+          aria-label="Payment confirmation"
           style={{
             display: 'grid',
             gap: '0.5rem',
@@ -93,57 +87,84 @@ export function SaleConfirmation(props: SaleConfirmationProps) {
           }}
         >
           <h2 style={{ fontSize: '1.125rem', fontWeight: 700 }}>
-            Sell {title ?? offer.item} for {offer.price} gold?
+            Agree to this for {props.avatarName}?
           </h2>
-          <p>The item will leave {props.avatarName}’s inventory.</p>
+          <ul>
+            {payment.ask.moves.map((move) => {
+              const text = describeMove(move, props.gear);
+
+              return <li key={text}>{text}</li>;
+            })}
+          </ul>
           <details>
             <summary ref={summary} style={{ cursor: 'pointer', paddingBlock: '0.5rem' }}>
               Transaction details
             </summary>
-            <p>Burn {title ?? offer.item}</p>
-            <p>Give {offer.price} gold from faucet</p>
             <dl style={{ fontSize: '0.8125rem', whiteSpace: 'pre-wrap', userSelect: 'text' }}>
-              <dt style={{ fontWeight: 700, marginTop: '0.375rem' }}>
-                Avatar (actor, owner and recipient)
-              </dt>
+              <dt style={{ fontWeight: 700, marginTop: '0.375rem' }}>Avatar</dt>
               <dd>{props.avatarID}</dd>
-              <dt style={{ fontWeight: 700, marginTop: '0.375rem' }}>Item ID and sale key</dt>
-              <dd>{offer.key}</dd>
-              <dt style={{ fontWeight: 700, marginTop: '0.375rem' }}>Reason</dt>
-              <dd>{offer.reason}</dd>
+              <dt style={{ fontWeight: 700, marginTop: '0.375rem' }}>Key</dt>
+              <dd>{payment.ask.key}</dd>
               <dt style={{ fontWeight: 700, marginTop: '0.375rem' }}>Feature</dt>
-              <dd>{offer.feature}</dd>
+              <dd>{payment.feature}</dd>
             </dl>
           </details>
           <Button
             onClick={() => {
-              setOffer(undefined);
+              setPayment(undefined);
 
-              offer.resolve(true);
+              payment.resolve(true);
             }}
           >
-            Confirm sale
+            Confirm
           </Button>
           <Button
             onClick={() => {
-              setOffer(undefined);
+              setPayment(undefined);
 
-              offer.resolve(false);
+              payment.resolve(false);
             }}
           >
             Cancel
           </Button>
         </section>
       )}
-      <div hidden={Boolean(offer)}>{props.children}</div>
+      <div hidden={Boolean(payment)}>{props.children}</div>
     </>
   );
 }
 
+function describeMove(move: Move, gear: PaymentConfirmationProps['gear']) {
+  return match(move)
+    .with({ kind: 'burn' }, (burn) => `Burn ${describeGoods(burn.goods, gear)}`)
+    .with(
+      { kind: 'give', from: { kind: 'faucet' } },
+      (give) => `Give ${describeGoods(give.goods, gear)}: ${give.from.reason}`,
+    )
+    .with({ kind: 'give' }, (give) => `Give ${describeGoods(give.goods, gear)}`)
+    .with({ kind: P.union('craft', 'hold', 'sell', 'release') }, (other) => JSON.stringify(other))
+    .exhaustive();
+}
+
+function describeGoods(
+  goods: Extract<Move, { kind: 'burn' }>['goods'],
+  gear: PaymentConfirmationProps['gear'],
+) {
+  const items = goods.items.map((itemID) => {
+    const base = gear.find((item) => item.id === itemID)?.base ?? itemID;
+
+    return base.replaceAll('-', ' ');
+  });
+
+  const counts = goods.counts.map((count) => `${count.amount} ${count.name}`);
+
+  return [...items, ...counts].join(', ');
+}
+
 type Pay = ComponentProps<typeof ScreenProvider>['value']['payWithYes'];
 
-export function createSaleHandler(
-  current: () => SaleScope | undefined,
+export function createPaymentHandler(
+  current: () => PaymentScope | undefined,
   avatarID: string,
   connected: () => boolean,
 ): Pay {
@@ -165,7 +186,7 @@ export function createSaleHandler(
         return { kind: 'cancelled' };
       }
 
-      const ask = await confirmSale(scope, avatarID, feature, answer);
+      const ask = await confirmPayment(scope, feature, answer);
 
       if (!ask || scope.signal.aborted || !connected()) {
         return { kind: 'cancelled' };
@@ -216,34 +237,9 @@ function isFinal<T extends { kind: string }>(
   return answer.kind !== 'needs-yes';
 }
 
-async function confirmSale(scope: SaleScope, avatarID: string, feature: string, answer: unknown) {
-  const avatar = z.strictObject({ kind: z.literal('avatar'), avatarID: z.literal(avatarID) });
-  const items = z.tuple([z.string()]);
-  const gold = z.strictObject({ name: z.literal('gold'), amount: z.int().positive() });
-  const counts = z.tuple([gold]);
-
-  const burn = z.strictObject({
-    kind: z.literal('burn'),
-    from: avatar,
-    goods: z.strictObject({ items, counts: z.tuple([]) }),
-  });
-
-  const faucet = z.strictObject({ kind: z.literal('faucet'), reason: z.string().min(1) });
-
-  const give = z.strictObject({
-    kind: z.literal('give'),
-    from: faucet,
-    to: avatar,
-    goods: z.strictObject({ counts, items: z.tuple([]) }),
-  });
-
-  const quote = z.strictObject({ key: z.string().min(1), moves: z.tuple([burn, give]) });
+async function confirmPayment(scope: PaymentScope, feature: string, answer: unknown) {
+  const quote = z.strictObject({ key: z.string().min(1), moves: movesSchema });
   const ask = z.object({ ask: quote }).parse(answer).ask;
-  const terms = ask.moves;
-
-  if (feature !== 'shop' || ask.key !== terms[0].goods.items[0]) {
-    throw new Error('Unexpected sale');
-  }
 
   const accepted = await new Promise<boolean>((resolve) => {
     const cancel = () => {
@@ -253,10 +249,7 @@ async function confirmSale(scope: SaleScope, avatarID: string, feature: string, 
     scope.signal.addEventListener('abort', cancel, { once: true });
 
     scope.show({
-      reason: terms[1].from.reason,
-      key: ask.key,
-      item: terms[0].goods.items[0],
-      price: terms[1].goods.counts[0].amount,
+      ask,
       feature,
       resolve(value) {
         scope.signal.removeEventListener('abort', cancel);

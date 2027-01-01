@@ -8,7 +8,7 @@ import { ScreenProvider, screens } from '@vers/game-client/screens';
 import { statNames } from '@vers/stats/names';
 import { ignoreRejection, systemClock } from '@zgeoff/std';
 import { createContext, useContext, useEffect, useState } from 'react';
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps, ComponentType, ReactNode } from 'react';
 import { Activity, ActivityContext } from '../src/fight/activity';
 import type { FightFrame } from '../src/fight/types';
 import { mountPreview } from '../src/mount-preview';
@@ -21,8 +21,8 @@ import {
   useVisitStatus,
 } from './activity-request';
 import { checkClose, createActivityRules, readClose } from './create-activity-rules';
-import { SaleConfirmation, createSaleHandler } from './sale-confirmation';
-import type { SaleScope } from './sale-confirmation';
+import { PaymentConfirmation, createPaymentHandler } from './payment-confirmation';
+import type { PaymentScope } from './payment-confirmation';
 import { trackVisibility } from './track-visibility';
 import { refreshProgress, useActivityProgress } from './use-activity-progress';
 import { useDeviceSleep } from './use-device-sleep';
@@ -225,13 +225,13 @@ const visibility = trackVisibility({
   time: () => now,
 });
 
-let confirmation: SaleScope | undefined;
+let confirmation: PaymentScope | undefined;
 
-function setConfirmation(scope: SaleScope | undefined) {
+function setConfirmation(scope: PaymentScope | undefined) {
   confirmation = scope;
 }
 
-let salePending: Promise<unknown> | undefined;
+const pendingCalls = new Set<Promise<unknown>>();
 
 const host: ComponentProps<typeof ScreenProvider>['value'] = {
   avatarID,
@@ -242,24 +242,21 @@ const host: ComponentProps<typeof ScreenProvider>['value'] = {
   },
   async call(sent) {
     const response = features.call(sent);
-    const isSale = sent.feature === 'shop' && sent.name === 'sell';
 
-    if (isSale) {
-      salePending = response;
+    pendingCalls.add(response);
+
+    try {
+      const answer = await response;
+
+      return answer.kind === 'answered' ? answer.value : { kind: 'unknown' };
+    } finally {
+      pendingCalls.delete(response);
     }
-
-    const answer = await response;
-
-    if (isSale) {
-      salePending = undefined;
-    }
-
-    return answer.kind === 'answered' ? answer.value : { kind: 'unknown' };
   },
   askForNews: () => {
     ignoreRejection(device.askForNews(), 'The next device wake checks again');
   },
-  payWithYes: createSaleHandler(
+  payWithYes: createPaymentHandler(
     () => confirmation,
     avatarID,
     () => connected,
@@ -360,11 +357,14 @@ const progressOptions = {
   connected: () => connected,
 };
 
+const featureScreens: Readonly<Record<string, { title: string; Page: ComponentType }>> = screens;
+
 function useJourney() {
   const [hold, setHold] = useState(false);
   const [disconnect, setDisconnect] = useState(true);
   const sleep = useDeviceSleep(() => visibility.flush(), restart);
-  const [shop, setShop] = useState(false);
+  const [openName, setOpenName] = useState<string>();
+  const open = openName === undefined ? undefined : featureScreens[openName];
   const [frame, setFrame] = useState<FightFrame>();
   const [busy, setBusy] = useState(false);
   const progress = useActivityProgress(progressOptions);
@@ -402,9 +402,9 @@ function useJourney() {
   return (
     <div className="preview-column">
       <ScreenProvider value={host}>
-        {shop ? (
-          <ScreenLayout title="Shop">
-            <SaleConfirmation
+        {open ? (
+          <ScreenLayout title={open.title}>
+            <PaymentConfirmation
               avatarName={avatarName}
               gear={progress.gear}
               avatarID={avatarID}
@@ -413,16 +413,16 @@ function useJourney() {
               <nav style={{ marginBottom: '1rem' }}>
                 <Button
                   onClick={act(async () => {
-                    setShop(false);
+                    setOpenName(undefined);
 
-                    await Promise.allSettled([salePending]);
+                    await Promise.allSettled(pendingCalls);
                   })}
                 >
                   Back to Activity
                 </Button>
               </nav>
-              <screens.shop.Page />
-            </SaleConfirmation>
+              <open.Page />
+            </PaymentConfirmation>
           </ScreenLayout>
         ) : (
           <ActivityContext
@@ -486,10 +486,6 @@ function useJourney() {
                     </Button>
                   )}
                   {progress.state === 'running' && sleep.control}
-                  {progress.state === 'paid' && progress.ledger.items === 1 && (
-                    <p>Rusty Sword ready to sell</p>
-                  )}
-                  {progress.state === 'paid' && progress.ledger.gold > 0 && <p>Rusty Sword sold</p>}
                   {frame && progress.state !== 'running' && progress.state !== 'paused' && (
                     <Button disabled={busy} onClick={act(restart)}>
                       Restart device
@@ -513,16 +509,18 @@ function useJourney() {
                       Resume proof
                     </Button>
                   )}
-                  {progress.state === 'paid' && (
-                    <Button
-                      disabled={busy}
-                      onClick={() => {
-                        setShop(true);
-                      }}
-                    >
-                      Shop
-                    </Button>
-                  )}
+                  {progress.state === 'paid' &&
+                    Object.entries(featureScreens).map(([name, screen]) => (
+                      <Button
+                        key={name}
+                        disabled={busy}
+                        onClick={() => {
+                          setOpenName(name);
+                        }}
+                      >
+                        {screen.title}
+                      </Button>
+                    ))}
                 </>
               ),
             }}

@@ -15,7 +15,7 @@ const summary = z.object({
 });
 
 export async function watchSummary(page: Page, loss: string) {
-  if (loss !== 'none' && loss !== 'twice') {
+  if (loss !== 'none' && loss !== 'hidden') {
     return;
   }
 
@@ -66,7 +66,7 @@ export async function checkReturn(page: Page, loss: string) {
     expect(cold.closes).toMatchObject([{ absenceID: null, seen: true }]);
   }
 
-  if (loss !== 'twice') {
+  if (loss !== 'hidden') {
     return null;
   }
 
@@ -108,7 +108,7 @@ export async function checkReturn(page: Page, loss: string) {
 }
 
 export async function hidePage(page: Page, loss: string) {
-  if (loss !== 'twice') {
+  if (loss !== 'hidden') {
     return;
   }
 

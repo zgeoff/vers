@@ -2076,12 +2076,12 @@
         "@vers/game-http": "workspace:*",
         "@vers/keys": "workspace:*",
         "@vers/ledger-checks": "workspace:*",
+        "@vers/ledger-contract": "workspace:*",
         "@vers/play": "workspace:*",
         "@vers/replay": "workspace:*",
         "@vers/rules": "workspace:*",
         "@vers/rules-file": "workspace:*",
         "@vers/service-http": "workspace:*",
-        "@vers/shop-contract": "workspace:*",
         "@vers/sqlite": "workspace:*",
         "@vers/sqlite-bun": "workspace:*",
         "@vers/stats": "workspace:*",
@@ -2143,6 +2143,7 @@
       "dependencies": {
         "@vers/accounts": "workspace:*",
         "@vers/caller": "workspace:*",
+        "@vers/feature-contract": "workspace:*",
         "@vers/features": "workspace:*",
         "@vers/game": "workspace:*",
         "@vers/game-contract": "workspace:*",
@@ -2152,6 +2153,7 @@
         "@vers/service-http": "workspace:*",
         "@vers/web": "workspace:*",
         "jose": "catalog:",
+        "zod": "catalog:",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -2162,6 +2164,7 @@
         "@vers/feature": "workspace:*",
         "@vers/game-http": "workspace:*",
         "@vers/keys-http": "workspace:*",
+        "@vers/ledger-contract": "workspace:*",
         "@vers/local-game": "workspace:*",
         "@vers/play": "workspace:*",
         "@vers/replay-http": "workspace:*",
@@ -2178,7 +2181,6 @@
         "@zgeoff/std": "catalog:",
         "@zgeoff/testing": "catalog:",
         "typescript": "catalog:",
-        "zod": "catalog:",
       },
     },
     "testing/ledger-checks": {
@@ -2358,6 +2360,20 @@
         "typescript": "catalog:",
       },
     },
+    "testing/shop-suite": {
+      "name": "@vers/shop-suite",
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@vers/core-simulator": "workspace:*",
+        "@vers/shop-contract": "workspace:*",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "tiny-invariant": "catalog:",
+        "typescript": "catalog:",
+        "zod": "catalog:",
+      },
+    },
     "testing/sqlite-test": {
       "name": "@vers/sqlite-test",
       "dependencies": {
@@ -2384,6 +2400,7 @@
         "@vers/accounts-contract": "workspace:*",
         "@vers/caller": "workspace:*",
         "@vers/canonical-json": "workspace:*",
+        "@vers/feature-contract": "workspace:*",
         "@vers/game-http": "workspace:*",
         "@vers/ledger": "workspace:*",
         "@vers/ledger-contract": "workspace:*",
@@ -2392,12 +2409,15 @@
         "@vers/sqlite": "workspace:*",
         "@vers/sqlite-bun": "workspace:*",
         "@vers/stats": "workspace:*",
+        "@zgeoff/std": "catalog:",
         "jose": "catalog:",
+        "zod": "catalog:",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
         "@vers/accounts-http": "workspace:*",
+        "@zgeoff/bun-test-extended": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -3995,6 +4015,8 @@
     "@vers/shop": ["@vers/shop@workspace:modules/shop"],
 
     "@vers/shop-contract": ["@vers/shop-contract@workspace:libs/shop-contract"],
+
+    "@vers/shop-suite": ["@vers/shop-suite@workspace:testing/shop-suite"],
 
     "@vers/sim-registry": ["@vers/sim-registry@workspace:libs/data/sim-registry"],
 

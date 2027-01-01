@@ -19,7 +19,7 @@ import { createMemoryStorage } from '@vers/device/storage';
 import type { DeliverInput, DeliverReply, PlayerCalls, Proof, Reward } from '@vers/play/contract';
 import { createFakeRulesFiles } from '@vers/rules-file/fake';
 import { PLAY_FORMAT } from '@vers/rules/contract';
-import { createShopCall } from './create-shop-call';
+import { createFeatureCall } from './create-feature-call';
 import { LateCallError } from './src/calls/late-call-error.ts';
 import { readGameCall } from './src/calls/read-game-call.ts';
 import { createClock } from './src/create-clock';
@@ -481,7 +481,8 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
     };
 
     return {
-      shop: createShopCall(services, id, () => connected),
+      callFeature: createFeatureCall(services, id, () => connected),
+      burnItem: (itemID: string) => services.burnItem(id, itemID),
       createSecondAvatar: () => createAvatar('Ash'),
       proofs: services.proofs,
       clears: services.clears,

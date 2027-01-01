@@ -6,7 +6,7 @@ const executablePath =
   (existsSync('/usr/local/bin/chromium') ? '/usr/local/bin/chromium' : undefined);
 
 export default defineConfig({
-  testMatch: ['**/fight.spec.ts', '**/activity.spec.ts', '**/lifecycle.spec.ts'],
+  testMatch: ['**/fight.spec.ts', '**/activity.spec.ts', '**/lifecycle.spec.ts', '*/**/*.spec.ts'],
   workers: 1,
   outputDir: '../.preview-test-results',
   projects: [
