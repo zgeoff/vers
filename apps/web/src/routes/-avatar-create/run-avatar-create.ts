@@ -16,7 +16,7 @@ export async function runAvatarCreate(formData: FormData): Promise<AvatarCreateR
 
   if (!submission.success) {
     return {
-      fieldErrors: toFieldErrors(submission.error, ['mode', 'name']),
+      fieldErrors: toFieldErrors(submission.error, AvatarCreateFormSchema.keyof().options),
       status: 'invalid-fields',
     };
   }

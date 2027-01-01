@@ -7,7 +7,7 @@ test('it removes a registered satellite', () => {
   registerSatellite('avatar', 'viewer');
   removeSatellite('avatar');
 
-  expect(useSatelliteStore.getState().satellites.has('avatar')).toBeFalse();
+  expect(useSatelliteStore.getState().satellites).toStrictEqual(new Map());
 });
 
 test('it leaves other satellites untouched', () => {
@@ -15,11 +15,12 @@ test('it leaves other satellites untouched', () => {
   registerSatellite('item', 'inspector');
   removeSatellite('avatar');
 
-  expect(useSatelliteStore.getState().satellites.has('item')).toBeTrue();
+  expect(useSatelliteStore.getState().satellites).toStrictEqual(new Map([['item', 'inspector']]));
 });
 
-test('it does nothing when the id was never registered', () => {
-  expect(() => {
-    removeSatellite('missing');
-  }).not.toThrow();
+test('it changes nothing when the id was never registered', () => {
+  registerSatellite('avatar', 'viewer');
+  removeSatellite('missing');
+
+  expect(useSatelliteStore.getState().satellites).toStrictEqual(new Map([['avatar', 'viewer']]));
 });
