@@ -4,12 +4,13 @@ import { isRules } from '@vers/rules/contract';
 import { buildChains, playChains, runReplay } from '@vers/rules/fixtures';
 import { createClientOptions, readSettings } from '@vers/service-http';
 import { statNames } from '@vers/stats/names';
-import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
+import { createKeys } from '@vers/test-signer/create-keys';
 import { checkAdmission } from './admission/check-admission';
 import { checkChangedChain } from './admission/check-changed-chain';
+import { runProcessTrial } from './processes/run-process-trial';
 import { checkLongestStage } from './replay/check-longest-stage';
-import { runProcessTrial } from './run-process-trial';
 import { checkSignIn } from './sign-in/check-sign-in';
+import { reservePort } from './utils/reserve-port';
 
 const [binary, path, hash, recorded, mode] = Bun.argv.slice(2);
 
@@ -19,14 +20,14 @@ if (binary === undefined || path === undefined || hash === undefined || recorded
 
 const deadlines = mode === 'service-deadlines';
 
-const keys = await generateKeyPair('Ed25519', { extractable: true });
+const keys = await createKeys();
 
 const publicKeys = JSON.stringify({
   players: [],
   yeses: [],
   services: {
     features: [],
-    game: [await exportSPKI(keys.publicKey)],
+    game: [keys.publicKey],
     operator: [],
     web: [],
     release: [],
@@ -34,16 +35,16 @@ const publicKeys = JSON.stringify({
 });
 
 const hostname = '127.0.0.1';
-const reservation = Bun.serve({ hostname, port: 0, fetch: () => new Response() });
-const origin = reservation.url.href;
-const port = reservation.url.port;
+const reservation = reservePort();
+const port = String(reservation.port);
+const origin = `http://${hostname}:${port}/`;
 
-await reservation.stop(true);
+reservation.close();
 
 const settings = readSettings('game', {
   PORT: port,
   PUBLIC_KEYS: publicKeys,
-  SIGNING_KEY: await exportPKCS8(keys.privateKey),
+  SIGNING_KEY: keys.privateKey,
   KEYS_URL: origin,
   REPLAY_URL: origin,
   ACCOUNTS_URL: origin,

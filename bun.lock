@@ -1798,6 +1798,7 @@
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
         "@vers/contract-base": "workspace:*",
+        "@vers/test-signer": "workspace:*",
         "@vers/test-utils": "workspace:*",
         "@zgeoff/bun-test-extended": "catalog:",
         "@zgeoff/testing": "catalog:",

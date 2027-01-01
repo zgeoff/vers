@@ -8,9 +8,11 @@ import type { AccountsContract } from '@vers/accounts-contract';
 import { createPlayerAccountsClient, createSignInLink } from '@vers/accounts-http';
 import type { ActingPlayer, TokenUse } from '@vers/caller';
 import type { ServiceClientOptions } from '@vers/caller/service-client';
+import { createKeys } from '@vers/test-signer/create-keys';
 import { systemClock } from '@zgeoff/std';
 import { waitFor } from '@zgeoff/testing';
-import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
+import { exportPKCS8, generateKeyPair } from 'jose';
+import { reservePort } from '../utils/reserve-port';
 
 interface SignInContext {
   readonly player?: ActingPlayer;
@@ -38,8 +40,10 @@ export async function startAccounts(gameKey: string) {
   };
 
   const directory = mkdtempSync(join(tmpdir(), 'vers-accounts-'));
-  const port = reservePort();
-  const url = `http://127.0.0.1:${port}`;
+  const reservation = reservePort();
+  const url = `http://127.0.0.1:${reservation.port}`;
+
+  reservation.close();
 
   const child = Bun.spawn(
     [
@@ -49,7 +53,7 @@ export async function startAccounts(gameKey: string) {
     ],
     {
       env: {
-        PORT: String(port),
+        PORT: String(reservation.port),
         FILE: join(directory, 'accounts.db'),
         API_IDENTIFIER: 'foundation',
         EMAIL_FROM: 'game@vers.test',
@@ -158,22 +162,4 @@ export async function startAccounts(gameKey: string) {
     signYes: playerCalls.signYes,
     stop,
   };
-}
-
-async function createKeys() {
-  const pair = await generateKeyPair('Ed25519', { extractable: true });
-
-  return {
-    privateKey: await exportPKCS8(pair.privateKey),
-    publicKey: await exportSPKI(pair.publicKey),
-  };
-}
-
-function reservePort() {
-  const listener = Bun.listen({ hostname: '127.0.0.1', port: 0, socket: { data() {} } });
-  const port = listener.port;
-
-  listener.stop(true);
-
-  return port;
 }

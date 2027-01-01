@@ -4,14 +4,13 @@ import { main as startGameService } from '@vers/game';
 import { main as startKeysService } from '@vers/keys';
 import { main as startReplayService } from '@vers/replay';
 import type { Listening, Settings } from '@vers/service-http';
+import { createKeys } from '@vers/test-signer/create-keys';
 import { buildWebHealth, makeForwarder } from '@vers/web/forwarding';
-import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
 
 export async function startServices(clock: Clock) {
   const running: Array<Listening> = [];
 
-  const keys = await generateKeyPair('Ed25519', { extractable: true });
-  const publicKey = await exportSPKI(keys.publicKey);
+  const keys = await createKeys();
 
   const stages: Array<string> = [];
   const local = { clock, hostname: '127.0.0.1' };
@@ -24,12 +23,12 @@ export async function startServices(clock: Clock) {
     threads: 1,
     fightsAtOnce: 1,
     urls: {},
-    signingKey: await exportPKCS8(keys.privateKey),
+    signingKey: keys.privateKey,
     publicKeys: {
       players: [],
       yeses: [],
       services: {
-        game: [publicKey],
+        game: [keys.publicKey],
         features: [],
         operator: [],
         web: [],

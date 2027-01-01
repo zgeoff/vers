@@ -6,7 +6,7 @@ import { main } from '@vers/game';
 import { createGameClient } from '@vers/game-http';
 import { createClientOptions } from '@vers/service-http';
 import { statNames } from '@vers/stats/names';
-import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
+import { createKeys } from '@vers/test-signer/create-keys';
 import { startServices } from '../start-services';
 import { seedAvatars } from './seed-avatars';
 
@@ -23,9 +23,9 @@ test('it finds only the current owner of a live avatar after game restart', asyn
 
   const file = join(root, 'game.db');
 
-  const keys = await generateKeyPair('Ed25519', { extractable: true });
+  const keys = await createKeys();
 
-  const features = [await exportSPKI(keys.publicKey)];
+  const features = [keys.publicKey];
   const settings = ctx.gameBoot.settings;
 
   const publicKeys = {
@@ -45,8 +45,7 @@ test('it finds only the current owner of a live avatar after game restart', asyn
 
   onTestFinished(game.stop);
 
-  const signingKey = await exportPKCS8(keys.privateKey);
-
+  const signingKey = keys.privateKey;
   const urls = { GAME_URL: game.url.origin };
 
   const options = createClientOptions(

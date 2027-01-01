@@ -6,7 +6,7 @@ import { isRecord } from '@zgeoff/std';
 import { waitFor } from '@zgeoff/testing';
 import { sendPlayerCall } from '../calls/send-player-call';
 import { runJourney } from '../play-for-item';
-import { startProcesses } from '../start-processes';
+import { startProcesses } from '../processes/start-processes';
 import { holdCloses } from './hold-closes';
 import { startAccounts } from './start-accounts';
 

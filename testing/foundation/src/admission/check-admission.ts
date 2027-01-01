@@ -4,7 +4,7 @@ import { buildEntry } from '@vers/chain';
 import { openBunEngine } from '@vers/sqlite-bun';
 import { sendPlayerCall } from '../calls/send-player-call';
 import { runJourney } from '../play-for-item';
-import { startProcesses } from '../start-processes';
+import { startProcesses } from '../processes/start-processes';
 
 export async function checkAdmission(deadlines: boolean) {
   let replay = '';

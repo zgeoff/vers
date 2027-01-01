@@ -1,19 +1,10 @@
-import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
+import { createKeys } from '@vers/test-signer/create-keys';
 
 export async function createTestKeys() {
-  const player = await createKeyPair();
-  const yes = await createKeyPair();
-  const game = await createKeyPair();
-  const web = await createKeyPair();
+  const player = await createKeys();
+  const yes = await createKeys();
+  const game = await createKeys();
+  const web = await createKeys();
 
   return { game, player, web, yes };
-}
-
-async function createKeyPair() {
-  const pair = await generateKeyPair('Ed25519', { extractable: true });
-
-  return {
-    privateKey: await exportPKCS8(pair.privateKey),
-    publicKey: await exportSPKI(pair.publicKey),
-  };
 }

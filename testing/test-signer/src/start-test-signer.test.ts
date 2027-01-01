@@ -2,7 +2,7 @@ import { expect, onTestFinished, test } from 'bun:test';
 import { createAccountsClient } from '@vers/accounts-http';
 import { openLink } from '@vers/caller';
 import { startListener } from '@vers/service-http';
-import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
+import { createKeys } from './create-keys';
 import { startTestSigner } from './start-test-signer';
 
 test('it signs a token that a service reads as its player', async () => {
@@ -82,9 +82,9 @@ test('it signs a yes for a live session alone', async () => {
 test('it tells the game that a session is live only for its own account, until it ends', async () => {
   const clock = { now: () => 100_000 };
 
-  const keys = await generateKeyPair('Ed25519', { extractable: true });
+  const keys = await createKeys();
 
-  const gameKeys = [await exportSPKI(keys.publicKey)];
+  const gameKeys = [keys.publicKey];
 
   const signer = await startTestSigner({ clock, port: 0, gameKeys });
 
@@ -93,7 +93,7 @@ test('it tells the game that a session is live only for its own account, until i
   const client = createAccountsClient({
     from: 'game',
     origin: signer.url,
-    privateKey: await exportPKCS8(keys.privateKey),
+    privateKey: keys.privateKey,
     clock,
     send: (request) => fetch(request),
     readTrace: () => {},
