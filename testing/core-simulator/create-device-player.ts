@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import type { Device } from '@vers/device';
 import { z } from 'zod';
 import type { PlayerDevice } from './create-player-device';
+import { readOpenStage } from './src/observations/read-open-stage';
 import type { World } from './start-world';
 
 type PlayedWorld = Pick<
@@ -87,19 +88,7 @@ export function createDevicePlayer(world: PlayedWorld, seat: PlayerDevice) {
     }
   };
 
-  const readStage = async () => {
-    const saved = await seat.store.readAvatar(world.id);
-
-    if (!saved?.play.openStage) {
-      return null;
-    }
-
-    const loaded = await seat.loader.load(saved.play.openStage.version.number);
-
-    assert.equal(loaded.kind, 'loaded');
-
-    return loaded.rules.readCore(saved.play.core).openStage;
-  };
+  const readStage = () => readOpenStage(seat, world.id);
 
   const passRetry = async () => {
     await world.recover();

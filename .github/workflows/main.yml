@@ -106,7 +106,8 @@ jobs:
       - run: bun run --cwd testing/core-simulator test:slow
       - run: bun run --cwd testing/core-simulator guards
 
-  # 9,000 random runs a night. The 2 that starts each seed keeps it apart from a pull request's
+  # 9,000 random runs a night, and 30 minutes of them against the services as real processes. The 2
+  # that starts each seed keeps it apart from a pull request's
   blast:
     needs: [pick-tests, checks, checks-web]
     if: ${{ fromJSON(needs.pick-tests.outputs.runs)['blast'] }}
@@ -114,9 +115,14 @@ jobs:
       fail-fast: false
       matrix:
         part: [1, 2, 3, 4]
+        script: [blast:night]
+        include:
+          - part: 5
+            script: blast:processes
     name: blast (${{ matrix.part }})
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # the processes play for 30 minutes, and each failed run is then shortened
+    timeout-minutes: 50
     concurrency:
       group: ${{ github.workflow }}-blast-${{ matrix.part }}-${{ github.sha }}
       cancel-in-progress: false
@@ -138,9 +144,10 @@ jobs:
 
       - name: Play random runs
         env:
+          SCRIPT: ${{ matrix.script }}
           SEED: 2${{ github.run_number }}${{ github.run_attempt }}${{ matrix.part }}0000
           VERS_BLAST_FOLDER: ${{ runner.temp }}/blast
-        run: bun run --cwd testing/core-simulator blast --runs 2250 --seed "$SEED"
+        run: bun run --cwd testing/core-simulator "$SCRIPT" --seed "$SEED"
 
       - name: Keep the failed runs
         if: ${{ failure() }}

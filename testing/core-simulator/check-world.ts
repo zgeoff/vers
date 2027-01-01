@@ -7,6 +7,10 @@ import type { World } from './start-world';
 
 export async function checkWorld(world: World, when: 'now' | 'at-rest') {
   const avatarID = world.id;
+
+  world.checkObservations();
+
+  const batches = world.batches.length;
   const avatar = world.readRow();
 
   const paid = await world.scan();
@@ -46,16 +50,6 @@ export async function checkWorld(world: World, when: 'now' | 'at-rest') {
     }
   }
 
-  const latest = world.readRow();
-
-  if (
-    !nodes ||
-    avatar.lastStoredID !== latest.lastStoredID ||
-    avatar.settledID !== latest.settledID
-  ) {
-    return null;
-  }
-
   const saved = collectFights(world.commits);
 
   const closes: Array<Observations['closes'][number]> = saved.closes.map((close) =>
@@ -89,6 +83,20 @@ export async function checkWorld(world: World, when: 'now' | 'at-rest') {
     for (const notice of shown.values()) {
       notices.push({ ...notice, device: device.name });
     }
+  }
+
+  world.checkObservations();
+
+  // the last read of all, because a service in a process of its own can commit during any other
+  const latest = world.readRow();
+
+  if (
+    !nodes ||
+    avatar.lastStoredID !== latest.lastStoredID ||
+    avatar.settledID !== latest.settledID ||
+    world.batches.length !== batches
+  ) {
+    return null;
   }
 
   if (
@@ -126,8 +134,6 @@ export async function checkWorld(world: World, when: 'now' | 'at-rest') {
     })),
     batches: world.batches,
   };
-
-  world.checkObservations();
 
   const broken = [];
 

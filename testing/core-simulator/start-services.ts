@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { featuresShape } from '@vers/feature/tables';
-import { createGameClient, createHoldsClient } from '@vers/game-http';
+import { createGameClient, createHoldsClient, createToolsClient } from '@vers/game-http';
 import type { Ask, Consent } from '@vers/ledger-contract';
 import type { RunningGame, startGame } from '@vers/play';
 import type { BuiltRulesFile } from '@vers/play/contract';
 import { gameShape } from '@vers/play/tables';
+import { isContentDocument } from '@vers/rules/contract';
 import { buildGoldContent } from '@vers/rules/fixtures';
 import type { Boot, Listening, Settings } from '@vers/service-http';
 import type { Engine, FileShape } from '@vers/sqlite';
@@ -13,17 +14,24 @@ import { statNames } from '@vers/stats/names';
 import { startTestSigner } from '@vers/test-signer';
 import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
 import { observeLedger } from './observe-ledger';
+import { readThroughRestart } from './src/calls/read-through-restart';
 import type { createClock } from './src/create-clock';
 import { createNetwork } from './src/create-network';
 import { limitCall } from './src/limit-call';
 import { collectCommits } from './src/observations/collect-commits';
+import { createLedgerReader } from './src/observations/create-ledger-reader';
 import { observeGameWrites } from './src/observations/observe-game-writes';
 import { observePeers } from './src/observations/observe-peers';
 import { readAvatarRow } from './src/observations/read-avatar-row';
 import { observeTransactions } from './src/observe-transactions';
-import type { Controls } from './src/types';
+import { buildServiceEnv } from './src/processes/build-service-env';
+import { createFileObserver } from './src/processes/create-file-observer';
+import { launchService } from './src/processes/launch-service';
+import { startGateway } from './src/processes/start-gateway';
+import type { ServiceName as Service } from './src/processes/types';
+import type { Controls, ProcessHome } from './src/types';
 
-type Service = Exclude<Settings['service'], 'accounts'>;
+type Send = NonNullable<Boot['send']>;
 
 type Main = (
   boot: Boot,
@@ -32,6 +40,11 @@ type Main = (
   trialLimits?: Parameters<typeof startGame>[0]['limits'],
 ) => Listening | Promise<Listening>;
 
+interface ServiceControls extends Controls {
+  // where the services run as processes, or nothing when they all run in this one
+  readonly home?: ProcessHome | undefined;
+}
+
 // a feature of the simulator's own, so that a test can move goods with every real one removed
 const TRIAL = 'trial';
 
@@ -39,16 +52,20 @@ export async function startServices(
   clock: ReturnType<typeof createClock>,
   random: (size: number) => Uint8Array,
   running: Array<{ stop: () => void | Promise<void> }>,
-  controls: Controls,
+  controls: ServiceControls,
 ) {
+  const home = controls.home;
   const network = createNetwork();
   const peers = observePeers(controls);
   const commits = collectCommits();
 
   const approvals = new Map<string, unknown>();
 
+  const ledger = observeLedger(approvals);
+
+  const arms = new Map<Service, (saves: number) => Promise<void>>();
+
   let failedObservation = false;
-  let ledger: ReturnType<typeof observeLedger> | undefined;
   let drain: (() => void) | undefined;
   let advanceRetry: (() => boolean) | undefined;
   const account = network.endpoint('signer');
@@ -69,6 +86,8 @@ export async function startServices(
   const featureKey = await exportPKCS8(features.privateKey);
   const operator = await generateKeyPair('Ed25519', { extractable: true });
   const operatorKey = await exportPKCS8(operator.privateKey);
+  const releaser = await generateKeyPair('Ed25519', { extractable: true });
+  const releaseKey = await exportPKCS8(releaser.privateKey);
 
   const faults: Array<string> = [];
 
@@ -76,7 +95,7 @@ export async function startServices(
     game: [pub],
     features: [await exportSPKI(features.publicKey)],
     operator: [await exportSPKI(operator.publicKey)],
-    release: [],
+    release: [await exportSPKI(releaser.publicKey)],
     web: [],
   };
 
@@ -138,6 +157,8 @@ export async function startServices(
     if (saves && service !== 'keys' && service !== 'replay') {
       remaining.set(service, saves);
 
+      await arms.get(service)?.(saves);
+
       return;
     }
 
@@ -163,18 +184,131 @@ export async function startServices(
     await kill(service, 0);
   };
 
-  const start = async (
+  const start = (
     service: Service,
-    source: Promise<{ main: Main }>,
+    load: () => Promise<{ main: Main }>,
     urls: Settings['urls'] = {},
   ) => {
-    const entry = await source;
-
-    let engine: ReturnType<typeof openBunEngine> | undefined;
-    let current: Listening | undefined;
+    let engine: Engine | undefined;
+    let current: Pick<Listening, 'stop'> | undefined;
     let fence: (() => void) | undefined;
+    let pass: Send | undefined;
+    let launches = 0;
 
-    const launch = async () => {
+    const readSettings = (): Settings => ({
+      ...base,
+      service,
+      urls,
+      signingKey: service === 'features' ? featureKey : base.signingKey,
+    });
+
+    // what the service sends its own calls with
+    const createSend = (endpoint: ReturnType<typeof network.endpoint>): Send =>
+      service === 'game'
+        ? (request, timeoutMs) => {
+            const call = peers.send(endpoint.send, endpoint.active);
+
+            const limited =
+              controls.hasDeadlines === true && timeoutMs !== undefined
+                ? limitCall(call, clock.schedule, timeoutMs)
+                : call;
+
+            return endpoint.protect(limited)(request);
+          }
+        : endpoint.send;
+
+    // a process calls real addresses, and each one stays the same after a restart
+    const openGateways = () =>
+      Object.fromEntries(
+        Object.entries(urls).map(([name, target]) => {
+          const gateway = startGateway(target, (request) => {
+            assert.ok(pass);
+
+            return pass(request);
+          });
+
+          running.push(gateway);
+
+          return [name, gateway.url];
+        }),
+      );
+
+    const gateways = home ? openGateways() : {};
+
+    const launchProcess = async (place: ProcessHome) => {
+      const endpoint = network.endpoint(service);
+      const timers = clock.startTimers();
+
+      pass = createSend(endpoint);
+
+      fence = () => {
+        endpoint.fence();
+        timers.stop();
+      };
+
+      const settings = { ...readSettings(), urls: gateways };
+      const env = buildServiceEnv(settings, place.folder);
+
+      const child = await launchService({
+        service,
+        env,
+        clockPath: place.clockPath,
+        draws: `${place.seed}:${launches++}`,
+        schedule: timers.schedule,
+        track: place.track,
+        reportFault: (message) => {
+          faults.push(message);
+        },
+        reportDeath: (signal) => {
+          // a service may end by itself only before the save that a step armed
+          failedObservation ||= signal !== 'SIGKILL' || !remaining.delete(service);
+
+          interrupted.add(service);
+          fence?.();
+        },
+      });
+
+      current = child;
+
+      arms.set(service, child.arm);
+
+      const answer = async (request: Request) => {
+        const reply = await child.send(request);
+
+        if (service === 'game') {
+          drain?.();
+        }
+
+        return reply ?? new Response(null, { status: 503 });
+      };
+
+      const listener = endpoint.listen(peers.receive(service, answer));
+
+      if (service === 'game') {
+        advanceRetry = timers.advanceRetry;
+
+        if (!engine) {
+          const file = env['FILE'];
+
+          assert.ok(file !== undefined);
+
+          engine = openBunEngine(file);
+
+          engines.set(service, engine);
+
+          drain = createFileObserver(engine, {
+            recordWrites: commits.record,
+            recordLedger: ledger.record,
+          });
+        }
+      }
+
+      return listener.url.origin;
+    };
+
+    const launchHere = async () => {
+      const entry = await load();
+
       const endpoint = network.endpoint(service);
       const timers = clock.startTimers();
       let writer: ReturnType<typeof observeTransactions> | undefined;
@@ -215,19 +349,7 @@ export async function startServices(
           faults.push(message);
         },
         listen: (handle) => endpoint.listen(peers.receive(service, handle)),
-        send:
-          service === 'game'
-            ? (request, timeoutMs) => {
-                const call = peers.send(endpoint.send, endpoint.active);
-
-                const limited =
-                  controls.hasDeadlines === true && timeoutMs !== undefined
-                    ? limitCall(call, clock.schedule, timeoutMs)
-                    : call;
-
-                return endpoint.protect(limited)(request);
-              }
-            : endpoint.send,
+        send: createSend(endpoint),
         openEngine(path) {
           assert.equal(path, ':memory:');
 
@@ -251,49 +373,45 @@ export async function startServices(
           if (step === 'loops' && service === 'game' && !drain) {
             assert.ok(engine);
 
-            const observed = observeLedger(engine, approvals);
-
-            ledger = observed;
-
             const record = observeGameWrites(engine, commits.record);
+            const readLedger = createLedgerReader(engine);
 
             drain = () => {
               record();
 
-              observed.commit();
+              ledger.record(readLedger());
             };
           }
         },
-        settings: {
-          ...base,
-          service,
-          urls,
-          signingKey: service === 'features' ? featureKey : base.signingKey,
-        },
+        settings: readSettings(),
       };
 
       try {
-        current = await (service === 'game'
+        const listening = await (service === 'game'
           ? entry.main(boot, random, content, { [TRIAL]: [] })
           : entry.main(boot));
 
+        current = listening;
+
         if (service === 'game') {
-          game = current;
+          game = listening;
           advanceRetry = timers.advanceRetry;
         }
 
-        const health = await network.send(new Request(new URL('/health', current.url).href));
+        const health = await network.send(new Request(new URL('/health', listening.url).href));
 
         assert.equal(health.status, 200, service);
 
         ready = true;
 
-        return current.url.origin;
+        return listening.url.origin;
       } catch (error) {
         fence?.();
         throw error;
       }
     };
+
+    const launch = () => (home ? launchProcess(home) : launchHere());
 
     const stop = async () => {
       fence?.();
@@ -322,20 +440,25 @@ export async function startServices(
     return launch();
   };
 
-  const KEYS_URL = await start('keys', import('@vers/keys'));
-  const REPLAY_URL = await start('replay', import('@vers/replay'));
+  const KEYS_URL = await start('keys', () => import('@vers/keys'));
+  const REPLAY_URL = await start('replay', () => import('@vers/replay'));
 
-  const GAME_URL = await start('game', import('@vers/game'), {
+  const GAME_URL = await start('game', () => import('@vers/game'), {
     KEYS_URL,
     REPLAY_URL,
     ACCOUNTS_URL: signer.url,
   });
 
-  const origin = await start('features', import('@vers/features'), { GAME_URL });
+  const origin = await start('features', () => import('@vers/features'), { GAME_URL });
 
   const session = signer.startSession('simulator');
 
-  assert.ok(ledger);
+  // the game's own loops commit in another process with no word here, so each look reads them first
+  const readCommits = () => {
+    if (home) {
+      drain?.();
+    }
+  };
 
   const signYes = async (avatarID: string, feature: string, ask: Ask): Promise<Consent> => {
     const signed = await signer.signYes(session, { by: avatarID, feature, ...ask });
@@ -362,8 +485,32 @@ export async function startServices(
     statNames,
   ).openLedger(TRIAL);
 
-  // the running game's own content calls, which no player and no service reaches
+  const openTools = (from: 'operator' | 'release', privateKey: string) =>
+    createToolsClient(
+      {
+        from,
+        origin: GAME_URL,
+        privateKey,
+        clock,
+        send: network.send,
+        readTrace: () => {},
+      },
+      isContentDocument,
+    );
+
+  // the running game's own calls, or an operator's when the game is a process
   const readContentStore = () => {
+    if (home) {
+      const store = openTools('operator', operatorKey).content;
+
+      return {
+        ...store,
+        readLive: () => readThroughRestart(store.readLive, recover),
+        readContent: (version: string | null) =>
+          readThroughRestart(() => store.readContent(version), recover),
+      };
+    }
+
     assert.ok(game && isRunningGame(game));
 
     return game.content;
@@ -396,9 +543,19 @@ export async function startServices(
 
       await kill('game', 0);
 
-      assert.ok(game && isRunningGame(game));
+      const store = readContentStore();
 
-      const live = await game.content.readLive();
+      const live = await store.readLive();
+
+      if (home) {
+        const answer = await store.readContent(live.contentVersion);
+
+        assert.ok(answer.kind === 'found');
+
+        return openTools('release', releaseKey).addVersion(live.number, rulesFile, answer.content);
+      }
+
+      assert.ok(game && isRunningGame(game));
 
       return game.addVersion({ checkedAgainst: live.number, content: null, rulesFile });
     },
@@ -406,6 +563,8 @@ export async function startServices(
       const engine = engines.get('game');
 
       assert.ok(engine);
+
+      readCommits();
 
       return readAvatarRow(engine, avatarID);
     },
@@ -459,6 +618,8 @@ export async function startServices(
     proofs: peers.proofs,
     send: network.send,
     checkObservations: () => {
+      readCommits();
+
       if (failedObservation) {
         throw new Error('Committed observation failed');
       }

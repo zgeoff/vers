@@ -16,7 +16,8 @@ async function setupTest() {
     path,
     `process.on('message', (seed) => {
       const failure = { broke: 'crash', when: 'crash', steps: [], detail: 'it broke' };
-      const run = { seed, effects: { pid: process.pid }, failure: seed === 2 ? failure : null };
+      const effects = { pid: process.pid, args: process.argv.slice(2).length };
+      const run = { seed, effects, failure: seed === 2 ? failure : null };
 
       if (seed === 3) process.exit(7);
       if (seed !== 4) process.send(run);
@@ -24,6 +25,7 @@ async function setupTest() {
   );
 
   const player = createPlayer(path, {
+    args: ['--processes'],
     limitMs: 1000,
     collectSteps: () => [{ kind: 'settle' }],
   });
@@ -39,6 +41,13 @@ test('it plays one run after another in one process', async () => {
   const second = await ctx.player.play(1);
 
   expect(second).toStrictEqual(first);
+});
+
+test('it passes its arguments to the process', async () => {
+  const ctx = await setupTest();
+  const run = await ctx.player.play(1);
+
+  expect(run.effects['args']).toBe(1);
 });
 
 test('it starts a new process after a run whose world crashed', async () => {

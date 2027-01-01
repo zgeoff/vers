@@ -19,8 +19,21 @@ type Hook<K extends 'deliver' | 'leaveDevice' | 'openAvatar' | 'takeDevice'> = (
   send: () => ReturnType<GameClient[K]>,
 ) => ReturnType<GameClient[K]>;
 
+// where services that run as processes keep their files, and the clock that they share
+export interface ProcessHome {
+  readonly folder: string;
+  readonly clockPath: string;
+  readonly seed: number;
+
+  // the clock waits for this work before it moves on
+  readonly track: (work: Promise<void>) => void;
+}
+
 export interface Controls {
   fightsAtOnce?: number;
+
+  // runs each service as a process on a file of its own
+  hasProcesses?: boolean;
 
   // a run that jumps minutes ahead would time out each call in flight, so a test asks for them
   hasDeadlines?: boolean;

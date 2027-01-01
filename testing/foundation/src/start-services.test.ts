@@ -223,7 +223,7 @@ test('it signals replacement when a second game opens the same file', async () =
   onTestFinished(next.stop);
 
   await expect(first.replaced).resolves.toBeUndefined();
-}, 1500);
+});
 
 test('it starts four independent listeners and web in one process on one clock', async () => {
   const services = await startServices({ now: () => 123 });

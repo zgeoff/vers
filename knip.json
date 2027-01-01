@@ -36,7 +36,9 @@
         "src/bin/{serve-preview,write-preview-page}.ts"
       ]
     },
-    "testing/core-simulator": { "entry": ["blast-worker.ts", "main.ts"] },
+    "testing/core-simulator": {
+      "entry": ["blast-worker.ts", "main.ts", "src/processes/run-service.ts"]
+    },
     "testing/foundation": {
       "entry": ["src/check-replay.ts", "src/processes/run-service-child.ts", "src/bin/pay-fight.ts"]
     },

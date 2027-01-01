@@ -13,6 +13,7 @@ const background = createBackgroundWork({
 });
 
 const reading = readDrawn();
+const hasProcesses = process.argv.includes('--processes');
 
 // Plays the run of each seed that the blast sends it, one after another.
 process.on('message', (message) => {
@@ -23,7 +24,10 @@ process.on('message', (message) => {
 
 async function playSeed(seed: number) {
   const drawn = await reading;
-  const run = await playRun(seed, pickSteps(seed, drawn), createWorld);
+
+  const run = await playRun(seed, pickSteps(seed, drawn), (options) =>
+    createWorld({ ...options, hasProcesses }),
+  );
 
   process.send?.(run);
 }

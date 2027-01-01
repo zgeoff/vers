@@ -1,57 +1,18 @@
 import type { CommittedBatch } from '@vers/ledger-checks';
-import type { openBunEngine } from '@vers/sqlite-bun';
 import { z } from 'zod';
+import type { LedgerChange } from './src/observations/types';
 
-const count = z.object({ name: z.string(), amount: z.int() });
-const balance = count.extend({ owner: z.string(), grantID: z.string() });
-const item = z.object({ owner: z.string(), itemID: z.string() });
 const consent = z.object({ signature: z.string(), untilMs: z.int(), by: z.string() });
 
-const batch = z.object({
-  rowid: z.int(),
-  feature: z.string(),
-  key: z.string(),
-  moves: z.string(),
-  consents: z.string(),
-  done_at_ms: z.int(),
-});
-
-export function observeLedger(
-  engine: ReturnType<typeof openBunEngine>,
-  approvals: ReadonlyMap<string, unknown>,
-) {
-  const all = engine.all;
+// Keeps every batch with the goods before and after it, from what each transaction left behind.
+export function observeLedger(approvals: ReadonlyMap<string, unknown>) {
   const batches: Array<CommittedBatch & { key: string; feature?: string }> = [];
-  let cursor = 0;
-
-  const read = () => ({
-    items: z
-      .array(item)
-      .parse(
-        all(
-          'SELECT owner,id AS itemID FROM ledger_items WHERE owner IS NOT NULL ORDER BY owner,id',
-          [],
-        ),
-      ),
-    counts: z
-      .array(balance)
-      .parse(
-        all(
-          'SELECT owner,name,amount,grant_id AS grantID FROM ledger_balances ORDER BY owner,name',
-          [],
-        ),
-      ),
-  });
-
-  let before = read();
+  let before: LedgerChange['goods'] = { items: [], counts: [] };
   let unexplained = false;
 
-  const commit = () => {
-    const rows = z
-      .array(batch)
-      .parse(all('SELECT rowid,* FROM ledger_batches WHERE rowid>? ORDER BY rowid', [cursor]));
-
-    const after = read();
+  const record = (change: LedgerChange) => {
+    const rows = change.batches;
+    const after = change.goods;
 
     if (rows.length > 1) {
       throw new Error('Ambiguous ledger transaction');
@@ -85,8 +46,6 @@ export function observeLedger(
         moves,
         consents,
       });
-
-      cursor = row.rowid;
     }
 
     if (rows.length === 0 && !Bun.deepEquals(before, after)) {
@@ -96,13 +55,14 @@ export function observeLedger(
     before = after;
   };
 
-  return { batches, commit, unexplainedGoods: () => unexplained };
+  return { batches, record, unexplainedGoods: () => unexplained };
 }
 
 type Moves = CommittedBatch['moves'];
 
 const party = z.object({ kind: z.literal('avatar'), avatarID: z.string() });
 const faucet = z.object({ kind: z.literal('faucet') });
+const count = z.object({ name: z.string(), amount: z.int() });
 const goodsSchema = z.object({ items: z.array(z.string()), counts: z.array(count) });
 
 // what each move of a feature takes from whom. A move of a new kind fails here until it is added

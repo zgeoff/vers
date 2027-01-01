@@ -49,6 +49,8 @@ test('it stops at the first rule that breaks during play, and keeps the steps up
       ctx.world.duringPlay.push(
         ...broken.map(() => ({ step: 2, rules: ['goods-wrong', 'stuck'] })),
       );
+
+      return { kind: 'paid' };
     },
   };
 
@@ -58,7 +60,7 @@ test('it stops at the first rule that breaks during play, and keeps the steps up
     broke: 'goods-wrong',
     when: 'during-play',
     steps: ctx.steps.slice(0, 2),
-    detail: '',
+    detail: '{"kind":"paid"}',
   });
 
   expect(ctx.played).toStrictEqual(['settle', 'lose-reply']);

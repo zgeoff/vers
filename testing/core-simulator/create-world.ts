@@ -18,6 +18,7 @@ export const runSchema = z.object({
   kind: z.literal('online'),
   seed: z.int(),
   steps: z.array(stepSchema),
+  hasProcesses: z.boolean().optional(),
   trace: z.boolean().optional(),
 });
 
@@ -29,12 +30,13 @@ const ONLINE_TRIES = 8;
 
 interface Options {
   seed: number;
+  hasProcesses?: boolean | undefined;
 }
 
 export async function createWorld(options: Options) {
   const seed = options.seed;
 
-  const world = await startWorld(seed);
+  const world = await startWorld(seed, { hasProcesses: options.hasProcesses === true });
 
   const players = {
     laptop: createDevicePlayer(world, world.laptop),
@@ -431,6 +433,7 @@ interface Run {
   kind: 'online';
   seed: number;
   steps: ReadonlyArray<Step>;
+  hasProcesses?: boolean | undefined;
   trace?: boolean;
 }
 
@@ -440,6 +443,7 @@ export async function replay(run: Run) {
   const start = performance.now();
 
   const child = Bun.spawn([process.execPath, join(import.meta.dir, 'replay.ts')], {
+    env: process.env,
     timeout: REPLAY_LIMIT_MS,
     killSignal: 'SIGKILL',
     stdin: new Blob([JSON.stringify(run)]),
