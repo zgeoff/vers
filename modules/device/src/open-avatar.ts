@@ -1,7 +1,6 @@
 import { APP_NUMBER } from '@vers/game-contract/constants';
 import type { RulesVersion } from '@vers/play/contract';
 import { collectRevealCandidates } from './collect-reveal-candidates';
-import { queueRequest } from './delivery/queue-request';
 import { readAnswer } from './delivery/read-answer';
 import { readMap } from './sign-in/read-map';
 import { readServerAvatar } from './sign-in/read-server-avatar';
@@ -47,35 +46,7 @@ export async function prepareVersions(ports: PlayPorts, run: Run, avatarID: stri
   }
 }
 
-// An avatar is saved before its rules and content arrive, and no fight can start without them.
-export async function prepareSaved(ports: PlayPorts, run: Run, avatar: SavedAvatar) {
-  const store = run.writer.store;
-  const avatarID = avatar.identity.avatarID;
-  const versions = collectVersions(avatar, ports.clock.now());
-
-  const contents = await Promise.all(
-    versions.map((version) => store.readContent(version.contentVersion)),
-  );
-
-  if (versions.length === 0 || contents.some((content) => content !== undefined)) {
-    return;
-  }
-
-  await queueRequest(run, async () => {
-    await refreshReveals(run, avatarID);
-    await prepareVersions(ports, run, avatarID);
-  });
-}
-
-export function openAvatar(ports: PlayPorts, run: Run, avatarID: string) {
-  return queueRequest(run, () => openNext(ports, run, avatarID));
-}
-
-async function openNext(ports: PlayPorts, run: Run, avatarID: string) {
-  if (run.signal.aborted || !run.writer.current()) {
-    return false;
-  }
-
+export async function openAvatar(ports: PlayPorts, run: Run, avatarID: string) {
   const answer = await readServerAvatar(ports, run, avatarID);
 
   if (answer.kind !== 'opened') {

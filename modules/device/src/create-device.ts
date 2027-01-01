@@ -1,11 +1,12 @@
 import { createDeviceWriter } from './create-device-writer';
 import { deliverDue } from './delivery/deliver-due';
+import { queueRequest } from './delivery/queue-request';
 import { readAnswer } from './delivery/read-answer';
 import { sendAll } from './delivery/send-all';
 import { sendAvatars } from './delivery/send-avatars';
 import { createGearCalls } from './gear/create-gear-calls';
 import { syncRights } from './gear/sync-rights';
-import { openAvatar, prepareSaved, prepareVersions, refreshReveals } from './open-avatar';
+import { openAvatar, prepareVersions, refreshReveals } from './open-avatar';
 import { playStage } from './play-stage';
 import { NOT_RUNNING } from './play/constants';
 import { createFrameFeed } from './play/create-frame-feed';
@@ -503,16 +504,16 @@ export function createDevice(ports: PlayPorts): Device {
 
     const existing = await store.readAvatar(avatarID);
 
-    if (existing) {
-      await prepareSaved(ports, run, existing);
-    } else {
+    if (!existing) {
       const rows = await store.readAvatars(run.accountID);
 
       if (rows.some((row) => row.play.openStage ?? row.play.plan?.repeats)) {
         return { kind: 'refused', reason: 'another-avatar-is-playing' };
       }
 
-      const opened = await openAvatar(ports, run, avatarID);
+      const opened = await queueRequest(run, () =>
+        current(run) ? openAvatar(ports, run, avatarID) : Promise.resolve(false),
+      );
 
       if (!opened) {
         return { kind: 'refused', reason: 'needs-connection' };

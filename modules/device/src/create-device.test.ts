@@ -7,7 +7,7 @@ import * as memory from './create-memory-play-store';
 import { createMemoryPlayStore } from './index';
 import { createOneGameDevice } from './test-utils/create-one-game-device';
 import type { OneGamePorts } from './test-utils/types';
-import type { GameClient, PlayPoint, PlayStore } from './types';
+import type { PlayPoint, PlayStore } from './types';
 
 function setupTest() {
   const store = createMemoryPlayStore();
@@ -461,86 +461,6 @@ test('it prepares the newest compatible version received during delivery', async
     const started = await ctx.store.readAvatar('a');
 
     expect(started?.play.openStage?.version.number).toBe(8);
-  } finally {
-    ctx.controller.abort();
-
-    await done;
-  }
-});
-
-test('it chooses a saved avatar only once its content has arrived, and can start a fight then', async () => {
-  const ctx = setupTest();
-
-  await ctx.seed(1_000_000, false);
-
-  const saved = await ctx.store.readAvatar('a');
-
-  const news = saved?.sent.news;
-  const version = news?.versions[0];
-
-  if (!saved || !news || !version) {
-    throw new Error('missing version');
-  }
-
-  // as after the save of a new avatar, whose content is still on its way
-  await ctx.store.writeBase(
-    { avatarID: 'a', historyID: 'h', lastLinkID: null },
-    {
-      identity: saved.identity,
-      play: saved.play,
-      sent: {
-        ...saved.sent,
-        news: { ...news, versions: [{ ...version, contentVersion: 'two' }] },
-      },
-      notices: [],
-      records: [],
-      steps: [],
-      nowMs: 10,
-      timeLeftMs: null,
-    },
-  );
-
-  const asked = Promise.withResolvers<void>();
-  const late = Promise.withResolvers<Awaited<ReturnType<GameClient['readContent']>>>();
-  const order: Array<string> = [];
-
-  const device = createOneGameDevice({
-    ...ctx.ports,
-    game: {
-      ...ctx.ports.game,
-      readContent: () => {
-        asked.resolve();
-
-        return late.promise;
-      },
-    },
-  });
-
-  const done = device.run(ctx.controller.signal);
-
-  try {
-    await ctx.ready;
-
-    const choose = async () => {
-      const answer = await device.chooseAvatar('a');
-
-      order.push('chosen');
-
-      return answer;
-    };
-
-    const choosing = choose();
-
-    await asked.promise;
-
-    order.push('content');
-    late.resolve({ kind: 'answered', value: buildContent() });
-
-    const chosen = await choosing;
-    const started = await device.startStage(ctx.tap);
-
-    expect(order).toStrictEqual(['content', 'chosen']);
-    expect([chosen, started]).toStrictEqual([{ kind: 'chosen' }, { kind: 'written' }]);
   } finally {
     ctx.controller.abort();
 

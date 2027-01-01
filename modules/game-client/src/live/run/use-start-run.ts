@@ -23,24 +23,23 @@ interface Tap {
 
 // Starts a run on a node, over the fight that is open. The player is then taken to it once.
 export function useStartRun(avatar: ShownAvatar): StartRun {
-  const device = useGameParts().device;
+  const parts = useGameParts();
+  const device = parts.device;
 
   const tap = useMutation({
     networkMode: 'always',
     mutationFn: async (input: Tap) => {
-      const avatarID = input.avatar.identity.avatarID;
+      const path = parts.address.read();
 
-      const activityID = await readActivityID(device, avatarID);
+      let answer = await startStage(device, input);
 
-      if (activityID === undefined) {
-        return { kind: 'refused', reason: 'needs-connection' } as const;
+      // A new avatar is saved before its rules and content arrive, and the news brings what it lacks.
+      // A player who has gone elsewhere meanwhile asks for no fight any more.
+      if (answer.kind === 'refused' && answer.reason === 'needs-connection') {
+        await device.askForNews();
+
+        answer = parts.address.read() === path ? await startStage(device, input) : answer;
       }
-
-      const answer = await device.startStage({
-        avatarID,
-        run: { kind: 'start', activityID, nodeID: input.nodeID },
-        leavesStageID: pickCurrentRun(input.avatar)?.stageID ?? null,
-      });
 
       if (answer.kind === 'written') {
         setEngagedNode(null);
@@ -63,26 +62,28 @@ export function useStartRun(avatar: ShownAvatar): StartRun {
   };
 }
 
-// A new avatar's content arrives just before its first fight, so what the page read of it can be out
-// of date. A device that still has none gets it when it is asked for the avatar.
-async function readActivityID(
-  device: Pick<DeviceLink, 'chooseAvatar' | 'readContent'>,
-  avatarID: string,
-): Promise<string | undefined> {
-  const saved = await device.readContent({ avatarID });
+type Answer = Awaited<ReturnType<DeviceLink['startStage']>>;
 
-  if (saved && 'activityIDs' in saved) {
-    return saved.activityIDs[0];
+async function startStage(
+  device: Pick<DeviceLink, 'readContent' | 'startStage'>,
+  input: Tap,
+): Promise<Answer> {
+  const avatarID = input.avatar.identity.avatarID;
+
+  const content = await device.readContent({ avatarID });
+
+  const activityID = content && 'activityIDs' in content ? content.activityIDs[0] : undefined;
+
+  if (activityID === undefined) {
+    return { kind: 'refused', reason: 'needs-connection' };
   }
 
-  await device.chooseAvatar({ avatarID });
-
-  const fetched = await device.readContent({ avatarID });
-
-  return fetched && 'activityIDs' in fetched ? fetched.activityIDs[0] : undefined;
+  return device.startStage({
+    avatarID,
+    run: { kind: 'start', activityID, nodeID: input.nodeID },
+    leavesStageID: pickCurrentRun(input.avatar)?.stageID ?? null,
+  });
 }
-
-type Answer = Awaited<ReturnType<ReturnType<typeof useGameParts>['device']['startStage']>>;
 
 function formatFailure(answer: Answer | undefined): string | null {
   if (answer?.kind === 'stopped') {
