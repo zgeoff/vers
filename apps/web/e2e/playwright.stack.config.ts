@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import type { E2EOptions } from '../src/test-utils/test';
+import type { E2EOptions } from '../src/test-utils/types';
 
 export default defineConfig<E2EOptions>({
   expect: {

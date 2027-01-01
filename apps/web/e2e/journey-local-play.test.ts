@@ -82,7 +82,18 @@ test('it signs up, plays a fight on the new game and is paid for it', async ({
         intervals: [2000],
         timeout: 30_000,
       })
-      .toMatchObject({ kind: 'page', rewards: [{ entryID: expect.any(String) }] });
+      .toStrictEqual({
+        kind: 'page',
+        nextCursor: null,
+        rewards: [
+          {
+            counts: expect.any(Object),
+            entryID: expect.any(String),
+            items: expect.any(Array),
+            xp: expect.any(Number),
+          },
+        ],
+      });
   } finally {
     await stack.stop();
   }

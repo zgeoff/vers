@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import { loadE2EEnvironment } from '../src/test-utils/load-e2e-environment';
-import type { E2EOptions } from '../src/test-utils/test';
+import type { E2EOptions } from '../src/test-utils/types';
 
 // no FEATURE_GAME_RENDERER override here: unlike the default config, a benchmark's whole point is
 // measuring the real WebGPU/R3F canvas, not the placeholder

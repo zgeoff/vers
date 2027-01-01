@@ -1,4 +1,4 @@
-import type { E2EOptions } from '../test';
+import type { E2EOptions } from '../types';
 
 export interface SignUp extends E2EOptions {
   // the site's address, when it isn't the one that the config sets

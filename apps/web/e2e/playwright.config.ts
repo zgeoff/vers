@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import { loadE2EEnvironment } from '../src/test-utils/load-e2e-environment';
-import type { E2EOptions, MockActivityOptions } from '../src/test-utils/test';
+import type { E2EOptions, MockActivityOptions } from '../src/test-utils/types';
 
 const CROSS_ENGINE_CORPUS_SPEC = /compat-cross-engine-corpus\.test\.ts/u;
 

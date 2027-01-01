@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { z } from 'zod';
-import type { E2EOptions } from '../test';
+import type { E2EOptions } from '../types';
 
 const readySchema = z.object({
   event: z.literal('ready'),
@@ -49,6 +49,10 @@ export async function startBuiltStack(codeSource: E2EOptions['codeSource']): Pro
           stack.kill('SIGTERM');
 
           await exited;
+
+          if (stack.exitCode !== 0) {
+            throw new Error('A part of the local stack failed. Its log is above.');
+          }
         },
       };
     }

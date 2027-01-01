@@ -74,6 +74,11 @@ async function setupTest() {
 
       return pids.length;
     },
+    killOneChild: async () => {
+      const pids = await readdir(pidDirectory);
+
+      process.kill(Number(pids[0]), 'SIGKILL');
+    },
 
     // signal 0 checks that a process exists without touching it
     countLiveChildren: async () => {
@@ -115,6 +120,25 @@ test('it exits 1 and stops the other children when one stops before it is ready'
     heldChildren: 2,
     failedChildren: 1,
   });
+
+  const exitCode = await stack.exited;
+  const liveChildren = await ctx.countLiveChildren();
+
+  expect({ exitCode, liveChildren }).toStrictEqual({ exitCode: 1, liveChildren: 0 });
+});
+
+test('it exits 1 and stops the other children when one stops while the stack is up', async () => {
+  const ctx = await setupTest();
+
+  const stack = ctx.startStack({
+    answers: {},
+    stopGraceMs: 500,
+    heldChildren: 2,
+    failedChildren: 0,
+  });
+
+  await stack.stdout.getReader().read();
+  await ctx.killOneChild();
 
   const exitCode = await stack.exited;
   const liveChildren = await ctx.countLiveChildren();

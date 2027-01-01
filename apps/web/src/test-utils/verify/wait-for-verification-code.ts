@@ -1,4 +1,4 @@
-import type { E2EOptions } from '../test';
+import type { E2EOptions } from '../types';
 import { waitForMockVerificationCode } from './wait-for-mock-verification-code';
 import { waitForStackVerificationCode } from './wait-for-stack-verification-code';
 

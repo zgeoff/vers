@@ -54,7 +54,7 @@ metadata:
 - Run the `full-stack-e2e` gate among the release jobs, with no entry under `slow-tests`. It boots
   the new game's services and the web app from the images that the `manifest` job pinned by digest,
   which exist on a push only, and it stops every job that changes production. Start no service of
-  the original game there, and no database.
+  the original game there, and no Postgres.
 - Keep `find-workflow-faults.ts` in `scripts`, which `bun test` runs. It checks that the release
   jobs run in `release`, wait for every test job and read no secret that only tests read. chex
   checks none of these, and its needs rule misses vers, which has no job named `release`.

@@ -66,7 +66,7 @@ export async function runLocalStack(parts: LocalStackParts): Promise<number> {
   try {
     await runParts(cleanup, { parts, signal: stopController.signal });
   } catch (error) {
-    process.stderr.write(`verify local: the start failed: ${String(error)}\n`);
+    process.stderr.write(`verify local: the stack failed: ${String(error)}\n`);
 
     exitCode = 1;
   }
@@ -181,9 +181,9 @@ async function runParts(cleanup: AsyncDisposableStack, options: RunPartsOptions)
 
   const stackChildren = await parts.readChildren({ dataDirectory, ports });
 
-  await Promise.all(
-    stackChildren.map((spec) => waitForHealthy(startChild(children, spec), spec, signal)),
-  );
+  const running = stackChildren.map((spec) => ({ spec, child: startChild(children, spec) }));
+
+  await Promise.all(running.map((part) => waitForHealthy(part.child, part.spec, signal)));
 
   if (signal.aborted) {
     return;
@@ -209,7 +209,11 @@ async function runParts(cleanup: AsyncDisposableStack, options: RunPartsOptions)
 
   process.stdout.write(`${ready}\n`);
 
-  await waitForAbort(signal);
+  // the stack ends when a part of it does, so a run never passes over a service that crashed
+  await Promise.race([
+    waitForAbort(signal),
+    ...running.map((part) => waitForCrash(part.child, part.spec, signal)),
+  ]);
 }
 
 function readPorts(): StackPorts {
@@ -253,28 +257,6 @@ async function stopChild(child: Subprocess, stopGraceMs: number): Promise<void> 
   clearTimeout(forceKill);
 }
 
-const healthPollMs = 250;
-
-async function waitForHealthy(
-  child: Subprocess,
-  spec: StackChild,
-  signal: AbortSignal,
-): Promise<void> {
-  while (!signal.aborted) {
-    if (child.exitCode !== null || child.signalCode !== null) {
-      throw new Error(`${spec.name} stopped before it answered ${spec.healthURL}`);
-    }
-
-    const response = await toSettledResult(fetch(spec.healthURL, { signal }));
-
-    if (response.status === 'fulfilled' && response.value.ok) {
-      return;
-    }
-
-    await Bun.sleep(healthPollMs);
-  }
-}
-
 function startChild(children: Set<Subprocess>, spec: StackChild): Subprocess {
   const child = Bun.spawn([...spec.command], {
     cwd: spec.cwd ?? repoRoot,
@@ -312,6 +294,30 @@ async function copyOutput(name: string, output: ReadableStream<Uint8Array>): Pro
   }
 }
 
+const healthPollMs = 250;
+
+async function waitForHealthy(
+  child: Subprocess,
+  spec: StackChild,
+  signal: AbortSignal,
+): Promise<void> {
+  while (!signal.aborted) {
+    if (child.exitCode !== null || child.signalCode !== null) {
+      throw new Error(`${spec.name} stopped before it answered ${spec.healthURL}`);
+    }
+
+    const response = await toSettledResult(fetch(spec.healthURL, { signal }));
+
+    if (response.status === 'fulfilled' && response.value.ok) {
+      return;
+    }
+
+    await Bun.sleep(healthPollMs);
+  }
+
+  process.stderr.write(`verify local: ${spec.name} never answered ${spec.healthURL}\n`);
+}
+
 function waitForAbort(signal: AbortSignal): Promise<void> {
   const aborted = Promise.withResolvers<void>();
 
@@ -324,6 +330,18 @@ function waitForAbort(signal: AbortSignal): Promise<void> {
   });
 
   return aborted.promise;
+}
+
+async function waitForCrash(
+  child: Subprocess,
+  spec: StackChild,
+  signal: AbortSignal,
+): Promise<void> {
+  const exitCode = await child.exited;
+
+  if (!signal.aborted) {
+    throw new Error(`${spec.name} stopped with code ${exitCode} while the stack was up`);
+  }
 }
 
 if (import.meta.main) {
