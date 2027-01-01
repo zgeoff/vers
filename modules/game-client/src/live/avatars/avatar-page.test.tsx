@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event';
 import type { DeviceInputs, DeviceLink, ShownAvatar } from '@vers/device-contract';
 import invariant from 'tiny-invariant';
 import { buildMockAvatar } from '../../test-utils/build-mock-avatar';
+import { buildMockFightingAvatar } from '../../test-utils/build-mock-fighting-avatar';
+import { buildMockFrame } from '../../test-utils/build-mock-frame';
 import { buildMockItem } from '../../test-utils/build-mock-item';
 import { createStubDevice } from '../../test-utils/create-stub-device';
 import { openGame } from '../../test-utils/open-game';
@@ -205,6 +207,28 @@ test('it chooses the other skill, and offers no choice of the one in use', async
   expect(writeChoice.mock.calls).toStrictEqual([
     [{ avatarID: 'sage', kind: 'choose-skill', body: { skillID: 'heavy' } }],
   ]);
+});
+
+test('it raises the XP while a fight goes on', async () => {
+  const avatar = buildMockFightingAvatar({
+    core: { xp: 40, openStage: { id: '0_0:0:1', activityID: 'map-fight' } },
+  });
+
+  const stub = createStubDevice(avatar);
+  const game = openGame({ device: stub.device, path: '/avatar' });
+
+  const xp = await game.findByText('XP: 40');
+
+  stub.send(
+    buildMockFrame({
+      stageID: '0_0:0:1',
+      frame: { total: { xp: 5, drops: [], figures: [] } },
+    }),
+  );
+
+  await waitFor(() => {
+    expect(xp).toHaveTextContent('XP: 45');
+  });
 });
 
 test('it shows the next fight beside the running one', async () => {

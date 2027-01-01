@@ -11,7 +11,7 @@ import { buildMockFrame } from '../../test-utils/build-mock-frame';
 import { createStubDevice } from '../../test-utils/create-stub-device';
 import { openGame } from '../../test-utils/open-game';
 
-test('it starts a run on the node and takes the player to the fight, with no step back to the start', async () => {
+test('it starts a run on the node and takes the player to the fight, and a step back shows what it gives', async () => {
   const startStage = mock((_: DeviceInputs['startStage']) =>
     Promise.resolve({ kind: 'written' } as const),
   );
@@ -38,8 +38,16 @@ test('it starts a run on the node and takes the player to the fight, with no ste
   stub.writeSave(buildMockFightingAvatar());
 
   await waitFor(() => {
-    expect(game.visited).toStrictEqual(['/explore', '/activity']);
+    expect(game.visited).toStrictEqual(['/explore', '/explore/current', '/activity']);
   });
+
+  act(game.goBack);
+
+  await game.findByLabelText('Auto-retry on failure');
+
+  expect(game.getByRole('heading', { name: 'Rewards' })).toBeInTheDocument();
+  expect(game.readPath()).toBe('/explore/current');
+  expect(startStage).toHaveBeenCalledTimes(1);
 });
 
 test('it tells of each node that the player opens, and of one whose run goes on already', async () => {

@@ -162,7 +162,7 @@ head row's accounted time, never a sum of per-checkpoint times. Apart from an in
 absorbs tick-boundary and network jitter, elapsed wall clock is the only credit source for a player
 avatar, so no player avatar earns simulated time faster than real time. Live play self-funds,
 because each flush banks the wall clock it consumed. A QA avatar's meter is the exception: it
-refills at a multiple of wall clock ([QA debug hook](../../runbooks/qa.md#debug-hook)).
+refills at a multiple of wall clock.
 
 The server rejects a batch whole if it targets the current head and its delta exceeds the accrued
 budget, and the activity takes the terminal `capped` transition at that head. The `ACTIVITY_CAPPED`

@@ -33,12 +33,18 @@ const HELP_ITEMS: ReadonlyArray<RailItem> = [
 ];
 
 const rail = css({
+  // a short window scrolls the buttons, in place of squeezing them
+  '& > *': { flexShrink: '0' },
   alignItems: 'stretch',
   display: 'flex',
   flexDirection: 'column',
   gap: '2',
+  maxHeight: '[100dvh]',
+  overflowY: 'auto',
+  paddingY: '2',
   position: 'fixed',
   right: '4',
+  scrollbarWidth: '[none]',
   top: '[50%]',
   transform: 'translateY(-50%)',
   // its own transition group so it stays live and on top through a route transition instead of

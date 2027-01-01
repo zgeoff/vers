@@ -144,6 +144,9 @@ test('it says that another device took the game, and plays on here once the play
   await ctx.page.bringToFront();
   await ctx.page.getByText('Sage went on from there').waitFor();
   await ctx.page.getByRole('button', { name: 'Close' }).click();
+  await ctx.page.getByRole('link', { name: 'Open settings or log out' }).click();
+  await ctx.page.getByRole('button', { name: 'Log out' }).waitFor();
+  await ctx.page.goBack();
   await ctx.page.getByRole('button', { name: 'Play here' }).click();
   await ctx.page.getByRole('button', { name: 'END RUN' }).waitFor();
 

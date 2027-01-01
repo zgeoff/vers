@@ -37,6 +37,7 @@ test('it finds a toy or an effect that the core, an app or another toy names', a
 
   const named = await readToyNames(ctx.root, {
     names: ['stall', 'quests', 'venom'],
+    kinds: [],
     lists: [],
     old: [],
   });
@@ -69,7 +70,12 @@ test.each([
 
   ctx.write('modules/play/src/index.ts', source);
 
-  const named = await readToyNames(ctx.root, { names: ['drop-journal'], lists: [], old: [] });
+  const named = await readToyNames(ctx.root, {
+    names: ['drop-journal'],
+    kinds: [],
+    lists: [],
+    old: [],
+  });
 
   expect(named).toStrictEqual([{ path: 'modules/play/src/index.ts', name: 'drop-journal' }]);
 });
@@ -81,11 +87,26 @@ test.each(['workshop', 'WORKSHOP_URL', 'shopping', 'Workshop', 'bishops'])(
 
     ctx.write('modules/play/src/index.ts', source);
 
-    const named = await readToyNames(ctx.root, { names: ['shop'], lists: [], old: [] });
+    const named = await readToyNames(ctx.root, { names: ['shop'], kinds: [], lists: [], old: [] });
 
     expect(named).toStrictEqual([]);
   },
 );
+
+test('it finds a kind of fight that the game client names, and lets the rest of the repo name it', async () => {
+  const ctx = setupTest();
+
+  ctx.write('modules/game-client/src/live/fight/format-end.ts', "if (kind === 'siege') end();");
+  ctx.write('modules/game-client/src/live/fight/format-end.test.ts', "const kind = 'siege';");
+  ctx.write('modules/fight/src/encounters/siege/index.ts', "export const kind = 'siege';");
+  ctx.write('apps/workshop-web/src/page.tsx', "const kind = 'siege';");
+
+  const named = await readToyNames(ctx.root, { names: [], kinds: ['siege'], lists: [], old: [] });
+
+  expect(named).toStrictEqual([
+    { path: 'modules/game-client/src/live/fight/format-end.ts', name: 'siege' },
+  ]);
+});
 
 test("it leaves a toy's own folders, lists, tests and the original game alone", async () => {
   const ctx = setupTest();
@@ -106,6 +127,7 @@ test("it leaves a toy's own folders, lists, tests and the original game alone", 
 
   const named = await readToyNames(ctx.root, {
     names: ['stall'],
+    kinds: [],
     lists: ['services/features/src/features.generated.ts'],
     old: ['services/activity'],
   });

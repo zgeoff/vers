@@ -1,20 +1,22 @@
 import { useEffect } from 'react';
-import { setSelectedNode, useSelectableNodeIDs, useWorldGraph } from '../map';
+import { findMapNode, setSelectedNode, useSelectableNodeIDs, useUserSeed } from '../map';
 
 interface ExploreNodeFocusProps {
   readonly nodeID: string;
 }
 
 export function ExploreNodeFocus(props: ExploreNodeFocusProps) {
-  const graph = useWorldGraph();
-  const selectableNodeIDs = useSelectableNodeIDs();
-  const node = selectableNodeIDs.has(props.nodeID) ? graph.nodes[props.nodeID] : undefined;
+  const nodeID = props.nodeID;
+  const userSeed = useUserSeed();
+  const isSelectable = useSelectableNodeIDs().has(nodeID);
 
   useEffect(() => {
+    const node = isSelectable && userSeed !== null ? findMapNode(userSeed, nodeID) : undefined;
+
     if (node !== undefined) {
       setSelectedNode(node);
     }
-  }, [node]);
+  }, [isSelectable, nodeID, userSeed]);
 
   return null;
 }

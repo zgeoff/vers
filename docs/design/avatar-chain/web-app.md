@@ -59,11 +59,15 @@ interface GameParts {
     readonly subscribe: (onChange: () => void) => () => void;
     readonly update: () => void; // opens the newest version that this device can get
   };
+  readonly readStorage: () => Promise<StorageAnswer>;
+  readonly scene: 'off' | 'on'; // off leaves the 3D scene out, and every screen works without it
   readonly recordFault: (cause: unknown) => void;
   readonly recordEvent: (event: GameEvent) => void; // what the player did, once it has happened
 }
 
 type GameEvent = ProductEvent | { name: 'avatar_created' }; // a new avatar counts in Umami
+
+type StorageAnswer = 'best-effort' | 'kept' | 'not-offered'; // whether the browser agreed to keep the save
 
 interface CopyState {
   readonly isSaved: boolean; // all of this version is on the device
@@ -114,6 +118,9 @@ avatar.
   load from `blob:` a rules file whose hash it has checked.
 - Calls go to `/api/game/`, `/api/features/` and `/api/accounts/` on the same site, so the session's
   cookie needs no change.
+- Set `FEATURE_GAME_RENDERER=false` on the web app to leave the 3D scene out. The saved copy is
+  checked by its hash, so the HTML never changes, and the server tells the page in a cookie.
+- Each load of the page counts as one page view in Umami.
 
 ### The device in a worker
 
@@ -143,6 +150,12 @@ portraits, attack bars and result panel.
 - One line on the Game tab of the settings shows the content version, such as "Content 8".
 - `/play` opens on Respite. With no avatar chosen on the device, it goes on to the avatar list, or
   to the form that makes one when the account has none.
+- When the player steps back from a fight, the page shows what the run has given, and the choice to
+  retry after a defeat.
+- While a run goes on, a line on every screen says how many fights wait to be sent, and whether the
+  browser agreed to keep the save. It goes away when play stops.
+- After another device takes the game, the page offers to play here, and the settings still open, so
+  the player can log out.
 - A line above each screen says that there is no connection, how far a catch-up has come, or why
   play has stopped and what the player can do. When play can't be sent, it counts down the last hour
   that play can go on. Only a stop that ends the run for good also opens a dialog.

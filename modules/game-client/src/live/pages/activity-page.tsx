@@ -6,9 +6,11 @@ import { useEffect, useState } from 'react';
 import { useAddress } from '../../address/use-address';
 import { pickCurrentRun } from '../../device/pick-current-run';
 import { useSavedAvatar } from '../../device/reads/use-saved-avatar';
+import { setEngagedNode } from '../../device/state/set-engaged-node';
 import { usePlayStore } from '../../device/state/use-play-store';
 import { useGameParts } from '../../device/use-game-parts';
 import { Engagement, EngagementView } from '../../fight';
+import { findMapNode, setSelectedNode, useRegionKey } from '../../map';
 import { EndedRun } from '../fight/ended-run';
 import { LastFight } from '../fight/last-fight';
 import { LiveEngagement } from '../fight/live-engagement';
@@ -59,12 +61,27 @@ function AvatarActivity(props: Readonly<{ avatar: ShownAvatar }>) {
   const outcome = pickRunOutcome(avatar, watched);
   const lastFight = pickFightOutcome(avatar, ended);
   const hasNoRun = run === null && outcome === null;
+  const runNodeID = run?.nodeID ?? null;
+  const mapSeed = avatar.identity.mapSeed;
+
+  // the map picks its origin as it opens for an avatar
+  const isMapOpen = useRegionKey() === avatarID;
+  const engagedNodeID = usePlayStore((state) => state.engagedNodeID);
 
   useEffect(() => {
     if (hasNoRun) {
       address.replace('/explore');
     }
   }, [address, hasNoRun]);
+
+  useEffect(() => {
+    // A page that has just loaded has no node picked, and a step back from the fight shows the one
+    // that is.
+    if (isMapOpen && runNodeID !== null && engagedNodeID !== runNodeID) {
+      setSelectedNode(findMapNode(mapSeed, runNodeID) ?? null);
+      setEngagedNode(runNodeID);
+    }
+  }, [engagedNodeID, isMapOpen, mapSeed, runNodeID]);
 
   if (run) {
     const endRun = () => {

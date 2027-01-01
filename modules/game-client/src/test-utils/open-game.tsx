@@ -17,6 +17,8 @@ interface OpenGameOptions {
   readonly openAccount?: GameParts['openAccount'];
   readonly takeSignOut?: GameParts['takeSignOut'];
   readonly endSession?: GameParts['endSession'];
+  readonly readStorage?: GameParts['readStorage'];
+  readonly scene?: GameParts['scene'];
   readonly copy?: CopyState;
   readonly update?: () => void;
 }
@@ -72,7 +74,14 @@ export function openGame(options: OpenGameOptions) {
         chosen.push(avatarID);
       },
     },
-    ...pick(options, ['openSignIn', 'openAccount', 'takeSignOut', 'endSession']),
+    ...pick(options, [
+      'openSignIn',
+      'openAccount',
+      'takeSignOut',
+      'endSession',
+      'readStorage',
+      'scene',
+    ]),
     copy: { read: () => copy, subscribe: () => () => {}, update: options.update ?? (() => {}) },
     recordEvent: (event) => {
       events.push(event);
@@ -97,5 +106,5 @@ export function openGame(options: OpenGameOptions) {
     tellListeners();
   };
 
-  return { ...rendered, chosen, events, visited, readPath, goBack };
+  return { ...rendered, chosen, events, visited, readPath, open, goBack };
 }

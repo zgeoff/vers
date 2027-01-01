@@ -116,8 +116,8 @@ function NodeVisit(props: Readonly<NodeVisitProps>) {
     if (isHere && isLive && !isStarting && !hasFailed && engagedNodeID !== node.id) {
       setEngagedNode(node.id);
 
-      // a step back from the fight leads to the map, where the player asked for it
-      address.replace('/activity');
+      // a step back from the fight leads here, to what the run has given and the choice after a defeat
+      address.open('/activity');
     }
   }, [address, engagedNodeID, hasFailed, isLive, isStarting, node.id, source]);
 

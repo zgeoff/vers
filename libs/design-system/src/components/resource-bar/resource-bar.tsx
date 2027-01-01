@@ -1,15 +1,7 @@
-import { css, cva, cx } from '@vers/styled-system/css';
+import { css, cva } from '@vers/styled-system/css';
 import type { ReactNode } from 'react';
 
-type ResourceBarTint =
-  | 'aether'
-  | 'artisan'
-  | 'barrier'
-  | 'enhanced'
-  | 'normal'
-  | 'self'
-  | 'unique'
-  | 'world';
+type ResourceBarTint = 'aether' | 'artisan' | 'enhanced' | 'normal' | 'self' | 'unique' | 'world';
 
 const track = cva({
   base: {
@@ -44,7 +36,6 @@ const fill = cva({
     tint: {
       aether: { backgroundColor: 'accent.aether' },
       artisan: { backgroundColor: 'accent.rarity.artisan' },
-      barrier: { backgroundColor: 'accent.barrier' },
       enhanced: { backgroundColor: 'accent.rarity.enhanced' },
       normal: { backgroundColor: 'accent.rarity.normal' },
       self: { backgroundColor: 'accent.self' },
@@ -108,46 +99,6 @@ export function ResourceBar(props: Readonly<ResourceBarProps>) {
     </div>
   );
 }
-
-const overlay = css({
-  boxShadow: '[inset 0 0 0 1px rgba(255,255,255,0.25)]',
-  height: 'full',
-  left: '[0]',
-  position: 'absolute',
-  top: '[0]',
-  zIndex: '[1]',
-});
-
-interface LayerProps {
-  readonly max: number;
-  readonly tint?: ResourceBarTint;
-  readonly value: number;
-}
-
-function ResourceBarOverlay(props: Readonly<LayerProps>) {
-  return (
-    <div
-      className={cx(overlay, fill({ tint: props.tint ?? 'barrier' }))}
-      style={{ opacity: 0.55, width: toWidth(props.value, props.max) }}
-    />
-  );
-}
-
-const reserved = css({
-  backgroundColor: '[rgba(120,132,158,0.22)]',
-  bottom: '[0]',
-  position: 'absolute',
-  right: '[0]',
-  top: '[0]',
-  zIndex: '[1]',
-});
-
-function ResourceBarReserved(props: Readonly<LayerProps>) {
-  return <div className={reserved} style={{ width: toWidth(props.value, props.max) }} />;
-}
-
-ResourceBar.Overlay = ResourceBarOverlay;
-ResourceBar.Reserved = ResourceBarReserved;
 
 function toWidth(value: number, max: number): string {
   const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;

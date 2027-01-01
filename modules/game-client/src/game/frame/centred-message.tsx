@@ -1,5 +1,6 @@
 import { Button, Heading, Text } from '@vers/design-system';
 import { css } from '@vers/styled-system/css';
+import type { ReactNode } from 'react';
 
 const page = css({
   alignItems: 'center',
@@ -14,6 +15,9 @@ const page = css({
 
 interface CentredMessageProps {
   readonly action: string;
+
+  // where else the player can go
+  readonly children?: ReactNode;
   readonly failure?: string | null;
   readonly onAct: () => void;
   readonly text: string;
@@ -28,6 +32,7 @@ export function CentredMessage(props: Readonly<CentredMessageProps>) {
       <Text>{props.text}</Text>
       <Button onClick={props.onAct}>{props.action}</Button>
       {typeof props.failure === 'string' && <Text role="alert">{props.failure}</Text>}
+      {props.children}
     </main>
   );
 }

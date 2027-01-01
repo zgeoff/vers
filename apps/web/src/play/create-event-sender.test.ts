@@ -49,6 +49,30 @@ test('it counts a new avatar with the visits of the site', async () => {
   ]);
 });
 
+test('it counts a visit to the game as a page view of the site', async () => {
+  const ctx = setupTest();
+
+  await ctx.send({ name: 'page_opened', path: '/play/explore', referrer: 'https://blog.test/' });
+
+  expect(ctx.post.mock.calls).toStrictEqual([
+    [
+      '/site/api/send',
+      {
+        type: 'event',
+        payload: {
+          website: 'site-1',
+          hostname: 'vers.test',
+          language: 'en',
+          screen: '800x600',
+          url: '/play/explore',
+          referrer: 'https://blog.test/',
+          title: '',
+        },
+      },
+    ],
+  ]);
+});
+
 test('it counts no new avatar where no one counts the visits', async () => {
   const ctx = setupTest();
 

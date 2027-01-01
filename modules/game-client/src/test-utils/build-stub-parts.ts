@@ -23,6 +23,8 @@ export function buildStubParts(
     takeSignOut: () => null,
     endSession: () => Promise.resolve(true),
     copy: { read: () => copy, subscribe: () => () => {}, update: () => {} },
+    readStorage: () => Promise.resolve('kept'),
+    scene: 'on',
     recordFault: () => {},
     recordEvent: () => {},
     ...overrides,

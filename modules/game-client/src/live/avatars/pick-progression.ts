@@ -1,5 +1,7 @@
 import type { ShownAvatar } from '@vers/device-contract';
 import { z } from 'zod';
+import { pickCurrentRun } from '../../device/pick-current-run';
+import type { FrameItem } from '../../device/types';
 
 // a new avatar has nothing saved until its first fight
 const coreSchema = z.object({ xp: z.int().nonnegative() }).nullable();
@@ -10,11 +12,22 @@ interface Progression {
   readonly xp: number;
 }
 
-// Both come from the save alone, so a fight that waits for its pay is counted once. Null until this
-// device has the rules that can read the avatar.
-export function pickProgression(avatar: Pick<ShownAvatar, 'build' | 'play'>): Progression | null {
+// The save counts each fight that has ended, so one that waits for its pay is counted once. The fight
+// that is still open in the save adds what its last frame had won. Null until this device has the
+// rules that can read the avatar.
+export function pickProgression(
+  avatar: Pick<ShownAvatar, 'build' | 'play'>,
+  watched: FrameItem | null,
+): Progression | null {
   const core = coreSchema.safeParse(avatar.play.core);
   const build = buildSchema.safeParse(avatar.build);
 
-  return core.success && build.success ? { level: build.data.level, xp: core.data?.xp ?? 0 } : null;
+  if (!core.success || !build.success) {
+    return null;
+  }
+
+  const openStageID = pickCurrentRun(avatar)?.stageID ?? null;
+  const openXP = watched?.stageID === openStageID ? (watched?.frame.total.xp ?? 0) : 0;
+
+  return { level: build.data.level, xp: (core.data?.xp ?? 0) + openXP };
 }

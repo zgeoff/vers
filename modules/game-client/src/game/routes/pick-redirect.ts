@@ -9,7 +9,7 @@ interface RedirectInput {
   readonly avatarCount: number | null;
 }
 
-// where the player goes in place of a path with no screen, or a screen that needs an avatar
+// where the player goes from the way in, or in place of a screen that needs an avatar
 export function pickRedirect(input: RedirectInput): GamePath | null {
   if (input.route === null) {
     return '/respite';

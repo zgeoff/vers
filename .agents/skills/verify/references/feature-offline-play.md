@@ -7,7 +7,8 @@ it does any [fight](feature-fight.md).
 ## Sub-features
 
 - Play on: the fights go on with the network cut, one after another.
-- Save line: the top of the screen counts the fights that wait to be sent.
+- Save line: the top of the screen counts the fights that wait to be sent, and says whether the
+  browser agreed to keep offline saves.
 - News line: while a fight plays, every screen shows "No connection to the game." until the network
   returns. Play can go on for 24 hours with no connection. In the last of those hours, the line says
   how long is left, and then that progress is paused. Can't be driven: no command moves the saved

@@ -1,45 +1,37 @@
 import { expect, test } from 'bun:test';
 import { render, renderHook } from '@testing-library/react';
 import { useSelectedNode } from '../map';
-import type { WorldGraph } from '../map';
 import { setWorldRegion } from '../map/state/set-world-region';
-import { createMockWorldMapNode } from '../map/test-utils';
 import { ExploreNodeFocus } from './explore-node-focus';
 
-test('it selects the graph node matching the route param when it is selectable', () => {
-  const node1 = createMockWorldMapNode({ id: 'node1' });
-  const graph: WorldGraph = { edges: {}, nodes: { node1 } };
-
+test('it selects a selectable node that lies beyond the part of the map on the screen', () => {
   setWorldRegion({
     regionKey: 'region-a',
     userSeed: 42,
-    worldGraph: graph,
+    worldGraph: { edges: {}, nodes: {} },
     selectedNode: null,
-    selectableNodeIDs: new Set(['node1']),
+    selectableNodeIDs: new Set(['30_-5']),
     revealSources: [],
   });
 
-  render(<ExploreNodeFocus nodeID="node1" />);
+  render(<ExploreNodeFocus nodeID="30_-5" />);
 
   const hook = renderHook(() => useSelectedNode());
 
-  expect(hook.result.current.node).toStrictEqual(node1);
+  expect(hook.result.current.node?.id).toBe('30_-5');
 });
 
-test('it leaves selection untouched for a graph node outside the selectable set', () => {
-  const node1 = createMockWorldMapNode({ id: 'node1' });
-  const graph: WorldGraph = { edges: {}, nodes: { node1 } };
-
+test('it leaves selection untouched for a node outside the selectable set', () => {
   setWorldRegion({
     regionKey: 'region-c',
     userSeed: 42,
-    worldGraph: graph,
+    worldGraph: { edges: {}, nodes: {} },
     selectedNode: null,
     selectableNodeIDs: new Set(),
     revealSources: [],
   });
 
-  render(<ExploreNodeFocus nodeID="node1" />);
+  render(<ExploreNodeFocus nodeID="30_-5" />);
 
   const hook = renderHook(() => useSelectedNode());
 
@@ -47,13 +39,10 @@ test('it leaves selection untouched for a graph node outside the selectable set'
 });
 
 test('it renders nothing and leaves selection untouched for an unknown node id', () => {
-  const node1 = createMockWorldMapNode({ id: 'node1' });
-  const graph: WorldGraph = { edges: {}, nodes: { node1 } };
-
   setWorldRegion({
     regionKey: 'region-b',
     userSeed: 42,
-    worldGraph: graph,
+    worldGraph: { edges: {}, nodes: {} },
     selectedNode: null,
     selectableNodeIDs: new Set(['missing-node']),
     revealSources: [],

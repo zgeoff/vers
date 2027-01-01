@@ -11,7 +11,7 @@ device then stops playing, and shows what was lost.
   Confirm.
 - Choice of avatar: the second device asks which avatar to play as.
 - First device stops: it shows the "Playing on another device" dialog, which counts any play that it
-  never sent, and then offers "Play here".
+  never sent, and then offers "Play here" and "Open settings or log out".
 - Sign in again: the first device has lost its session, so it asks for a login before it plays.
 - Second tab: a second tab on the same device. Can't be driven: no command opens a second tab of the
   run's browser.

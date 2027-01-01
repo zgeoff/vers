@@ -12,6 +12,9 @@ interface Names {
   // each feature and effect, without its `effect-`
   readonly names: ReadonlyArray<string>;
 
+  // each kind of fight, which the game client alone may not name
+  readonly kinds: ReadonlyArray<string>;
+
   // the generated lists, which alone name every one
   readonly lists: ReadonlyArray<string>;
 
@@ -19,10 +22,12 @@ interface Names {
   readonly old: ReadonlyArray<string>;
 }
 
-// Lists each file that names a feature or an effect outside that one's own folders. An import rule
-// misses a name in a string, a type or a variable.
+// Lists each file that names a feature or an effect outside that one's own folders, and each file of
+// the game client that names a kind of fight. An import rule misses a name in a string, a type or a
+// variable.
 export async function readToyNames(root: string, data: Names): Promise<Array<ToyName>> {
   const toys = data.names.map((name) => ({ name, pattern: buildNamePattern(name) }));
+  const kinds = data.kinds.map((name) => ({ name, pattern: buildNamePattern(name) }));
   const found: Array<ToyName> = [];
 
   for (const path of [...CODE.scanSync({ cwd: root })].toSorted()) {
@@ -40,6 +45,14 @@ export async function readToyNames(root: string, data: Names): Promise<Array<Toy
       if (!isOwnFile(path, toy.name) && toy.pattern.test(text)) {
         found.push({ path, name: toy.name });
       }
+    }
+
+    if (path.startsWith('modules/game-client/')) {
+      found.push(
+        ...kinds
+          .filter((kind) => kind.pattern.test(text))
+          .map((kind) => ({ path, name: kind.name })),
+      );
     }
   }
 
