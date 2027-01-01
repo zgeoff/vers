@@ -337,10 +337,11 @@ test('it refuses to publish over content that went live after the pull', async (
 
 test('it refuses to publish when new rules go live during the check', async () => {
   const ctx = setupTest();
+  const content = { ...ctx.content, activities: ctx.content.activities.slice(0, 1) };
 
   ctx.loads.during = ctx.releaseRules;
 
-  await expect(ctx.client.content.publish({ content: ctx.content })).rejects.toMatchObject({
+  await expect(ctx.client.content.publish({ content })).rejects.toMatchObject({
     code: 'VERSION_REPLACED',
     data: { live: '2' },
   });

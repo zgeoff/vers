@@ -11,7 +11,7 @@ export function createAmbush() {
 
   return defineEncounter({
     kind: 'ambush',
-    policy: z.strictObject({ kind, afterMs, size }),
+    buildPolicySchema: () => z.strictObject({ kind, afterMs, size }),
     buildSchema: (groups) => z.strictObject({ kind, groups, afterMs }),
     measure: (policy) => ({ mostGroups: 1, mostEnemies: policy.size, lastsMs: null }),
     roll: (policy, rolls) => ({

@@ -159,7 +159,7 @@ wrote. So none of them names a kind. A kind passes one object to `defineEncounte
 // modules/fight
 interface EncounterKind<Policy, Definition, State extends Json> {
   kind: string;
-  policy: ZodMiniType<Policy>; // the fight's settings, from an activity in the content
+  buildPolicySchema: () => ZodMiniType<Policy>; // the fight's settings, from an activity in the content
   // what a start saves: the groups, 1 to 999 with 1 enemy or more in each, and the kind's own fields
   buildSchema: (groups: GroupsSchema) => ZodMiniType<Definition>;
   // the largest fight that the policy can give. The content check refuses one that is too large

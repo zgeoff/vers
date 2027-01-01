@@ -23,7 +23,7 @@ export interface EncounterKind<
   readonly kind: Policy['kind'] & Definition['kind'];
 
   // what an activity in the content says of a fight of this kind
-  readonly policy: z.ZodMiniType<Policy>;
+  readonly buildPolicySchema: () => z.ZodMiniType<Policy>;
 
   // what a start saves for the fight: its groups of enemies, and the kind's own fields
   readonly buildSchema: (groups: GroupsSchema) => z.ZodMiniType<Definition>;
