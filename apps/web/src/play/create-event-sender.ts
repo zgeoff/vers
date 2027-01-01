@@ -1,4 +1,5 @@
 import type { GameEvent } from '@vers/game-client/game';
+import { match } from 'ts-pattern';
 import { UMAMI_PATHS } from '../lib/umami-paths';
 
 interface SiteVisit {
@@ -15,7 +16,8 @@ interface EventSenderOptions {
   readonly readVisit: () => SiteVisit | null;
 }
 
-// the player has opened the game's page
+// The player has opened the game's page. Umami counts an event that it gets with no name as a page
+// view.
 interface PageOpened {
   readonly name: 'page_opened';
   readonly path: string;
@@ -38,13 +40,13 @@ export function createEventSender(options: EventSenderOptions) {
   };
 
   return async (event: GameEvent | PageOpened): Promise<void> => {
-    if (event.name === 'avatar_created') {
-      await countOnSite({ name: 'avatar-created', url: '/play/avatars/create', referrer: '' });
-    } else if (event.name === 'page_opened') {
-      // the site counts an event with no name as a page view
-      await countOnSite({ url: event.path, referrer: event.referrer });
-    } else {
-      await options.post('/api/product-events', event);
-    }
+    await match(event)
+      .with({ name: 'avatar_created' }, () =>
+        countOnSite({ name: 'avatar-created', url: '/play/avatars/create', referrer: '' }),
+      )
+      .with({ name: 'page_opened' }, (opened) =>
+        countOnSite({ url: opened.path, referrer: opened.referrer }),
+      )
+      .otherwise((product) => options.post('/api/product-events', product));
   };
 }

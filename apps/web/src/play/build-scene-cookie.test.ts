@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
-import { buildSceneCookie, pickScene } from './scene-cookie';
+import { buildSceneCookie } from './build-scene-cookie';
+import { pickScene } from './pick-scene';
 
 test.each([
   { scene: 'off', before: 'session=abc' },

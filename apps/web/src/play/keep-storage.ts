@@ -1,5 +1,6 @@
 import type { GameParts } from '@vers/game-client/game';
 import { toSettledResult } from '@zgeoff/std';
+import { match } from 'ts-pattern';
 
 type StorageAnswer = Awaited<ReturnType<GameParts['readStorage']>>;
 
@@ -14,11 +15,11 @@ export async function keepStorage(
 
   const answer = await toSettledResult(askToKeep(storage));
 
-  if (answer.status === 'rejected') {
-    return 'not-offered';
-  }
-
-  return answer.value ? 'kept' : 'best-effort';
+  return match(answer)
+    .returnType<StorageAnswer>()
+    .with({ status: 'rejected' }, () => 'not-offered')
+    .with({ status: 'fulfilled' }, (settled) => (settled.value ? 'kept' : 'best-effort'))
+    .exhaustive();
 }
 
 async function askToKeep(storage: Pick<StorageManager, 'persist' | 'persisted'>): Promise<boolean> {

@@ -1,7 +1,7 @@
 import { match } from 'ts-pattern';
 import { FIXED_SECURE_HEADERS } from '../server/fixed-secure-headers';
 import type { Middleware } from '../server/middleware';
-import { buildSceneCookie } from './scene-cookie';
+import { buildSceneCookie } from './build-scene-cookie';
 
 interface PlayPageOptions {
   // answers with the built file at the request's own path, or calls next

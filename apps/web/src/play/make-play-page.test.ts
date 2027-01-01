@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { makePlayPage } from './make-play-page';
-import { pickScene } from './scene-cookie';
+import { pickScene } from './pick-scene';
 
 function setupTest(savedCopy: 'off' | 'on' = 'on') {
   const files = new Map([

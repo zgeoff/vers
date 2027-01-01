@@ -91,7 +91,8 @@ export function Game() {
     return <SignOutEnding signOut={signOut} />;
   }
 
-  if (accountID === null) {
+  // an unknown address says so to everyone
+  if (accountID === null && route?.path !== null) {
     return (
       <CentredMessage
         action="Sign in"

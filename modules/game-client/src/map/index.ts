@@ -1,5 +1,6 @@
 export { buildChunkAlignedViewport } from './utils/build-chunk-aligned-viewport';
 export { buildViewportGraph } from './build-viewport-graph';
+export { findMapNode } from './find-map-node';
 export { Scene } from './components-three/scene';
 export { DevTools } from './components-ui/dev-tools';
 export { NodeTooltip } from './components-ui/node-tooltip';

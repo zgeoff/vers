@@ -27,9 +27,9 @@ import { createSignOutRequest } from './play/create-sign-out-request';
 import { endSiteSession } from './play/end-site-session';
 import { keepStorage } from './play/keep-storage';
 import { openSignIn } from './play/open-sign-in';
+import { pickScene } from './play/pick-scene';
 import { prepareSignIn } from './play/prepare-sign-in';
 import { readSignedInAccount } from './play/read-signed-in-account';
-import { pickScene } from './play/scene-cookie';
 import { sendSignOut } from './play/send-sign-out';
 import { startSentryReact } from './start-sentry-react';
 

@@ -53,7 +53,8 @@ your worktree or on the live site, follow the [verify skill](../../.agents/skill
    only the tab.
 3. Bring the connection back with `--network online`. Expect the line to end up at "server has every
    finished fight".
-4. On your worktree, read what the game stored with `bun verify action query-file`.
+4. On your worktree, read what the game stored with
+   `bun verify action query-file --service game --query "<sql>"`.
 
 ## Cut the whole browser's network
 

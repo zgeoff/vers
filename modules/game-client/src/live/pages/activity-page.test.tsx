@@ -36,7 +36,8 @@ test('it shows the run of the fight on a step back after the page has loaded aga
     plan: {
       number: 1,
       afterDefeat: 'stop',
-      repeats: { kind: 'start', activityID: 'map-fight', nodeID: '1_0' },
+      // beyond the part of the map that a new page draws
+      repeats: { kind: 'start', activityID: 'map-fight', nodeID: '25_0' },
     },
   });
 
@@ -52,7 +53,7 @@ test('it shows the run of the fight on a step back after the page has loaded aga
   await game.findByRole('heading', { name: 'Engagement' });
 
   await waitFor(() => {
-    expect(usePlayStore.getState().engagedNodeID).toBe('1_0');
+    expect(usePlayStore.getState().engagedNodeID).toBe('25_0');
   });
 
   act(game.goBack);

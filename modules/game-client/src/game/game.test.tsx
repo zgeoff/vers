@@ -1,5 +1,5 @@
 import { expect, mock, test } from 'bun:test';
-import { waitFor } from '@testing-library/react';
+import { act, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { listFeatures } from '../feature-host/list-features';
 import { buildMockAvatar } from '../test-utils/build-mock-avatar';
@@ -34,6 +34,23 @@ test('it says that an unknown address is no page, and leads back to the map', as
   await userEvent.click(game.getByRole('link', { name: 'Open the map' }));
 
   expect(game.readPath()).toBe('/explore');
+});
+
+test('it says that an unknown address is no page to a player who has signed out', async () => {
+  const stub = createStubDevice(buildMockAvatar(), {
+    readUnsent: () => Promise.resolve({ accountID: null, fights: 0, playedMs: 0 }),
+  });
+
+  const game = openGame({ device: stub.device, path: '/explore' });
+
+  await game.findByText('Sign in to play');
+
+  act(() => {
+    game.open('/explore/node/1_0/nowhere');
+  });
+
+  expect(game.getByRole('heading', { name: 'This page doesn’t exist' })).toBeInTheDocument();
+  expect(game.queryByText('Sign in to play')).not.toBeInTheDocument();
 });
 
 test('it lets the player pick a fight on the map with the 3D scene off', async () => {
