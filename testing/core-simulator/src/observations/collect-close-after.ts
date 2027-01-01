@@ -1,16 +1,35 @@
-import type { World } from '../../start-world';
+interface Saved {
+  readonly write: {
+    readonly links: ReadonlyArray<
+      | {
+          readonly kind: 'entry';
+          readonly entry: {
+            readonly id: string;
+            readonly previousID: string;
+            readonly role: string;
+          };
+        }
+      | { readonly kind: 'step' }
+    >;
+  };
+}
 
-// The entry that ended the fight which `openID` started, or null while it is open.
-export function collectCloseAfter(
-  commits: ReadonlyArray<{ write: Pick<World['commits'][number]['write'], 'links'> }>,
-  openID: string,
-): string | null {
-  const entries = commits
-    .flatMap((commit) => commit.write.links)
-    .flatMap((link) => (link.kind === 'entry' ? [link.entry] : []));
+// The entry that ended the fight which `openID` started, or null while it is open. Another device may save
+// play of its own in between, so this follows the chain.
+export function collectCloseAfter(commits: ReadonlyArray<Saved>, openID: string): string | null {
+  const reached = new Set([openID]);
 
-  const start = entries.findIndex((entry) => entry.id === openID);
-  const after = start === -1 ? [] : entries.slice(start + 1);
+  for (const commit of commits) {
+    for (const link of commit.write.links) {
+      if (link.kind === 'entry' && reached.has(link.entry.previousID)) {
+        if (link.entry.role === 'closes') {
+          return link.entry.id;
+        }
 
-  return after.find((entry) => entry.role === 'closes')?.id ?? null;
+        reached.add(link.entry.id);
+      }
+    }
+  }
+
+  return null;
 }

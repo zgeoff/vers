@@ -1,0 +1,39 @@
+import type { GameClient, LinksWrite, PlayPoint, PlayPorts, RulesFiles } from '@vers/device';
+import type { Proof } from '@vers/play/contract';
+
+export type DeviceName = 'laptop' | 'phone';
+
+// one save of a device's play, in the order that all the devices made theirs
+export interface SavedCommit {
+  readonly device: DeviceName;
+  readonly from: PlayPoint;
+  readonly write: LinksWrite;
+}
+
+interface Fight {
+  entry: { role: string; id: string };
+}
+
+type Hook<K extends 'deliver' | 'leaveDevice' | 'openAvatar' | 'takeDevice'> = (
+  input: Parameters<GameClient[K]>[0],
+  send: () => ReturnType<GameClient[K]>,
+) => ReturnType<GameClient[K]>;
+
+export interface Controls {
+  fightsAtOnce?: number;
+
+  // a run that jumps minutes ahead would time out each call in flight, so a test asks for them
+  hasDeadlines?: boolean;
+  beforeCloseReply?: (service: 'keys' | 'replay', id: string, kind: string) => Promise<void>;
+  beforeCall?: (call: string) => Promise<void>;
+  takeDevice?: Hook<'takeDevice'>;
+  deliver?: Hook<'deliver'>;
+  leaveDevice?: Hook<'leaveDevice'>;
+  openAvatar?: Hook<'openAvatar'>;
+  replay?: (
+    fight: Fight,
+    play: () => Promise<Response>,
+  ) => Promise<Response | Proof> | Response | Proof;
+  report?: PlayPorts['faults']['recordFault'];
+  load?: (load: () => ReturnType<RulesFiles['load']>) => ReturnType<RulesFiles['load']>;
+}

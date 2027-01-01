@@ -5,9 +5,10 @@ import type { Observations } from './collect-broken-rules';
 function setupTest() {
   const fight = { avatarID: 'a', closeID: 'c' };
   const award = { ...fight, xp: 0, clear: null, items: [], reportID: 'r' };
+  const save = { ...fight, device: 'laptop', historyID: 'h', isOpen: false, playedMs: 300 };
 
   const paid: Observations = {
-    saves: [{ ...fight, playedMs: 300 }],
+    saves: [save],
     closes: [award],
     settled: [fight],
     xp: [{ ...fight, amount: 0 }],
@@ -17,10 +18,12 @@ function setupTest() {
     batches: [],
     accepted: [],
     notices: [],
+    signIns: ['laptop'],
+    signedAway: [],
     pending: [],
   };
 
-  return { paid, fight };
+  return { paid, fight, save };
 }
 
 test('it counts a zero gain and empty mint once through repeated saves', () => {
@@ -79,8 +82,15 @@ test('it rejects a notice for honest saved play even with the right duration', (
 
   const record = {
     ...paid,
-    saves: [{ ...ctx.fight, closeID: 'missing', playedMs: 300 }],
-    notices: [{ avatarID: 'a', fights: 1, playedMs: 300 }],
+    saves: [{ ...ctx.save, closeID: 'missing' }],
+    notices: [
+      {
+        device: 'laptop',
+        id: 'h',
+        reason: 'taken-over',
+        lost: { fights: 1, playedMs: 300 },
+      },
+    ],
   };
 
   expect(collectBrokenRules(record, 'at-rest')).toContainEqual({

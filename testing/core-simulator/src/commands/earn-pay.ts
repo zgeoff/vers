@@ -1,14 +1,14 @@
 import type { Device } from '@vers/device';
 import type { World } from '../../start-world';
 import { collectCloseAfter } from '../observations/collect-close-after';
-import { readStable } from '../observations/read-stable';
 import { leaveFight } from './leave-fight';
 import type { waitForPay } from './wait-for-pay';
 
 interface Parts {
-  readonly world: Pick<World, 'commits' | 'id' | 'passTime' | 'recover' | 'scan' | 'store'>;
+  readonly world: Pick<World, 'commits' | 'id' | 'passTime' | 'scan'>;
+  readonly store: World['laptop']['store'];
 
-  // a device online with its tab open, whatever the steps before left behind
+  // the device online and signed in with its tab open, whatever the steps before left behind
   readonly openOnline: () => Promise<Device>;
   readonly readStage: () => Promise<{ id: string } | null>;
   readonly waitForPay: () => ReturnType<typeof waitForPay>;
@@ -36,7 +36,7 @@ export async function earnPay(parts: Parts) {
 
   const closeID = collectCloseAfter(parts.world.commits, started.entryID);
 
-  const rewards = await readStable(parts.world.scan, parts.world.recover);
+  const rewards = await parts.world.scan();
 
   return isLeft && end === 'paid' && rewards.some((reward) => reward.entryID === closeID)
     ? ({ kind: 'paid' } as const)
@@ -51,7 +51,7 @@ async function leavePlay(parts: Parts) {
 
   for (let tries = 0; tries < TRIES; tries++) {
     const device = await parts.openOnline();
-    const saved = await parts.world.store.readAvatar(avatarID);
+    const saved = await parts.store.readAvatar(avatarID);
 
     if (!saved?.play.openStage && !saved?.play.plan?.repeats) {
       return true;
@@ -89,7 +89,7 @@ async function startFight(parts: Parts) {
       leavesStageID: null,
     });
 
-    const saved = await parts.world.store.readAvatar(avatarID);
+    const saved = await parts.store.readAvatar(avatarID);
 
     if (saved?.play.openStage) {
       return { kind: 'started', entryID: saved.play.openStage.entryID } as const;

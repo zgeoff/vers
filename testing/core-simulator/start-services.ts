@@ -3,6 +3,7 @@ import { featuresShape } from '@vers/feature/tables';
 import { createGameClient, createHoldsClient } from '@vers/game-http';
 import type { Ask, Consent } from '@vers/ledger-contract';
 import type { RunningGame, startGame } from '@vers/play';
+import type { BuiltRulesFile } from '@vers/play/contract';
 import { gameShape } from '@vers/play/tables';
 import { buildGoldContent } from '@vers/rules/fixtures';
 import type { Boot, Listening, Settings } from '@vers/service-http';
@@ -18,8 +19,9 @@ import { limitCall } from './src/limit-call';
 import { collectCommits } from './src/observations/collect-commits';
 import { observeGameWrites } from './src/observations/observe-game-writes';
 import { observePeers } from './src/observations/observe-peers';
+import { readAvatarRow } from './src/observations/read-avatar-row';
 import { observeTransactions } from './src/observe-transactions';
-import type { Controls } from './start-world';
+import type { Controls } from './src/types';
 
 type Service = Exclude<Settings['service'], 'accounts'>;
 
@@ -361,7 +363,7 @@ export async function startServices(
 
   // the running game's own content calls, which no player and no service reaches
   const readContentStore = () => {
-    assert.ok(game && hasContent(game));
+    assert.ok(game && isRunningGame(game));
 
     return game.content;
   };
@@ -385,6 +387,23 @@ export async function startServices(
       assert.equal(answer.kind, 'published');
     },
     readContentStore,
+
+    releaseRules: async (rulesFile: BuiltRulesFile) => {
+      await kill('game', 0);
+
+      assert.ok(game && isRunningGame(game));
+
+      const live = await game.content.readLive();
+
+      return game.addVersion({ checkedAgainst: live.number, content: null, rulesFile });
+    },
+    readAvatarRow: (avatarID: string) => {
+      const engine = engines.get('game');
+
+      assert.ok(engine);
+
+      return readAvatarRow(engine, avatarID);
+    },
     signYes,
 
     async burnItem(avatarID: string, itemID: string) {
@@ -446,6 +465,8 @@ export async function startServices(
   };
 }
 
-function hasContent(running: Listening): running is Listening & Pick<RunningGame, 'content'> {
-  return 'content' in running;
+function isRunningGame(
+  running: Listening,
+): running is Listening & Pick<RunningGame, 'addVersion' | 'content'> {
+  return 'content' in running && 'addVersion' in running;
 }

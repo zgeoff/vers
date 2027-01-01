@@ -9,6 +9,15 @@ interface Seen {
   readonly batches: number;
 }
 
+// the answers that say a step did what it asked
+const DONE: ReadonlySet<string> = new Set([
+  'written',
+  'paid',
+  'signed-in',
+  'signed-out',
+  'shipped',
+]);
+
 // A planted fault is never one of these. It strikes later or not at all, so the world counts strikes.
 export function isEffective(kind: Step['kind'], before: Seen, after: Seen, answer: unknown) {
   if (kind === 'open-tab' || kind === 'close-tab') {
@@ -36,6 +45,7 @@ export function isEffective(kind: Step['kind'], before: Seen, after: Seen, answe
     typeof answer === 'object' &&
     answer !== null &&
     'kind' in answer &&
-    (answer.kind === 'written' || answer.kind === 'paid')
+    typeof answer.kind === 'string' &&
+    DONE.has(answer.kind)
   );
 }
