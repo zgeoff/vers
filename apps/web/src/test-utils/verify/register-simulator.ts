@@ -28,7 +28,7 @@ const commands = {
   'wait-for-pay': { device },
   wear: {
     device,
-    slot: z.enum(['weapon', 'body-armour']),
+    slot: z.string().min(1),
     item: z.string().regex(/^(?:none|drop-\d{1,4})$/u),
   },
   blast: {

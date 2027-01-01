@@ -67,7 +67,9 @@ export async function waitForPay(world: PaidWorld, stayOpen: () => Promise<Devic
       payments++;
     }
 
-    if (payments > REPEAT_PAYMENTS && (await readRepeats(world))) {
+    const repeats = await readRepeats(world);
+
+    if (repeats && payments > REPEAT_PAYMENTS) {
       return 'fight-open';
     }
 
@@ -87,5 +89,5 @@ export async function waitForPay(world: PaidWorld, stayOpen: () => Promise<Devic
 async function readRepeats(world: Pick<World, 'id' | 'store'>) {
   const saved = await world.store.readAvatar(world.id);
 
-  return saved !== null && saved.play.openStage !== null && Boolean(saved.play.plan?.repeats);
+  return Boolean(saved?.play.openStage && saved.play.plan?.repeats);
 }

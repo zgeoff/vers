@@ -5,7 +5,7 @@ interface Won {
 }
 
 interface WearStep {
-  readonly slot: 'body-armour' | 'weapon';
+  readonly slot: string;
   readonly item: string;
 }
 

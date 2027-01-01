@@ -10,24 +10,26 @@ const callSchema = z.object({
   sent: z.json(),
 });
 
-const otherStep = z.object({ kind: z.enum(['fight', 'pass-time']) });
-const stepSchema = z.union([callSchema, otherStep]);
-const sourceSchema = z.object({ examples: z.array(z.object({ steps: z.array(stepSchema) })) });
+const otherSchema = z.object({ kind: z.enum(['fight', 'pass-time']) });
+const exampleSchema = z.object({ steps: z.array(z.union([callSchema, otherSchema])) });
+const sourceSchema = z.object({ examples: z.array(exampleSchema) });
 
 // Finds each feature's examples by folder, so the simulator names no feature. An effect's examples
 // are a function, and they hold no calls.
 export async function readExampleCalls(modules: string): Promise<ReadonlyArray<ExampleCall>> {
-  const paths = await Array.fromAsync(
-    new Bun.Glob('*/src/examples.ts').scan({ cwd: modules, absolute: true }),
-  );
+  const files = new Bun.Glob('*/src/examples.ts').scan({ cwd: modules, absolute: true });
+
+  const paths = await Array.fromAsync(files);
 
   const calls: Array<ExampleCall> = [];
 
   for (const path of paths.toSorted()) {
-    const source = sourceSchema.safeParse(await import(path));
+    const source: unknown = await import(path);
 
-    if (source.success) {
-      const steps = source.data.examples.flatMap((example) => example.steps);
+    const parsed = sourceSchema.safeParse(source);
+
+    if (parsed.success) {
+      const steps = parsed.data.examples.flatMap((example) => example.steps);
 
       calls.push(...steps.filter((step) => step.kind === 'call'));
     }

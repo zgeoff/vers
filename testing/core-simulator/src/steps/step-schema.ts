@@ -22,7 +22,7 @@ export const stepSchema = z.union([
   z.strictObject({
     ...laptop,
     kind: z.literal('wear'),
-    slot: z.enum(['weapon', 'body-armour']),
+    slot: z.string().min(1),
     item: z.string().regex(/^(?:none|drop-\d{1,4})$/u),
   }),
   z.strictObject({ kind: z.enum(['lose-reply', 'delay-reply']) }),

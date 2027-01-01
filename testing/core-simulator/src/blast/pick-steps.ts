@@ -39,15 +39,21 @@ const ENDING: ReadonlyArray<Step> = [
   { ...laptop, kind: 'wait-for-pay' },
 ];
 
+// what the steps draw from, which features and content decide
+interface Drawn {
+  readonly calls: ReadonlyArray<ExampleCall>;
+  readonly slots: ReadonlyArray<string>;
+}
+
 export const stepKinds: ReadonlyArray<string> = Object.keys(WEIGHTS);
 
 // 8 to 30 random steps, then the ending. One seed always gives the same steps.
-export function pickSteps(seed: number, calls: ReadonlyArray<ExampleCall>): Array<Step> {
+export function pickSteps(seed: number, drawn: Drawn): Array<Step> {
   const roll = buildRoll(seed);
   const pick = <T>(values: ReadonlyArray<T>) => pickOne(values, roll);
 
   const kinds = Object.entries(WEIGHTS).flatMap(([kind, weight]) =>
-    kind === 'call' && calls.length === 0 ? [] : Array.from({ length: weight }, () => kind),
+    kind === 'call' && drawn.calls.length === 0 ? [] : Array.from({ length: weight }, () => kind),
   );
 
   const shapes: Partial<Record<string, () => object>> = {
@@ -55,11 +61,11 @@ export function pickSteps(seed: number, calls: ReadonlyArray<ExampleCall>): Arra
     'pass-time': () => ({ ms: pick([1, 1000, 20_000, 60_000, 60_000, 600_000, 7_200_000]) }),
     wear: () => ({
       ...laptop,
-      slot: pick(['weapon', 'body-armour']),
+      slot: pick(drawn.slots),
       item: pick(['none', 'drop-0', 'drop-0', 'drop-1', 'drop-2']),
     }),
     call: () => {
-      const call = pick(calls);
+      const call = pick(drawn.calls);
 
       return { ...laptop, ...call, sent: roll(3) === 0 ? changeSent(call.sent) : call.sent };
     },

@@ -28,7 +28,9 @@ test("it reads the calls of each feature's examples, and passes an effect's by",
     'export const examples = () => [];',
   );
 
-  expect(await readExampleCalls(ctx.modules)).toStrictEqual([
+  const calls = await readExampleCalls(ctx.modules);
+
+  expect(calls).toStrictEqual([
     { kind: 'call', feature: 'stall', name: 'swap', sent: { itemID: 'drop-0' } },
   ]);
 });

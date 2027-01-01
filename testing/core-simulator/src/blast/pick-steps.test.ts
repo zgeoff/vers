@@ -2,22 +2,27 @@ import { expect, test } from 'bun:test';
 import { pickSteps, stepKinds } from './pick-steps';
 
 function setupTest() {
-  return {
-    calls: [{ kind: 'call', feature: 'stall', name: 'swap', sent: { itemID: 'drop-0' } }] as const,
-  };
+  const swap = {
+    kind: 'call',
+    feature: 'stall',
+    name: 'swap',
+    sent: { itemID: 'drop-0' },
+  } as const;
+
+  return { drawn: { calls: [swap], slots: ['hand', 'charm'] } };
 }
 
 test('it gives a seed the same steps each time, and the next seed others', () => {
   const ctx = setupTest();
-  const steps = pickSteps(9, ctx.calls);
+  const steps = pickSteps(9, ctx.drawn);
 
-  expect(pickSteps(9, ctx.calls)).toStrictEqual(steps);
-  expect(pickSteps(10, ctx.calls)).not.toStrictEqual(steps);
+  expect(pickSteps(9, ctx.drawn)).toStrictEqual(steps);
+  expect(pickSteps(10, ctx.drawn)).not.toStrictEqual(steps);
 });
 
 test('it opens a tab, plays 8 to 30 steps, and ends with a fight that waits for its pay', () => {
   const ctx = setupTest();
-  const runs = Array.from({ length: 300 }, (_, seed) => pickSteps(seed, ctx.calls));
+  const runs = Array.from({ length: 300 }, (_, seed) => pickSteps(seed, ctx.drawn));
 
   // one opening step before them, and the ten of the ending after
   const lengths = runs.map((steps) => steps.length - 11);
@@ -30,24 +35,44 @@ test('it opens a tab, plays 8 to 30 steps, and ends with a fight that waits for 
 
 test('it draws every kind of step over many seeds', () => {
   const ctx = setupTest();
-  const drawn = Array.from({ length: 300 }, (_, seed) => pickSteps(seed, ctx.calls))
+
+  const kinds = Array.from({ length: 300 }, (_, seed) => pickSteps(seed, ctx.drawn))
     .flat()
     .map((step): string => step.kind);
 
-  expect(new Set(drawn)).toStrictEqual(new Set(stepKinds));
+  expect(new Set(kinds)).toStrictEqual(new Set(stepKinds));
 });
 
 test("it makes a feature's call as its example has it, and with another ID", () => {
   const ctx = setupTest();
-  const swaps = Array.from({ length: 300 }, (_, seed) => pickSteps(seed, ctx.calls))
-    .flat()
-    .flatMap((step) => (step.kind === 'call' && step.name === 'swap' ? [step.sent] : []));
 
-  expect(swaps).toIncludeAllMembers([{ itemID: 'drop-0' }, { itemID: 'drop-0-other' }]);
+  const sent = Array.from({ length: 300 }, (_, seed) => pickSteps(seed, ctx.drawn))
+    .flat()
+    .flatMap((step) => (step.kind === 'call' ? [JSON.stringify(step.sent)] : []));
+
+  expect(new Set(sent)).toStrictEqual(
+    new Set(['{"itemID":"drop-0"}', '{"itemID":"drop-0-other"}']),
+  );
+});
+
+test('it wears gear in each slot that the content names', () => {
+  const ctx = setupTest();
+
+  const slots = Array.from({ length: 300 }, (_, seed) => pickSteps(seed, ctx.drawn))
+    .flat()
+    .flatMap((step) => (step.kind === 'wear' ? [step.slot] : []));
+
+  expect(new Set(slots)).toStrictEqual(new Set(['hand', 'charm']));
 });
 
 test('it draws no call when no feature has an example', () => {
-  const drawn = Array.from({ length: 300 }, (_, seed) => pickSteps(seed, [])).flat();
+  const ctx = setupTest();
 
-  expect(drawn.map((step): string => step.kind)).not.toContain('call');
+  const kinds = Array.from({ length: 300 }, (_, seed) =>
+    pickSteps(seed, { ...ctx.drawn, calls: [] }),
+  )
+    .flat()
+    .map((step): string => step.kind);
+
+  expect(kinds).not.toContain('call');
 });
