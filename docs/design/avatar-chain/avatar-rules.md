@@ -220,7 +220,7 @@ type RunBreak = {
   it.
 - While a break waits, `start` answers `run-at-break`, and `next` with no break answers the same.
 
-A player with 120 XP taps the origin for the first time:
+A player with 120 XP taps the origin for the first time, and the content sets a wait of 1 second:
 
 ```ts
 const tap = { run: { kind: 'start', activityID: 'map-fight', nodeID: '0_0' }, marks: [] } as const;
@@ -334,16 +334,13 @@ one pull request.
 
 - **Leaving a fight is cheap by default.** The owner accepts that a player can leave each losing
   fight.
-- **Every start has a short wait.** Its length is tuning. A player can't burn starts for free, and
-  each start leaves a count behind.
+- **The content sets the wait before each fight.** Its length is tuning. Each start leaves a count
+  behind.
 - **Active play is rewarded only through better choices.** The same choices pay the same.
 - **One agent can change one rule from one module and its doc.**
 
 ## Designer's calls and assumptions
 
-- **The pay for each kill arrives when the stage closes,** and so do the losses.
-- **Each kill pays in full.** Dying costs the usual loss of XP and nothing else, and leaving costs
-  nothing.
 - **A change made during a fight counts from the next one, for pay as well as for the fight.**
   Otherwise a player could watch a fight go badly, then take a passive that softens the loss.
 - **Every activity has the same rule for leaving.** A stricter one is a field on `ActivityPolicy`,

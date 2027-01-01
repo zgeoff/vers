@@ -238,7 +238,7 @@ bun verify simulator blast --minutes 5              # or --runs 9000. --seed 1 s
 
 For independent runs with the same failure probability, zero failures in 9,000 puts the one-sided
 95% upper bound at about 1 in 3,000. Time a run in the first world. If 9,000 runs take more than 2
-hours, split them across jobs.
+hours, split them across jobs, with separate seeds on one commit.
 
 A failed nightly run alerts through the existing `main.yml` path, and an agent files the bug.
 

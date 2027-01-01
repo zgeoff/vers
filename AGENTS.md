@@ -29,7 +29,7 @@ and read the architecture doc for the subsystem in full before reasoning from it
 | `ci-design`          | adding or changing a workflow, a job, a step or a dependency pin — with `project-ci-design`               |
 | `testing`            | designing, writing, or reviewing tests — with `project-testing`                                           |
 | `docs-writing`       | writing or editing any committed prose: `docs/`, READMEs, this file, skills — with `project-docs-writing` |
-| `game-lifecycle`     | any work on the original game's activity, replay-old or idle packages                                     |
+| `game-lifecycle`     | any work on the original game's activity, replay-old or idle packages, or their contracts                 |
 | `skill-writing`      | writing or editing a skill                                                                                |
 | `cold-read`          | checking a skill you wrote or changed, before its PR                                                      |
 | `deslop`             | editing the prose of a skill you wrote or changed, before its PR                                          |

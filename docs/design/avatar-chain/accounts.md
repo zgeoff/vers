@@ -168,20 +168,22 @@ await accounts.swapAppCode({ code, redirectAddress, verifier }); // passed on fo
 ```
 
 1. The Bun program makes a secret and its S256 challenge (PKCE) and a random `state`. It listens on
-   a local address, then opens the hosted sign-in in the system's browser.
+   a loopback address alone, stops when the attempt ends, and opens the hosted sign-in in the
+   system's browser.
 2. The player signs in as usual. A page then asks before it signs in the app. The browser stays
    signed in.
 3. The browser returns to the local address with the `state` and a code. The code lasts one minute,
    and is tied to the browser's session, that exact address and the challenge.
-4. The program checks `state`, then swaps the code with its secret. In one transaction, the accounts
-   service locks the account's row, and creates the app's session only if the browser's is still
-   live. A takeover or a password reset therefore ends the code.
+4. The program checks `state`, then swaps the code with its secret. In one write transaction, the
+   accounts service checks that the browser's session is live, and puts a new app session in place
+   of any older one. A takeover or a password reset therefore ends the code.
 5. When the reply is lost, the same program can repeat the swap within that minute, and gets the
-   same session.
+   same app session. Once either session has ended, the repeat is refused.
 
 The program keeps the session in the system's keychain, and sends it in a header to the two routes
 above at a fixed address. Those routes skip the `Origin` check for a request with that header and no
-cookie. The web view gets no session and no token.
+cookie. To sign out in the app, the device leaves first, and the program then ends its own session
+alone. The web view gets no session and no token.
 
 ### The test signer
 
@@ -203,8 +205,8 @@ signer.endSession(ada.sessionID); // readSession now answers ended
 
 **The session:**
 
-- An account has at most one session in a browser and one in the app. A takeover in a browser
-  replaces only the browser's.
+- An account has at most one session in a browser and one in the app. A new one replaces only the
+  older one of its own kind, in the transaction that creates it.
 - A session's end is fixed when it starts, and play never renews it.
 - The device asks for a play token a minute before the last one runs out, or after a 401. It asks
   for an account token right before the call that needs it. It keeps both in memory alone.
@@ -272,7 +274,9 @@ Move every test of the original four services with its code. Add these:
 | The password is changed while another device is signed in, or signing in   | Only the device that changed it stays signed in              |
 | An email moves to another account during a sign-in                         | The account whose password was checked is signed in          |
 | Deleting the session fails during a sign-out                               | The player is told, and is still signed in                   |
-| The desktop's code is used twice by the app, late, or with another secret  | The same session within a minute, and then refused           |
+| The desktop's code is used twice by the app                                | The same app session within a minute, and then refused       |
+| The desktop's code comes with another secret, or after a session ended     | Refused                                                      |
+| The app signs in, and then the account signs in on another browser         | The app's session stays, and the older browser's ends        |
 | A password is reset between the desktop's code and its swap                | Refused                                                      |
 | The service is killed after it writes a code, before it sends the email    | The email goes once the service is back                      |
 | An account with two-factor on signs in with its password and authenticator | It gets a session, a token and a yes                         |

@@ -340,7 +340,6 @@ moves of one answer happen in their order.
 
 ## Designer's calls and assumptions
 
-- **When two skills are due at the same moment, the avatars' side goes first.**
 - **Effects' timers wake before anything else at the same microsecond.** Otherwise a wound that
   kills as a swing lands would count or not depending on which was booked first.
 - **The stage's end waits for the fight events that the last blow set off.** They take 1 µs each, so

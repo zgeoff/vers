@@ -320,7 +320,6 @@ differently, and nothing else changes.
 - **Run plain SQLite on both sides,** with a small owner for each avatar and no hosted database for
   play.
 - **Keep the loot key roots in a service of their own,** because a leaked one predicts all drops.
-- **Keep fight events few.**
 
 ## Designer's calls and assumptions
 

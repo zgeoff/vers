@@ -1,6 +1,6 @@
 # Hits, effects and stats in a fight
 
-A skill has a damage number and an attack time. Each use is a hit, which takes the damage from its
+A skill has a range of damage and an attack time. Each use is a hit, which takes the damage from its
 target's life. Everything else that a fight can do, such as bleeding, is an **effect**: one folder
 with one `defineEffect`. An effect answers the five fight events, and reads stats of its own. Adding
 one never changes the loop, or a fight that doesn't use it.
@@ -33,14 +33,15 @@ Every field is readonly in the code. The sketches leave the word out. All of it 
 ### A skill and a hit
 
 ```ts
-const strike: Skill = { id: 'weapon', damageMilli: 10_000, attackMs: 1_000 }; // 10 damage a second
+const strike: Skill = { id: 'weapon', leastMilli: 10_000, mostMilli: 20_000, attackMs: 1_000 }; // 10 to 20 damage a second
 
 // 'avatar-0', or 'group-0-enemy-2'
 type FighterID = string;
 
 interface Skill {
   id: string;
-  damageMilli: number; // thousandths of a point, from 0 to 1,000,000,000,000
+  leastMilli: number; // from 0. Each use rolls from this to mostMilli, in thousandths of a point
+  mostMilli: number; // from leastMilli to 1,000,000,000,000
   attackMs: number; // from 25 to 7,200,000: the wait before each use
 }
 
@@ -178,8 +179,7 @@ its stats set to zero in turn. Each change must alter the fight's outcome or len
 
 **A hit:**
 
-- Its damage is the skill's own plus the user's `fight/damage`, and never below 0. The weapon's own
-  damage is a roll between its lowest and its highest, in a sequence of the engine's own.
+- Its damage is the skill's roll plus the user's `fight/damage`, and never below 0.
 - It hits the first living fighter of the other side, avatars and enemies each in their order.
 - The target loses that much life, and never more than it has. Nothing else stands in between.
 
@@ -222,7 +222,9 @@ its stats set to zero in turn. Each change must alter the fight's outcome or len
 | `targetID` | The other fighter in the hit or the event, or itself when there is no other |
 | `rollName` | The name given to `roll`                                                    |
 
-- No skill may have the ID `none`.
+- For a hit's damage, the source is the fighter that uses the skill, `effectID` is `none` and
+  `rollName` is `damage`.
+- No skill or effect may have the ID `none`.
 - The third hit of one fighter on another therefore has the same luck whatever came before it, and a
   new skill, effect or roll never moves the luck of another. An enemy's ID is its place in its
   group, so an enemy put earlier in the content takes the luck of the enemy that stood there.
@@ -240,7 +242,7 @@ the rules file [a new version](./rules-versions.md).
 | Mechanic                                                              | Where it goes                                                                                                                                                                  |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Critical hits, armour, evasion, block and other defences              | Between the damage and the life, as steps in the damage model's [order](../../game-design/attributes-damage-model.md#resolution-order). An effect gets a `step` beside `react` |
-| Types of damage, and how a hit is delivered                           | A type and a delivery on `Skill` and `Hit`. `damageMilli` becomes one number for each type                                                                                     |
+| Types of damage, and how a hit is delivered                           | A type and a delivery on `Skill` and `Hit`. Each type has its own numbers                                                                                                      |
 | A barrier, or aether that skills cost                                 | More pools beside life. The barrier takes a hit's damage first                                                                                                                 |
 | Leech, or a skill that heals                                          | A second move, `recover`                                                                                                                                                       |
 | "10% increased" and "20% more"                                        | A `how` on `StatLine`, beside today's plain sum                                                                                                                                |
@@ -261,17 +263,15 @@ the rules file [a new version](./rules-versions.md).
 
 - **The owner designs skills, enemies, classes and items.** This design makes the place for them,
   and invents none.
-- **The first engine is only what tests the mechanisms.** A skill has a damage number and an attack
-  time, and stats are plain placeholders.
+- **The first engine is only what tests the mechanisms.** A skill has a range of damage and an
+  attack time, and stats are plain placeholders.
 
 ## Designer's calls and assumptions
 
 - **Each roll has its own sequence, and both fighters are part of its name.** One change then moves
   one thing, so two versions of a build can be compared with the same luck.
 - **Chances are in millionths,** so 1% more on a chance of 5% counts.
-- **Damage over time isn't a hit.**
 
 ## Builder decides
 
-- How `Skill` holds a lowest and a highest damage.
 - How stats are stored, and how the engine keeps each effect's state typed without an assertion.
