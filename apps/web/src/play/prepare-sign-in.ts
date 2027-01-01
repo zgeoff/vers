@@ -58,8 +58,8 @@ async function readMustSignIn(device: SignInParts['device']): Promise<boolean> {
   const done = new AbortController();
 
   try {
-    // every watch starts with the status, whichever avatar it names
-    for await (const item of device.watch({ avatarID: '' }, done.signal)) {
+    // every watch starts with the status
+    for await (const item of device.watch({ avatarID: null }, done.signal)) {
       if (item.kind === 'status') {
         return item.status.mustSignIn;
       }

@@ -11,7 +11,11 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "properties": { "avatarID": { "type": "string", "minLength": 1 } },
+                "properties": {
+                  "avatarID": {
+                    "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+                  }
+                },
                 "required": ["avatarID"],
                 "additionalProperties": false
               }

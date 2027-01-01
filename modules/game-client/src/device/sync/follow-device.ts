@@ -2,7 +2,9 @@ import type { DeviceLink, ShownItem } from '@vers/device-contract';
 
 interface FollowOptions {
   readonly device: Pick<DeviceLink, 'watch'>;
-  readonly avatarID: string;
+
+  // a page with no avatar still watches, for the device's status
+  readonly avatarID: string | null;
 
   // a watch begins, the first one or one on the next device after the last went away
   readonly onStart: () => void;

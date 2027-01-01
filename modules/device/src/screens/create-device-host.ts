@@ -15,7 +15,7 @@ export interface DeviceHost {
 }
 
 interface Watcher {
-  readonly avatarID: string;
+  readonly avatarID: string | null;
   readonly page: Page;
   readonly watch: ReturnType<typeof createWatch>;
 }

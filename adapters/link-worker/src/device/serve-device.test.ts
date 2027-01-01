@@ -201,6 +201,22 @@ test("it answers no-answer to a screen's call when the device died before it", a
   expect(answer).toStrictEqual({ kind: 'no-answer' });
 });
 
+test('it carries a watch of a page that has no avatar', async () => {
+  const ctx = setupTest(openChannelLink);
+
+  const device = ctx.connect({
+    watch: async function* watch(input) {
+      if (input.avatarID === null) {
+        yield await Promise.resolve(ctx.idle);
+      }
+    },
+  });
+
+  const items = await Array.fromAsync(device.watch({ avatarID: null }));
+
+  expect(items).toStrictEqual([ctx.idle]);
+});
+
 test.each([
   ['a worker port', openChannelLink],
   ['lines of text', openLineLink],

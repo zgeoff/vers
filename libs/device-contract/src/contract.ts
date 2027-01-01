@@ -154,7 +154,10 @@ const seenClosesSchema = z.strictObject({
 const savedSchema = z.strictObject({ kind: z.enum(['cannot-save', 'ended', 'moved', 'saved']) });
 
 export const contract = {
-  watch: oc.input(avatarSchema).output(eventIterator(watchedSchema)),
+  // a page with no avatar hears the device's status alone
+  watch: oc
+    .input(z.strictObject({ avatarID: avatarID.nullable() }))
+    .output(eventIterator(watchedSchema)),
   listAvatars: oc.output(toListSchema(z.array(listedAvatarSchema))),
   readAvatar: oc.input(avatarSchema).output(savedAvatarSchema.nullable()),
   readContent: oc.input(avatarSchema).output(contentSchema.nullable()),

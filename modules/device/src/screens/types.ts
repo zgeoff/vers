@@ -127,13 +127,18 @@ interface AfterDefeatInput {
   readonly afterDefeat: Parameters<Device['setAfterDefeat']>[0];
 }
 
+interface WatchInput {
+  // a page with no avatar hears the device's status alone
+  readonly avatarID: string | null;
+}
+
 interface NoticeInput {
   readonly noticeID: string;
 }
 
 // what a page may ask of the device, as plain data in both directions
 export interface PageCalls {
-  readonly watch: (input: AvatarInput, signal?: AbortSignal) => AsyncGenerator<WatchedItem>;
+  readonly watch: (input: WatchInput, signal?: AbortSignal) => AsyncGenerator<WatchedItem>;
   readonly listAvatars: () => Promise<ReadonlyArray<ListedAvatar>>;
   readonly readAvatar: (input: AvatarInput) => Promise<ShownAvatar | null>;
   readonly readContent: (input: AvatarInput) => Promise<ShownContent | null>;
