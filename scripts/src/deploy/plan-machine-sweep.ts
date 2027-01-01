@@ -8,7 +8,7 @@ export type MachineSweepPlan =
 
 export function planMachineSweep(
   machines: ReadonlyArray<AppMachine>,
-  recordedRelease: { readonly gitSHA: string } | null,
+  latestRelease: { readonly gitSHA: string } | null,
 ): MachineSweepPlan {
   const groups = buildImageGroups(machines);
   const imageless = machines.filter((machine) => machine.image === null);
@@ -23,7 +23,7 @@ export function planMachineSweep(
     return startedImageless;
   }
 
-  const keep = groups.size === 1 ? pickOnlyImage(groups) : pickKeepImage(groups, recordedRelease);
+  const keep = groups.size === 1 ? pickOnlyImage(groups) : pickKeepImage(groups, latestRelease);
 
   if (keep.kind === 'ambiguous') {
     return keep;
@@ -113,11 +113,11 @@ function pickOnlyImage(groups: ReadonlyMap<string, ReadonlyArray<AppMachine>>): 
 
 function pickKeepImage(
   groups: ReadonlyMap<string, ReadonlyArray<AppMachine>>,
-  recordedRelease: { readonly gitSHA: string } | null,
+  latestRelease: { readonly gitSHA: string } | null,
 ): KeepImage | AmbiguousResult {
-  if (recordedRelease !== null) {
+  if (latestRelease !== null) {
     const matching = [...groups.entries()].filter(([, group]) =>
-      group.every((machine) => machine.gitSHA === recordedRelease.gitSHA),
+      group.every((machine) => machine.gitSHA === latestRelease.gitSHA),
     );
 
     if (matching.length === 1) {
@@ -145,9 +145,9 @@ function pickKeepImage(
     return {
       kind: 'ambiguous',
       reason:
-        recordedRelease === null
-          ? 'no recorded release to match, and no image group has a healthy started machine'
-          : `no image group matches the recorded release SHA ${recordedRelease.gitSHA}, and no image group has a healthy started machine`,
+        latestRelease === null
+          ? 'no complete release to match, and no image group has a healthy started machine'
+          : `no image group matches the latest release SHA ${latestRelease.gitSHA}, and no image group has a healthy started machine`,
     };
   }
 

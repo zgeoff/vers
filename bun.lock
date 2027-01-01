@@ -850,24 +850,6 @@
         "typescript": "catalog:",
       },
     },
-    "libs/data/release-registry": {
-      "name": "@vers/release-registry",
-      "version": "0.0.0",
-      "dependencies": {
-        "@faker-js/faker": "catalog:",
-        "@vers/db": "workspace:*",
-        "kysely": "catalog:",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@types/node": "catalog:",
-        "@vers/service-test-utils": "workspace:*",
-        "@vers/test-utils": "workspace:*",
-        "@zgeoff/bun-test-extended": "catalog:",
-        "@zgeoff/testing": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
     "libs/data/sim-registry": {
       "name": "@vers/sim-registry",
       "version": "0.0.0",
@@ -1725,7 +1707,6 @@
         "@vers/fight": "workspace:*",
         "@vers/file-copies-litestream": "workspace:*",
         "@vers/play": "workspace:*",
-        "@vers/release-registry": "workspace:*",
         "@vers/service-http": "workspace:*",
         "@vers/service-runtime": "workspace:*",
         "@vers/sim-registry": "workspace:*",
@@ -3973,8 +3954,6 @@
     "@vers/product-analytics": ["@vers/product-analytics@workspace:libs/service/product-analytics"],
 
     "@vers/qa-account": ["@vers/qa-account@workspace:libs/testing/qa-account"],
-
-    "@vers/release-registry": ["@vers/release-registry@workspace:libs/data/release-registry"],
 
     "@vers/replay": ["@vers/replay@workspace:services/replay"],
 

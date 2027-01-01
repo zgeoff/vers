@@ -11,6 +11,9 @@ interface WorkflowFaultInput {
   // the repository secrets that the tests read; a release job reads none of them, because a run on
   // a branch can read a repository secret, and a release job holds production credentials only
   readonly testOnlySecrets: ReadonlyArray<string>;
+
+  // the release jobs of the original game, the only ones that read its database
+  readonly databaseJobs: ReadonlyArray<string>;
 }
 
 const environmentSchema = z.union([z.string(), z.looseObject({ name: z.string() })]);
@@ -42,6 +45,7 @@ export function findWorkflowFaults(input: Readonly<WorkflowFaultInput>): Readonl
         ...collectEarlierReleaseJobs(input, workflow.jobs, job),
       ]),
       ...findTestSecretFaults(name, job, input.testOnlySecrets),
+      ...findDatabaseFaults(name, job, input.databaseJobs),
     ];
   });
 }
@@ -160,4 +164,14 @@ function collectExpressions(value: unknown, key?: string): ReadonlyArray<string>
   }
 
   return [];
+}
+
+function findDatabaseFaults(
+  name: string,
+  job: Job,
+  databaseJobs: ReadonlyArray<string>,
+): ReadonlyArray<string> {
+  return !databaseJobs.includes(name) && collectSecretReads(job).names.has('DATABASE_URL')
+    ? [`release job ${name} reads DATABASE_URL, which only the original game's jobs read`]
+    : [];
 }

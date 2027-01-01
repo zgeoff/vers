@@ -30,7 +30,6 @@
     "@vers/fight": "workspace:*",
     "@vers/file-copies-litestream": "workspace:*",
     "@vers/play": "workspace:*",
-    "@vers/release-registry": "workspace:*",
     "@vers/service-http": "workspace:*",
     "@vers/service-runtime": "workspace:*",
     "@vers/sim-registry": "workspace:*",

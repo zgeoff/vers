@@ -29,6 +29,7 @@ async function setupTest() {
 
       // the secrets that live in the repository for the tests: a release job reads none of them
       testOnlySecrets: ['DOTENV_APP_WEB_DEV', 'DOTENV_APP_WEB_E2E'],
+      databaseJobs: ['migrate', 'engine-versions'],
       ...overrides,
     });
 
@@ -127,6 +128,21 @@ test('it finds a release job that reads every secret through toJSON', async () =
 
   expect(faults).toStrictEqual([
     'release job verify reads secrets by a computed name or passes them all on',
+  ]);
+});
+
+test('it finds a release job of the new game that reads the database', async () => {
+  const ctx = await setupTest();
+
+  const faults = ctx.find({
+    mainWorkflow: ctx.mainWorkflow.replace(
+      /(?<job> {2}deploy:\n[\s\S]*?\n {10})(?=IMAGE_REFS: )/u,
+      `$<job>DATABASE_URL: \${{ secrets.DATABASE_URL }}\n          `,
+    ),
+  });
+
+  expect(faults).toStrictEqual([
+    "release job deploy reads DATABASE_URL, which only the original game's jobs read",
   ]);
 });
 

@@ -14,7 +14,7 @@ test('it treats an empty fleet as clean', () => {
   expect(planMachineSweep([], null)).toStrictEqual({ kind: 'clean' });
 });
 
-test('it keeps the image group matching the recorded release and sweeps the rest', () => {
+test('it keeps the image group matching the latest release and sweeps the rest', () => {
   const machines = [
     {
       checks: [{ name: 'http', status: 'passing' }],
@@ -32,7 +32,7 @@ test('it keeps the image group matching the recorded release and sweeps the rest
   });
 });
 
-test('it falls back to the healthy started group when the recorded SHA matches no group', () => {
+test('it falls back to the healthy started group when the latest release SHA matches no group', () => {
   const machines = [
     {
       checks: [{ name: 'http', status: 'passing' }],
@@ -50,7 +50,7 @@ test('it falls back to the healthy started group when the recorded SHA matches n
   });
 });
 
-test('it keeps the single healthy started group when no release is recorded', () => {
+test('it keeps the single healthy started group when no release is complete', () => {
   const machines = [
     {
       checks: [{ name: 'http', status: 'passing' }],
@@ -78,7 +78,7 @@ test('it reports ambiguous with no recorded release and no started machine', () 
 
   expect(plan).toStrictEqual({
     kind: 'ambiguous',
-    reason: 'no recorded release to match, and no image group has a healthy started machine',
+    reason: 'no complete release to match, and no image group has a healthy started machine',
   });
 });
 
@@ -210,6 +210,6 @@ test('it never counts a started machine with no checks as healthy for the fallba
 
   expect(plan).toStrictEqual({
     kind: 'ambiguous',
-    reason: 'no recorded release to match, and no image group has a healthy started machine',
+    reason: 'no complete release to match, and no image group has a healthy started machine',
   });
 });
