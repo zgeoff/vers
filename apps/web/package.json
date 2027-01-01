@@ -89,6 +89,7 @@
   },
   "devDependencies": {
     "@babel/core": "catalog:",
+    "@epic-web/totp": "catalog:",
     "@faker-js/faker": "catalog:",
     "@logtape/logtape": "catalog:",
     "@orpc/server": "catalog:",

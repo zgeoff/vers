@@ -25,7 +25,11 @@ function SignupPage() {
 
   return (
     <AuthLayout>
-      <SignupForm honeypotValidFrom={loaderData.honeypotValidFrom} reason={search.reason} />
+      <SignupForm
+        honeypotValidFrom={loaderData.honeypotValidFrom}
+        reason={search.reason}
+        redirectTo={search.redirect}
+      />
     </AuthLayout>
   );
 }

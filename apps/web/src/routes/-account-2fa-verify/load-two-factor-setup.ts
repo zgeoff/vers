@@ -22,7 +22,7 @@ export async function loadTwoFactorSetup(): Promise<TwoFactorSetupData> {
     });
 
     if (twoFactorVerification !== null) {
-      throw redirect({ to: '/settings' });
+      throw redirect({ to: '/account' });
     }
 
     const existingSetup = await accountsClient.verification.getVerification({

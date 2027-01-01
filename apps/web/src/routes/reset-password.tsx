@@ -12,6 +12,7 @@ const requireResetPasswordAccessFn = createServerFn({ method: 'GET' })
 
 const ResetPasswordSearchSchema = z.object({
   email: z.string().optional(),
+  redirect: z.string().optional(),
   token: z.string().optional(),
 });
 
@@ -28,12 +29,14 @@ export const Route = createFileRoute('/reset-password')({
 
 function ResetPasswordPage() {
   const loaderData = Route.useLoaderData();
+  const search = Route.useSearch();
 
   return (
     <AuthLayout>
       <ResetPasswordForm
         email={loaderData.email}
         honeypotValidFrom={loaderData.honeypotValidFrom}
+        redirectTo={search.redirect}
         resetToken={loaderData.resetToken}
       />
     </AuthLayout>

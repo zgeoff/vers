@@ -8,6 +8,7 @@ export const OnboardingFormSchema = z
       error: 'You must agree to the terms of service and privacy policy',
     }),
     name: NameSchema,
+    redirectTo: z.string().optional(),
     rememberMe: z.boolean().default(false),
     username: UsernameSchema,
   })

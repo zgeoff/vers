@@ -3,15 +3,38 @@ import * as db from '@vers/mock-services/db';
 import invariant from 'tiny-invariant';
 import { HONEYPOT_FIELD_NAME } from '../../lib/auth/honeypot-field-names';
 import { buildFormData } from '../../test-utils/build-form-data';
+import { createSignedInUser } from '../../test-utils/create-signed-in-user';
 import { withRequestContext } from '../../test-utils/with-request-context';
 import { runSignup } from './run-signup';
 
 test('it redirects home for an already signed-in caller', async () => {
-  const promise = withRequestContext({ cookies: { en_session: { sessionID: 'session-1' } } }, () =>
+  const signedIn = await createSignedInUser();
+
+  const promise = withRequestContext({ cookies: signedIn.cookies }, () =>
     runSignup(buildFormData({ email: 'x@vers.test' })),
   );
 
   await expect(promise).rejects.toMatchObject({ options: { href: '/' } });
+});
+
+test('it puts the return address on the emailed link and on the next page', async () => {
+  const promise = withRequestContext({}, () =>
+    runSignup(buildFormData({ email: 'signup-play@vers.test', redirectTo: '/play' })),
+  );
+
+  await expect(promise).rejects.toMatchObject({
+    options: {
+      href: '/verify-otp?target=signup-play%40vers.test&type=onboarding&redirect=%2Fplay',
+    },
+  });
+
+  const email = db.sentEmailCollection.findFirst((query) =>
+    query.where({ payload: { to: 'signup-play@vers.test' }, template: 'send-welcome' }),
+  );
+
+  expect(email?.payload).toMatchObject({
+    verificationURL: expect.stringMatching(/&redirect=%2Fplay$/u),
+  });
 });
 
 test('it rejects a submission with a filled-in honeypot field', async () => {

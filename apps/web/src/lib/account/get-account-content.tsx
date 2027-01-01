@@ -17,6 +17,6 @@ export const getAccountContent = createServerFn({ method: 'GET' }).handler(() =>
 
     const Renderable = await renderServerComponent(<AccountContent has2FA={has2FA} user={user} />);
 
-    return { has2FA, Renderable };
+    return { accountID: user.id, has2FA, Renderable };
   }),
 );

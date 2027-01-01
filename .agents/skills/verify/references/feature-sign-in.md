@@ -1,18 +1,20 @@
 # sign-in
 
-A player with an account logs in with an email and a password, logs out from the game's settings,
-and resets a forgotten password from a link in an email.
+A player with an account logs in with an email and a password, logs out from the game's settings or
+the account page, and resets a forgotten password from a link in an email.
 
 ## Sub-features
 
 - Log in: `/login` takes an email, a password and "Remember me". When the game sent the player to
   `/login`, the URL's `redirect` names its page, and login returns there. With no `redirect`, login
   opens a page of the original game, which `local` doesn't run.
-- Log out: the "Log out" button on the Account tab of `/play/settings` ends the session and opens
-  the landing page. It asks first when play still waits to be sent.
+- Log out: the "Log out" button on the Account tab of `/play/settings`, and the one on `/account`,
+  each log out the site and the game, and open the landing page. The game asks first when play still
+  waits to be sent, and the button on `/account` opens the game's settings to ask there.
 - Forgot password: `/forgot-password` takes an email, and shows "Check your email" whether or not
   the account exists. The reset email holds a link to `/reset-password` with a token.
-- Reset password: the link's page takes a new password twice, and the new password logs in.
+- Reset password: the link's page takes a new password twice, and the new password logs in. A reset
+  that began at the game's "Sign in" ends at `/play`.
 - Two-factor login: an account with 2FA asks for an authenticator code after the password. Can't be
   driven: no command makes an authenticator code.
 - Signed in elsewhere: a login while another device plays shows a prompt to take over. See

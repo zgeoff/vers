@@ -18,6 +18,7 @@ interface SignupFormProps {
   readonly honeypotValidFrom: string;
   readonly lastResult?: SubmissionResult;
   readonly reason?: SignupReason | undefined;
+  readonly redirectTo?: string | undefined;
 }
 
 const reasonMessages: Readonly<Record<SignupReason, string>> = {
@@ -67,6 +68,9 @@ export function SignupForm(props: SignupFormProps) {
       </section>
       <form {...getFormProps(form)} className={formStyles} method="post">
         <HoneypotInputs validFrom={props.honeypotValidFrom} />
+        {props.redirectTo !== undefined && (
+          <input name="redirectTo" type="hidden" value={props.redirectTo} />
+        )}
         <Field
           errors={fields.email.errors ?? []}
           inputProps={{
@@ -90,7 +94,9 @@ export function SignupForm(props: SignupFormProps) {
         </StatusButton>
       </form>
       <Text>Already have an account?</Text>
-      <Link to="/login">Login</Link>
+      <Link search={{ redirect: props.redirectTo }} to="/login">
+        Login
+      </Link>
     </>
   );
 }

@@ -106,6 +106,44 @@ test('it records the verified email and redirects to onboarding', async () => {
   });
 });
 
+test('it hands the return address on to onboarding', async () => {
+  await db.verificationCollection.create({
+    code: '222223',
+    target: 'verify-otp-play@vers.test',
+    type: 'onboarding',
+  });
+
+  const promise = withRequestContext({}, () =>
+    verifyOTPHandler(
+      buildFormData({
+        code: '222223',
+        redirect: '/play',
+        target: 'verify-otp-play@vers.test',
+        type: 'onboarding',
+      }),
+    ),
+  );
+
+  await expect(promise).rejects.toMatchObject({
+    options: { href: '/onboarding?redirect=%2Fplay' },
+  });
+});
+
+test('it keeps the return address when a 2FA verify has no pending session', async () => {
+  const promise = withRequestContext({}, () =>
+    verifyOTPHandler(
+      buildFormData({
+        code: '333333',
+        redirect: '/play',
+        target: 'user_no_pending_session',
+        type: '2fa',
+      }),
+    ),
+  );
+
+  await expect(promise).rejects.toMatchObject({ options: { href: '/login?redirect=%2Fplay' } });
+});
+
 test('it bounces back to login when a 2FA verify has no pending session', async () => {
   await db.verificationCollection.create({
     code: '333333',

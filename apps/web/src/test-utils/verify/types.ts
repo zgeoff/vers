@@ -6,4 +6,7 @@ export interface SignUp extends E2EOptions {
   readonly email: string;
   readonly password: string;
   readonly username: string;
+
+  // where the sign-up ends, when it isn't the site's own choice
+  readonly returnPath?: string;
 }

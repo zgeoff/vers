@@ -35,6 +35,9 @@ export interface GameParts {
   // takes the player to where they manage their account
   readonly openAccount: () => void;
 
+  // whether the player has asked to log out outside the game. The first call alone answers true
+  readonly takeSignOut: () => boolean;
+
   // Ends the app's own session of this account, once the device has left it, and takes the player out
   // of the game. False when the session goes on.
   readonly endSession: (accountID: string) => Promise<boolean>;

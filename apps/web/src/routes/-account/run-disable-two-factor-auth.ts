@@ -33,5 +33,5 @@ export async function runDisableTwoFactorAuth(
 
   await accountsClient.verification.deleteVerification({ id: twoFactorVerification.id });
 
-  throw redirect({ to: '/settings' });
+  throw redirect({ to: '/account' });
 }

@@ -71,5 +71,5 @@ export async function runChangePassword(formData: FormData): Promise<ChangePassw
     throw error;
   }
 
-  throw redirect({ to: '/settings' });
+  throw redirect({ to: '/account' });
 }

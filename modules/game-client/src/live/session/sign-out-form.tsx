@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { Dialog, StatusButton, Text } from '@vers/design-system';
 import type { DeviceInputs, DeviceLink } from '@vers/device-contract';
+import { useEffect } from 'react';
 import { match } from 'ts-pattern';
 import { useDeviceRead } from '../../device/reads/use-device-read';
 import { useGameParts } from '../../device/use-game-parts';
@@ -34,6 +35,22 @@ export function SignOutForm() {
       return answer.kind === 'more-unsent' ? { ...answer, accountID: input.accountID } : answer;
     },
   });
+
+  const mutate = signOut.mutate;
+
+  useEffect(() => {
+    // strict mode mounts twice, and a call from the first mount would leave the form without its
+    // answer
+    const timer = setTimeout(() => {
+      if (parts.takeSignOut()) {
+        mutate(null);
+      }
+    }, 0);
+
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [mutate, parts]);
 
   const answer = signOut.data;
   const question = answer?.kind === 'more-unsent' ? answer : null;

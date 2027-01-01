@@ -1,9 +1,12 @@
 import { expect, test } from 'bun:test';
+import { createSignedInUser } from '../../test-utils/create-signed-in-user';
 import { withRequestContext } from '../../test-utils/with-request-context';
 import { requireResetPasswordAccess } from './require-reset-password-access';
 
 test('it redirects home for an already signed-in caller', async () => {
-  const promise = withRequestContext({ cookies: { en_session: { sessionID: 'session-1' } } }, () =>
+  const signedIn = await createSignedInUser();
+
+  const promise = withRequestContext({ cookies: signedIn.cookies }, () =>
     requireResetPasswordAccess({ email: 'x@vers.test', token: 'a-token' }),
   );
 

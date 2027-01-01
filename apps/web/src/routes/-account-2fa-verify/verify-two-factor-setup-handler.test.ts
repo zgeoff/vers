@@ -47,7 +47,7 @@ test('it flips the verification to 2fa and redirects to settings for a correct c
     verifyTwoFactorSetupHandler(buildFormData({ code: '123456', target: signedIn.userID })),
   );
 
-  await expect(promise).rejects.toMatchObject({ options: { to: '/settings' } });
+  await expect(promise).rejects.toMatchObject({ options: { to: '/account' } });
 
   expect(
     db.verificationCollection.findFirst((query) => query.where({ target: signedIn.userID })),

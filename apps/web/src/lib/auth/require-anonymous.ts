@@ -1,10 +1,12 @@
-import { redirect } from '@tanstack/react-router';
-import { readAuthSession } from './read-auth-session';
+import { loadSessionActor } from '../rpc/load-session-actor';
+import { buildReturnRedirect } from './build-return-redirect';
 
-export async function requireAnonymous(): Promise<void> {
-  const session = await readAuthSession();
+// A browser keeps its cookie after another device has ended the session, so the accounts service
+// says whether anybody is still signed in.
+export async function requireAnonymous(returnTo?: string): Promise<void> {
+  const session = await loadSessionActor();
 
-  if (session.sessionID !== undefined) {
-    throw redirect({ href: '/' });
+  if (session.kind === 'actor') {
+    throw buildReturnRedirect(returnTo, '/');
   }
 }

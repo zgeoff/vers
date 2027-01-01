@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { VERIFY_SESSION_KEYS } from '../../lib/auth/verify-session-keys';
+import { createSignedInUser } from '../../test-utils/create-signed-in-user';
 import { withRequestContext } from '../../test-utils/with-request-context';
 import { requireOnboardingSession } from './require-onboarding-session';
 
@@ -30,11 +31,23 @@ test('it redirects to signup with the given reason when the session is missing',
   });
 });
 
+test('it hands the return address on to signup when the session is missing', async () => {
+  const promise = withRequestContext({}, () =>
+    requireOnboardingSession({ missingSessionReason: 'verification-lapsed', redirectTo: '/play' }),
+  );
+
+  await expect(promise).rejects.toMatchObject({
+    options: { href: '/signup?reason=verification-lapsed&redirect=%2Fplay' },
+  });
+});
+
 test('it redirects home for a signed-in caller before reading the onboarding session', async () => {
+  const signedIn = await createSignedInUser();
+
   const promise = withRequestContext(
     {
       cookies: {
-        en_session: { sessionID: 'session-1' },
+        ...signedIn.cookies,
         en_verification: { [VERIFY_SESSION_KEYS.onboarding.email]: 'pending@vers.test' },
       },
     },

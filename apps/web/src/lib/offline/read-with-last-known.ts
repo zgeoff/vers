@@ -4,7 +4,6 @@ import { LAST_KNOWN_QUERY_KEY_PREFIX } from './last-known-query-key-prefix';
 import { NetworkFailureError } from './network-failure-error';
 
 type LastKnownName =
-  | 'account-content'
   | 'active-avatar'
   | 'auth'
   | 'avatar-content'

@@ -242,7 +242,7 @@ export function createVerifyRegistry(options: VerifyRegistryOptions): Wringer {
         name: 'account-settings',
         area: 'Account',
         summary:
-          "See the account on the settings screen, and change its email or password (can't be driven: enabling 2FA, no command makes an authenticator code)",
+          "See the account on its own page, and change its email or password (can't be driven: enabling 2FA, no command makes an authenticator code)",
       },
       {
         name: 'avatar-roster',

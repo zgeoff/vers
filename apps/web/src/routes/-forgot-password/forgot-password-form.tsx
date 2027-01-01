@@ -15,6 +15,7 @@ interface ForgotPasswordFormProps {
   readonly action?: FormAction;
   readonly honeypotValidFrom: string;
   readonly lastResult?: SubmissionResult;
+  readonly redirectTo?: string | undefined;
 }
 
 const pageInfo = css({ marginBottom: '8', textAlign: 'center' });
@@ -47,6 +48,9 @@ export function ForgotPasswordForm(props: ForgotPasswordFormProps) {
       </section>
       <form {...getFormProps(form)} className={formStyles} method="post">
         <HoneypotInputs validFrom={props.honeypotValidFrom} />
+        {props.redirectTo !== undefined && (
+          <input name="redirectTo" type="hidden" value={props.redirectTo} />
+        )}
         <Field
           errors={fields.email.errors ?? []}
           inputProps={{
@@ -69,7 +73,9 @@ export function ForgotPasswordForm(props: ForgotPasswordFormProps) {
         </StatusButton>
       </form>
       <Text>Remember your password?</Text>
-      <Link to="/login">Login</Link>
+      <Link search={{ redirect: props.redirectTo }} to="/login">
+        Login
+      </Link>
     </>
   );
 }

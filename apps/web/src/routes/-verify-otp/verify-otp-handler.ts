@@ -2,6 +2,7 @@ import type { SubmissionResult } from '@conform-to/react';
 import { parseWithZod } from '@conform-to/zod/v4';
 import { isDefinedError, safe } from '@orpc/client';
 import { redirect } from '@tanstack/react-router';
+import { buildAuthHref } from '../../lib/auth/build-auth-href';
 import { checkHoneypot } from '../../lib/auth/check-honeypot';
 import { readVerifySession } from '../../lib/auth/read-verify-session';
 import { requireAuth } from '../../lib/auth/require-auth';
@@ -47,7 +48,7 @@ export async function verifyOTPHandler(formData: FormData): Promise<Response | S
     const boundTarget = verifySession[VERIFY_SESSION_KEYS.login2FA.target];
 
     if (boundTarget === undefined) {
-      throw redirect({ href: '/login' });
+      throw redirect({ href: buildAuthHref('/login', { redirect: submission.value.redirect }) });
     }
 
     target = boundTarget;

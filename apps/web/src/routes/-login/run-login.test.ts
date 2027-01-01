@@ -7,11 +7,14 @@ import { VERIFY_SESSION_KEYS } from '../../lib/auth/verify-session-keys';
 import { SERVICE_URLS } from '../../lib/rpc/service-urls';
 import { network } from '../../mocks/network';
 import { buildFormData } from '../../test-utils/build-form-data';
+import { createSignedInUser } from '../../test-utils/create-signed-in-user';
 import { withRequestContext } from '../../test-utils/with-request-context';
 import { runLogin } from './run-login';
 
 test('it redirects home for an already signed-in caller', async () => {
-  const promise = withRequestContext({ cookies: { en_session: { sessionID: 'session-1' } } }, () =>
+  const signedIn = await createSignedInUser();
+
+  const promise = withRequestContext({ cookies: signedIn.cookies }, () =>
     runLogin(buildFormData({ email: 'x@vers.test', password: 'password123' })),
   );
 
