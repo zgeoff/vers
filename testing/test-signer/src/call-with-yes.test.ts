@@ -47,6 +47,19 @@ test('it signs what the call asks, and sends the same input with the yes', async
   ]);
 });
 
+test('it signs what a call asks at once, when the input already has an empty yes', async () => {
+  const ctx = setupTest();
+
+  const answer = await callWithYes(ctx.callSigned, ctx.signYes, { itemID: 'vest', yes: null });
+
+  expect(answer).toStrictEqual({ kind: 'answered', answer: { kind: 'done' } });
+
+  expect(ctx.sent).toStrictEqual([
+    { itemID: 'vest', yes: null },
+    { itemID: 'vest', yes: ctx.consent },
+  ]);
+});
+
 test('it sends a call that takes no goods once, and signs nothing', async () => {
   const ctx = setupTest();
 

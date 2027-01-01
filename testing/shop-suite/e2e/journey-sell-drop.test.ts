@@ -8,7 +8,7 @@ import { z } from 'zod';
 async function setupTest() {
   const world = await createWorld({ seed: 1 });
 
-  onTestFinished(world.stop);
+  onTestFinished(() => world.stop());
 
   const run = (step: unknown) => world.run(world.parse(step));
 
@@ -98,6 +98,7 @@ test('it loses and delays real replies, and buys the first drop once', async () 
 
   expect(intervening.atMs).toBe(waiting.atMs + 1);
   expect(released.player.goods).toStrictEqual(paid.player.goods);
+  expect(ctx.world.batches.filter((batch) => batch.feature === 'shop')).toHaveLength(1);
   expect(rules).toStrictEqual([]);
 });
 

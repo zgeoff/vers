@@ -6,9 +6,6 @@ import { z } from 'zod';
 const device = z.literal('laptop').optional();
 const saves = z.int().nonnegative();
 
-// what a call sends, which the feature's own contract checks
-const sentSchema = z.record(z.string(), z.json());
-
 const commands = {
   'open-tab': { device },
   'close-tab': { device },
@@ -111,7 +108,7 @@ export function registerSimulator<D extends AnyDrivers>(builder: WringerBuilder<
         }
 
         if (kind === 'call') {
-          args['sent'] = sentSchema.parse(JSON.parse(String(args['sent'])));
+          args['sent'] = z.json().parse(JSON.parse(String(args['sent'])));
         }
 
         if (kind === 'pass-time') {

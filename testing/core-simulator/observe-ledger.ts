@@ -66,7 +66,12 @@ export function observeLedger(
       for (const yes of z.array(consent).parse(JSON.parse(row.consents))) {
         if (
           yes.untilMs > row.done_at_ms &&
-          Bun.deepEquals(approvals.get(yes.signature), { key, moves: input, yes })
+          Bun.deepEquals(approvals.get(yes.signature), {
+            feature: row.feature,
+            key,
+            moves: input,
+            yes,
+          })
         ) {
           consents.push({ owner: yes.by, moves: structuredClone(moves) });
         }

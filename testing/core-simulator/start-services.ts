@@ -323,7 +323,11 @@ export async function startServices(
     const signed = await signer.signYes(session, { by: avatarID, feature, ...ask });
 
     assert.equal(signed.kind, 'signed');
-    approvals.set(signed.consent.signature, structuredClone({ ...ask, yes: signed.consent }));
+
+    approvals.set(
+      signed.consent.signature,
+      structuredClone({ ...ask, feature, yes: signed.consent }),
+    );
 
     return signed.consent;
   };

@@ -98,6 +98,10 @@ test('Shop drops an open sale when the page leaves, and finishes a sent one', as
       await restorePage(page, origin, 'live');
 
       await expect(ledger).toHaveText('45 XP, 0 items, 20 gold');
+
+      await restorePage(page, origin, 'transient');
+
+      await expect(ledger).toHaveText('45 XP, 0 items, 20 gold');
     } finally {
       await native.stop();
     }

@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Device } from '@vers/device';
+import type { FeatureCall } from '@vers/feature-contract';
+import { isRecord } from '@zgeoff/std';
 import { z } from 'zod';
 import { checkWorld } from './check-world.ts';
 import { leaveFight } from './src/commands/leave-fight.ts';
@@ -11,7 +13,6 @@ import { writeSteps } from './src/write-steps.ts';
 import { startWorld } from './start-world.ts';
 
 const laptop = { device: z.literal('laptop') };
-const sentSchema = z.record(z.string(), z.json());
 
 const stepSchema = z.union([
   z.strictObject({
@@ -19,7 +20,7 @@ const stepSchema = z.union([
     kind: z.literal('call'),
     feature: z.string().min(1),
     name: z.string().min(1),
-    sent: sentSchema,
+    sent: z.json(),
   }),
   z.strictObject({
     ...laptop,
@@ -153,6 +154,23 @@ export async function createWorld(options: Options) {
     return step;
   };
 
+  const resolveDrop = async (sent: FeatureCall['input']): Promise<FeatureCall['input']> => {
+    if (!isRecord(sent) || !Object.values(sent).includes(FIRST_DROP)) {
+      return sent;
+    }
+
+    const rewards = await world.scan();
+
+    const [first] = rewards.flatMap((reward) => reward.items);
+
+    return Object.fromEntries(
+      Object.entries(sent).map(([key, value]) => [
+        key,
+        first && value === FIRST_DROP ? first.id : value,
+      ]),
+    );
+  };
+
   const run = async (step: Step) => {
     if (step.kind === 'call') {
       if (!device) {
@@ -163,16 +181,7 @@ export async function createWorld(options: Options) {
         return { kind: 'refused', reason: 'needs-connection' };
       }
 
-      const rewards = Object.values(step.sent).includes(FIRST_DROP) ? await world.scan() : [];
-      const [first] = rewards.flatMap((reward) => reward.items);
-
-      const input = Object.fromEntries(
-        Object.entries(step.sent).map(([key, value]) => [
-          key,
-          first && value === FIRST_DROP ? first.id : value,
-        ]),
-      );
-
+      const input = await resolveDrop(step.sent);
       const result = await world.reply(() => world.callFeature(step.feature, step.name, input));
 
       if (result.kind !== 'answered') {
@@ -399,6 +408,7 @@ export async function createWorld(options: Options) {
         }
       },
       saves: () => structuredClone(world.commits),
+      batches: world.batches,
     };
   } catch (error) {
     await world.stop();

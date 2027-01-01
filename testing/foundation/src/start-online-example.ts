@@ -179,7 +179,7 @@ export async function startOnlineExample() {
         }
 
         assert.ok(isRow(paid.answer));
-        assert.equal(paid.answer['kind'], 'done', String(paid.answer['why']));
+        assert.equal(paid.answer['kind'], 'done', JSON.stringify(paid.answer));
 
         // a call that took goods gives the same answer again, with its yes and without
         const repeated = await call({ ...sent, yes: { ...yes } });

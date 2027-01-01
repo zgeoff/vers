@@ -18,11 +18,11 @@ export async function callWithYes(
 ): Promise<FeatureAnswer> {
   const plain = await call(sent);
 
-  if (plain.kind !== 'bad-input' || !isRecord(sent)) {
+  if (!isRecord(sent)) {
     return plain;
   }
 
-  const unsigned = await call({ ...sent, yes: null });
+  const unsigned = plain.kind === 'bad-input' ? await call({ ...sent, yes: null }) : plain;
 
   if (unsigned.kind !== 'answered') {
     return unsigned;

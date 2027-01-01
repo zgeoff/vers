@@ -300,7 +300,13 @@ for (const loss of [
 
       await expect(ledger).toHaveText('45 XP, 0 items, 20 gold');
 
+      const reopened = Promise.all([
+        page.waitForResponse('**/api/game/readRewards'),
+        page.waitForResponse('**/api/game/readGoods'),
+      ]);
+
       await button('Restart device').click();
+      await reopened;
 
       await expect(ledger).toHaveText('45 XP, 0 items, 20 gold');
 

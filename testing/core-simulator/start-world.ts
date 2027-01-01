@@ -481,7 +481,7 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
     };
 
     return {
-      callFeature: createFeatureCall(services, id, () => connected),
+      callFeature: createFeatureCall(services, id),
       burnItem: (itemID: string) => services.burnItem(id, itemID),
       createSecondAvatar: () => createAvatar('Ash'),
       proofs: services.proofs,

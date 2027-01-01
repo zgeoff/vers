@@ -304,11 +304,11 @@ async function startJourney() {
           await restart;
         }
 
-        const asked = request.clone();
+        const asked = url.pathname === '/api/features/callFeature' ? request.clone() : null;
 
         const result = await forward(new Request(request, { headers }), '127.0.0.1');
 
-        if (url.pathname === '/api/features/callFeature' && result.ok) {
+        if (asked && result.ok) {
           const sent: unknown = await asked.json();
 
           const call = z.object({ json: featureCallSchema }).parse(sent).json;
