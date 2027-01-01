@@ -1,4 +1,6 @@
+export { areEnemiesAlive } from './are-enemies-alive';
 export { collectPlaces } from './collect-places';
+export { openFight } from './open-fight';
 export { parseContent } from './parse-content';
 export { playContent } from './play-content';
 export { playPlace } from './play-place';

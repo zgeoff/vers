@@ -11,6 +11,7 @@ const listed = [
   'modules/ledger',
   'modules/play',
   'modules/feature',
+  'modules/rules',
   'modules/stats',
   'libs/report',
 ];

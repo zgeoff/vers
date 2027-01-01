@@ -1,6 +1,6 @@
 import { implement } from '@orpc/server';
 import type { FightMoment } from '@vers/fight';
-import { buildFightSample, hasPlayableEnemies, runWorkshopSample } from '@vers/rules/workshop';
+import * as rules from '@vers/rules';
 import { buildSchema, contract } from '@vers/workshop-contract';
 import invariant from 'tiny-invariant';
 import { checkBuild } from '../input/check-build';
@@ -13,6 +13,7 @@ import { replaceNumber } from '../numbers/replace-number';
 import type { Code, End, Sample } from '../types';
 import { buildFightSeed } from './build-fight-seed';
 import { buildFigures } from './build-figures';
+import { createFighter } from './create-fighter';
 import { createTrace } from './create-trace';
 import { hashText } from './hash-text';
 import { toSample } from './to-sample';
@@ -31,7 +32,7 @@ export function createFightProcedures(code: Code) {
   return {
     play: procedures.play.handler((options) => {
       const input = options.input;
-      const side = buildSide(input, options.errors);
+      const side = createSide(input, options.errors);
       const samples = collectSamples(side, input.fights);
       const ends: Record<End, number> = { won: 0, death: 0, 'time-limit': 0, 'event-limit': 0 };
       const lookAt: { won: Array<number>; lost: Array<number> } = { won: [], lost: [] };
@@ -57,13 +58,13 @@ export function createFightProcedures(code: Code) {
       const input = options.input;
       const errors = options.errors;
       const { secondContent, secondBuild, ...base } = input;
-      const first = buildSide(base, errors);
+      const first = createSide(base, errors);
 
       if (!secondContent && !secondBuild) {
         throw errors.SIDES_EQUAL();
       }
 
-      const second = buildSide(
+      const second = createSide(
         {
           ...base,
           activity: first.input.activity,
@@ -94,7 +95,7 @@ export function createFightProcedures(code: Code) {
     }),
     explain: procedures.explain.handler((options) => {
       const input = options.input;
-      const side = buildSide(input, options.errors);
+      const side = createSide(input, options.errors);
       const trace = createTrace(input.moments);
       const result = side.play(input.fight, trace.onMoment);
       const sample = toSample(result);
@@ -116,7 +117,7 @@ export function createFightProcedures(code: Code) {
     sweep: procedures.sweep.handler((options) => {
       const { change, ...input } = options.input;
       const errors = options.errors;
-      const side = buildSide(input, errors);
+      const side = createSide(input, errors);
 
       const paths = [
         ...collectNumbers(input.content),
@@ -129,7 +130,7 @@ export function createFightProcedures(code: Code) {
 
       const points = buildRangeValues(change).map((value) => {
         const changed = replaceInput(input, change.path, value);
-        const samples = collectSamples(buildSide(changed, errors), input.fights);
+        const samples = collectSamples(createSide(changed, errors), input.fights);
 
         return { value, figures: buildFigures(samples).first };
       });
@@ -151,7 +152,7 @@ type Input = Omit<Options['input'], 'fights'>;
 // where the request holds each part, for the message about a bad one
 const FIELDS = { content: 'content', build: 'build' };
 
-function buildSide(request: Input, errors: Options['errors'], fields = FIELDS) {
+function createSide(request: Input, errors: Options['errors'], fields = FIELDS) {
   const parsed = checkContent(request.content, fields.content);
   const content = parsed.document;
   const build = checkBuild(request.build, fields.build);
@@ -172,7 +173,6 @@ function buildSide(request: Input, errors: Options['errors'], fields = FIELDS) {
     });
   }
 
-  const isPlayable = hasPlayableEnemies({ content, pool, difficulty });
   const hash = hashText(parsed.canonical);
   const { skills, ...base } = request.build;
 
@@ -184,30 +184,12 @@ function buildSide(request: Input, errors: Options['errors'], fields = FIELDS) {
     seed,
   };
 
-  const standardEnemies = content.encounter.archetypes.every((enemy) => enemy.lines.length === 0);
+  const playFight = createFighter(rules, { content, activity: selected, pool, difficulty, build });
 
   const play = (index: number, onMoment?: (moment: FightMoment) => void) => {
+    const result = playFight(buildFightSeed(seed, index), onMoment);
+
     // refused here, because a sweep never plays the number that it replaces
-    if (!isPlayable) {
-      throw errors.FIGHT_REFUSED({
-        data: { reason: 'Enemy life must reach one point at this difficulty.' },
-      });
-    }
-
-    const fightSeed = buildFightSeed(seed, index);
-    const sample = { content, pool, activity: input.activity, fightSeed };
-
-    const result =
-      standardEnemies &&
-      !onMoment &&
-      (difficulty === 1 || difficulty === 100) &&
-      build.level === difficulty &&
-      build.lines.length === 0 &&
-      !build.skills &&
-      build.intoLevelPercent === 50
-        ? buildFightSample({ ...sample, difficulty })
-        : runWorkshopSample({ ...sample, difficulty }, build, onMoment);
-
     if (result.kind === 'refused') {
       throw errors.FIGHT_REFUSED({ data: { reason: result.reason } });
     }
@@ -218,7 +200,7 @@ function buildSide(request: Input, errors: Options['errors'], fields = FIELDS) {
   return { input, hash, play };
 }
 
-function collectSamples(side: ReturnType<typeof buildSide>, count: number) {
+function collectSamples(side: ReturnType<typeof createSide>, count: number) {
   return Array.from({ length: count }, (_, index) => toSample(side.play(index)));
 }
 

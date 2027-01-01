@@ -1,7 +1,7 @@
 import { implement } from '@orpc/server';
 import { readPublished } from '@vers/play/content-check';
 import type { ContentDocument } from '@vers/rules';
-import { isRules } from '@vers/rules/contract';
+import { isRulesFile } from '@vers/rules/contract';
 import { contract } from '@vers/workshop-contract';
 import invariant from 'tiny-invariant';
 import { match } from 'ts-pattern';
@@ -17,7 +17,7 @@ export function createContentProcedures(parts: WorkshopParts) {
   const loadRules = async (hash: string) => {
     const rules = await parts.loadRulesFile(hash);
 
-    invariant(isRules(rules), 'Expected a rules file');
+    invariant(isRulesFile(rules), 'Expected a rules file with every function of this checkout');
 
     return rules;
   };

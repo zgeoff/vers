@@ -1,0 +1,52 @@
+import { expect, onTestFinished, test } from 'bun:test';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { readWorkshopNames } from './read-workshop-names';
+
+function setupTest() {
+  const root = mkdtempSync(join(tmpdir(), 'workshop-names-'));
+
+  onTestFinished(() => {
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  const write = (path: string, content: string) => {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), content);
+  };
+
+  return { root, write };
+}
+
+test('it finds a planted ./workshop export, and every other use of the name in game code', async () => {
+  const ctx = setupTest();
+
+  ctx.write('modules/rules/package.json', '{"exports":{"./workshop":"./src/samples.ts"}}');
+  ctx.write('modules/rules/src/samples.ts', 'export const startWorkshopStage = 1;');
+  ctx.write('services/game/src/workshop/index.ts', 'export {};');
+  ctx.write('libs/core/math/src/index.ts', '// the workshop calls this');
+  ctx.write('modules/play/src/index.ts', 'export {};');
+
+  const named = await readWorkshopNames(ctx.root);
+
+  expect(named).toStrictEqual([
+    'libs/core/math/src/index.ts',
+    'modules/rules/package.json',
+    'modules/rules/src/samples.ts',
+    'services/game/src/workshop/index.ts',
+  ]);
+});
+
+test("it leaves the workshop's own packages and the installed ones alone", async () => {
+  const ctx = setupTest();
+
+  ctx.write('modules/workshop/src/index.ts', 'export const workshop = 1;');
+  ctx.write('libs/workshop-contract/package.json', '{"name":"@vers/workshop-contract"}');
+  ctx.write('apps/workshop-cli/src/main.ts', 'export const workshop = 1;');
+  ctx.write('modules/play/node_modules/tool/index.js', '// workshop');
+
+  const named = await readWorkshopNames(ctx.root);
+
+  expect(named).toStrictEqual([]);
+});

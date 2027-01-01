@@ -1,13 +1,10 @@
 import type { Rules } from './types';
 
+// Asks for the functions that the game calls. A file that was released earlier may export others
+// too, and the game must still be able to play under it.
 export function isRules(value: unknown): value is Rules {
-  if (typeof value !== 'object' || value === null) {
-    return false;
-  }
-
   const methods = [
     'applyEntry',
-    'buildFightSample',
     'buildStageInput',
     'collectFacts',
     'collectReads',
@@ -22,7 +19,8 @@ export function isRules(value: unknown): value is Rules {
   ] satisfies Array<keyof Rules>;
 
   return (
-    Object.keys(value).length === methods.length &&
+    typeof value === 'object' &&
+    value !== null &&
     methods.every((name) => typeof Reflect.get(value, name) === 'function')
   );
 }

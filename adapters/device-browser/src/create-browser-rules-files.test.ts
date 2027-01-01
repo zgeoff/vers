@@ -13,7 +13,7 @@ function setupTest() {
   const rules = Object.fromEntries(
     [
       'applyEntry',
-      'buildFightSample',
+      'buildEncounter',
       'buildStageInput',
       'collectFacts',
       'collectReads',

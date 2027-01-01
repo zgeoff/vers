@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { createRouterClient } from '@orpc/server';
 import woods from '@vers/play/starting-content.json';
 import * as rules from '@vers/rules';
-import type { Rules } from '@vers/rules';
+import type { RulesFile } from '@vers/rules';
 import invariant from 'tiny-invariant';
 import { createWorkshopRouter } from './create-workshop-router';
 import { checkContent } from './input/check-content';
@@ -12,7 +12,7 @@ import { createMemoryDrafts } from './test-utils/create-memory-drafts';
 function setupTest() {
   const content = { ...checkContent(woods).document };
   const memory = createMemoryContent(content);
-  const ownRules: Partial<Rules> = {};
+  const ownRules: Partial<RulesFile> = {};
   const loads = { asked: new Array<string>(), during: () => {}, ownRules };
 
   const client = createRouterClient(
@@ -208,7 +208,12 @@ test('it fails a place whose fights reach the longest time, and shows no figures
 test('it lists the failed places in the order of the content, whatever failed in each', async () => {
   const ctx = setupTest();
 
-  ctx.loads.ownRules = { buildFightSample: () => ({ kind: 'refused', reason: 'malformed' }) };
+  // only the fights behind the figures call this from outside the rules
+  ctx.loads.ownRules = {
+    buildEncounter: () => {
+      throw new Error('no encounter');
+    },
+  };
 
   const short = {
     id: 'short',
