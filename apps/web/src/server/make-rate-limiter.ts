@@ -95,7 +95,7 @@ function pickRateLimitTier(request: Request): RateLimitTier {
   }
 
   if (pathname === QA_PATH_PREFIX || pathname.startsWith(`${QA_PATH_PREFIX}/`)) {
-    return 'strict';
+    return 'strong';
   }
 
   if (pathname.startsWith(ACCOUNTS_PATH_PREFIX)) {
