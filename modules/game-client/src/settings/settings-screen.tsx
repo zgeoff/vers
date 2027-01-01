@@ -5,6 +5,7 @@ import { ScreenPanel } from '../layout/screen-panel';
 
 interface SettingsScreenProps {
   readonly account: ReactNode;
+  readonly offline?: ReactNode;
 }
 
 export function SettingsScreen(props: Readonly<SettingsScreenProps>) {
@@ -17,7 +18,7 @@ export function SettingsScreen(props: Readonly<SettingsScreenProps>) {
             label: 'Account',
             value: 'account',
           },
-          { content: <GameTab />, label: 'Game', value: 'game' },
+          { content: <GameTab offline={props.offline} />, label: 'Game', value: 'game' },
           { content: <AudioTab />, label: 'Audio', value: 'audio' },
           { content: <InterfaceTab />, label: 'Interface', value: 'interface' },
         ]}
@@ -26,11 +27,11 @@ export function SettingsScreen(props: Readonly<SettingsScreenProps>) {
   );
 }
 
-function GameTab() {
+function GameTab(props: Readonly<Pick<SettingsScreenProps, 'offline'>>) {
   return (
     <>
       <ScreenPanel label="Automation — auto-engage / auto-loot" />
-      <ScreenPanel label="Offline progress" />
+      <ScreenPanel label="Offline progress">{props.offline}</ScreenPanel>
       <ScreenPanel label="Confirmations — sell / dismantle" />
     </>
   );

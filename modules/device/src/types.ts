@@ -55,6 +55,7 @@ export type DeviceRefusal =
 
 export interface DeviceStatus {
   readonly mustSignIn: boolean;
+  readonly mustUpdate: boolean;
   readonly doing:
     | { readonly kind: 'idle' | 'other-tab-plays' | 'playing' | 'signed-out' }
     | { readonly kind: 'fight-starts'; readonly atMs: number }
@@ -68,7 +69,6 @@ export interface DeviceStatus {
 }
 
 export interface PlayPorts {
-  readonly app: AppUpdater;
   readonly clock: Clock;
   readonly faults: FaultReporter;
 
@@ -138,10 +138,6 @@ interface FaultReporter {
 export type DeviceFault =
   | { readonly kind: 'cannot-save'; readonly cause: unknown }
   | { readonly kind: 'step-differs'; readonly openEntryID: string; readonly version: number };
-
-interface AppUpdater {
-  readonly requestUpdate: () => void;
-}
 
 export interface StartTap {
   readonly avatarID: string;

@@ -10,6 +10,7 @@ import { GameSheet } from '../layout';
 import { PlayHere } from '../live/session/play-here';
 import { SignInLine } from '../live/session/sign-in-line';
 import { SignOutEnding } from '../live/session/sign-out-ending';
+import { UpdateLine } from '../live/session/update-line';
 import { setSceneState } from '../rendering';
 import { SatelliteStack, SceneBackdrop } from '../scene';
 import { CentredMessage } from './frame/centred-message';
@@ -111,12 +112,14 @@ export function Game() {
           }}
         >
           <SignInLine />
+          <UpdateLine />
           <RouteScreen route={route} />
         </GameSheet>
       ) : (
         route && (
           <>
             <SignInLine />
+            <UpdateLine />
             <RouteScreen route={route} />
           </>
         )

@@ -21,6 +21,12 @@ const envSchema = z.object({
     .url()
     .optional()
     .describe('OTLP collector endpoint; unset disables telemetry export'),
+  PLAY_SAVED_COPY: z
+    .enum(['off', 'on'])
+    .default('on')
+    .describe(
+      "Whether browsers save the game's page; off removes each saved copy at its next visit",
+    ),
   PUBLIC_URL: z
     .url()
     .optional()

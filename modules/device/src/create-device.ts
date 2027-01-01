@@ -9,6 +9,7 @@ import { syncRights } from './gear/sync-rights';
 import { openAvatar, prepareVersions, refreshReveals } from './open-avatar';
 import { playStage } from './play-stage';
 import { createFrameFeed } from './play/create-frame-feed';
+import { createQueue } from './play/create-queue';
 import { isForFight } from './play/is-for-fight';
 import { openStore } from './play/open-store';
 import { pickCatchUp } from './play/pick-catch-up';
@@ -32,31 +33,31 @@ export function createDevice(ports: PlayPorts): Device {
   let running: Promise<void> | undefined;
   let startup: PromiseWithResolvers<Run | null> | undefined;
   let active: Run | undefined;
-  let status: DeviceStatus = { doing: { kind: 'signed-out' }, mustSignIn: false };
-  let tail = Promise.resolve();
 
-  const enqueue = async <T>(task: () => Promise<T>) => {
-    const previous = tail;
-    const gate = Promise.withResolvers<void>();
-
-    tail = gate.promise;
-
-    await previous;
-
-    try {
-      return await task();
-    } finally {
-      gate.resolve();
-    }
+  let status: DeviceStatus = {
+    doing: { kind: 'signed-out' },
+    mustSignIn: false,
+    mustUpdate: false,
   };
 
+  const queue = createQueue();
+  const enqueue = queue.enqueue;
   const current = (run: Run) => active === run && !run.signal.aborted && run.writer.current();
+
+  const tell = (change: Partial<DeviceStatus>) => {
+    status = { ...status, ...change };
+
+    ports.screens.publishStatus(status);
+  };
+
+  // it stays true for as long as this app runs, because only a newer app can change the answer
+  const askToUpdate = () => {
+    tell({ mustUpdate: true });
+  };
 
   const publish = (run: Run, doing: DeviceStatus['doing']) => {
     if (current(run)) {
-      status = { doing, mustSignIn: status.mustSignIn };
-
-      ports.screens.publishStatus(status);
+      tell({ doing });
     }
   };
 
@@ -188,8 +189,6 @@ export function createDevice(ports: PlayPorts): Device {
     }
 
     if (result.kind === 'refused' && result.reason === 'update-needed') {
-      ports.app.requestUpdate();
-
       if (!avatar.play.openStage) {
         publish(run, { kind: 'stopped', reason: 'update-needed' });
       }
@@ -286,14 +285,12 @@ export function createDevice(ports: PlayPorts): Device {
     status.doing.kind === 'other-tab-plays' ? status.doing.kind : 'signed-out';
 
   const showWait = () => {
-    status = { doing: { kind: 'other-tab-plays' }, mustSignIn: false };
-
-    ports.screens.publishStatus(status);
+    tell({ doing: { kind: 'other-tab-plays' }, mustSignIn: false });
   };
 
   const runLoop = async (signal: AbortSignal) => {
     const runAsOwner = async () => {
-      status = { doing: { kind: 'signed-out' }, mustSignIn: false };
+      status = { ...status, doing: { kind: 'signed-out' }, mustSignIn: false };
 
       const session = await ports.session.readSession();
 
@@ -322,14 +319,13 @@ export function createDevice(ports: PlayPorts): Device {
         askToSignIn: () => {
           if (current(run)) {
             run.isSessionOver = true;
-            status = { ...status, mustSignIn: true };
 
-            ports.screens.publishStatus(status);
+            tell({ mustSignIn: true });
           }
         },
         askToUpdate: () => {
           if (current(run)) {
-            ports.app.requestUpdate();
+            askToUpdate();
           }
         },
         network: Promise.resolve(),
@@ -387,8 +383,7 @@ export function createDevice(ports: PlayPorts): Device {
         }
 
         if (opened === 'newer') {
-          ports.app.requestUpdate();
-
+          askToUpdate();
           publish(run, { kind: 'stopped', reason: 'update-needed' });
 
           // only a newer app reads this save, and until it comes the player is still signed in
@@ -423,9 +418,7 @@ export function createDevice(ports: PlayPorts): Device {
           return;
         }
 
-        status = { doing: { kind: 'idle' }, mustSignIn: run.isSessionOver };
-
-        ports.screens.publishStatus(status);
+        tell({ doing: { kind: 'idle' }, mustSignIn: run.isSessionOver });
 
         const playLoop = async () => {
           let wasBehind = false;
@@ -490,9 +483,9 @@ export function createDevice(ports: PlayPorts): Device {
 
         active = undefined;
 
-        await tail;
+        await queue.settle();
 
-        status = { doing: { kind: 'signed-out' }, mustSignIn: false };
+        status = { ...status, doing: { kind: 'signed-out' }, mustSignIn: false };
       }
     };
 

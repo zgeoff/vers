@@ -11,7 +11,10 @@ test('it asks for a new sign-in when the session ends, and play goes on', async 
   const stub = createStubDevice(buildMockFightingAvatar());
   const game = openGame({ device: stub.device, path: '/activity', openSignIn });
 
-  stub.send({ kind: 'status', status: { mustSignIn: true, doing: { kind: 'playing' } } });
+  stub.send({
+    kind: 'status',
+    status: { mustSignIn: true, mustUpdate: false, doing: { kind: 'playing' } },
+  });
 
   // the sheet covers whatever lies behind it
   const sheet = await game.findByRole('dialog', { name: 'Game panel' });

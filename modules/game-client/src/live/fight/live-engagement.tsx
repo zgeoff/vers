@@ -1,3 +1,4 @@
+import { Text } from '@vers/design-system';
 import { useContent } from '../../device/reads/use-content';
 import { usePlayStore } from '../../device/state/use-play-store';
 import type { CurrentRun } from '../../device/types';
@@ -13,7 +14,8 @@ interface LiveEngagementProps {
 }
 
 export function LiveEngagement(props: Readonly<LiveEngagementProps>) {
-  const titles = useContent().data?.titles ?? [];
+  const content = useContent().data;
+  const titles = content?.titles ?? [];
   const watched = usePlayStore((state) => state.watched);
   const swings = usePlayStore((state) => state.swings);
   const hits = usePlayStore((state) => state.hits);
@@ -34,16 +36,19 @@ export function LiveEngagement(props: Readonly<LiveEngagementProps>) {
   }
 
   return (
-    <EngagementView
-      fight={{
-        name: 'World Map Encounter',
-        progress: formatProgress(shown),
-        xp: shown.frame.total.xp,
-        elapsed: shown.frame.atMs,
-        avatar: units.avatar,
-        enemies: units.enemies,
-      }}
-      onEndRun={props.onEndRun}
-    />
+    <>
+      <EngagementView
+        fight={{
+          name: 'World Map Encounter',
+          progress: formatProgress(shown),
+          xp: shown.frame.total.xp,
+          elapsed: shown.frame.atMs,
+          avatar: units.avatar,
+          enemies: units.enemies,
+        }}
+        onEndRun={props.onEndRun}
+      />
+      {content && <Text>Content {content.contentVersion}</Text>}
+    </>
   );
 }

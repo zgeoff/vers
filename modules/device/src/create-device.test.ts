@@ -22,7 +22,6 @@ function setupTest() {
 
   const ports: OneGamePorts = {
     store,
-    app: { requestUpdate: () => {} },
     rulesFiles: {
       prepare: () => Promise.resolve({ kind: 'ready' }),
       load: () => Promise.resolve({ kind: 'loaded', rules }),
@@ -255,7 +254,7 @@ function setupTest() {
   };
 }
 
-test('it requests an update on an outdated delivery and retains the unsent start', async () => {
+test('it says that the app is too old on an outdated delivery and retains the unsent start', async () => {
   const ctx = setupTest();
 
   await ctx.seed();
@@ -264,9 +263,12 @@ test('it requests an update on an outdated delivery and retains the unsent start
 
   const device = createOneGameDevice({
     ...ctx.ports,
-    app: {
-      requestUpdate: () => {
-        update.resolve();
+    screens: {
+      ...ctx.ports.screens,
+      publishStatus: (status) => {
+        if (status.mustUpdate) {
+          update.resolve();
+        }
       },
     },
     game: {
@@ -306,7 +308,7 @@ test('it requests an update on an outdated delivery and retains the unsent start
 });
 
 test.each(['revealNodes', 'readContent'] as const)(
-  'it requests an update when the game answers %s with an outdated app',
+  'it says that the app is too old when the game answers %s so',
   async (call) => {
     const ctx = setupTest();
 
@@ -325,9 +327,12 @@ test.each(['revealNodes', 'readContent'] as const)(
 
     const device = createOneGameDevice({
       ...ctx.ports,
-      app: {
-        requestUpdate: () => {
-          update.resolve('asked');
+      screens: {
+        ...ctx.ports.screens,
+        publishStatus: (status) => {
+          if (status.mustUpdate) {
+            update.resolve('asked');
+          }
         },
       },
       game: {
@@ -360,12 +365,10 @@ test.each(['revealNodes', 'readContent'] as const)(
   },
 );
 
-test('it requests an update when all advertised versions have expired', async () => {
+test('it refuses a start once all advertised versions have expired, and the server may still take play', async () => {
   const ctx = setupTest();
 
   await ctx.seed();
-
-  const update = spyOn(ctx.ports.app, 'requestUpdate');
 
   ctx.advance(1_000_001);
 
@@ -375,11 +378,11 @@ test('it requests an update when all advertised versions have expired', async ()
     const result = await ctx.device.startStage(ctx.tap);
 
     expect(result).toStrictEqual({ kind: 'refused', reason: 'update-needed' });
-    expect(update).toHaveBeenCalledTimes(1);
 
-    expect(ctx.device.readStatus().doing).toStrictEqual({
-      kind: 'stopped',
-      reason: 'update-needed',
+    expect(ctx.device.readStatus()).toStrictEqual({
+      mustSignIn: false,
+      mustUpdate: false,
+      doing: { kind: 'stopped', reason: 'update-needed' },
     });
   } finally {
     ctx.controller.abort();

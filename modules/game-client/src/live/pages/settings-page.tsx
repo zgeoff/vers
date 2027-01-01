@@ -1,6 +1,7 @@
 import { Button, Text } from '@vers/design-system';
 import { useGameParts } from '../../device/use-game-parts';
 import { SettingsScreen } from '../../settings';
+import { ReadyOffline } from '../session/ready-offline';
 import { SignOutForm } from '../session/sign-out-form';
 
 export function SettingsPage() {
@@ -15,6 +16,7 @@ export function SettingsPage() {
           <SignOutForm />
         </>
       }
+      offline={<ReadyOffline />}
     />
   );
 }

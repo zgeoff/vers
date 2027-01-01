@@ -33,7 +33,10 @@ function setupTest() {
           return Promise.resolve({ kind: 'signed-in' });
         },
         watch: async function* watch() {
-          yield { kind: 'status', status: { mustSignIn, doing: { kind: 'idle' } } };
+          yield {
+            kind: 'status',
+            status: { mustSignIn, mustUpdate: false, doing: { kind: 'idle' } },
+          };
 
           await Promise.withResolvers<void>().promise;
         },

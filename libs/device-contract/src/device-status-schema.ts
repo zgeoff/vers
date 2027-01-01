@@ -20,4 +20,10 @@ const doingSchema = z.discriminatedUnion('kind', [
   stoppedSchema,
 ]);
 
-export const deviceStatusSchema = z.strictObject({ mustSignIn: z.boolean(), doing: doingSchema });
+export const deviceStatusSchema = z.strictObject({
+  mustSignIn: z.boolean(),
+
+  // the server takes no play from an app this old
+  mustUpdate: z.boolean(),
+  doing: doingSchema,
+});

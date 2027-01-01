@@ -11,7 +11,7 @@ test('it says that the game has left this device, and opens the avatar here agai
   const signIn = mock(() => {
     stub.send({
       kind: 'status',
-      status: { mustSignIn: false, doing: { kind: 'idle' } },
+      status: { mustSignIn: false, mustUpdate: false, doing: { kind: 'idle' } },
     });
 
     return Promise.resolve({ kind: 'signed-in' } as const);
@@ -26,7 +26,10 @@ test('it says that the game has left this device, and opens the avatar here agai
 
   await game.findByRole('heading', { name: 'Engagement' });
 
-  stub.send({ kind: 'status', status: { mustSignIn: false, doing: { kind: 'signed-out' } } });
+  stub.send({
+    kind: 'status',
+    status: { mustSignIn: false, mustUpdate: false, doing: { kind: 'signed-out' } },
+  });
 
   const button = await game.findByRole('button', { name: 'Play here' });
 

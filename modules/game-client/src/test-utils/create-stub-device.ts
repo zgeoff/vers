@@ -71,7 +71,10 @@ export function createStubDevice(avatar: ShownAvatar, options: StubDeviceOptions
     },
     watch: async function* watch(_input, signal) {
       const queue: Array<ShownItem> = [
-        { kind: 'status', status: { mustSignIn: false, doing: { kind: 'idle' } } },
+        {
+          kind: 'status',
+          status: { mustSignIn: false, mustUpdate: false, doing: { kind: 'idle' } },
+        },
       ];
 
       let wake = Promise.withResolvers<void>();

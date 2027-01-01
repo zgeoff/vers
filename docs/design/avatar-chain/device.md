@@ -73,6 +73,7 @@ type DeviceRefusal =
 // what a screen shows that the store can't tell it
 interface DeviceStatus {
   readonly mustSignIn: boolean; // the session is gone. Play goes on until its time runs out
+  readonly mustUpdate: boolean; // the server or the save needs a newer app than this one
   readonly doing:
     | { readonly kind: 'idle' | 'other-tab-plays' | 'playing' | 'signed-out' }
     | { readonly kind: 'fight-starts'; readonly atMs: number } // the wait that a start costs
@@ -157,7 +158,6 @@ await device.setVisible({ visible: true }); // the page came to the front or lef
 // memory ones for the simulator
 
 interface PlayPorts {
-  readonly app: AppUpdater;
   readonly clock: Clock; // from @zgeoff/std. now() is wall time
   readonly faults: FaultReporter;
   // each call goes out with this account's token, or not at all: another tab can change the session
@@ -220,10 +220,6 @@ interface FaultReporter {
 type DeviceFault =
   | { readonly kind: 'cannot-save'; readonly cause: unknown }
   | { readonly kind: 'step-differs'; readonly openEntryID: string; readonly version: number };
-
-interface AppUpdater {
-  readonly requestUpdate: () => void; // gets a newer app, or tells the player where to
-}
 ```
 
 | Port            | In a browser                                                                                         | In the desktop's Bun program                         |
@@ -236,7 +232,6 @@ interface AppUpdater {
 | `WakeSource`    | `setVisible`, and the browser's `online` event                                                       | `setVisible`                                         |
 | `ScreenFeed`    | [The interface](#the-interface)                                                                      | The same                                             |
 | `FaultReporter` | The original report of a worker's fault                                                              | The same report, from Bun                            |
-| `AppUpdater`    | [The service worker](./web-app.md#updates), and a button to reload                                   | [The desktop's own updates](./desktop.md#updates)    |
 
 Completely offline, `SessionSource` gives the one account made with the save, and `GameClient` sends
 each call to the local game's worker. Both come from [`modules/local-game`](./offline-game.md). That

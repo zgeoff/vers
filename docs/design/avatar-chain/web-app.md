@@ -30,6 +30,7 @@ mountGame(container, {
   openSignIn,
   openAccount,
   endSession,
+  copy: createSavedCopy(…), // the page's side of the service worker
   recordFault,
 });
 
@@ -47,7 +48,18 @@ interface GameParts {
   readonly openSignIn: () => void;
   readonly openAccount: () => void;
   readonly endSession: (accountID: string) => Promise<boolean>; // the site's own, after a sign-out
+  readonly copy: {
+    // the game's own files on this device
+    readonly read: () => CopyState;
+    readonly subscribe: (onChange: () => void) => () => void;
+    readonly update: () => void; // opens the newest version that this device can get
+  };
   readonly recordFault: (cause: unknown) => void;
+}
+
+interface CopyState {
+  readonly isSaved: boolean; // all of this version is on the device
+  readonly hasUpdate: boolean; // a newer version waits for the player to open it
 }
 ```
 
@@ -144,8 +156,8 @@ Show the progress, the drops and the kills of the time away, once.
 
 ### Updates
 
-- The service worker covers `/play` alone, so it never touches sign-in. One setting removes it from
-  every browser at the next check online.
+- The service worker covers `/play` alone, so it never touches sign-in. Set `PLAY_SAVED_COPY=off` on
+  the web app to remove it from every browser at the next check online.
 - It saves each build as a whole set of files with hashed names. A new set takes over only once all
   of it is saved and no page of the old build is open. A page shows a button that reloads the game,
   and never reloads by itself.
@@ -204,6 +216,8 @@ Show the progress, the drops and the kills of the time away, once.
 - **Nobody has tried a real iPhone or Android phone.** One may freeze a tab, or clear a site's data.
   Never say that the game works on a device until somebody has tried it.
 - **A tab that stays open keeps the old build.** It works, and shows the button.
+- **A script that runs on another page of the site can change the saved files.** It could already
+  read and change the save, because the game shares the site's address.
 
 ## Builder decides
 

@@ -120,11 +120,6 @@ const deviceOptions: Parameters<typeof createDevice>[0] = {
       );
     },
   },
-  app: {
-    requestUpdate: () => {
-      throw new Error('Update needed');
-    },
-  },
   faults: {
     recordFault: (fault) => {
       if (fault.kind === 'cannot-save') {

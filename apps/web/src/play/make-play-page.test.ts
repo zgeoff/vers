@@ -1,14 +1,17 @@
 import { expect, test } from 'bun:test';
 import { makePlayPage } from './make-play-page';
 
-function setupTest() {
+function setupTest(savedCopy: 'off' | 'on' = 'on') {
   const files = new Map([
     ['/play/play.html', '<html>'],
     ['/play/assets/start-play.js', 'play()'],
+    ['/play/service-worker.js', 'save()'],
+    ['/play/service-worker-removal.js', 'remove()'],
   ]);
 
   const page = makePlayPage({
     sentryOrigin: 'https://errors.test',
+    savedCopy,
     serveFile: (request, next) => {
       const file = files.get(new URL(request.url).pathname);
 
@@ -85,4 +88,25 @@ test('it sends the secure headers of every other page', async () => {
   const response = await ctx.open('/play');
 
   expect(response.headers.get('x-frame-options')).toBe('SAMEORIGIN');
+});
+
+test('it lets the service worker cover the whole page, and a browser asks for it anew each time', async () => {
+  const ctx = setupTest();
+
+  const response = await ctx.open('/play/service-worker.js');
+
+  await expect(response.text()).resolves.toBe('save()');
+
+  expect(Object.fromEntries(response.headers)).toMatchObject({
+    'cache-control': 'no-cache',
+    'service-worker-allowed': '/play',
+  });
+});
+
+test('it gives a worker that removes the saved copy once the setting is off', async () => {
+  const ctx = setupTest('off');
+
+  const response = await ctx.open('/play/service-worker.js');
+
+  await expect(response.text()).resolves.toBe('remove()');
 });

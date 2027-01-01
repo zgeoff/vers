@@ -5,7 +5,7 @@ import { chromium, firefox, webkit } from '@playwright/test';
 import type { BrowserContext } from '@playwright/test';
 import { makePlayPage } from '@vers/web/play-page';
 import { startSuiteWorld } from '../start-suite-world';
-import { writePlayPage } from './write-play-page';
+import { writePlayPages } from './write-play-pages';
 
 const types = { chromium, firefox, webkit };
 const name = process.env['DEVICE_HOST']?.split('-')[0] ?? 'chromium';
@@ -15,28 +15,25 @@ if (!type) {
   throw new Error(`No such browser: ${name}`);
 }
 
-const folder = mkdtempSync(join(tmpdir(), 'vers-play-page-'));
+const readyFolder = process.env['PLAY_PAGES'];
+const folder = readyFolder ?? mkdtempSync(join(tmpdir(), 'vers-play-pages-'));
 
 // built and launched as the file loads, so no test's time counts it
-await writePlayPage(folder);
+if (readyFolder === undefined) {
+  await writePlayPages(folder);
+}
 
 // without a graphics card, Firefox draws in 3D only on a display, which xvfb-run gives it
 const browser = await type.launch({ headless: name !== 'firefox' });
 
-const servePage = makePlayPage({
-  sentryOrigin: null,
-  serveFile: async (request, next) => {
-    const file = Bun.file(join(folder, new URL(request.url).pathname));
-
-    const isThere = await file.exists();
-
-    return isThere ? new Response(file) : next();
-  },
-});
-
 // The page that players get, on the real services, in a browser that is signed in to the site.
 export async function startPlayPage() {
-  const world = await startSuiteWorld('', (request) => servePage(request, readMissing));
+  let site = makeSite(join(folder, 'own'), 'on');
+  let isOnline = true;
+
+  const world = await startSuiteWorld('', (request) =>
+    isOnline ? site(request, answerMissing) : Promise.resolve(new Response(null, { status: 503 })),
+  );
 
   const contexts: Array<BrowserContext> = [];
   const faults: Array<string> = [];
@@ -71,6 +68,25 @@ export async function startPlayPage() {
     world,
     faults,
     openDevice,
+
+    // nothing of the site answers, as in flight mode
+    setOnline: async (value: boolean) => {
+      isOnline = value;
+
+      world.setConnected(value);
+
+      for (const context of contexts) {
+        await context.setOffline(!value);
+      }
+    },
+
+    // the site gives another build of the page from now on
+    installNewer: () => {
+      site = makeSite(join(folder, 'newer'), 'on');
+    },
+    removeCopies: () => {
+      site = makeSite(join(folder, 'own'), 'off');
+    },
     stop: async () => {
       for (const context of contexts) {
         await context.close();
@@ -81,6 +97,21 @@ export async function startPlayPage() {
   };
 }
 
-function readMissing(): Promise<Response> {
+// the page as one build of the web server gives it
+function makeSite(built: string, savedCopy: 'off' | 'on') {
+  return makePlayPage({
+    sentryOrigin: null,
+    savedCopy,
+    serveFile: async (request, next) => {
+      const file = Bun.file(join(built, new URL(request.url).pathname));
+
+      const isThere = await file.exists();
+
+      return isThere ? new Response(file) : next();
+    },
+  });
+}
+
+function answerMissing(): Promise<Response> {
   return Promise.resolve(new Response(null, { status: 404 }));
 }

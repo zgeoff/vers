@@ -35,7 +35,6 @@ await startProgram({
   writeLine: (line) => {
     process.stdout.write(`${line}\n`);
   },
-  app: { requestUpdate: () => {} },
   faults: {
     recordFault: (fault) => {
       process.stderr.write(`${fault.kind}\n`);

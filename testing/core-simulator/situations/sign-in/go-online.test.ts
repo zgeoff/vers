@@ -38,7 +38,13 @@ test('it tells an old device what it lost to a takeover, and sends none of its l
     ]);
 
     expect(account).toBeUndefined();
-    expect(device.readStatus()).toStrictEqual({ doing: { kind: 'signed-out' }, mustSignIn: false });
+
+    expect(device.readStatus()).toStrictEqual({
+      doing: { kind: 'signed-out' },
+      mustSignIn: false,
+      mustUpdate: false,
+    });
+
     expect(again).toStrictEqual({ kind: 'refused', reason: 'signed-out' });
     expect(paid.map((row) => row.entryID)).toStrictEqual([pickEntry(links, 3).id]);
     expect(opened.lastStoredID).toBe(phone.lastStoredID);

@@ -39,6 +39,7 @@
                                   "type": "object",
                                   "properties": {
                                     "mustSignIn": { "type": "boolean" },
+                                    "mustUpdate": { "type": "boolean" },
                                     "doing": {
                                       "oneOf": [
                                         {
@@ -128,7 +129,7 @@
                                       ]
                                     }
                                   },
-                                  "required": ["mustSignIn", "doing"],
+                                  "required": ["mustSignIn", "mustUpdate", "doing"],
                                   "additionalProperties": false
                                 }
                               },

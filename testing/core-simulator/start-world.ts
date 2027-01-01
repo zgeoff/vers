@@ -411,14 +411,13 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
           },
           publishChange: show,
           publishStatus(value) {
+            if (value.mustUpdate) {
+              throw new Error('update requested');
+            }
+
             status = value;
 
             show();
-          },
-        },
-        app: {
-          requestUpdate() {
-            throw new Error('update requested');
           },
         },
         faults: {

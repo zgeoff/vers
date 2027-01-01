@@ -5,7 +5,7 @@ import { createBackgroundWork } from '@zgeoff/std';
 import type { Control } from '../types';
 import { controlSchema } from './control-schema';
 
-type SuitePorts = Pick<PlayPorts, 'app' | 'clock' | 'faults' | 'session'> &
+type SuitePorts = Pick<PlayPorts, 'clock' | 'faults' | 'session'> &
   ReturnType<typeof createServers>;
 
 interface ControlledSide {
@@ -97,7 +97,6 @@ export async function startControl(
       ...servers,
       clock,
       session,
-      app: { requestUpdate: () => {} },
       faults: {
         recordFault: (fault) => {
           background.run('report a fault', () =>

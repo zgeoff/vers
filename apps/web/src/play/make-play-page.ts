@@ -1,3 +1,4 @@
+import { match } from 'ts-pattern';
 import { FIXED_SECURE_HEADERS } from '../server/fixed-secure-headers';
 import type { Middleware } from '../server/middleware';
 
@@ -5,7 +6,12 @@ interface PlayPageOptions {
   // answers with the built file at the request's own path, or calls next
   readonly serveFile: Middleware;
   readonly sentryOrigin: string | null;
+
+  // off takes the saved copy of the game off each browser at its next visit
+  readonly savedCopy: 'off' | 'on';
 }
+
+type HeaderList = ReadonlyArray<readonly [string, string]>;
 
 // Gives the game's one static page for each address under /play, and the files that it loads.
 export function makePlayPage(options: PlayPageOptions): Middleware {
@@ -21,6 +27,29 @@ export function makePlayPage(options: PlayPageOptions): Middleware {
     cacheControl: 'public, max-age=31536000, immutable',
   });
 
+  // it lies outside the page's own path, and covers that path whole
+  const serviceWorkerHeaders: HeaderList = [
+    ...buildHeaders({
+      policy: buildPolicy("'self'", options.sentryOrigin),
+      cacheControl: 'no-cache',
+    }),
+    ['Service-Worker-Allowed', '/play'],
+  ];
+
+  const serviceWorkerPath = match(options.savedCopy)
+    .with('on', () => '/play/service-worker.js')
+    .with('off', () => '/play/service-worker-removal.js')
+    .exhaustive();
+
+  const serve = (request: Request, path: string) =>
+    options.serveFile(
+      new Request(new URL(path, request.url), {
+        method: request.method,
+        headers: request.headers,
+      }),
+      answerNotFound,
+    );
+
   return async (request, next) => {
     const url = new URL(request.url);
 
@@ -34,18 +63,17 @@ export function makePlayPage(options: PlayPageOptions): Middleware {
       return file.ok ? withHeaders(file, fileHeaders) : file;
     }
 
-    const pageRequest = new Request(new URL('/play/play.html', url), {
-      method: request.method,
-      headers: request.headers,
-    });
+    if (url.pathname === '/play/service-worker.js') {
+      const worker = await serve(request, serviceWorkerPath);
 
-    const page = await options.serveFile(pageRequest, answerNotFound);
+      return withHeaders(worker, serviceWorkerHeaders);
+    }
+
+    const page = await serve(request, '/play/play.html');
 
     return withHeaders(page, pageHeaders);
   };
 }
-
-type HeaderList = ReadonlyArray<readonly [string, string]>;
 
 interface HeaderChoices {
   readonly policy: string;

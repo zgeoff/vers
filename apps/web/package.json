@@ -11,7 +11,7 @@
     "./play-page": "./src/play/make-play-page.ts"
   },
   "scripts": {
-    "build": "vite build --config play.vite.config.ts && vite build",
+    "build": "vite build --config play.vite.config.ts && vite build --config play-copy.vite.config.ts && vite build",
     "codegen": "panda cssgen",
     "dev": "vite dev",
     "e2e": "playwright test --config e2e/playwright.config.ts",

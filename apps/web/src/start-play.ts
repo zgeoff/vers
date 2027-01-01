@@ -15,9 +15,11 @@ import { createBrowserSession, writeBrowserSession } from '@vers/device-browser'
 import { createPageAddress } from '@vers/game-client/address';
 import { mountGame } from '@vers/game-client/game';
 import { connectDevice, openWorkerPort } from '@vers/link-worker';
-import { createBackgroundWork } from '@zgeoff/std';
+import { createBackgroundWork, systemClock } from '@zgeoff/std';
 import invariant from 'tiny-invariant';
 import { SAVE } from './play/constants';
+import { askServiceWorker } from './play/copy/ask-service-worker';
+import { createSavedCopy } from './play/copy/create-saved-copy';
 import { createAvatarChoice } from './play/create-avatar-choice';
 import { endSiteSession } from './play/end-site-session';
 import { openSignIn } from './play/open-sign-in';
@@ -40,6 +42,26 @@ const session = {
   read: createBrowserSession(SAVE).readSession,
   write: (accountID: string | null) => writeBrowserSession(SAVE, accountID),
 };
+
+const copy = createSavedCopy({
+  register:
+    'serviceWorker' in navigator
+      ? () =>
+          navigator.serviceWorker.register('/play/service-worker.js', {
+            scope: '/play',
+            updateViaCache: 'none',
+          })
+      : null,
+  ask: (worker, question) => askServiceWorker(systemClock, worker, question),
+  ownFile: new URL(import.meta.url).pathname,
+  clock: systemClock,
+  reload: () => {
+    location.reload();
+  },
+  runLater: (task) => {
+    background.run('follow the saved copy', task);
+  },
+});
 
 await prepareSignIn({
   device,
@@ -83,8 +105,21 @@ mountGame(container, {
       },
       accountID,
     ),
+  copy,
   recordFault,
 });
+
+background.run('save the game on this device', copy.start);
+background.run('ask to keep the storage', keepStorage);
+
+// a browser that is short of space clears a site's data unless it has agreed to keep it
+async function keepStorage() {
+  const isKept = await navigator.storage.persisted();
+
+  if (!isKept) {
+    await navigator.storage.persist();
+  }
+}
 
 // every tab shares one worker, and a browser with no shared workers gives each tab its own
 function openPort() {

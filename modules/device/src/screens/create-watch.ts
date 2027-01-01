@@ -69,5 +69,5 @@ export function createWatch(status: DeviceStatus | null) {
 }
 
 function formatStatus(status: DeviceStatus) {
-  return stringifyCanonical({ mustSignIn: status.mustSignIn, doing: { ...status.doing } });
+  return stringifyCanonical({ ...status, doing: { ...status.doing } });
 }

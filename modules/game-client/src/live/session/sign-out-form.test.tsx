@@ -18,7 +18,10 @@ function setupTest() {
 
     accountID = null;
 
-    stub.send({ kind: 'status', status: { mustSignIn: false, doing: { kind: 'signed-out' } } });
+    stub.send({
+      kind: 'status',
+      status: { mustSignIn: false, mustUpdate: false, doing: { kind: 'signed-out' } },
+    });
 
     return Promise.resolve({ kind: 'signed-out' });
   });
