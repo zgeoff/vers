@@ -101,6 +101,9 @@ test('it wears a sword that it won during a fight, hits harder in the next, and 
   expect(kept).toBe(worn);
 
   await reopened.goto(new URL('/play/activity', ctx.world.url).href);
+
+  // no wave shows while the device catches up, and END RUN asks first until it has
+  await reopened.getByText('0 of 2 waves cleared').waitFor();
   await reopened.getByRole('button', { name: 'END RUN' }).click();
 
   // the map shows before the run has ended, and a start that names the old fight is refused
