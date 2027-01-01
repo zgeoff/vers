@@ -1596,6 +1596,7 @@
         "@types/node": "catalog:",
         "@vers/sqlite-bun": "workspace:*",
         "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
         "typescript": "catalog:",
       },
     },
