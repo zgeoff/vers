@@ -4,6 +4,8 @@ interface Seen {
   readonly isOpen: boolean;
   readonly isConnected: boolean;
   readonly settlements: number;
+
+  // the ledger's batches that a feature asked for
   readonly batches: number;
 }
 

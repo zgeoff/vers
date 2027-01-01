@@ -3,15 +3,9 @@ import type { Step } from '../steps/step-schema';
 import { stepSchema } from '../steps/step-schema';
 import { buildRoll } from './build-roll';
 import { STEP_WEIGHTS } from './constants';
-import type { ExampleCall } from './read-example-calls';
+import type { Drawn } from './types';
 
 const laptop = { device: 'laptop' } as const;
-
-// what the steps draw from, which features and content decide
-export interface Drawn {
-  readonly calls: ReadonlyArray<ExampleCall>;
-  readonly slots: ReadonlyArray<string>;
-}
 
 // 8 to 30 random steps, then a fight that the game's own retries must pay. One seed always gives the same steps.
 export function pickSteps(seed: number, drawn: Drawn): Array<Step> {

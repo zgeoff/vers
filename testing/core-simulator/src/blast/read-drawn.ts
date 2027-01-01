@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { buildGoldContent } from '@vers/rules/fixtures';
-import type { Drawn } from './pick-steps';
 import { readExampleCalls } from './read-example-calls';
+import type { Drawn } from './types';
 
 export async function readDrawn(): Promise<Drawn> {
   const calls = await readExampleCalls(join(import.meta.dir, '../../../../modules'));

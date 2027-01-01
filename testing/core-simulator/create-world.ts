@@ -27,6 +27,7 @@ export const runSchema = z.object({
 });
 
 const STALLED = Symbol('stalled');
+const stuckSchema = z.looseObject({ kind: z.literal('stuck') });
 
 interface Options {
   seed: number;
@@ -316,7 +317,7 @@ export async function createWorld(options: Options) {
       isOpen: device !== undefined,
       isConnected: world.connected(),
       settlements: world.settlements.length,
-      batches: world.batches.length,
+      batches: world.batches.filter((batch) => batch.feature !== undefined).length,
     });
 
     const stayOpen = async () => {
@@ -373,7 +374,7 @@ export async function createWorld(options: Options) {
 
       const failures = await check('now');
 
-      if (waits && isRecord(answer) && answer['kind'] === 'stuck') {
+      if (waits && stuckSchema.safeParse(answer).success) {
         failures.add('stuck');
       }
 
@@ -504,7 +505,7 @@ interface Run {
   trace?: boolean;
 }
 
-const REPLAY_LIMIT_MS = 120_000;
+const REPLAY_LIMIT_MS = 60_000;
 
 export async function replay(run: Run) {
   const start = performance.now();

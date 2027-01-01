@@ -2,7 +2,7 @@ import { expect, onTestFinished, test } from 'bun:test';
 import { createWorld } from '../../create-world';
 import { collectCloseAfter } from './collect-close-after';
 
-test('it finds the entry that ended a fight, and none while it is open', async () => {
+async function setupTest() {
   const world = await createWorld({ seed: 3 });
 
   onTestFinished(() => world.stop());
@@ -20,11 +20,26 @@ test('it finds the entry that ended a fight, and none while it is open', async (
     .flatMap((save) => save.write.links)
     .flatMap((link) => (link.kind === 'entry' ? [link.entry] : []));
 
-  const openID = entries.find((entry) => entry.role === 'opens')?.id ?? '';
-  const closeID = entries.find((entry) => entry.role === 'closes')?.id ?? 'no close';
+  const openID = entries.find((entry) => entry.role === 'opens')?.id ?? 'no start';
+  const closeID = entries.find((entry) => entry.role === 'closes')?.id ?? 'no end';
 
-  expect([collectCloseAfter(open, openID), collectCloseAfter(closed, openID)]).toStrictEqual([
-    null,
-    closeID,
-  ]);
+  return { open, closed, openID, closeID };
+}
+
+test('it finds the entry that ended a fight', async () => {
+  const ctx = await setupTest();
+
+  expect(collectCloseAfter(ctx.closed, ctx.openID)).toBe(ctx.closeID);
+});
+
+test('it finds no end of a fight that is still open', async () => {
+  const ctx = await setupTest();
+
+  expect(collectCloseAfter(ctx.open, ctx.openID)).toBeNull();
+});
+
+test('it never gives the end of another fight for a start it does not know', async () => {
+  const ctx = await setupTest();
+
+  expect(collectCloseAfter(ctx.closed, 'another-start')).toBeNull();
 });

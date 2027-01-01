@@ -71,10 +71,12 @@ async function writeTest(seed: number, failure: BlastFailure) {
 
 // a replay that throws or never ends is a crash of the same kind as the run's own
 async function replayFailure(seed: number, steps: ReadonlyArray<Step>) {
+  const startedAtMs = performance.now();
+
   try {
     return await replay({ kind: 'online', seed, steps });
   } catch {
-    return { rules: ['crash'], elapsedMs: 0 };
+    return { rules: ['crash'], elapsedMs: performance.now() - startedAtMs };
   }
 }
 

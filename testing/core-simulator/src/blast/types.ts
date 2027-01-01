@@ -1,4 +1,5 @@
 import type { Step } from '../steps/step-schema';
+import type { ExampleCall } from './read-example-calls';
 
 type BlastLimit = { readonly runs: number } | { readonly minutes: number };
 
@@ -6,6 +7,12 @@ export interface BlastInput {
   // the first run's seed. Each later run takes the next one
   readonly seed: number;
   readonly limit: BlastLimit;
+}
+
+// what the steps draw from, which features and content decide
+export interface Drawn {
+  readonly calls: ReadonlyArray<ExampleCall>;
+  readonly slots: ReadonlyArray<string>;
 }
 
 export interface BlastRun {

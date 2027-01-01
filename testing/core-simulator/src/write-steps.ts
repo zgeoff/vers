@@ -83,5 +83,6 @@ function collectRules(result: Replay, when: When) {
     return result.rules;
   }
 
-  return (result.duringPlay ?? []).flatMap((found) => found.rules);
+  // a run stops at its first broken rule, so a later one would say that other steps broke it
+  return result.duringPlay?.[0]?.rules.slice(0, 1) ?? [];
 }

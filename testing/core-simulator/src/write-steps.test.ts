@@ -56,6 +56,31 @@ test('it keeps a rule that breaks only during play when asked to look there', as
   ]);
 });
 
+test('it keeps a step without which another rule would break first', async () => {
+  const ctx = setupTest();
+
+  const result = await writeSteps(
+    ctx.run,
+    (steps: ReadonlyArray<string>) => {
+      const early = steps.includes('close-tab') ? [] : [{ rules: ['fight-half-paid'] }];
+
+      return Promise.resolve({
+        rules: [],
+        duringPlay: [...early, { rules: ['goods-wrong'] }],
+        elapsedMs: 1,
+      });
+    },
+    ctx.write,
+    { when: 'during-play', broke: 'goods-wrong' },
+  );
+
+  expect(result).toStrictEqual({ broke: 'goods-wrong', file: 'lost.json', steps: 1 });
+
+  expect(ctx.files).toStrictEqual([
+    { file: { kind: 'online', seed: 11, steps: ['close-tab'], broke: 'goods-wrong' }, slow: false },
+  ]);
+});
+
 test('it writes nothing when the replay breaks another rule than the run did', async () => {
   const ctx = setupTest();
 
