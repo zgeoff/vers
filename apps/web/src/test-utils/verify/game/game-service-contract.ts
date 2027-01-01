@@ -1,15 +1,10 @@
 import { z } from 'zod';
 
-export const deviceSchema = z.enum(['first', 'second']);
 const pageStateSchema = z.strictObject({ url: z.string() });
 
 // The game service crosses from the CLI to the run's supervisor as untyped JSON, so the client
 // parses each answer and the service parses each request against this one table.
 export const gameServiceContract = {
-  readState: {
-    args: z.strictObject({ device: deviceSchema }),
-    result: z.strictObject({ url: z.string(), state: z.unknown() }),
-  },
   loadPage: {
     args: z.strictObject({ path: z.string().startsWith('/') }),
     result: z.strictObject({
@@ -17,10 +12,6 @@ export const gameServiceContract = {
       status: z.number().int().nullable(),
       errors: z.array(z.string()),
     }),
-  },
-  navigate: {
-    args: z.strictObject({ device: deviceSchema, path: z.string().startsWith('/') }),
-    result: pageStateSchema,
   },
   setNetwork: {
     args: z.strictObject({ network: z.enum(['offline', 'online']) }),

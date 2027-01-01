@@ -1,6 +1,6 @@
 #!/bin/sh
 # The browser driver's Chromium, with a DevTools port added, so the game driver can attach to the
-# same browser: read the worker's state, cut the network and open a second device beside the page.
+# same browser: load a page, cut the network and open a second device beside the page.
 # Playwright talks to the browser over the pipe it passes in "$@", which exec keeps open.
 set -eu
 

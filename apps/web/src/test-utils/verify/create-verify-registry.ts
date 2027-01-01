@@ -3,14 +3,10 @@ import { join } from 'node:path';
 import { browser } from '@wringer/browser';
 import { WringerError, createHostUploader, createWringer, local } from '@wringer/core';
 import type { Wringer } from '@wringer/core';
-import { db } from '@wringer/db';
 import { http } from '@wringer/http';
 import { z } from 'zod';
 import { game } from './game/game';
-import { deviceSchema, gameServiceContract } from './game/game-service-contract';
-import { localQASeedToken } from './local/build-stack-env';
-import { toCredentialedURL } from './local/create-postgres-container';
-import { pickAccountRefusal } from './pick-account-refusal';
+import { gameServiceContract } from './game/game-service-contract';
 import { readServedBuild } from './prod/read-served-build';
 import { readLastEmail } from './read-last-email';
 import { registerSimulator } from './register-simulator';
@@ -23,26 +19,11 @@ export interface VerifyRegistryOptions {
 
 const stackPath = join(import.meta.dir, 'local', 'run-local-stack.ts');
 
-const qaResetPath = join(
-  import.meta.dir,
-  '..',
-  '..',
-  '..',
-  '..',
-  '..',
-  'libs',
-  'testing',
-  'qa-account',
-  'src',
-  'bin',
-  'qa-reset.ts',
-);
-
-const accountRowSchema = z.record(z.string(), z.unknown());
-const accountRowsSchema = z.strictObject({ rows: z.array(accountRowSchema) });
+const fileRowSchema = z.record(z.string(), z.unknown());
+const fileRowsSchema = z.strictObject({ rows: z.array(fileRowSchema) });
 const stackCheckDataSchema = z.strictObject({ healthy: z.array(z.string()) });
 const prodOrigin = 'https://versidle.com';
-const anonymousRPCPath = '/api/rpc/avatar/getAvatars';
+const anonymousRPCPath = '/api/rpc/accounts/user/getCurrentUser';
 
 const refusalHint =
   'This target refuses the command. Leave it undone, skip `done` for this feature, and report the command you needed.';
@@ -54,7 +35,6 @@ export function createVerifyRegistry(options: VerifyRegistryOptions): Wringer {
     createWringer({ name: 'vers-verify' })
       .use(browser({ executablePath: options.chromiumLauncher, actionTimeoutMs: 15_000 }))
       .use(http({}))
-      .use(db({}))
       .use(game({ devtoolsPort: options.devtoolsPort }))
       .target('local', {
         mode: 'launch',
@@ -79,11 +59,6 @@ export function createVerifyRegistry(options: VerifyRegistryOptions): Wringer {
         drivers: {
           browser: () => ({}),
           http: () => ({ healthPath: '/health' }),
-          db: (ctx) => ({
-            via: 'sql',
-            adapter: 'postgres',
-            url: toCredentialedURL(String(ctx.endpoints['db'])),
-          }),
           game: () => ({}),
         },
       }),
@@ -146,32 +121,9 @@ export function createVerifyRegistry(options: VerifyRegistryOptions): Wringer {
       run: (input, ctx) => ctx.drivers.game.loadPage(input),
     })
     .action({
-      name: 'read-game-state',
-      targets: ['local', 'prod'],
-      summary:
-        "Read the writer worker's state through the page's QA hook: its live run, outbox and events. The hook answers only on a game page of a qa.versidle.com account",
-      effect: 'read',
-      input: z.strictObject({ device: deviceSchema.default('first') }),
-      data: z.strictObject({ url: z.string(), state: z.unknown() }),
-      run: (input, ctx) => ctx.drivers.game.readState(input),
-    })
-    .action({
-      name: 'navigate-route',
-      summary:
-        "Move the page's client router to --path, as a click on a world-map node does, with no page load",
-      effect: 'write',
-      targets: ['local'],
-      input: z.strictObject({
-        path: z.string().startsWith('/'),
-        device: deviceSchema.default('first'),
-      }),
-      data: z.strictObject({ url: z.string() }),
-      run: (input, ctx) => ctx.drivers.game.navigate(input),
-    })
-    .action({
       name: 'set-network',
       summary:
-        "Cut the network for the browser's page and its SharedWorker (--network offline), or bring it back (--network online)",
+        "Cut the network for the browser's page and its workers (--network offline), or bring it back (--network online)",
       effect: 'write',
       targets: ['local'],
       input: z.strictObject({ network: z.enum(['offline', 'online']) }),
@@ -181,7 +133,7 @@ export function createVerifyRegistry(options: VerifyRegistryOptions): Wringer {
     .action({
       name: 'second-device-sign-in',
       summary:
-        'Sign in on a second device, a new browser context each time, and confirm the takeover the sign-in asks for',
+        'Sign in on a second device, a new browser context each time, confirm the takeover the sign-in asks for, and open /play',
       effect: 'write',
       targets: ['local'],
       input: z.strictObject({ email: z.email(), password: z.string().min(1) }),
@@ -207,57 +159,24 @@ export function createVerifyRegistry(options: VerifyRegistryOptions): Wringer {
       run: (_input, ctx) => ctx.drivers.game.snapshotSecond(),
     })
     .action({
-      name: 'query-accounts',
+      name: 'query-file',
       summary:
-        "Read the accounts service's file with one SQL --query: accounts_users, accounts_sessions and the tables beside them",
+        "Read one --service's SQLite file with one SQL --query: accounts for users and sessions, game for avatars, fights and items, or features for each feature's rows",
       effect: 'read',
       targets: ['local'],
-      input: z.strictObject({ query: z.string().min(1) }),
-      data: accountRowsSchema,
+      input: z.strictObject({
+        service: z.enum(['accounts', 'features', 'game']),
+        query: z.string().min(1),
+      }),
+      data: fileRowsSchema,
       run: (input, ctx) => {
-        using file = new Database(String(ctx.endpoints['accountsFile']), { readonly: true });
+        using file = new Database(String(ctx.endpoints[`${input.service}File`]), {
+          readonly: true,
+        });
 
         const rows = file.query(input.query).all();
 
-        return Promise.resolve(accountRowsSchema.parse({ rows }));
-      },
-    })
-    .action({
-      name: 'remove-account',
-      summary:
-        'Remove a verify account, wv-<name>@qa.versidle.com, with its avatars, runs and sessions',
-      effect: 'write',
-      targets: ['local'],
-      input: z.strictObject({ email: z.email() }),
-      data: z.strictObject({ removed: z.string() }),
-      timeoutMs: 30_000,
-      run: async (input, ctx) => {
-        const refusal = pickAccountRefusal(input.email);
-
-        if (refusal !== null) {
-          throw new WringerError('usage', { message: refusal });
-        }
-
-        const ran = await ctx.exec([
-          'env',
-          `DATABASE_URL=${toCredentialedURL(String(ctx.endpoints['db']))}`,
-          `QA_SEED_TOKEN=${localQASeedToken}`,
-          process.execPath,
-          qaResetPath,
-          '--origin',
-          String(ctx.endpoints['web']),
-          '--user',
-          input.email,
-          '--all',
-        ]);
-
-        if (ran.exitCode !== 0) {
-          throw new WringerError('check-failed', {
-            message: `qa-reset failed: ${ran.stderr.trim()}`,
-          });
-        }
-
-        return { removed: ran.stdout.trim().split('\n').at(-1) ?? '' };
+        return Promise.resolve(fileRowsSchema.parse({ rows }));
       },
     })
     .check({
@@ -306,7 +225,7 @@ export function createVerifyRegistry(options: VerifyRegistryOptions): Wringer {
       {
         name: 'signup',
         area: 'Account',
-        summary: 'Sign up with an emailed code, fill in the profile, and create a first avatar',
+        summary: 'Sign up with an emailed code, fill in the profile, and open the game signed in',
       },
       {
         name: 'sign-in',
@@ -328,31 +247,30 @@ export function createVerifyRegistry(options: VerifyRegistryOptions): Wringer {
       },
       {
         name: 'avatar-roster',
-        area: 'Avatars',
+        area: 'Play',
         summary:
           'Create avatars in either economy mode, switch the active one, and see its level and XP',
       },
       {
-        name: 'world-map-run',
-        area: 'Runs',
+        name: 'fight',
+        area: 'Play',
         summary:
-          'Start a run from a world-map node, end it or let it end, and see the outcome, the rewards and the XP it settles',
+          'Start a fight from a node on the map, win or leave it, and see the XP that the game pays',
       },
       {
-        name: 'offline-run',
-        area: 'Runs',
+        name: 'offline-play',
+        area: 'Play',
         summary:
-          'Play a run with the network cut, and see it sync and verify once the network returns',
+          'Play with the network cut, and see the game take and pay the play once the network returns',
       },
       {
         name: 'device-takeover',
-        area: 'Runs',
-        summary:
-          'Sign in on a second device while a run plays, and see the first device signed out',
+        area: 'Play',
+        summary: 'Sign in on a second device while an avatar fights, and see the first one stop',
       },
       {
         name: 'simulator',
-        area: 'Runs',
+        area: 'Play',
         summary: 'Play a fight in the simulator and check what survives an interruption',
       },
       {

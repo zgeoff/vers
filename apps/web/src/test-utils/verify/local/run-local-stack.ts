@@ -4,15 +4,13 @@ import { join } from 'node:path';
 import { ignoreRejection, toSettledResult } from '@zgeoff/std';
 import type { Subprocess } from 'bun';
 import {
-  buildServiceEnv,
+  buildServiceEnvs,
+  buildServiceFile,
   buildWebEnv,
-  localEngineHash,
-  stackServiceFolders,
   stackServiceNames,
 } from './build-stack-env';
-import { createPostgresContainer } from './create-postgres-container';
+import { createStackKeys } from './create-stack-keys';
 import { readFreePorts } from './read-free-port';
-import { runDatabaseSetup } from './run-database-setup';
 import type { StackPorts } from './types';
 
 const repoRoot = join(import.meta.dir, '..', '..', '..', '..', '..', '..');
@@ -27,26 +25,21 @@ export interface StackChild {
 }
 
 export interface StackChildContext {
-  readonly accountsFile: string;
+  readonly dataDirectory: string;
   readonly ports: StackPorts;
-  readonly databaseURL: string;
 }
 
 export interface LocalStackParts {
-  readonly readyDeadlineMs: number;
   readonly stopGraceMs: number;
-  readonly setupDatabase: (databaseURL: string) => Promise<void>;
+  readonly runBuild: (signal: AbortSignal) => Promise<void>;
   readonly readChildren: (context: StackChildContext) => Promise<ReadonlyArray<StackChild>>;
 }
 
 export const localStackParts: LocalStackParts = {
-  // a fresh tmpfs database answers within a few seconds; a minute means it will not start
-  readyDeadlineMs: 60_000,
-
   // under wringer's 5 s grace, so a child that ignores SIGTERM dies before wringer kills this
   // process
   stopGraceMs: 3000,
-  setupDatabase: runDatabaseSetup,
+  runBuild: runStackBuild,
   readChildren: readStackChildren,
 };
 
@@ -84,30 +77,26 @@ export async function runLocalStack(parts: LocalStackParts = localStackParts): P
 
 async function readStackChildren(context: StackChildContext): Promise<ReadonlyArray<StackChild>> {
   const ports = context.ports;
-
+  const keys = await createStackKeys();
   const stackEnvText = await Bun.file(join(webRoot, 'stack.env')).text();
 
-  const services = await Promise.all(
-    stackServiceNames.map(async (service): Promise<StackChild> => {
-      const serviceRoot = join(repoRoot, 'services', stackServiceFolders[service]);
+  const serviceEnvs = buildServiceEnvs({
+    ports,
+    keys,
+    stackEnvText,
+    dataDirectory: context.dataDirectory,
+  });
 
-      const developmentEnvText = await Bun.file(join(serviceRoot, '.env.development')).text();
+  const services = stackServiceNames.map((service): StackChild => {
+    const entry = service === 'accounts' ? 'serve.ts' : 'main.ts';
 
-      return {
-        name: service,
-        command: ['bun', join(serviceRoot, 'src', 'serve.ts')],
-        env: buildServiceEnv({
-          service,
-          ports,
-          accountsFile: context.accountsFile,
-          databaseURL: context.databaseURL,
-          developmentEnvText,
-          stackEnvText,
-        }),
-        healthURL: `http://127.0.0.1:${ports.services[service]}/health`,
-      };
-    }),
-  );
+    return {
+      name: service,
+      command: ['bun', '--no-env-file', join(repoRoot, 'services', service, 'src', entry)],
+      env: serviceEnvs[service],
+      healthURL: `http://127.0.0.1:${ports.services[service]}/health`,
+    };
+  });
 
   return [
     {
@@ -126,7 +115,7 @@ async function readStackChildren(context: StackChildContext): Promise<ReadonlyAr
     {
       name: 'web',
       command: ['node', join(webRoot, 'server.mjs')],
-      env: buildWebEnv({ ports, stackEnvText }),
+      env: buildWebEnv({ ports, keys, stackEnvText }),
       cwd: webRoot,
       healthURL: `http://127.0.0.1:${ports.web}/health`,
     },
@@ -146,60 +135,27 @@ async function runParts(cleanup: AsyncDisposableStack, options: RunPartsOptions)
 
   const dataDirectory = await mkdtemp(join(tmpdir(), 'vers-verify-'));
 
-  const accountsFile = join(dataDirectory, 'accounts.db');
-
   cleanup.defer(() => rm(dataDirectory, { recursive: true, force: true }));
 
-  // The cleanup runs last in, first out, so the container, registered after this, is removed
-  // first. The children then stop together, inside the grace wringer gives before its SIGKILL.
+  // the cleanup runs last in, first out, so the children stop before their files go. They stop
+  // together, inside the grace wringer gives before its SIGKILL.
   const children = new Set<Subprocess>();
 
   cleanup.defer(async () => {
     await Promise.all([...children].map((child) => stopChild(child, parts.stopGraceMs)));
   });
 
-  // A failed part stops the other, and both settle before the failure throws. The container then
-  // registers its removal before the cleanup runs, even when the build fails first.
-  const partsController = new AbortController();
-
-  const partsSignal = AbortSignal.any([signal, partsController.signal]);
-
-  const [postgres, build] = await Promise.allSettled([
-    abortOnFailure(
-      createPostgresContainer(cleanup, {
-        signal: partsSignal,
-        readyDeadlineMs: parts.readyDeadlineMs,
-      }),
-      partsController,
-    ),
-    abortOnFailure(runWebBuild(partsSignal), partsController),
-  ]);
-
-  if (postgres.status === 'rejected') {
-    throw postgres.reason;
-  }
-
-  if (build.status === 'rejected') {
-    throw build.reason;
-  }
+  await parts.runBuild(signal);
 
   if (signal.aborted) {
     return;
   }
 
-  await parts.setupDatabase(postgres.value.databaseURL);
+  const stackChildren = await parts.readChildren({ dataDirectory, ports });
 
-  const stackChildren = await parts.readChildren({
-    accountsFile,
-    ports,
-    databaseURL: postgres.value.databaseURL,
-  });
-
-  for (const child of stackChildren) {
-    startChild(children, child);
-  }
-
-  await Promise.all(stackChildren.map((child) => waitForHealthy(child.healthURL, signal)));
+  await Promise.all(
+    stackChildren.map((spec) => waitForHealthy(startChild(children, spec), spec, signal)),
+  );
 
   if (signal.aborted) {
     return;
@@ -216,9 +172,9 @@ async function runParts(cleanup: AsyncDisposableStack, options: RunPartsOptions)
     event: 'ready',
     web: `http://127.0.0.1:${ports.web}`,
     resend: `http://127.0.0.1:${ports.resend}`,
-    db: postgres.value.endpoint,
-    accountsFile,
-    container: postgres.value.name,
+    accountsFile: buildServiceFile(dataDirectory, 'accounts'),
+    featuresFile: buildServiceFile(dataDirectory, 'features'),
+    gameFile: buildServiceFile(dataDirectory, 'game'),
     ...Object.fromEntries(serviceEndpoints),
     startMs: String(startMs),
   });
@@ -249,8 +205,8 @@ function readPorts(): StackPorts {
     umami: takePort(),
     services: {
       accounts: takePort(),
-      activity: takePort(),
-      avatar: takePort(),
+      features: takePort(),
+      game: takePort(),
       keys: takePort(),
       replay: takePort(),
     },
@@ -269,22 +225,20 @@ async function stopChild(child: Subprocess, stopGraceMs: number): Promise<void> 
   clearTimeout(forceKill);
 }
 
-async function abortOnFailure<T>(part: Promise<T>, controller: AbortController): Promise<T> {
-  try {
-    return await part;
-  } catch (error) {
-    controller.abort();
-    throw error;
-  }
-}
-
-// turbo restores the build from its cache when no input changed, and the engine hash is an input
-async function runWebBuild(signal: AbortSignal): Promise<void> {
+// turbo restores the web build from its cache when no input changed. The game's codegen writes the
+// rules and the content that its service starts with.
+async function runStackBuild(signal: AbortSignal): Promise<void> {
   const build = Bun.spawn(
-    ['bunx', 'turbo', 'run', 'build', '--filter=@vers/web', '--output-logs=errors-only'],
+    [
+      'bunx',
+      'turbo',
+      'run',
+      '@vers/web#build',
+      '@vers/game#codegen',
+      '--output-logs=errors-only',
+    ],
     {
       cwd: repoRoot,
-      env: { ...process.env, VITE_SIM_ENGINE_HASH: localEngineHash },
       stdout: 'ignore',
       stderr: 'inherit',
       signal,
@@ -294,16 +248,15 @@ async function runWebBuild(signal: AbortSignal): Promise<void> {
   const exitCode = await build.exited;
 
   if (exitCode !== 0 && !signal.aborted) {
-    throw new Error(`the web build exited with code ${exitCode}`);
+    throw new Error(`the build exited with code ${exitCode}`);
   }
 }
 
-function startChild(children: Set<Subprocess>, spec: StackChild): void {
+function startChild(children: Set<Subprocess>, spec: StackChild): Subprocess {
   const child = Bun.spawn([...spec.command], {
     cwd: spec.cwd ?? repoRoot,
 
-    // production runs every process in UTC, and a `timestamp without time zone` column reads back
-    // shifted in any other zone
+    // production runs every process in UTC
     env: {
       PATH: process.env['PATH'] ?? '',
       HOME: process.env['HOME'] ?? '',
@@ -319,6 +272,8 @@ function startChild(children: Set<Subprocess>, spec: StackChild): void {
   }
 
   children.add(child);
+
+  return child;
 }
 
 // every child's output goes to this process's stderr, which the run keeps as the app's log
@@ -336,9 +291,17 @@ async function copyOutput(name: string, output: ReadableStream<Uint8Array>): Pro
 
 const healthPollMs = 250;
 
-async function waitForHealthy(url: string, signal: AbortSignal): Promise<void> {
+async function waitForHealthy(
+  child: Subprocess,
+  spec: StackChild,
+  signal: AbortSignal,
+): Promise<void> {
   while (!signal.aborted) {
-    const response = await toSettledResult(fetch(url, { signal }));
+    if (child.exitCode !== null || child.signalCode !== null) {
+      throw new Error(`${spec.name} stopped before it answered ${spec.healthURL}`);
+    }
+
+    const response = await toSettledResult(fetch(spec.healthURL, { signal }));
 
     if (response.status === 'fulfilled' && response.value.ok) {
       return;
@@ -363,7 +326,13 @@ function waitForAbort(signal: AbortSignal): Promise<void> {
 }
 
 if (import.meta.main) {
-  const exitCode = await runLocalStack();
+  // the browser tests serve the build that turbo made for them, and a second one would replace it
+  const isBuilt = process.argv.includes('--built');
+
+  const exitCode = await runLocalStack({
+    ...localStackParts,
+    ...(isBuilt && { runBuild: () => Promise.resolve() }),
+  });
 
   process.exit(exitCode);
 }
