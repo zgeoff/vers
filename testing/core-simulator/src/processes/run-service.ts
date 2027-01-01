@@ -10,7 +10,6 @@ import { openClockFile } from './open-clock-file';
 import { parentMessage } from './types';
 import type { ChildMessage } from './types';
 
-// One service in a process of its own, on its own file, at the simulator's time.
 const [service, clockPath = '', draws = ''] = process.argv.slice(2);
 const services = ['features', 'game', 'keys', 'replay'] as const;
 
@@ -36,6 +35,11 @@ let recorder: ReturnType<typeof createFileRecorder> | undefined;
 process.once('disconnect', () => process.exit(1));
 
 process.on('message', (sent) => {
+  // a turn later, the code that a timer started has asked for its next one
+  setImmediate(() => {
+    send({ kind: 'handled' });
+  });
+
   match(parentMessage.parse(sent))
     .with({ kind: 'fire' }, (message) => {
       const fire = timers.get(message.id);

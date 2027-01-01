@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { closeSync, openSync, readSync, writeSync } from 'node:fs';
 
 const WIDTH = 16;
@@ -11,8 +12,9 @@ export function openClockFile(path: string, mode: 'read' | 'write') {
   return {
     now: () => {
       const bytes = Buffer.alloc(WIDTH);
+      const length = readSync(file, bytes, 0, WIDTH, 0);
 
-      readSync(file, bytes, 0, WIDTH, 0);
+      assert.equal(length, WIDTH, 'The clock file holds no time');
 
       return Number(bytes.toString());
     },

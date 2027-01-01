@@ -1,7 +1,7 @@
 import type { Engine } from '@vers/sqlite';
 import { z } from 'zod';
-import { ledgerChange } from '../observations/create-ledger-reader';
-import type { LedgerChange } from '../observations/create-ledger-reader';
+import { ledgerChange } from '../observations/ledger-change';
+import type { LedgerChange } from '../observations/ledger-change';
 
 const rowSchema = z.looseObject({ rowid: z.int(), kind: z.string() });
 const commitSchema = z.object({ value: z.string() });
@@ -11,7 +11,6 @@ interface Listeners {
   readonly recordLedger: (change: LedgerChange) => void;
 }
 
-// Reads the commits that another process recorded in its file since the last look, one at a time.
 export function createFileObserver(engine: Pick<Engine, 'all'>, listeners: Listeners) {
   let cursor = 0;
 

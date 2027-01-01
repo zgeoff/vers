@@ -63,7 +63,7 @@ export async function startServices(
 
   const ledger = observeLedger(approvals);
 
-  const arms = new Map<Service, (saves: number) => void>();
+  const arms = new Map<Service, (saves: number) => Promise<void>>();
 
   let failedObservation = false;
   let drain: (() => void) | undefined;
@@ -156,7 +156,8 @@ export async function startServices(
   const kill = async (service: Service, saves: number) => {
     if (saves && service !== 'keys' && service !== 'replay') {
       remaining.set(service, saves);
-      arms.get(service)?.(saves);
+
+      await arms.get(service)?.(saves);
 
       return;
     }
@@ -254,6 +255,7 @@ export async function startServices(
         clockPath: place.clockPath,
         draws: `${place.seed}:${launches++}`,
         schedule: timers.schedule,
+        track: place.track,
         reportFault: (message) => {
           faults.push(message);
         },
@@ -286,7 +288,11 @@ export async function startServices(
         advanceRetry = timers.advanceRetry;
 
         if (!engine) {
-          engine = openBunEngine(env['FILE'] ?? '');
+          const file = env['FILE'];
+
+          assert.ok(file !== undefined);
+
+          engine = openBunEngine(file);
 
           engines.set(service, engine);
 

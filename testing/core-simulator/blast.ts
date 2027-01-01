@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { availableParallelism, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -95,12 +95,16 @@ if (import.meta.main) {
 
   const { processes, ...limits } = args.values;
   const numbers = z.record(z.string(), z.coerce.number()).parse(limits);
+  const folder = process.env['VERS_BLAST_FOLDER'] ?? join(tmpdir(), 'vers-blast');
 
-  const spare = await mkdtemp(join(tmpdir(), 'vers-blast-'));
+  const files = await mkdtemp(join(tmpdir(), 'vers-blast-files-'));
 
-  const folder = process.env['VERS_BLAST_FOLDER'] ?? spare;
+  // a run that never ends is killed with its worlds still open, so they all live in here
+  process.env['TMPDIR'] = files;
 
   const result = await blast(parseBlastInput(numbers), folder, processes);
+
+  await rm(files, { recursive: true, force: true });
 
   console.log(JSON.stringify(result));
 

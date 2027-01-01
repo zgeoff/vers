@@ -28,3 +28,11 @@ test('it reads the latest time that another process wrote', () => {
 
   expect([first, second]).toStrictEqual([1_700_000_000_000, 5]);
 });
+
+test('it refuses a file that holds no time', () => {
+  const clock = openClockFile('/dev/null', 'read');
+
+  onTestFinished(clock.close);
+
+  expect(() => clock.now()).toThrow('The clock file holds no time');
+});

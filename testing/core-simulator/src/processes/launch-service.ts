@@ -13,6 +13,9 @@ interface Setup {
   // what the process draws its random bytes from
   readonly draws: string;
   readonly schedule: (fire: () => void, delayMs: number) => () => void;
+
+  // the clock waits for this before it moves on
+  readonly track: (work: Promise<void>) => void;
   readonly reportFault: (message: string) => void;
 
   // called once, when the process ended and nobody here ended it
@@ -26,11 +29,20 @@ export async function launchService(setup: Setup) {
   const timers = new Map<number, () => void>();
 
   let isStopping = false;
+  const unhandled: Array<() => void> = [];
 
-  const send = (message: ParentMessage) => {
-    if (child.exitCode === null && child.signalCode === null) {
-      child.send(message);
+  // settles once the process has acted on the message, or has ended
+  const send = async (message: ParentMessage) => {
+    if (child.exitCode !== null || child.signalCode !== null) {
+      return;
     }
+
+    const handled = Promise.withResolvers<void>();
+
+    unhandled.push(handled.resolve);
+    child.send(message);
+
+    await Promise.race([handled.promise, child.exited]);
   };
 
   const receive = (message: unknown) => {
@@ -41,8 +53,7 @@ export async function launchService(setup: Setup) {
       .with({ kind: 'timer' }, (sent) => {
         const cancel = setup.schedule(() => {
           timers.delete(sent.id);
-
-          send({ kind: 'fire', id: sent.id });
+          setup.track(send({ kind: 'fire', id: sent.id }));
         }, sent.delayMs);
 
         timers.set(sent.id, cancel);
@@ -53,6 +64,9 @@ export async function launchService(setup: Setup) {
       })
       .with({ kind: 'fault' }, (sent) => {
         setup.reportFault(sent.message);
+      })
+      .with({ kind: 'handled' }, () => {
+        unhandled.shift()?.();
       })
       .exhaustive();
   };
@@ -91,11 +105,15 @@ export async function launchService(setup: Setup) {
     await child.exited;
   };
 
-  const url = await Promise.race([
-    ready.promise,
-    ended.then(() => null),
-    Bun.sleep(READY_MS).then(() => null),
-  ]);
+  const late = Promise.withResolvers<null>();
+
+  const timer = setTimeout(() => {
+    late.resolve(null);
+  }, READY_MS);
+
+  const url = await Promise.race([ready.promise, ended.then(() => null), late.promise]);
+
+  clearTimeout(timer);
 
   if (url === null) {
     const end = child.exitCode ?? child.signalCode ?? 'still running';
@@ -110,10 +128,7 @@ export async function launchService(setup: Setup) {
   return {
     stop,
 
-    // the process ends itself before its save of this number
-    arm: (saves: number) => {
-      send({ kind: 'arm', saves });
-    },
+    arm: (saves: number) => send({ kind: 'arm', saves }),
 
     // null when the process ended before it answered
     async send(request: Request) {

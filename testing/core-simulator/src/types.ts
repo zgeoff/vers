@@ -24,6 +24,9 @@ export interface ProcessHome {
   readonly folder: string;
   readonly clockPath: string;
   readonly seed: number;
+
+  // the clock waits for this work before it moves on
+  readonly track: (work: Promise<void>) => void;
 }
 
 export interface Controls {

@@ -1,7 +1,6 @@
 import { join } from 'node:path';
 import type { Settings } from '@vers/service-http';
 
-// The environment that gives a service these settings. Each service reads only its own part of it.
 export function buildServiceEnv(settings: Settings, folder: string): Record<string, string> {
   return {
     PORT: '1',
