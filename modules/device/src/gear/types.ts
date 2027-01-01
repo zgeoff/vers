@@ -1,5 +1,5 @@
-import type { ChooseSkillBody, WearBody, WearFact } from '@vers/rules';
-import type { StoreAnswer, TapAnswer } from '../types';
+import type { DeviceCalls, DeviceInputs, DeviceOutputs } from '@vers/device-contract';
+import type { WearFact } from '@vers/rules';
 
 // The device asks for a right, wears the item, takes it off, and then returns the right. It keeps a
 // returned one as long as the play from before, because a restored game can have the right back.
@@ -26,24 +26,10 @@ export interface RightUses {
   readonly retiredIDs: ReadonlyArray<string>;
 }
 
-export type ChoiceTap = { readonly avatarID: string } & (
-  | { readonly kind: 'wear'; readonly body: WearBody }
-  | { readonly kind: 'choose-skill'; readonly body: ChooseSkillBody }
-);
+export type ChoiceTap = DeviceInputs['writeChoice'];
 
-interface GearTap {
-  readonly avatarID: string;
-  readonly itemID: string;
-}
+export type GearAnswer = DeviceOutputs['prepareGear'];
 
-export type GearAnswer = { readonly kind: 'ready' } | Exclude<TapAnswer, { kind: 'written' }>;
-
-export interface GearCalls {
-  readonly writeChoice: (tap: ChoiceTap) => Promise<TapAnswer>;
-
-  // readies an item to be put on later, with no connection
-  readonly prepareGear: (tap: GearTap) => Promise<GearAnswer>;
-
-  // gives back an item that was readied and isn't worn
-  readonly releaseGear: (tap: GearTap) => Promise<StoreAnswer>;
-}
+// prepareGear readies an item to be put on later, with no connection. releaseGear gives back one
+// that was readied and isn't worn
+export type GearCalls = Pick<DeviceCalls, 'prepareGear' | 'releaseGear' | 'writeChoice'>;

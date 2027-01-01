@@ -1,11 +1,9 @@
-import type { DeviceLink, DeviceOutputs, ShownItem } from '@vers/device-contract';
+import type { DeviceLink, DeviceRefusal } from '@vers/device-contract';
 import type { ProductEvent } from '@vers/product-events';
 import type { Clock } from '@zgeoff/std';
 import type { GameAddressSource } from '../address/types';
 
-export type FrameItem = Extract<ShownItem, { kind: 'frame' }>;
-
-export type DeviceRefusal = Extract<DeviceOutputs['startStage'], { kind: 'refused' }>['reason'];
+export type { DeviceRefusal, FrameItem } from '@vers/device-contract';
 
 // waiting until the device has answered for the avatar that the page shows
 export type AvatarChoice = DeviceRefusal | 'chosen' | 'waiting';

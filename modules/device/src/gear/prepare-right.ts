@@ -1,7 +1,8 @@
+import type { DeviceRefusal } from '@vers/device-contract';
 import { isWearFact } from '@vers/rules/contract';
 import { queueRequest } from '../delivery/queue-request';
 import { readAnswer } from '../delivery/read-answer';
-import type { DeviceRefusal, Run } from '../types';
+import type { Run } from '../types';
 import { findUsableRight } from './find-usable-right';
 import type { GearAnswer } from './types';
 

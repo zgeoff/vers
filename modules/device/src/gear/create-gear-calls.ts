@@ -1,6 +1,7 @@
+import type { DeviceRefusal } from '@vers/device-contract';
 import { collectWornIDs } from '@vers/rules/contract';
 import { readWorn } from '../play/read-worn';
-import type { DeviceRefusal, Run, ScreenFeed, TapAnswer } from '../types';
+import type { Run, ScreenFeed, TapAnswer } from '../types';
 import { findUsableRight } from './find-usable-right';
 import { prepareRight } from './prepare-right';
 import type { ChoiceTap, GearCalls } from './types';

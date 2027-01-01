@@ -1,25 +1,16 @@
 import { implement } from '@orpc/server';
 import { RPCHandler } from '@orpc/server/message-port';
 import { contract } from '@vers/device-contract';
-import type {
-  CallArgs,
-  CallName,
-  DeviceOutputs,
-  ServerCalls,
-  WatchCall,
-} from '@vers/device-contract';
+import type { DeviceCalls, ServerCalls } from '@vers/device-contract';
 import type { LinkPort } from './types';
 
-type DeviceCalls = {
-  readonly [Name in CallName]: (...args: CallArgs<Name>) => Promise<DeviceOutputs[Name]>;
-} & {
-  readonly watch: WatchCall;
+interface ServedCalls extends DeviceCalls {
   readonly writeName: (avatarID: string, name: string) => Promise<unknown>;
   readonly setOffline: (isOffline: boolean) => void;
-};
+}
 
 export interface ServedPage {
-  readonly calls: DeviceCalls;
+  readonly calls: ServedCalls;
   readonly server: ServerCalls;
   readonly close: () => void;
 }

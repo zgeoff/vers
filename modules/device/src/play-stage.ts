@@ -1,4 +1,5 @@
 import type { Json } from '@vers/canonical-json';
+import type { DeviceRefusal } from '@vers/device-contract';
 import type { ChainLink, Plan, RulesVersion } from '@vers/play/contract';
 import type { ApplyInput, EntryDraft, WornItems } from '@vers/rules';
 import {
@@ -18,7 +19,7 @@ import { findStartTime } from './play/find-start-time';
 import { stopRepeat } from './play/plan/stop-repeat';
 import { readWorn } from './play/read-worn';
 import type { FightNews, PlayTap } from './play/types';
-import type { DeviceRefusal, LinksWrite, PlayPorts, SavedAvatar, TapAnswer } from './types';
+import type { LinksWrite, PlayPorts, SavedAvatar, TapAnswer } from './types';
 
 const LAST_FRAME_AGE_MS = 1000;
 

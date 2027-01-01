@@ -1395,6 +1395,7 @@
       "dependencies": {
         "@vers/canonical-json": "workspace:*",
         "@vers/chain": "workspace:*",
+        "@vers/device-contract": "workspace:*",
         "@vers/game-contract": "workspace:*",
         "@vers/play": "workspace:*",
         "@vers/rules": "workspace:*",
@@ -1404,7 +1405,6 @@
       "devDependencies": {
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
-        "@vers/device-contract": "workspace:*",
         "@zgeoff/bun-test-extended": "catalog:",
         "@zgeoff/testing": "catalog:",
         "tiny-invariant": "catalog:",

@@ -5,9 +5,12 @@ import type {
 } from '@orpc/contract';
 import type { z } from 'zod';
 import type { contract } from './contract';
+import type { deviceRefusalSchema } from './device-refusal-schema';
 import type { deviceStatusSchema } from './device-status-schema';
 import type { frameSchema } from './frame-schema';
 import type { savedAvatarSchema } from './saved-avatar-schema';
+
+export type DeviceRefusal = z.output<typeof deviceRefusalSchema>;
 
 export type ShownStatus = z.output<typeof deviceStatusSchema>;
 
@@ -31,6 +34,8 @@ export type ServerCalls = {
 export type ShownItem =
   DeviceOutputs['watch'] extends AsyncIterable<infer Item, unknown, unknown> ? Item : never;
 
+export type FrameItem = Extract<ShownItem, { kind: 'frame' }>;
+
 export type CallName = Exclude<keyof DeviceInputs, 'server' | 'watch'>;
 
 export type CallArgs<Name extends CallName> = [DeviceInputs[Name]] extends [undefined | void]
@@ -41,6 +46,13 @@ export type WatchCall = (
   input: DeviceInputs['watch'],
   signal?: AbortSignal,
 ) => AsyncGenerator<ShownItem>;
+
+// what the device itself answers to one page
+export type DeviceCalls = {
+  readonly [Name in CallName]: (...args: CallArgs<Name>) => Promise<DeviceOutputs[Name]>;
+} & {
+  readonly watch: WatchCall;
+};
 
 export interface NoAnswer {
   readonly kind: 'no-answer';
