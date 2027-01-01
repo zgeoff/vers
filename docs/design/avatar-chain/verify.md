@@ -51,7 +51,7 @@ bun verify simulator blast --minutes 5
 | `set-connection --to off`                     | Cuts the device's connection, or brings it back with `on`                                 |
 | `pass-time --minutes 30`                      | Moves the clock, for the devices and the services                                         |
 | `settle`                                      | Lets the game check and pay for what has landed                                           |
-| `wait-for-pay`                                | Keeps the device online until the game has paid, or a fight is still open                 |
+| `wait-for-pay`                                | Keeps the device online until the game has paid, and stops early at a fight still open    |
 | `earn-pay`                                    | Ends any play, then starts one more fight, leaves it and waits until it is paid           |
 | `read-player`                                 | Prints what the ledger and the game hold, and what each device shows and has said         |
 | `read-steps`, `save-steps --name x`           | Prints what was done so far, or saves it as a test                                        |

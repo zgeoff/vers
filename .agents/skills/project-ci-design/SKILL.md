@@ -31,7 +31,8 @@ metadata:
   posts no comment, and fails the pull request when the bundle passes a budget in
   `apps/web/package.json`. Only the `pr` job holds a write token.
 - Keep `blast` in `pr.yml` as a job of its own, though it needs no special runner. It plays 100
-  random runs, and only when the pull request changes the core.
+  random runs, and only when the pull request changes the core. As a step of `checks-web` it would
+  add a minute to every pull request.
 - Run the `images` and `images-check` jobs in the `release` environment, though they are slow tests.
   They read `SENTRY_AUTH_TOKEN`, the source-map upload token, which is a production credential. The
   environment admits `main` alone, so `images-check` fails on a branch instead of reporting a green
