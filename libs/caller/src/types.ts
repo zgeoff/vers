@@ -22,6 +22,11 @@ export type AccountCall = (typeof accountCalls)[number];
 
 export type TokenUse = AccountCall | 'play';
 
+export interface ActingPlayer {
+  readonly accountID: AccountID;
+  readonly sessionID: string | null;
+}
+
 export type Caller =
   | {
       readonly kind: 'player';
@@ -30,7 +35,13 @@ export type Caller =
       readonly use: TokenUse;
     }
   | { readonly kind: 'refused' }
-  | { readonly kind: 'service'; readonly from: CallingService };
+  | {
+      readonly kind: 'service';
+      readonly from: CallingService;
+
+      // from the web service to the accounts service alone
+      readonly player?: ActingPlayer;
+    };
 
 export interface PublicKeys {
   readonly players: ReadonlyArray<string>;

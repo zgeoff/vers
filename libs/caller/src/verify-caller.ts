@@ -6,7 +6,7 @@ import {
   PLAY_TOKEN_SECONDS,
   accountCalls,
 } from './constants';
-import type { Caller, Health, PublicKeys } from './types';
+import type { Caller, CallingService, Health, PublicKeys } from './types';
 
 const issuer = z.enum(['accounts', 'features', 'game', 'operator', 'release', 'web']);
 
@@ -15,6 +15,15 @@ interface Verification {
   to: Health['service'];
   nowMs: number;
 }
+
+const serviceClaims = z.object({
+  kind: z.literal('service'),
+  aud: z.string(),
+  iat: z.int(),
+  exp: z.int(),
+  sub: z.string().min(1).optional(),
+  sid: z.string().min(1).optional(),
+});
 
 export async function verifyCaller(request: Request, options: Verification): Promise<Caller> {
   const token = request.headers.get('authorization')?.match(/^Bearer (?<token>\S+)$/iu)?.[1];
@@ -44,16 +53,14 @@ export async function verifyCaller(request: Request, options: Verification): Pro
           requiredClaims: ['iat', 'exp'],
         });
 
-        const payload = verified.payload;
+        const signed = serviceClaims.parse(verified.payload);
 
         if (
-          payload['kind'] === 'service' &&
-          payload.aud === options.to &&
-          payload.iat !== undefined &&
-          payload.iat <= options.nowMs / 1000 &&
-          payload.exp === payload.iat + 60
+          signed.aud === options.to &&
+          signed.iat <= options.nowMs / 1000 &&
+          signed.exp === signed.iat + 60
         ) {
-          return { kind: 'service', from };
+          return buildServiceCaller(signed, from, options.to);
         }
       } catch {
         continue;
@@ -123,4 +130,25 @@ async function verifyPlayer(token: string, options: Verification): Promise<Calle
   }
 
   return { kind: 'refused' };
+}
+
+function buildServiceCaller(
+  claims: z.infer<typeof serviceClaims>,
+  from: CallingService,
+  to: Health['service'],
+): Caller {
+  if (claims.sub === undefined) {
+    return claims.sid === undefined ? { kind: 'service', from } : { kind: 'refused' };
+  }
+
+  // only the web service opens a player's session, and only the accounts service acts on one
+  if (from !== 'web' || to !== 'accounts') {
+    return { kind: 'refused' };
+  }
+
+  return {
+    kind: 'service',
+    from,
+    player: { accountID: claims.sub, sessionID: claims.sid ?? null },
+  };
 }

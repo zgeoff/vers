@@ -1,7 +1,7 @@
-import { COMMON_ERROR_STATUSES } from '@orpc/client';
 import { ORPCError } from '@orpc/server';
 import type { AnyRouter } from '@orpc/server';
 import { RPCHandler } from '@orpc/server/fetch';
+import { ERROR_STATUS_MAP } from '@vers/contract-base';
 import { ReplacedError } from '@vers/sqlite';
 import type { ReportError } from '../types';
 
@@ -12,7 +12,7 @@ interface CallContext {
 
 export function createCallHandler(router: AnyRouter) {
   return new RPCHandler<CallContext>(router, {
-    errorStatuses: { ...COMMON_ERROR_STATUSES, APP_OUTDATED: 426 },
+    errorStatuses: { ...ERROR_STATUS_MAP, APP_OUTDATED: 426 },
     clientInterceptors: [
       async (options) => {
         try {

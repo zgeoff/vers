@@ -1,4 +1,4 @@
-import type { CallingService, PublicKeys } from '@vers/caller';
+import type { Caller, PublicKeys } from '@vers/caller';
 import type { SQLiteFile } from '@vers/sqlite';
 import type { Clock } from '@zgeoff/std';
 import type { CryptoKey } from 'jose';
@@ -20,5 +20,9 @@ export interface ServiceCallDeps {
 }
 
 export interface ServiceRoutes {
-  readonly handleServiceCall: (request: Request, from: CallingService) => Promise<Response>;
+  readonly handleServiceCall: (
+    request: Request,
+    caller: Extract<Caller, { kind: 'service' }>,
+    reportError: (error: unknown) => void,
+  ) => Promise<Response>;
 }

@@ -1,6 +1,5 @@
 import { implement } from '@orpc/server';
 import { verificationContract } from '@vers/accounts-contract';
-import type { ServiceContext } from '@vers/service-runtime';
 import type { SQLiteFile } from '@vers/sqlite';
 import { createVerification } from './handlers/create-verification';
 import { read2FAVerificationURI } from './handlers/read-2fa-verification-uri';
@@ -14,7 +13,7 @@ interface CreateVerificationRouterDeps {
 }
 
 export function createVerificationRouter(deps: CreateVerificationRouterDeps) {
-  const os = implement(verificationContract).$context<ServiceContext>();
+  const os = implement(verificationContract);
 
   return {
     createVerification: os.createVerification.handler((opts) =>

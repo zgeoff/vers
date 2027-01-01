@@ -252,6 +252,78 @@ test("it tells the game that another account's session has ended", async () => {
   expect(answer).toStrictEqual({ kind: 'ended' });
 });
 
+test('it answers the web server for the player whose session it opened', async () => {
+  const ctx = await setupTest();
+  const seeded = await seedUser(ctx);
+
+  const session = seedSession(ctx, { userID: seeded.user.id, verified: true });
+
+  const client = await ctx.createSignInClient('web', {
+    accountID: seeded.user.id,
+    sessionID: session.id,
+  });
+
+  const changed = await client.user.changePassword({
+    password: 'quiet-harbour-41',
+    passwordVersion: 0,
+  });
+
+  expect(changed).toStrictEqual({ updatedID: seeded.user.id });
+});
+
+test('it answers a signed-in call for nobody with the typed refusal', async () => {
+  const ctx = await setupTest();
+  const client = await ctx.createSignInClient('web');
+
+  await expect(client.user.getCurrentUser({})).rejects.toMatchObject({
+    code: 'UNAUTHORIZED',
+    data: { reason: 'missing-session' },
+    defined: true,
+  });
+});
+
+test('it refuses the game every original call', async () => {
+  const ctx = await setupTest();
+  const client = await ctx.createSignInClient('game');
+
+  const answers = await Promise.allSettled([
+    client.email.sendPasswordChanged({ email: 'ada@example.com', to: 'ada@example.com' }),
+    client.qa.hasUser({ id: 'user' }),
+    client.session.getSigningKeys({}),
+    client.user.getUser({ id: 'user' }),
+    client.verification.getVerification({ target: 'ada@example.com', type: '2fa' }),
+  ]);
+
+  const refused = {
+    status: 'rejected' as const,
+    reason: expect.objectContaining({ code: 'FORBIDDEN', defined: false }),
+  };
+
+  expect(answers).toStrictEqual([refused, refused, refused, refused, refused]);
+});
+
+test('it answers the web server for an account that it has opened no session for', async () => {
+  const ctx = await setupTest();
+  const seeded = await seedUser(ctx);
+
+  const client = await ctx.createSignInClient('web', {
+    accountID: seeded.user.id,
+    sessionID: null,
+  });
+
+  const user = await client.user.getCurrentUser({});
+
+  expect(user?.id).toBe(seeded.user.id);
+});
+
+test("it answers the web server's QA calls", async () => {
+  const ctx = await setupTest();
+  const client = await ctx.createSignInClient('web');
+  const isHeld = await client.qa.hasUser({ id: 'nobody' });
+
+  expect(isHeld).toBeFalse();
+});
+
 test('it refuses the web server the one call that is for the game', async () => {
   const ctx = await setupTest();
 

@@ -22,7 +22,7 @@ function setupTest() {
       body: JSON.stringify({ json: input }),
     });
 
-    return routes.handleServiceCall(request, 'features');
+    return routes.handleServiceCall(request, { from: 'features' });
   };
 
   return { send };

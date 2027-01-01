@@ -1,9 +1,9 @@
 import { implement } from '@orpc/server';
 import { sessionContract } from '@vers/accounts-contract';
 import type { SigningKeySet } from '@vers/accounts-contract';
-import type { ServiceContext } from '@vers/service-runtime';
 import type { SQLiteFile } from '@vers/sqlite';
 import type { CryptoKey } from 'jose';
+import type { ActingContext } from '../types';
 import { consumeGrant } from './handlers/consume-grant';
 import { consumePendingTransaction } from './handlers/consume-pending-transaction';
 import { createPendingTransaction } from './handlers/create-pending-transaction';
@@ -26,7 +26,7 @@ interface CreateSessionRouterDeps {
 }
 
 export function createSessionRouter(deps: Readonly<CreateSessionRouterDeps>) {
-  const os = implement(sessionContract).$context<ServiceContext>();
+  const os = implement(sessionContract).$context<ActingContext>();
 
   return {
     createSession: os.createSession.handler((opts) => createSession(deps.file, opts)),

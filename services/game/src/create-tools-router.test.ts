@@ -73,7 +73,7 @@ function setupTest() {
       body: JSON.stringify({ json: input }),
     });
 
-    return routes.handleServiceCall(request, from);
+    return routes.handleServiceCall(request, { from });
   };
 
   const stated = { core: 1, pay: null, puts: [] };

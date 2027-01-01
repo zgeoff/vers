@@ -250,9 +250,9 @@
       "name": "@vers/service-http",
       "dependencies": {
         "@opentelemetry/api": "catalog:",
-        "@orpc/client": "catalog:",
         "@orpc/server": "catalog:",
         "@vers/caller": "workspace:*",
+        "@vers/contract-base": "workspace:*",
         "@vers/sqlite": "workspace:*",
         "@vers/trace": "workspace:*",
         "@zgeoff/std": "catalog:",

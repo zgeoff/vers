@@ -1,8 +1,11 @@
 import { createORPCClient } from '@orpc/client';
 import type { RouterContractClient } from '@orpc/contract';
 import { servicesContract } from '@vers/accounts-contract';
-import type { CallingService } from '@vers/caller';
+import type { AccountsContract, QAContract } from '@vers/accounts-contract';
+import { signServiceToken } from '@vers/caller';
+import type { ActingPlayer, CallingService } from '@vers/caller';
 import { createServiceLink } from '@vers/caller/service-client';
+import { buildRPCTestClient } from '@vers/test-utils';
 import { systemClock } from '@zgeoff/std';
 import { updateEnv } from '@zgeoff/testing';
 import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
@@ -49,8 +52,24 @@ export async function createServiceCallers(now: () => number) {
     return client;
   };
 
+  const createSignInClient = async (from: 'game' | 'web', acting?: ActingPlayer) => {
+    const token = await signServiceToken({
+      from,
+      to: 'accounts',
+      nowMs: now(),
+      player: acting,
+      privateKey: from === 'web' ? web.privateKey : game.privateKey,
+    });
+
+    return buildRPCTestClient<AccountsContract & { readonly qa: QAContract }>(accounts.app, {
+      token,
+      url: 'http://accounts/services',
+    });
+  };
+
   return {
     ...accounts,
+    createSignInClient,
     game: createClient('game', game.privateKey),
     web: createClient('web', web.privateKey),
     stranger: createClient('web', game.privateKey),

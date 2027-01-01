@@ -7,6 +7,7 @@ interface HandlerDeps {
   readonly clock: Clock;
   readonly publicKeys: PublicKeys;
   readonly routes: ServiceRoutes;
+  readonly reportError: (error: unknown) => void;
   readonly reportRefusal: (path: string) => void;
 }
 
@@ -24,6 +25,6 @@ export function createServiceCallHandler(deps: HandlerDeps) {
       return new Response(null, { status: 401 });
     }
 
-    return deps.routes.handleServiceCall(request, caller.from);
+    return deps.routes.handleServiceCall(request, caller, deps.reportError);
   };
 }

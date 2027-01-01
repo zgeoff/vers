@@ -12,16 +12,20 @@ export function createServiceRoutes<Router extends Record<string, AnyRouter>>(
   const allowed = new Map<string, ReadonlyArray<CallingService>>(Object.entries(callers));
 
   return {
-    handleServiceCall: async (request, from, reportError) => {
-      const call = new URL(request.url).pathname.slice('/services/'.length);
+    handleServiceCall: async (request, caller, reportError) => {
+      const [name = ''] = new URL(request.url).pathname.slice('/services/'.length).split('/');
 
-      if (allowed.get(call)?.includes(from) !== true) {
+      if (allowed.get(name)?.includes(caller.from) !== true) {
         return new Response(null, { status: 403 });
       }
 
       const result = await handler.handle(request, {
         prefix: '/services',
-        context: { reportError },
+        context: {
+          actingUserID: caller.player?.accountID ?? null,
+          actingSessionID: caller.player?.sessionID ?? null,
+          reportError,
+        },
       });
 
       return result.matched ? result.response : new Response(null, { status: 404 });

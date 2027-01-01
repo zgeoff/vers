@@ -48,6 +48,64 @@ test.each([
 });
 
 test.each([
+  { player: { accountID: 'ada', sessionID: 'session' } },
+  { player: { accountID: 'ada', sessionID: null } },
+])('it names the player that the web service acts for, %o', async (row) => {
+  const ctx = await setupTest();
+
+  const token = await signServiceToken({
+    from: 'web',
+    to: 'accounts',
+    nowMs: 100_000,
+    player: row.player,
+    privateKey: ctx.keys.privateKey,
+  });
+
+  const request = new Request('http://localhost', {
+    headers: { authorization: `Bearer ${token}` },
+  });
+
+  const answer = await verifyCaller(request, {
+    publicKeys: {
+      ...ctx.publicKeys,
+      services: { ...ctx.publicKeys.services, web: ctx.publicKeys.services.game },
+    },
+    to: 'accounts',
+    nowMs: 100_000,
+  });
+
+  expect(answer).toStrictEqual({ kind: 'service', from: 'web', player: row.player });
+});
+
+test.each([
+  { fault: 'a player from the game', claims: { iss: 'game', aud: 'accounts', sub: 'ada' } },
+  { fault: 'a player for the game', claims: { iss: 'web', aud: 'game', sub: 'ada' } },
+  { fault: 'a session of no player', claims: { iss: 'web', aud: 'accounts', sid: 'session' } },
+  { fault: 'a player with no name', claims: { iss: 'web', aud: 'accounts', sub: '' } },
+] as const)('it refuses $fault in a service token', async (row) => {
+  const ctx = await setupTest();
+
+  const token = await new SignJWT({ kind: 'service', iat: 100, exp: 160, ...row.claims })
+    .setProtectedHeader({ alg: 'EdDSA' })
+    .sign(ctx.keys.privateKey);
+
+  const request = new Request('http://localhost', {
+    headers: { authorization: `Bearer ${token}` },
+  });
+
+  const answer = await verifyCaller(request, {
+    publicKeys: {
+      ...ctx.publicKeys,
+      services: { ...ctx.publicKeys.services, web: ctx.publicKeys.services.game },
+    },
+    to: row.claims.aud,
+    nowMs: 100_000,
+  });
+
+  expect(answer).toStrictEqual({ kind: 'refused' });
+});
+
+test.each([
   { use: 'play', to: 'features', nowMs: 100_000, kind: 'player' },
   { use: 'play', to: 'game', nowMs: 399_999, kind: 'player' },
   { use: 'play', to: 'game', nowMs: 400_000, kind: 'refused' },

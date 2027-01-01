@@ -145,8 +145,8 @@ for its calls toward the keys service and the version-pinned replay providers, a
 service for its calls toward the keys service and the wake call a committed append sends toward the
 replay service.
 
-The service runtime verifies every inbound token before any RPC handler runs, against a key set
-registering every issuer's public key under its key id. A token's claimed issuer must be a known
+The service runtime verifies every token sent to `/rpc` before any RPC handler runs, against a key
+set registering every issuer's public key under its key id. A token's claimed issuer must be a known
 issuer and equal its key id, and the signature validates only against that issuer's registered key.
 Each service declares the issuers it accepts, so a leaked minting key reaches only the services that
 name its issuer. The runtime rejects a bad token with a plain 401 and a token from an issuer the
@@ -183,8 +183,9 @@ is signed. These checks keep a browser out of the QA procedures:
 
 - The browser proxy answers a browser call to a QA procedure with 404
   ([service contracts](./service-contracts.md#the-client-side)).
-- The accounts service answers `FORBIDDEN` to a token without the `qa:seed` scope. The browser proxy
-  never mints that scope.
+- At `/rpc`, the accounts service answers `FORBIDDEN` to a token without the `qa:seed` scope. The
+  browser proxy never mints that scope. At `/services`, it takes a QA call from the web service's
+  key alone, on a path that the edge never forwards for a browser.
 - The game service takes both calls from the web app's key alone, on a path that the edge never
   forwards for a browser.
 
