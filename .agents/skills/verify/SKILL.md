@@ -86,8 +86,8 @@ These hold for every feature, so keep them here and out of each map. The help ma
 - Check a web change on `local`. Run `bun verify use --target local`, then `bun verify up` to start
   the five services, the web server and an email stub. The game is at `/play`.
 - Check a change to the original game with its tests in `apps/web/e2e/`. Its pages are the game
-  screens outside `/play`, such as `/respite` and `/explore`. No target runs its services, so on
-  `local` those pages show "Something went wrong".
+  screens outside `/play`, such as `/respite` and `/explore`. `local` doesn't run its services, so
+  those pages show "Something went wrong" there.
 - `prod` is the deployed game at versidle.com, and it is read-only. Run
   `bun verify use --target prod`, then `bun verify attach`, and drive only the landing page there.
   Its `doctor` check `served-build` fails while main holds web app changes that versidle.com doesn't

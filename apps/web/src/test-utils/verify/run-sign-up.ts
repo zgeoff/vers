@@ -1,16 +1,8 @@
 import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
-import type { E2EOptions } from '../test';
+import type { SignUp } from './types';
 import { waitForHoneypotWindow } from './wait-for-honeypot-window';
 import { waitForVerificationCode } from './wait-for-verification-code';
-
-export interface SignUp extends E2EOptions {
-  // the site's address, when it isn't the one that the config sets
-  readonly origin?: string;
-  readonly email: string;
-  readonly password: string;
-  readonly username: string;
-}
 
 export async function runSignUp(page: Page, signUp: Readonly<SignUp>): Promise<void> {
   await page.goto(`${signUp.origin ?? ''}/signup`);

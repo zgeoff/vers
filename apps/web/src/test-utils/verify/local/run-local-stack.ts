@@ -3,12 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ignoreRejection, toSettledResult } from '@zgeoff/std';
 import type { Subprocess } from 'bun';
-import {
-  buildServiceEnvs,
-  buildServiceFile,
-  buildWebEnv,
-  stackServiceNames,
-} from './build-stack-env';
+import { buildServiceFile } from './build-service-file';
+import { buildServiceEnvs, buildWebEnv, stackServiceNames } from './build-stack-env';
 import { createStackKeys } from './create-stack-keys';
 import { readFreePorts } from './read-free-port';
 import type { StackPorts } from './types';
@@ -43,7 +39,7 @@ export const localStackParts: LocalStackParts = {
   readChildren: readStackChildren,
 };
 
-export async function runLocalStack(parts: LocalStackParts = localStackParts): Promise<number> {
+export async function runLocalStack(parts: LocalStackParts): Promise<number> {
   const stopController = new AbortController();
 
   for (const signal of ['SIGTERM', 'SIGINT'] as const) {

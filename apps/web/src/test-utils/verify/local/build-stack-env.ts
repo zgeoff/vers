@@ -1,5 +1,5 @@
-import { join } from 'node:path';
 import { parseEnv } from 'node:util';
+import { buildServiceFile } from './build-service-file';
 import type { StackKeys, StackPorts, StackServiceName } from './types';
 
 export const stackServiceNames = [
@@ -94,13 +94,6 @@ export function buildWebEnv(request: StackEnvRequest): Record<string, string> {
     SIGNING_KEY: request.keys.web.privateKey,
     UMAMI_URL: buildURL(ports.umami),
   };
-}
-
-export function buildServiceFile(
-  dataDirectory: string,
-  service: 'accounts' | 'features' | 'game',
-): string {
-  return join(dataDirectory, `${service}.db`);
 }
 
 function buildURL(port: number): string {

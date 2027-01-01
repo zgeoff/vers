@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { runSignUp } from './run-sign-up';
-import type { SignUp } from './run-sign-up';
+import type { SignUp } from './types';
 
 interface SignUpJourney extends SignUp {
   readonly avatarName: string;

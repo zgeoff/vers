@@ -8,13 +8,13 @@ const readySchema = z.object({
   event: z.literal('ready'),
   web: z.url(),
   resend: z.url(),
-  featuresFile: z.string(),
 });
+
+const startLimitMs = 20_000;
 
 interface BuiltStack {
   readonly webURL: string;
   readonly resendURL: string;
-  readonly featuresFile: string;
   readonly stop: () => Promise<void>;
 }
 
@@ -31,20 +31,28 @@ export async function startBuiltStack(): Promise<BuiltStack> {
 
   const exited = once(stack, 'exit');
 
-  // a stack that fails to start ends its output with no line
-  for await (const line of createInterface({ input: stack.stdout })) {
-    const ready = readySchema.parse(JSON.parse(line));
+  // the caller can stop the stack only once it has started, so a start that hangs ends here
+  const startLimit = setTimeout(() => {
+    stack.kill('SIGTERM');
+  }, startLimitMs);
 
-    return {
-      webURL: ready.web,
-      resendURL: ready.resend,
-      featuresFile: ready.featuresFile,
-      stop: async () => {
-        stack.kill('SIGTERM');
+  try {
+    // a stack that fails to start ends its output with no line
+    for await (const line of createInterface({ input: stack.stdout })) {
+      const ready = readySchema.parse(JSON.parse(line));
 
-        await exited;
-      },
-    };
+      return {
+        webURL: ready.web,
+        resendURL: ready.resend,
+        stop: async () => {
+          stack.kill('SIGTERM');
+
+          await exited;
+        },
+      };
+    }
+  } finally {
+    clearTimeout(startLimit);
   }
 
   throw new Error('The local stack stopped before it was ready. Its log is above.');
