@@ -1,24 +1,17 @@
 import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { tmpdir, userInfo } from 'node:os';
 import { join } from 'node:path';
 import { ignoreRejection, toSettledResult } from '@zgeoff/std';
 import type { Subprocess } from 'bun';
 import { buildServiceFile } from './build-service-file';
 import { buildServiceEnvs, buildWebEnv, stackServiceNames } from './build-stack-env';
+import { collectImageChildren } from './collect-image-children';
 import { createStackKeys } from './create-stack-keys';
 import { readFreePorts } from './read-free-port';
-import type { StackPorts } from './types';
+import type { StackChild, StackPorts } from './types';
 
 const repoRoot = join(import.meta.dir, '..', '..', '..', '..', '..', '..');
 const webRoot = join(repoRoot, 'apps', 'web');
-
-export interface StackChild {
-  readonly name: string;
-  readonly command: ReadonlyArray<string>;
-  readonly env: Readonly<Record<string, string>>;
-  readonly cwd?: string;
-  readonly healthURL: string;
-}
 
 export interface StackChildContext {
   readonly dataDirectory: string;
@@ -37,6 +30,24 @@ export const localStackParts: LocalStackParts = {
   stopGraceMs: 3000,
   runBuild: runStackBuild,
   readChildren: readStackChildren,
+};
+
+// the same stack from the images that IMAGE_* names, such as the ones a release is about to ship
+const imageStackParts: LocalStackParts = {
+  // killing the docker command leaves its container running, so each one gets longer to stop
+  stopGraceMs: 10_000,
+  runBuild: () => Promise.resolve(),
+  readChildren: async (context) => {
+    const children = await readStackChildren(context);
+
+    const user = userInfo();
+
+    return collectImageChildren(children, {
+      dataDirectory: context.dataDirectory,
+      environment: process.env,
+      user: `${user.uid}:${user.gid}`,
+    });
+  },
 };
 
 export async function runLocalStack(parts: LocalStackParts): Promise<number> {
@@ -319,10 +330,11 @@ if (import.meta.main) {
   // the browser tests serve the build that turbo made for them, and a second one would replace it
   const isBuilt = process.argv.includes('--built');
 
-  const exitCode = await runLocalStack({
-    ...localStackParts,
-    ...(isBuilt && { runBuild: () => Promise.resolve() }),
-  });
+  const parts = process.argv.includes('--images')
+    ? imageStackParts
+    : { ...localStackParts, ...(isBuilt && { runBuild: () => Promise.resolve() }) };
+
+  const exitCode = await runLocalStack(parts);
 
   process.exit(exitCode);
 }

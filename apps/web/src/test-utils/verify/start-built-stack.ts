@@ -3,6 +3,7 @@ import { once } from 'node:events';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { z } from 'zod';
+import type { E2EOptions } from '../test';
 
 const readySchema = z.object({
   event: z.literal('ready'),
@@ -10,7 +11,11 @@ const readySchema = z.object({
   resend: z.url(),
 });
 
-const startLimitMs = 20_000;
+// the first start from images pulls them
+const starts = {
+  mock: { flag: '--built', limitMs: 20_000 },
+  stack: { flag: '--images', limitMs: 180_000 },
+};
 
 interface BuiltStack {
   readonly webURL: string;
@@ -18,23 +23,19 @@ interface BuiltStack {
   readonly stop: () => Promise<void>;
 }
 
-// What `bun verify up` starts, over the site that is already built. Playwright runs on Node, so the
+// What `bun verify up` starts, over the site that is already built. In the release gate, where the
+// code source is the stack, it starts the images that IMAGE_* names. Playwright runs on Node, so the
 // stack is a Bun process of its own.
-export async function startBuiltStack(): Promise<BuiltStack> {
-  const stack = spawn(
-    'bun',
-    [join(import.meta.dirname, 'local', 'run-local-stack.ts'), '--built'],
-    {
-      stdio: ['ignore', 'pipe', 'inherit'],
-    },
-  );
-
+export async function startBuiltStack(codeSource: E2EOptions['codeSource']): Promise<BuiltStack> {
+  const start = starts[codeSource];
+  const script = join(import.meta.dirname, 'local', 'run-local-stack.ts');
+  const stack = spawn('bun', [script, start.flag], { stdio: ['ignore', 'pipe', 'inherit'] });
   const exited = once(stack, 'exit');
 
   // the caller can stop the stack only once it has started, so a start that hangs ends here
   const startLimit = setTimeout(() => {
     stack.kill('SIGTERM');
-  }, startLimitMs);
+  }, start.limitMs);
 
   try {
     // a stack that fails to start ends its output with no line

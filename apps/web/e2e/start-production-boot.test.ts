@@ -34,8 +34,11 @@ test('it serves the production build health check and anonymous home page', asyn
 });
 
 test('it serves no mock live-run seeding route from the production app server', async ({
+  codeSource,
   request,
 }) => {
+  test.skip(codeSource === 'stack', 'the stack runs no activity service to answer the proxy');
+
   const direct = await request.post('/test/live-run?email=e2e-device-reload%40qa.versidle.com');
 
   expect(direct.status()).toBe(404);

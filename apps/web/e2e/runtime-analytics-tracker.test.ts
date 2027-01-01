@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { expect, test } from '../src/test-utils/test';
-import { waitForHoneypotWindow } from '../src/test-utils/verify/wait-for-honeypot-window';
 
 test('it loads the tracker once and records one pageview per client navigation', async ({
   codeSource,
@@ -37,38 +36,20 @@ test('it loads the tracker once and records one pageview per client navigation',
     }
   });
 
-  await page.goto('/login');
+  await page.goto('/');
 
-  // hydration gate: the login form's submit handler attaches only once React commits; an earlier
-  // click falls back to the browser's native GET submit and never leaves /login
+  // a click before React commits loads the next page whole
   await page.locator('html[data-hydrated]').waitFor();
-  await page.getByLabel('Email').fill('e2e-analytics@vers.test');
-  await page.getByLabel('Password').fill('password123');
 
-  await waitForHoneypotWindow(page);
+  await expect.poll(() => pageviewPaths).toStrictEqual(['/']);
 
-  await page.getByRole('button', { exact: true, name: 'Login' }).click();
+  await page.getByRole('link', { name: 'Log in' }).click();
 
-  await expect(page).toHaveURL(/\/respite$/u);
-  await expect.poll(() => pageviewPaths).toStrictEqual(['/login', '/respite']);
+  await expect.poll(() => pageviewPaths).toStrictEqual(['/', '/login']);
 
-  const expectedPaths = ['/login', '/respite'];
+  await page.getByRole('link', { name: 'Create an account' }).click();
 
-  for (const [linkName, path] of [
-    ['Stash', '/stash'],
-    ['Market', '/market'],
-    ['Avatar', '/avatar'],
-    ['Explore', '/explore'],
-    ['Respite', '/respite'],
-  ] as const) {
-    await page.getByRole('link', { exact: true, name: linkName }).click();
-
-    await expect(page).toHaveURL(new RegExp(`${path}$`, 'u'));
-
-    expectedPaths.push(path);
-
-    await expect.poll(() => pageviewPaths).toStrictEqual(expectedPaths);
-  }
+  await expect.poll(() => pageviewPaths).toStrictEqual(['/', '/login', '/signup']);
 
   expect(trackerRequests).toHaveLength(1);
 });

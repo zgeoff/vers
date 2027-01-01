@@ -1,14 +1,27 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { signIn } from '../src/test-utils/sign-in';
 import { expect, test } from '../src/test-utils/test';
+import { runSignUp } from '../src/test-utils/verify/run-sign-up';
 
 test('it gives a signed-in page its token and its yes, then hands the sign-in to the desktop app', async ({
+  codeSource,
+  mockAccountsURL,
   page,
   request,
+  resendStubURL,
 }) => {
-  await signIn(page, 'e2e-app-sign-in@vers.test');
+  const runID = Date.now();
 
-  await expect(page).toHaveURL(/\/respite$/u);
+  await runSignUp(page, {
+    codeSource,
+    email: `e2e-app-sign-in-${runID}@vers.test`,
+    mockAccountsURL,
+    password: `e2e-password-${runID}`,
+    resendStubURL,
+    returnPath: '/account',
+    username: `e2eapp${runID}`,
+  });
+
+  await expect(page).toHaveURL(/\/account$/u);
 
   const answers = await page.evaluate(async () => {
     const token = await fetch('/api/accounts/readToken?use=play', { method: 'POST' });
