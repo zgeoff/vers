@@ -2,15 +2,14 @@ import { BUNDLED_CONTENT_VERSION } from '@vers/content-version';
 import { findStaleReason } from '../deploy/find-stale-reason';
 import { loadDeployManifest } from '../deploy/load-deploy-manifest';
 import { PINNED_BUN_VERSION, loadEngineHash } from '../deploy/load-engine-hash';
-import { readAppState } from '../deploy/read-app-state';
 import { readChangesSince } from '../deploy/read-changes-since';
 import { readCommitRelation } from '../deploy/read-commit-relation';
-import { readFleetImage } from '../deploy/read-fleet-image';
 import type { DeployTarget } from '../deploy/types';
 import { applySimVersionActions } from './apply-sim-version-actions';
 import { buildProviderAppName } from './build-provider-app-name';
 import { findRegistrationFault } from './find-registration-fault';
 import { planSimVersionActions } from './plan-sim-version-actions';
+import { readEngineFleet } from './read-engine-fleet';
 import { readProviderAppState } from './read-provider-app-state';
 import { readSimVersionRows } from './read-sim-version-rows';
 
@@ -30,25 +29,23 @@ async function runAppRegistration(
   target: DeployTarget,
   provider: SimVersionProvider,
 ): Promise<void> {
-  const state = await readAppState(target.app);
+  const fleet = await readEngineFleet(target.app);
 
   // a rerun of an older release holds an older engine than the fleet runs, and registering it would
   // start the retention days of the engine in service
   if (
-    state.deployedSHA !== null &&
-    (await readCommitRelation(state.deployedSHA)) === 'descendant'
+    fleet.deployedSHA !== null &&
+    (await readCommitRelation(fleet.deployedSHA)) === 'descendant'
   ) {
     console.log(`${target.app} runs a newer commit — leaving the sim-version registry`);
 
     return;
   }
 
-  const changes = state.deployedSHA === null ? null : await readChangesSince(state.deployedSHA);
-
-  const fleetImage = await readFleetImage(target.app);
+  const changes = fleet.deployedSHA === null ? null : await readChangesSince(fleet.deployedSHA);
 
   const fault = findRegistrationFault({
-    fleetImage,
+    fleetImage: fleet.image,
     staleReason: findStaleReason(target, changes),
   });
 
@@ -71,7 +68,7 @@ async function runAppRegistration(
     bunVersion: PINNED_BUN_VERSION,
     currentEngineHash: registryRows.current?.engineHash,
     engineHash,
-    fleetImage,
+    fleetImage: fleet.image,
     maxContentVersion: BUNDLED_CONTENT_VERSION,
     providerAppExists: providerAppState.exists,
     providerMachineExists: providerAppState.hasMachine,
