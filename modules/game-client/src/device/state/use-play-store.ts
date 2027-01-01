@@ -39,6 +39,9 @@ interface PlayState {
   // the node whose fight the player has already been taken to
   readonly engagedNodeID: string | null;
 
+  // what the list of avatars says when it opens next
+  readonly rosterNews: string | null;
+
   // null unless the player is signing out
   readonly signOut: SignOutEnd | null;
 }
@@ -56,5 +59,6 @@ export const usePlayStore = create<PlayState>()(() => ({
   hits: [],
   startNodeID: null,
   engagedNodeID: null,
+  rosterNews: null,
   signOut: null,
 }));

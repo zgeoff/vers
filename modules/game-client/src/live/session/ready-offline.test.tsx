@@ -13,6 +13,8 @@ test('it says that the game is ready offline once the game, the avatar and its r
   await userEvent.click(tab);
 
   await expect(game.findByText('Ready offline.')).resolves.toBeInTheDocument();
+
+  expect(game.getByText('Content 1')).toBeInTheDocument();
 });
 
 test('it says what is missing until then', async () => {

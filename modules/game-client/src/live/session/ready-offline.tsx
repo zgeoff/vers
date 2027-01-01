@@ -20,8 +20,13 @@ export function ReadyOffline() {
     ...(content ? [] : ['the rules of its fights']),
   ];
 
-  if (missing.length === 0) {
-    return <Text>Ready offline.</Text>;
+  if (content && missing.length === 0) {
+    return (
+      <>
+        <Text>Ready offline.</Text>
+        <Text>Content {content.contentVersion}</Text>
+      </>
+    );
   }
 
   const list = new Intl.ListFormat('en', { type: 'conjunction' }).format(missing);

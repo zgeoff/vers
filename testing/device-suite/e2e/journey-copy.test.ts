@@ -117,7 +117,6 @@ test('it plays on in a newer version that opens for the first time with no conne
   const before = await ctx.readBuild(ctx.page);
 
   await ctx.startFight();
-  await ctx.page.getByText('Content 1').waitFor();
   await ctx.waitUntilSaved();
 
   ctx.installNewer();
@@ -163,6 +162,8 @@ test('it plays on in a newer version that opens for the first time with no conne
   await other.getByText('server has every finished fight').waitFor();
   await other.getByRole('link', { name: 'Engage' }).click();
   await other.getByText('of 3 waves cleared').waitFor();
+  await other.getByRole('link', { name: 'Settings' }).click();
+  await other.getByRole('tab', { name: 'Game' }).click();
   await other.getByText('Content 2').waitFor();
 
   expect(after).not.toBe(before);

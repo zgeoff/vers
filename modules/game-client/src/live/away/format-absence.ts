@@ -5,7 +5,6 @@ import type { Absence } from './pick-absence';
 export function formatAbsence(absence: Absence): ReadonlyArray<string> {
   const closes = absence.closes;
   const kept = closes.filter((close) => close.state !== 'lost');
-  const paid = closes.filter((close) => close.state === 'paid');
   const unsent = closes.filter((close) => close.state === 'unsent');
   const stored = closes.filter((close) => close.state === 'stored');
   const kills = kept.reduce((sum, close) => sum + close.kills, 0);
@@ -13,18 +12,18 @@ export function formatAbsence(absence: Absence): ReadonlyArray<string> {
   const levels = absence.levels > 0 ? `, ${formatCount(absence.levels, 'level')} gained` : '';
 
   const lines = [
-    `While you were away: ${formatCount(kept.length, 'fight')}, ${formatCount(kills, 'kill')}, ${formatXP(paid)}${levels}.`,
+    `While you were away: ${formatCount(kept.length, 'fight')}, ${formatCount(kills, 'kill')}, ${formatXP(kept)}${levels}.`,
   ];
 
   if (unsent.length > 0) {
     lines.push(
-      `${formatWaiting(unsent.length)} to be sent. ${formatXP(unsent)} and the rewards come after that.`,
+      `${formatWaiting(unsent.length)} to be sent. ${formatXP(unsent)} of that and the rewards come later.`,
     );
   }
 
   if (stored.length > 0) {
     lines.push(
-      `${formatWaiting(stored.length)} to be checked. ${formatXP(stored)} and the rewards come after that.`,
+      `${formatWaiting(stored.length)} to be checked. ${formatXP(stored)} of that and the rewards come later.`,
     );
   }
 

@@ -13,7 +13,9 @@ export function formatProgress(
     (fighter) => !fighter.id.startsWith('avatar-') && fighter.lifeMilli > 0,
   ).length;
 
-  const left = isNextStarting ? 'The next fight is about to start' : `${enemies} enemies left`;
+  const left = isNextStarting
+    ? 'The next fight is about to start'
+    : `${enemies} ${enemies === 1 ? 'enemy' : 'enemies'} left`;
 
   return match(frame.encounter)
     .with({ kind: 'waves' }, (encounter) => {

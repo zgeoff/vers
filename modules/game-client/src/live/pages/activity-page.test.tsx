@@ -21,7 +21,7 @@ test('it shows a fight that only this device knows of', async () => {
   const enemy = await game.findByText('Grey wolf');
 
   expect(enemy).toBeInTheDocument();
-  expect(game.getByText('0 of 2 waves cleared · 1 enemies left')).toBeInTheDocument();
+  expect(game.getByText('0 of 2 waves cleared · 1 enemy left')).toBeInTheDocument();
   expect(game.getByText('+5 XP')).toBeInTheDocument();
 });
 
@@ -108,7 +108,7 @@ test('it says between two fights that the next one starts, and what the last one
   const gold = await last.findByText('7 × gold');
 
   await waitFor(() => {
-    expect(wait).toHaveTextContent('0 of 2 waves cleared · 1 enemies left');
+    expect(wait).toHaveTextContent('0 of 2 waves cleared · 1 enemy left');
   });
 
   expect(callsBefore).toBe(0);

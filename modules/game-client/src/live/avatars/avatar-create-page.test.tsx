@@ -3,6 +3,7 @@ import { waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { DeviceInputs, DeviceLink, DeviceOutputs } from '@vers/device-contract';
 import { buildMockAvatar } from '../../test-utils/build-mock-avatar';
+import { buildMockFightingAvatar } from '../../test-utils/build-mock-fighting-avatar';
 import { createStubDevice } from '../../test-utils/create-stub-device';
 import { openGame } from '../../test-utils/open-game';
 
@@ -50,6 +51,43 @@ test('it makes an avatar and opens the map with it', async () => {
   expect(game.events.filter((event) => event.name === 'avatar_created')).toStrictEqual([
     { name: 'avatar_created' },
   ]);
+});
+
+test('it says that the avatar was made, in the list, while another one is out on an activity', async () => {
+  const stub = createStubDevice(buildMockFightingAvatar(), {
+    chooseAvatar: () => Promise.resolve({ kind: 'refused', reason: 'another-avatar-is-playing' }),
+    server: {
+      createAvatar: () =>
+        Promise.resolve({
+          kind: 'answered',
+          value: {
+            kind: 'created',
+            avatar: {
+              avatarID: 'bracken',
+              name: 'Bracken',
+              way: 'trade',
+              xp: 0,
+              level: 1,
+              createdAtMs: 0,
+            },
+          },
+        }),
+    },
+  });
+
+  const game = openGame({ device: stub.device, path: '/avatars/create' });
+
+  const name = await game.findByLabelText('Name');
+
+  await userEvent.type(name, 'Bracken');
+  await userEvent.click(game.getByRole('button', { name: 'Create Avatar' }));
+  await game.findByRole('heading', { name: 'Choose your avatar' });
+
+  expect(game.getByRole('alert')).toHaveTextContent(
+    'Bracken was made. Sage is out on an activity — finish or stop it to switch',
+  );
+
+  expect(game.readPath()).toBe('/avatars');
 });
 
 test('it sends the same request again after an answer that got lost', async () => {

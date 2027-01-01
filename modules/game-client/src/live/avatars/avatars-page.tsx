@@ -1,7 +1,8 @@
 import { Spinner, Text } from '@vers/design-system';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AvatarRoster } from '../../avatars';
 import { useAvatarList } from '../../device/reads/use-avatar-list';
+import { setRosterNews } from '../../device/state/set-roster-news';
 import { usePlayStore } from '../../device/state/use-play-store';
 import { AVATARS_FAILED } from './constants';
 import { DeleteAvatarDialog } from './delete-avatar-dialog';
@@ -20,6 +21,13 @@ export function AvatarsPage() {
   const activeAvatarID = usePlayStore((state) => state.activeAvatarID);
   const choice = useChooseAvatar();
   const [change, setChange] = useState<Change | null>(null);
+  const [news, setNews] = useState(() => usePlayStore.getState().rosterNews);
+
+  // told once, so a later visit to the list doesn't repeat it
+  useEffect(() => {
+    setRosterNews(null);
+  }, []);
+
   const avatars = list.avatars;
 
   if (list.hasFailed) {
@@ -52,7 +60,7 @@ export function AvatarsPage() {
         }))}
         isAtCap={isAtCap}
         isPending={choice.isPending}
-        message={choice.message}
+        message={choice.message ?? news}
         changes={{
           onDelete: (avatarID) => {
             setChange({ kind: 'delete', avatarID });
@@ -62,6 +70,8 @@ export function AvatarsPage() {
           },
         }}
         onSelect={(avatarID) => {
+          setNews(null);
+
           choice.choose(avatarID);
         }}
       />

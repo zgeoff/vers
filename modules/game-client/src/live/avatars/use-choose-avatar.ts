@@ -6,7 +6,7 @@ import { useGameParts } from '../../device/use-game-parts';
 
 const BROKEN = 'Something went wrong selecting that avatar';
 
-// Makes an avatar the one that the page shows and the device plays, then opens the map. The answer
+// Makes an avatar the one that the page shows and the device plays, then opens the map. The message
 // says why it couldn't.
 export function useChooseAvatar() {
   const device = useGameParts().device;
@@ -43,7 +43,17 @@ export function useChooseAvatar() {
   });
 
   return {
-    choose: choice.mutate,
+    choose: (avatarID: string, onFailure?: (message: string) => void) => {
+      choice.mutate(avatarID, {
+        onSettled: (failure, error) => {
+          const message = error ? BROKEN : failure;
+
+          if (typeof message === 'string') {
+            onFailure?.(message);
+          }
+        },
+      });
+    },
     isPending: choice.isPending,
     message: choice.isError ? BROKEN : (choice.data ?? null),
   };

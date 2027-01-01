@@ -13,7 +13,7 @@ test('it adds up what the game has paid', () => {
   expect(lines).toStrictEqual(['While you were away: 2 fights, 3 kills, +12 XP, 1 level gained.']);
 });
 
-test('it says what still waits, what was lost and how long nothing played', () => {
+test('it counts the XP of fights that still wait, and says what waits, what was lost and how long nothing played', () => {
   const lines = formatAbsence({
     absenceID: 'away',
     closes: [
@@ -28,9 +28,9 @@ test('it says what still waits, what was lost and how long nothing played', () =
   });
 
   expect(lines).toStrictEqual([
-    'While you were away: 4 fights, 4 kills, +1 XP.',
-    '1 fight waits to be sent. +5 XP and the rewards come after that.',
-    '2 fights wait to be checked. +10 XP and the rewards come after that.',
+    'While you were away: 4 fights, 4 kills, +16 XP.',
+    '1 fight waits to be sent. +5 XP of that and the rewards come later.',
+    '2 fights wait to be checked. +10 XP of that and the rewards come later.',
     '1 fight was lost, with no pay.',
     'Nothing was played for 1 h of it, because this device can play only so long with no connection.',
   ]);

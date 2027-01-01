@@ -6,6 +6,7 @@ import { match } from 'ts-pattern';
 import { AvatarCreateForm } from '../../avatars';
 import { SERVER_KEY } from '../../device/constants';
 import { useAccountID } from '../../device/reads/use-account-id';
+import { setRosterNews } from '../../device/state/set-roster-news';
 import { useGameParts } from '../../device/use-game-parts';
 import { NAME_RULE } from './constants';
 import { useChooseAvatar } from './use-choose-avatar';
@@ -22,7 +23,6 @@ export function AvatarCreatePage() {
   const accountID = useAccountID() ?? '';
   const queryClient = useQueryClient();
   const choice = useChooseAvatar();
-  const message = choice.message;
 
   // A send whose answer got lost makes no second avatar when the player sends it again. A changed
   // form is another request, because the server answers a repeated one with the avatar it made.
@@ -70,7 +70,14 @@ export function AvatarCreatePage() {
 
         setSent([]);
 
-        choice.choose(answer.value.avatar.avatarID);
+        const made = answer.value.avatar;
+
+        // the avatar exists by now, so this form has nothing left to do
+        choice.choose(made.avatarID, (message) => {
+          setRosterNews(`${made.name} was made. ${message}`);
+
+          parts.address.open('/avatars');
+        });
       }
 
       const isTaken = answer.kind === 'answered' && answer.value.kind === 'name-taken';
@@ -88,7 +95,7 @@ export function AvatarCreatePage() {
 
   return (
     <AvatarCreateForm
-      errors={{ ...errors, ...(message !== null && { form: message }) }}
+      errors={errors ?? {}}
       isPending={creation.isPending || choice.isPending}
       onCreate={(avatar) => {
         creation.mutate(avatar);

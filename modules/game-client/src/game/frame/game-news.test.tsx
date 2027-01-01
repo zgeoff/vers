@@ -332,7 +332,7 @@ test('it shows what a time away gave, once', async () => {
 
   const drop = await game.findByText('3 × gold');
 
-  const total = game.getByText('While you were away: 2 fights, 2 kills, +5 XP.');
+  const total = game.getByText('While you were away: 2 fights, 2 kills, +10 XP.');
 
   await userEvent.click(game.getByRole('button', { name: 'Close' }));
 
