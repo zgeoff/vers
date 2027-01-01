@@ -152,9 +152,10 @@ export const examples: ReadonlyArray<SoloExample> = [
 
 ## Take each feature out
 
-Every night, CI [removes each feature](./features.md#remove-a-feature) in a copy of the repo, one at
-a time. It installs from a clean lockfile, checks the generated lists, runs the type check and the
-tests, and pays for a test fight. It fails when another feature or the core needs an edit.
+Every night, CI [removes each feature](./features.md#remove-a-feature) and each effect in a copy of
+the repo, one at a time. It installs from a clean lockfile, checks the generated lists, runs the
+type check and the tests, and pays for a test fight. It fails when another feature or the core needs
+an edit.
 
 - Remove the shop. Fights still pay XP and drops, online and offline.
 - Remove the guild. Two players still trade.

@@ -372,7 +372,8 @@ as the CLI.
 - Pick a number and a range, and see each figure as a line over that range, with its margin.
 - Watch one fight play, and step through its moments.
 - Save, name, open and delete drafts. The CLI reads the same ones.
-- Publish, with the check's answer shown first.
+- Dress the avatar in real items, so that a change to a sword changes the fight.
+- Publish, with the check's answer shown first. Each answer says which game it came from.
 
 `apps/workshop-web` serves the page from a small local server that listens on this computer alone.
 Fights run in a worker in the page. The server fills the ports for drafts and content.
@@ -392,7 +393,8 @@ undo a change, and never overwrites one that the file's author didn't see.
    what players have, makes it live under the next version number and prints the number.
 5. Reload the game, wait for the map to refresh, and start a fight. Each start uses the newest
    version that the device can start with, and the status line shows the number that the publish
-   printed, such as "Content 8". When it shows the older one, stop that fight and start another.
+   printed, such as "Content 8". When it shows an older one, check the connection, then stop that
+   fight and start another.
 
 Editing the starting content in the repo changes only a game that starts empty. The live game
 changes when you publish.

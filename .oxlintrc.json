@@ -95,7 +95,7 @@
           ],
           "testing": ["testing/**"],
           "tooling": ["scripts/**", "infra/**", "*.ts"],
-          // The original game, under its first layout.
+          // The original game. Its folders predate the layout that the zones above hold.
           "old": [
             "contracts/**",
             "libs/{core,data,game,service,testing}/**",

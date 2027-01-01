@@ -159,7 +159,7 @@ CREATE TABLE feature_cursors (reader TEXT PRIMARY KEY, position INTEGER NOT NULL
 
 Reports are apart from the product events that analytics reads. In a product event, `activityID` is
 the ID of the entry that opened the stage. The game client hands each event to its host through one
-port, an adapter sends it on, and a lib owns the list of events.
+port, an adapter sends it to Tinybird, and a lib owns the list of events.
 
 **Metrics:** gauge how many reports each feature is behind and the age of the oldest one. Count each
 throw by feature.
@@ -192,8 +192,8 @@ throw by feature.
 - **A report that throws stops its feature for every avatar.** Turned down: skipping the avatar,
   which needs a cursor for each avatar and feature. Nothing is lost, and the feature catches up once
   it is fixed.
-- **A feature reports only from `onReport`.** No feature yet reports something that no play caused.
-  The first feature that does must settle the time and gear of such a report.
+- **A feature reports only from `onReport`.** A feature that needs to report something that no play
+  caused must first settle the time and gear of such a report.
 - **Assumes that asking every second is soon enough.** A quest's count then shows about a second
   after the fight is paid.
 

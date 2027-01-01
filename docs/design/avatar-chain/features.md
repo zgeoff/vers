@@ -133,7 +133,8 @@ answers `done` again, even when a restore has lost its offer.
   request no signature. If a reply is lost, retry on the
   [shared schedule](#asking-for-a-yes-and-the-screens-side).
 - When a reply is lost, or the page reloads, call `sell` with the same item ID and a null yes. A
-  sale that went through answers `done` again. One that didn't asks for a yes at the saved price.
+  sale that went through answers `done` again. One that didn't is priced and asked again, at the
+  saved price when there is one.
 - On `done`, read the player's goods again. Never infer a sale from a missing item.
 
 ```ts
