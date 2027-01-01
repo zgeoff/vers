@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createToolsClient } from '@vers/game-http';
@@ -8,6 +8,7 @@ import { readSettings } from '@vers/service-http';
 import type { Settings } from '@vers/service-http';
 import { startTestSigner } from '@vers/test-signer';
 import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
+import { createExampleClock } from './example-clock/create-example-clock';
 
 type Service = Exclude<Settings['service'], 'accounts'>;
 
@@ -49,8 +50,7 @@ export async function startProcesses(
   const started = await setup.startAccounts?.(game.publicKey);
 
   const directory = mkdtempSync(join(tmpdir(), 'vers-foundation-'));
-  const time = join(directory, 'example-time');
-  const clock = { now: () => (existsSync(time) ? Number(readFileSync(time, 'utf8')) : Date.now()) };
+  const clock = createExampleClock(directory);
 
   const signer = await startTestSigner({ clock, port: 0, gameKeys: [game.publicKey] }).catch(
     (error: unknown) => {

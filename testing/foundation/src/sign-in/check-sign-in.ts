@@ -367,11 +367,12 @@ async function checkSignOut(running: Running) {
   const goods = await nextCall('readGoods', { avatarID, afterID: null });
 
   assert.ok(isRecord(goods) && Array.isArray(goods['gear']));
+  assert.equal(goods['gear'].length, reward['items'].length);
 
-  // whatever the void fight had paid would be here as well
+  // whatever the void fight had paid would be here as well, and each list has an order of its own
   assert.deepEqual(
-    goods['gear'],
-    reward['items'].map((item: unknown) => ({ kind: 'free', item })),
+    new Set(goods['gear']),
+    new Set(reward['items'].map((item: unknown) => ({ kind: 'free', item }))),
   );
 }
 
