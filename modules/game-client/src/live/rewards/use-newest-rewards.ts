@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query';
 import type { ShownAvatar } from '@vers/device-contract';
 import { SERVER_KEY } from '../../device/constants';
 import { useGameParts } from '../../device/use-game-parts';
-import { collectUnsettledCloses } from './collect-unsettled-closes';
 import type { PaidReward } from './types';
 
 interface NewestRewards {
@@ -15,24 +14,19 @@ interface NewestRewards {
 
 const ASK_AGAIN_MS = 10_000;
 
-// The avatar's latest paid fights, the newest first. It asks again after each fight that closes or is
-// paid, and until the fight it waits for is among them.
+// The avatar's latest paid fights, the newest first. It asks again each time the game settles
+// more, and until the fight it waits for is among them.
 export function useNewestRewards(
-  avatar: Pick<ShownAvatar, 'identity' | 'summary'> | null,
+  avatar: Pick<ShownAvatar, 'identity' | 'sent'> | null,
   awaitedID: string | null,
 ): NewestRewards {
   const device = useGameParts().device;
   const accountID = avatar?.identity.accountID ?? '';
   const avatarID = avatar?.identity.avatarID ?? '';
-
-  const unsettled = avatar
-    ? collectUnsettledCloses(avatar)
-        .map((close) => close.entryID)
-        .join(' ')
-    : '';
+  const settledID = avatar?.sent.settledID ?? '';
 
   const query = useQuery({
-    queryKey: [SERVER_KEY, 'readRewards', avatarID, unsettled],
+    queryKey: [SERVER_KEY, 'readRewards', avatarID, settledID],
     enabled: avatar !== null,
     networkMode: 'always',
     placeholderData: (previous: ReadonlyArray<PaidReward> | null | undefined, asked) =>

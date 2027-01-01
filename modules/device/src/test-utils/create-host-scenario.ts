@@ -96,7 +96,7 @@ export function createHostScenario() {
             endedBy: null,
             planNumber: 0,
             news: {
-              settledID: null,
+              settledID: 'paid',
               isHeld: false,
               askAgainMs: null,
               marks: [],

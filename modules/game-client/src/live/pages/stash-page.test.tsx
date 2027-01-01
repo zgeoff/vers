@@ -106,6 +106,33 @@ test('it reads the stash again from the start when a fight is paid between two p
   expect(all).toHaveTextContent('All (502)');
 });
 
+test('it shows what a fight won when the page never saw that fight wait for its pay', async () => {
+  const readGoods = mock(() =>
+    Promise.resolve({
+      kind: 'answered' as const,
+      value: {
+        account: { economy: 'trade' as const, counts: [], changeNumber: 1 },
+        gear:
+          readGoods.mock.calls.length === 1
+            ? []
+            : [{ kind: 'free' as const, item: buildMockItem({ id: 'won' }) }],
+      },
+    }),
+  );
+
+  const stub = createStubDevice(buildMockAvatar(), { server: { readGoods } });
+  const game = openGame({ device: stub.device, path: '/stash' });
+
+  await game.findByRole('tab', { name: 'All (0)' });
+
+  // the save lists no unpaid fight before the fight ends, and none after its pay
+  stub.writeSave(buildMockAvatar({ sent: { settledID: 'fight' } }));
+
+  const item = await game.findByRole('listitem');
+
+  expect(item).toHaveTextContent('Rusty sword');
+});
+
 test.each([
   { title: 'gives no answer', readGoods: () => Promise.resolve({ kind: 'no-answer' } as const) },
   { title: 'cannot be asked', readGoods: () => Promise.reject(new Error('The link broke')) },

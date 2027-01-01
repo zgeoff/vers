@@ -1,6 +1,6 @@
-import { expect, test } from 'bun:test';
+import { expect, mock, test } from 'bun:test';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render } from '@testing-library/react';
+import { render, waitFor } from '@testing-library/react';
 import type { DeviceLink, DeviceOutputs } from '@vers/device-contract';
 import { systemClock } from '@zgeoff/std';
 import { GamePartsContext } from '../../device/game-parts-context';
@@ -14,40 +14,39 @@ import { LiveNodeRewards } from './live-node-rewards';
 function setupTest() {
   const client = new QueryClient();
 
-  const openPanel = (device: DeviceLink, avatar: Parameters<typeof createStubDevice>[0]) =>
-    render(
-      <GamePartsContext
-        value={{
-          device,
-          address: {
-            read: () => '/',
-            buildHref: (path) => path,
-            open: () => {},
-            replace: () => {},
-            subscribe: () => () => {},
-          },
-          clock: systemClock,
-          choice: { read: () => null, write: () => {} },
-          openSignIn: () => Promise.resolve(true),
-          openAccount: () => Promise.resolve(true),
-          takeSignOut: () => null,
-          endSession: () => Promise.resolve(true),
-          copy: {
-            read: () => ({ isSaved: true, hasUpdate: false }),
-            subscribe: () => () => {},
-            update: () => {},
-          },
-          recordFault: () => {},
-          recordEvent: () => {},
-        }}
-      >
-        <QueryClientProvider client={client}>
-          <LiveNodeRewards avatar={avatar} nodeID="0_0" />
-        </QueryClientProvider>
-      </GamePartsContext>,
-    );
+  const buildPanel = (device: DeviceLink, avatar: Parameters<typeof createStubDevice>[0]) => (
+    <GamePartsContext
+      value={{
+        device,
+        address: {
+          read: () => '/',
+          buildHref: (path) => path,
+          open: () => {},
+          replace: () => {},
+          subscribe: () => () => {},
+        },
+        clock: systemClock,
+        choice: { read: () => null, write: () => {} },
+        openSignIn: () => Promise.resolve(true),
+        openAccount: () => Promise.resolve(true),
+        takeSignOut: () => null,
+        endSession: () => Promise.resolve(true),
+        copy: {
+          read: () => ({ isSaved: true, hasUpdate: false }),
+          subscribe: () => () => {},
+          update: () => {},
+        },
+        recordFault: () => {},
+        recordEvent: () => {},
+      }}
+    >
+      <QueryClientProvider client={client}>
+        <LiveNodeRewards avatar={avatar} nodeID="0_0" />
+      </QueryClientProvider>
+    </GamePartsContext>
+  );
 
-  return { openPanel };
+  return { buildPanel };
 }
 
 test('it adds up what the run on this node gave, and leaves out a fight on another node', async () => {
@@ -75,11 +74,47 @@ test('it adds up what the run on this node gave, and leaves out a fight on anoth
   setWatchedFrame(buildMockFrame({ end: 'won', closeID: 'here', stageID: '0_0:1:0' }));
   setWatchedFrame(buildMockFrame({ end: 'won', closeID: 'there', stageID: '1_0:0:0' }));
 
-  const rendered = ctx.openPanel(stub.device, avatar);
+  const rendered = render(ctx.buildPanel(stub.device, avatar));
 
   const item = await rendered.findByRole('listitem');
 
   expect(item).toHaveTextContent('5 × gold');
+});
+
+test('it shows what a fight gave when the panel never saw that fight wait for its pay', async () => {
+  const ctx = setupTest();
+
+  const readRewards = mock(() =>
+    Promise.resolve({
+      kind: 'answered' as const,
+      value: {
+        kind: 'page' as const,
+        nextCursor: null,
+        rewards:
+          readRewards.mock.calls.length === 1
+            ? []
+            : [{ entryID: 'won', xp: 5, items: [], counts: [{ name: 'gold', amount: 3 }] }],
+      },
+    }),
+  );
+
+  const before = buildMockAvatar();
+  const stub = createStubDevice(before, { server: { readRewards } });
+
+  setWatchedFrame(buildMockFrame({ end: 'won', closeID: 'won', stageID: '0_0:0:0' }));
+
+  const rendered = render(ctx.buildPanel(stub.device, before));
+
+  await waitFor(() => {
+    expect(readRewards).toHaveBeenCalledTimes(1);
+  });
+
+  // the save lists no unpaid fight before the fight ends, and none after its pay
+  rendered.rerender(ctx.buildPanel(stub.device, buildMockAvatar({ sent: { settledID: 'won' } })));
+
+  const item = await rendered.findByRole('listitem');
+
+  expect(item).toHaveTextContent('3 × gold');
 });
 
 test('it says that the rewards could not be loaded, and how many fights wait for theirs', async () => {
@@ -95,7 +130,7 @@ test('it says that the rewards could not be loaded, and how many fights wait for
   });
 
   const stub = createStubDevice(avatar);
-  const rendered = ctx.openPanel(stub.device, avatar);
+  const rendered = render(ctx.buildPanel(stub.device, avatar));
 
   const failure = await rendered.findByText('Rewards could not be loaded.');
 

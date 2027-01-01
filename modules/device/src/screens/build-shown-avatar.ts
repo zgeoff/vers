@@ -12,12 +12,12 @@ interface ShownParts {
 }
 
 export function buildShownAvatar(avatar: SavedAvatar, parts: ShownParts): ShownAvatar {
-  const { news: _, ...sent } = avatar.sent;
+  const { news, ...sent } = avatar.sent;
 
   return {
     ...avatar,
     summary: { ...avatar.summary, levelUps: parts.levelUps },
-    sent,
+    sent: { ...sent, settledID: news?.settledID ?? null },
     gear: parts.gear.shown,
     build: parts.next && pickBuild(avatar, parts.gear, parts.next),
   };

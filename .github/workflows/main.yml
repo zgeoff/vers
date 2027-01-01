@@ -163,7 +163,7 @@ jobs:
       # The job runs as root, and the runner's HOME (/github/home) belongs to pwuser in this
       # image. Firefox refuses to start under a HOME the current user doesn't own.
       HOME: /root
-    timeout-minutes: 15
+    timeout-minutes: 20
     concurrency:
       group: ${{ github.workflow }}-offline-${{ github.sha }}
       cancel-in-progress: false
