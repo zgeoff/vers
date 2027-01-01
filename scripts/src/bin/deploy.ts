@@ -25,7 +25,7 @@ import { planScheduledMachineActions } from '../deploy/plan-scheduled-machine-ac
 import { readAppState } from '../deploy/read-app-state';
 import { readChangesSince } from '../deploy/read-changes-since';
 import { readIPList } from '../deploy/read-ip-list';
-import { readLatestRelease } from '../deploy/read-latest-release';
+import { readRolloutState } from '../deploy/read-rollout-state';
 import { runPreflight } from '../deploy/run-preflight';
 import { runProbes } from '../deploy/run-probes';
 import { runVerify } from '../deploy/run-verify';
@@ -240,9 +240,10 @@ async function runReconcilesForCurrentTarget(staleness: TargetStaleness): Promis
 
 async function runRollout(target: DeployTarget, sha: string, image: string | null): Promise<void> {
   // read before the rollout, which replaces the machines that hold the release's commit and image
-  const previous = await readLatestRelease(target.app);
-  const fleet = await readAppState(target.app);
+  const state = await readRolloutState(target.app);
 
+  const fleet = state.fleet;
+  const previous = state.previous;
   const sweepPlan = planMachineSweep(fleet.machines, previous);
 
   // A sweep the planner can't resolve unambiguously fails the leg before flyctl ever runs, rather

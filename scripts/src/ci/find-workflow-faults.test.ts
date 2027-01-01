@@ -146,6 +146,21 @@ test('it finds a release job of the new game that reads the database', async () 
   ]);
 });
 
+test('it finds the database in the variables that every job gets', async () => {
+  const ctx = await setupTest();
+
+  const faults = ctx.find({
+    mainWorkflow: ctx.mainWorkflow.replace(
+      '\njobs:\n',
+      `\nenv:\n  DATABASE_URL: \${{ secrets.DATABASE_URL }}\n\njobs:\n`,
+    ),
+  });
+
+  expect(faults).toContain(
+    "release job deploy reads DATABASE_URL, which only the original game's jobs read",
+  );
+});
+
 test('it finds a release job that main.yml lacks', async () => {
   const ctx = await setupTest();
 

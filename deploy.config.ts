@@ -143,6 +143,9 @@ export default defineDeployManifest({
       configDir: 'apps/bugsink',
       dockerfile: 'apps/bugsink/Dockerfile',
       exposure: 'public',
+      probes: [
+        { expectStatus: 200, kind: 'http', url: 'https://vers-bugsink.fly.dev/health/ready' },
+      ],
       trigger: { globs: ['apps/bugsink/**', '.dockerignore'], kind: 'paths' },
     },
     {
@@ -150,6 +153,9 @@ export default defineDeployManifest({
       app: 'vers-umami',
       configDir: 'apps/umami',
       exposure: 'public',
+      probes: [
+        { expectStatus: 200, kind: 'http', url: 'https://vers-umami.fly.dev/api/heartbeat' },
+      ],
       trigger: { globs: ['apps/umami/**'], kind: 'paths' },
     },
   ],

@@ -74,8 +74,8 @@ serve.
    can point to different digests. Then run `bun run engine-versions register` with Fly access,
    `DATABASE_URL` and `SERVICE_AUTH_JWKS`. If it creates the provider app but fails to allocate its
    private Flycast address, allocate the address before retrying. Once
-   `bun run engine-versions check` passes, rerun the failed jobs in `Main`. If the rollout stops
-   partway through, use the failed job and cutover recovery to resume.
+   `bun run engine-versions check` passes with the same `DATABASE_URL`, rerun the failed jobs in
+   `Main`. If the rollout stops partway through, use the failed job and cutover recovery to resume.
 
 10. Restore agent database access after migration. As the database owner on `main`, grant `mcp_ro`
     usage on `public` and select on its existing and future tables. Set its default transactions to

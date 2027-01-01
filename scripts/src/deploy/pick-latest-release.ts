@@ -8,39 +8,47 @@ const stringRecordSchema = z.record(z.string(), z.string()).readonly();
 const machineConfigSchema = z
   .object({
     env: stringRecordSchema.optional(),
-    image: z.string().optional(),
     metadata: stringRecordSchema.optional(),
     schedule: z.string().optional(),
   })
   .readonly();
 
-const machinesSchema = z.array(z.object({ config: machineConfigSchema.optional() }).readonly());
+// the image that Fly resolved; `config.image` can hold a tag alone, which may name another image by
+// the time of a roll back
+const imageRefSchema = z
+  .object({ digest: z.string(), registry: z.string(), repository: z.string() })
+  .readonly();
+
+const machinesSchema = z.array(
+  z
+    .object({ config: machineConfigSchema.optional(), image_ref: imageRefSchema.optional() })
+    .readonly(),
+);
 
 // Fly's list holds each release's version and status but no commit, and a machine holds the commit,
 // the image and the version of the release that made it. The newest complete release that a machine
 // still runs is the one to go back to.
 export function pickLatestRelease(releases: unknown, machines: unknown): AppRelease | null {
-  const serviceMachines = machinesSchema
+  const complete = new Set(
+    releasesSchema
+      .parse(releases)
+      .filter((release) => release.Status === 'complete')
+      .map((release) => release.Version),
+  );
+
+  const [latest] = machinesSchema
     .parse(machines)
-    .filter((machine) => isServiceMachine(machine));
+    .filter((machine) => isServiceMachine(machine))
+    .flatMap((machine) => {
+      const version = Number(machine.config?.metadata?.['fly_release_version']);
+      const gitSHA = machine.config?.env?.['GIT_SHA'];
+      const ref = machine.image_ref;
 
-  const versions = releasesSchema
-    .parse(releases)
-    .filter((release) => release.Status === 'complete')
-    .map((release) => release.Version)
-    .toSorted((left, right) => right - left);
+      return complete.has(version) && gitSHA !== undefined && ref !== undefined
+        ? [{ gitSHA, image: `${ref.registry}/${ref.repository}@${ref.digest}`, version }]
+        : [];
+    })
+    .toSorted((left, right) => right.version - left.version);
 
-  for (const version of versions) {
-    const config = serviceMachines.find(
-      (machine) => machine.config?.metadata?.['fly_release_version'] === String(version),
-    )?.config;
-
-    const gitSHA = config?.env?.['GIT_SHA'];
-
-    if (gitSHA !== undefined && config?.image !== undefined) {
-      return { gitSHA, image: config.image };
-    }
-  }
-
-  return null;
+  return latest === undefined ? null : { gitSHA: latest.gitSHA, image: latest.image };
 }

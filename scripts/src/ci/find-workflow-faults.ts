@@ -25,7 +25,10 @@ const jobSchema = z.looseObject({
   secrets: z.unknown().optional(),
 });
 
-const workflowSchema = z.object({ jobs: z.record(z.string(), jobSchema) });
+const workflowSchema = z.object({
+  env: z.unknown().optional(),
+  jobs: z.record(z.string(), jobSchema),
+});
 
 export function findWorkflowFaults(input: Readonly<WorkflowFaultInput>): ReadonlyArray<string> {
   const workflow = workflowSchema.parse(Bun.YAML.parse(input.mainWorkflow));
@@ -38,14 +41,17 @@ export function findWorkflowFaults(input: Readonly<WorkflowFaultInput>): Readonl
       return [`main.yml has no release job ${name}`];
     }
 
+    // every job also gets the variables that the whole workflow sets
+    const jobWithEnv = { ...job, workflowEnv: workflow.env };
+
     return [
       ...findEnvironmentFaults(name, job),
       ...findNeedsFaults(name, job, [
         ...testJobs,
         ...collectEarlierReleaseJobs(input, workflow.jobs, job),
       ]),
-      ...findTestSecretFaults(name, job, input.testOnlySecrets),
-      ...findDatabaseFaults(name, job, input.databaseJobs),
+      ...findTestSecretFaults(name, jobWithEnv, input.testOnlySecrets),
+      ...findDatabaseFaults(name, jobWithEnv, input.databaseJobs),
     ];
   });
 }
