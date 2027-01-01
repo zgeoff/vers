@@ -37,8 +37,11 @@ const levelText = css({
   color: 'text.muted',
 });
 
+// as high as the sigil, so the plate keeps its size when the enemy falls
 const portrait = css({
+  alignItems: 'center',
   display: 'flex',
+  height: '[40px]',
   justifyContent: 'center',
 });
 
@@ -50,18 +53,12 @@ const name = css({
   textAlign: 'center',
 });
 
-const defeatedOverlay = css({
-  alignItems: 'center',
+const defeatedText = css({
   color: 'text.muted',
-  display: 'flex',
   fontFamily: 'display',
   fontSize: '2xs',
   fontWeight: 'bold',
-  inset: '[0]',
-  justifyContent: 'center',
   letterSpacing: '[0.3em]',
-  pointerEvents: 'none',
-  position: 'absolute',
 });
 
 interface EnemyUnitPlateProps {
@@ -77,7 +74,11 @@ export function EnemyUnitPlate(props: Readonly<EnemyUnitPlateProps>) {
         <span className={levelText}>LV {props.enemy.level}</span>
       </div>
       <div className={portrait}>
-        <Sigil tint="normal" />
+        {props.enemy.isAlive ? (
+          <Sigil size={40} tint="normal" />
+        ) : (
+          <span className={defeatedText}>DEFEATED</span>
+        )}
       </div>
       <div className={name}>{props.enemy.name}</div>
       <LifeReadout life={props.enemy.life} maxLife={props.enemy.maxLife} tint="normal" />
@@ -89,7 +90,6 @@ export function EnemyUnitPlate(props: Readonly<EnemyUnitPlateProps>) {
         lastAttackTime={props.enemy.lastAttackTime}
         tint="normal"
       />
-      {props.enemy.isAlive ? null : <span className={defeatedOverlay}>DEFEATED</span>}
       <HitNumbers hits={props.enemy.hits} tint="dealt" />
     </div>
   );
