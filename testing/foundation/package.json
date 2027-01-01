@@ -2,9 +2,6 @@
   "name": "@vers/foundation",
   "private": true,
   "type": "module",
-  "exports": {
-    ".": "./src/start-services.ts"
-  },
   "scripts": {
     "test": "bun test --randomize"
   },

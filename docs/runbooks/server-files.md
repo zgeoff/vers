@@ -49,7 +49,7 @@ of the last change it kept is in `copiedAtMs`.
    service. On `"kind":"failed"`, nothing has changed, and `why` has the reason.
 
 2. Watch the service stop and start on the restored file: `fly logs --app <app>`. The game stays
-   down until `startsAtMs`, 11 minutes later, so that no yes a player gave before the restore still
+   down until `startsAtMs`, 6 minutes later, so that no yes a player gave before the restore still
    works.
 
 When you restore `game.db`, restore `features.db` too, with a time no later than the game's

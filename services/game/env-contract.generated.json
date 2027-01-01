@@ -1,5 +1,5 @@
 {
-  "optional": ["FIGHTS_AT_ONCE", "GIT_SHA", "THREADS"],
+  "optional": ["FIGHTS_AT_ONCE", "GIT_SHA"],
   "required": [
     "ACCOUNTS_URL",
     "COPIES_URL",

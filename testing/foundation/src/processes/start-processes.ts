@@ -7,8 +7,9 @@ import { isContentDocument } from '@vers/rules/contract';
 import { readSettings } from '@vers/service-http';
 import type { Settings } from '@vers/service-http';
 import { startTestSigner } from '@vers/test-signer';
-import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
-import { createExampleClock } from './example-clock/create-example-clock';
+import { createExampleClock } from '../example-clock/create-example-clock';
+import { createKeys } from '../utils/create-keys';
+import { reservePort } from '../utils/reserve-port';
 
 type Service = Exclude<Settings['service'], 'accounts'>;
 
@@ -300,30 +301,4 @@ export async function startProcesses(
 
     throw error;
   }
-}
-
-async function createKeys() {
-  const pair = await generateKeyPair('Ed25519', { extractable: true });
-
-  return {
-    privateKey: await exportPKCS8(pair.privateKey),
-    publicKey: await exportSPKI(pair.publicKey),
-  };
-}
-
-function reservePort() {
-  const listener = Bun.listen({ hostname, port: 0, socket: { data() {} } });
-  const port = listener.port;
-  let open = true;
-
-  return {
-    port,
-    close() {
-      if (open) {
-        listener.stop(true);
-
-        open = false;
-      }
-    },
-  };
 }

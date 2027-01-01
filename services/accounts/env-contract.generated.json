@@ -1,5 +1,5 @@
 {
-  "optional": ["FIGHTS_AT_ONCE", "GIT_SHA", "JWT_SIGNING_RETIRED_PUBKEY", "THREADS"],
+  "optional": ["GIT_SHA", "JWT_SIGNING_RETIRED_PUBKEY"],
   "required": [
     "API_IDENTIFIER",
     "COPIES_URL",

@@ -7,8 +7,8 @@ import { statNames } from '@vers/stats/names';
 import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
 import { checkAdmission } from './admission/check-admission';
 import { checkChangedChain } from './admission/check-changed-chain';
+import { runProcessTrial } from './processes/run-process-trial';
 import { checkLongestStage } from './replay/check-longest-stage';
-import { runProcessTrial } from './run-process-trial';
 import { checkSignIn } from './sign-in/check-sign-in';
 
 const [binary, path, hash, recorded, mode] = Bun.argv.slice(2);

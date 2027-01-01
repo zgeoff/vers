@@ -27,6 +27,35 @@ test('it accepts positive concurrency and refuses zero', () => {
   expect(settings).toMatchObject({ kind: 'refused', field: 'FIGHTS_AT_ONCE' });
 });
 
+test.each([
+  { service: 'game', fightsAtOnce: 4, threads: 1 },
+  { service: 'replay', fightsAtOnce: 1, threads: 3 },
+  { service: 'keys', fightsAtOnce: 1, threads: 1 },
+] as const)('it lets $service set only how much it plays at once itself', (row) => {
+  const pair = generateKeyPairSync('ed25519', {
+    publicKeyEncoding: { format: 'pem', type: 'spki' },
+    privateKeyEncoding: { format: 'pem', type: 'pkcs8' },
+  });
+
+  const services = { game: [pair.publicKey], features: [], web: [], release: [], operator: [] };
+
+  const settings = readSettings(row.service, {
+    REPLAY_URL: 'http://localhost',
+    ACCOUNTS_URL: 'http://localhost',
+    KEYS_URL: 'http://localhost',
+    LOOT_ROOT: 'a'.repeat(64),
+    PORT: '8888',
+    FIGHTS_AT_ONCE: '4',
+    THREADS: '3',
+    PUBLIC_KEYS: JSON.stringify({ players: [], yeses: [], services }),
+    SIGNING_KEY: pair.privateKey,
+  });
+
+  expect(settings).toMatchObject({
+    settings: { fightsAtOnce: row.fightsAtOnce, threads: row.threads },
+  });
+});
+
 test('it reads the settings that accounts alone has', () => {
   const services = { game: [], features: [], web: [], release: [], operator: [] };
   const publicKeys = { players: [], yeses: [], services };

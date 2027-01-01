@@ -8,7 +8,7 @@ import { statNames } from '@vers/stats/names';
 import { maskTimeLeft } from './calls/mask-time-left';
 import { sendPlayerCall } from './calls/send-player-call';
 import { runJourney } from './play-for-item';
-import type { startProcesses } from './start-processes';
+import type { startProcesses } from './processes/start-processes';
 
 export async function checkGame(
   services: Awaited<ReturnType<typeof startProcesses>>,

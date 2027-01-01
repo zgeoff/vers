@@ -4,6 +4,7 @@ export { ledgerAnswerSchema } from './answers/ledger-answer-schema';
 export { receiptSchema } from './answers/receipt-schema';
 export { batchSchema } from './batch/batch-schema';
 export { consentSchema } from './batch/consent-schema';
+export { YES_LASTS_MS } from './batch/constants';
 export { faucetSchema } from './batch/faucet-schema';
 export { movesSchema } from './batch/moves-schema';
 export { termsSchema } from './batch/terms-schema';

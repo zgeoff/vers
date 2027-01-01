@@ -5,9 +5,9 @@ import type { FightToReplay, Proof } from '@vers/play';
 import { createReplayClient } from '@vers/replay-http';
 import { createClientOptions, createServiceRequest } from '@vers/service-http';
 import { statNames } from '@vers/stats/names';
-import { checkGame } from './check-game';
+import { checkGame } from '../check-game';
+import { checkTools } from '../tools/check-tools';
 import { startProcesses } from './start-processes';
-import { checkTools } from './tools/check-tools';
 
 export async function runProcessTrial(fight: FightToReplay, expected: Proof) {
   const started: Array<{ pid: number; url: string }> = [];

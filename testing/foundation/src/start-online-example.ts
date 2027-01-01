@@ -7,9 +7,10 @@ import type { FeatureCall } from '@vers/feature-contract';
 import type { Ask, Consent } from '@vers/ledger-contract';
 import { openBunEngine } from '@vers/sqlite-bun';
 import { callWithYes } from '@vers/test-signer/call-with-yes';
+import { isRecord } from '@zgeoff/std';
 import { sendPlayerCall } from './calls/send-player-call';
 import { playForItem } from './play-for-item';
-import { startProcesses } from './start-processes';
+import { startProcesses } from './processes/start-processes';
 
 type Json = FeatureCall['input'];
 
@@ -42,7 +43,7 @@ export async function startOnlineExample() {
       way: 'trade',
     });
 
-    assert.ok(isRow(created) && isRow(created['avatar']));
+    assert.ok(isRecord(created) && isRecord(created['avatar']));
 
     const avatarID = created['avatar']['avatarID'];
 
@@ -50,7 +51,7 @@ export async function startOnlineExample() {
 
     const issued = await post('game', 'createSignInNumber');
 
-    assert.ok(isRow(issued));
+    assert.ok(isRecord(issued));
 
     const taken = await post('game', 'takeDevice', {
       deviceID: 'one',
@@ -58,7 +59,7 @@ export async function startOnlineExample() {
       histories: [],
     });
 
-    assert.ok(isRow(taken) && taken['kind'] === 'taken');
+    assert.ok(isRecord(taken) && taken['kind'] === 'taken');
 
     let nowMs = Date.now();
     let drop: string | null = null;
@@ -112,7 +113,7 @@ export async function startOnlineExample() {
 
     // the examples name the first item that the avatar wins
     const resolveDrop = async (sent: Json): Promise<Json> => {
-      if (!isRow(sent) || !Object.values(sent).includes('drop-0')) {
+      if (!isRecord(sent) || !Object.values(sent).includes('drop-0')) {
         return sent;
       }
 
@@ -174,11 +175,11 @@ export async function startOnlineExample() {
 
         assert.equal(paid.kind, 'answered');
 
-        if (!yes || !isRow(sent)) {
+        if (!yes || !isRecord(sent)) {
           return;
         }
 
-        assert.ok(isRow(paid.answer));
+        assert.ok(isRecord(paid.answer));
         assert.equal(paid.answer['kind'], 'done', JSON.stringify(paid.answer));
 
         // a call that took goods gives the same answer again, with its yes and without
@@ -203,8 +204,4 @@ export async function startOnlineExample() {
 
     throw error;
   }
-}
-
-function isRow(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
