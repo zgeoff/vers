@@ -4,10 +4,9 @@ A queue-fed verifier replays each submitted segment under the sim version its ac
 pins, compares the result against the stream, and settles what it proved. A sim-version registry
 keeps each engine build replayable for a retention window after a newer build ships. See
 [Game simulation](./game-simulation.md) for the client side: the deterministic core, the inputs a
-start pins, and the checkpoint stream the verifier reads. See
-[Offline reconcile](./offline-reconcile.md#settlement-in-order) for the order the verifier takes one
-avatar's activities in, and the [seed chain](./seed-chain.md) for the anchors a settlement or a
-rejection moves.
+start pins, and the checkpoint stream the verifier reads. See the [seed chain](./seed-chain.md) for
+the anchors a settlement or a rejection moves. The verifier takes one avatar's activities in the
+order the player played them.
 
 ## Replay
 
@@ -41,15 +40,14 @@ ends in one of these states:
   server applies a rejection during verification, even mid-session.
 
 On an activity's first verified pass the verifier also runs a reachability check and a build check.
-Both read only settled state, because by then every predecessor has settled or been rejected
-([settlement in order](./offline-reconcile.md#settlement-in-order)), so the unsettled total the
-client predicted is the settled total the server reads. The reachability check rejects an activity
-at an uncleared node that borders no node the avatar has cleared. The origin always counts as
-reachable. The build check re-derives the activity's expected starting build from the avatar's
-settled XP total and rejects a pinned build that does not match. A build is a pure function of total
-XP, so the build check catches an activity that banked XP a later rejection erased, and the
-rejection can cascade to activities chained onto the rejected one. The same first pass re-derives
-the node's sealed fields and rejects a mismatch
+Both read only settled state, because by then every predecessor has settled or been rejected, so the
+unsettled total the client predicted is the settled total the server reads. The reachability check
+rejects an activity at an uncleared node that borders no node the avatar has cleared. The origin
+always counts as reachable. The build check re-derives the activity's expected starting build from
+the avatar's settled XP total and rejects a pinned build that does not match. A build is a pure
+function of total XP, so the build check catches an activity that banked XP a later rejection
+erased, and the rejection can cascade to activities chained onto the rejected one. The same first
+pass re-derives the node's sealed fields and rejects a mismatch
 ([sealing a node's contents](./worldmap.md#sealing-a-nodes-contents)).
 
 Replay divergence is not the only cheat signal. Every attempt at a node is a link in the

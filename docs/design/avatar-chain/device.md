@@ -279,35 +279,6 @@ two days aren't played.
 Then the player sets the clock back an hour. The device moves `playedUntilMs` and the reply's time
 back by the same hour, so play goes on at once.
 
-## Watched, away or closed
-
-A player can be at the screen, away with the game open, or away with the game closed. To the player
-these are one thing: their avatar plays on. In the code they are one loop, which plays from where it
-stopped up to now.
-
-| The player is              | The loop                                                                                                     |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Watching                   | Runs as the time passes                                                                                      |
-| Away, with the game open   | The same. When the browser slows or freezes a hidden page, or the computer sleeps, it catches up as it wakes |
-| Away, with the game closed | Doesn't run. The next opening [plays the time away](#constraints), to the same end                           |
-
-The plan is the same in all three. When a wolf kills the avatar at 2 in the morning and the player
-had chosen to continue, the next fight starts then, whether the game was open or not. When they had
-chosen to stop, the avatar stands still from then on.
-
-Three things can still differ, and each is settled:
-
-- **The day's limit.** Eight hours fit in it whichever way they pass. Beyond 24 hours, an open
-  account avatar plays on for as long as it can send its play. A closed one makes up the last 24
-  hours, and the screen shows how much time it skipped. Completely offline, catch-up has no time
-  limit.
-- **When the pay comes.** An open game is paid a moment after each fight, and a closed one once it
-  is opened. A fight's loot [is rolled from its entry](./formats.md#the-keys), and not from the
-  time. The pay is therefore the same, unless the avatar's counts or the live content change before
-  then, as when a quest is handed in.
-- **A new rules version.** Each start uses the newest one that the device has. An open game gets it
-  sooner than a closed one.
-
 ## Constraints
 
 **Writing:**
@@ -323,9 +294,9 @@ Three things can still differ, and each is settled:
 
 **Playing:**
 
-- One loop plays live, offline and [time away](#watched-away-or-closed), and nothing in it asks
-  which. It plays the open stage up to now, saves each step as it comes, closes the stage, and then
-  starts what the plan repeats.
+- One loop plays [every situation](./fight-to-pay.md#the-same-fight-in-each-situation), watched,
+  away or with no connection, and nothing in it asks which. It plays the open stage up to now, saves
+  each step as it comes, closes the stage, and then starts what the plan repeats.
 - Pass the ID of the avatar shown when the player tapped start or leave. With no selection, return
   `no-avatar-chosen`. If another avatar is selected, even idle, return `another-avatar-is-playing`.
   For the same avatar with a different open stage, return `another-fight-is-open`. Check the
@@ -434,8 +405,8 @@ Three things can still differ, and each is settled:
 
 **Losing play, and signing in and out:**
 
-- Remove unsent play only for [a wipe due for this store](./device-store.md#opening-saved-play),
-  completed sign-out, or a server reply that refuses the play or ends its history. Follow
+- Remove unsent play only in
+  [the cases that lose it](./fight-to-pay.md#every-way-that-play-is-lost). Follow
   [Change device](./change-device.md#constraints) for each reply, `signIn` and `signOut`.
 - A device with a session and no saved account signs in before it plays. It tries again while no
   answer comes.

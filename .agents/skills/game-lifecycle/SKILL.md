@@ -79,10 +79,10 @@ skill has no hand-back.
 
 ## Reading order
 
-Read all five docs in full before you open a file, even for a fix to one function. Each file holds
+Read all four docs in full before you open a file, even for a fix to one function. Each file holds
 one export, so no single file shows a flow.
 
-1. [`glossary.md`](../../../docs/architecture/game/glossary.md): the terms the other four docs use
+1. [`glossary.md`](../../../docs/architecture/game/glossary.md): the terms the other three docs use
    without defining them.
 2. [`game-simulation.md`](../../../docs/architecture/game/game-simulation.md): the deterministic
    core, the inputs a start pins, and checkpoint streams.
@@ -90,8 +90,6 @@ one export, so no single file shows a flow.
    what settlement applies, and the sim-version registry.
 4. [`seed-chain.md`](../../../docs/architecture/game/seed-chain.md): positions, the two anchors,
    what moves each, and the order the verifier claims work in.
-5. [`offline-reconcile.md`](../../../docs/architecture/game/offline-reconcile.md): the connectivity
-   states, fast-forward, settlement in order, held activities, and the worker lifecycle.
 
 ## Activity statuses
 

@@ -55,8 +55,8 @@ IDs. Then run `compare` with `--second-content-file <copy>` in place of `--secon
   seeded stream, so the same inputs give byte-identical results.
 - **[Trust, but replay](./docs/architecture/game/replay-verification.md):** the server replays each
   stretch of play under the engine version that made it, then settles it or rejects it.
-- **[Progress while you're away](./docs/architecture/game/offline-reconcile.md):** your device plays
-  on offline, and the server checks the lot when you reconnect.
+- **[Progress while you're away](./docs/design/avatar-chain/fight-to-pay.md):** your device plays on
+  offline, and the server checks the lot when you reconnect.
 - **[A map that never ends](./docs/architecture/game/worldmap.md):** each avatar gets its own
   infinite world, and the server keeps what's in it sealed until you get there.
 - **[Old versions still count](./docs/architecture/game/replay-verification.md#sim-version-registry):**

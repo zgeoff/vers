@@ -8,9 +8,8 @@ service's QA seeding procedure, which simulates up to 20 runs for a new QA accou
 ([manual QA](../../runbooks/qa.md#run-a-pass)). The same inputs re-run to byte-identical results,
 which lets a verifier check a stream it did not compute and lets a returning client rebuild
 simulation state it no longer holds. [Replay verification](./replay-verification.md) owns the
-verifier and settlement, the [seed chain](./seed-chain.md) owns where an activity's randomness comes
-from, and [offline reconcile](./offline-reconcile.md) owns the delivery of offline progress on
-reconnect. The [glossary](./glossary.md) defines the terms these docs share.
+verifier and settlement, and the [seed chain](./seed-chain.md) owns where an activity's randomness
+comes from. The [glossary](./glossary.md) defines the terms these docs share.
 
 A checkpoint's path from the writer to settled progress:
 
@@ -52,9 +51,8 @@ floor, round, minimum, maximum, and raising to a power whose exponent is written
 literal. A lint rule scoped to the simulation packages checks exponents and bans selected math
 operations.
 
-One writer worker per browser profile runs the simulation on a fixed timestep
-([worker lifecycle](./offline-reconcile.md#worker-lifecycle)). Every other tab is a viewer that
-renders the writer's sim snapshot.
+One writer worker per browser profile runs the simulation on a fixed timestep. Every other tab is a
+viewer that renders the writer's sim snapshot.
 
 ## Authoring an activity start
 

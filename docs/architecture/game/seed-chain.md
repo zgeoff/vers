@@ -16,9 +16,8 @@ world-map encounter's scope is its map node. Two avatars on the same node hold t
 
 [Game simulation](./game-simulation.md) owns the activity start the chain feeds and the checkpoint
 stream that records each draw. [Replay verification](./replay-verification.md) owns the verifier
-that proves a stream and settles it. [Offline reconcile](./offline-reconcile.md#settlement-in-order)
-owns the order the server settles an avatar's activities in. For why the chain is one flat sequence
-rather than a tree a player could search, see [Game entropy](./game-entropy.md#the-seed-chain).
+that proves a stream and settles it. For why the chain is one flat sequence rather than a tree a
+player could search, see [Game entropy](./game-entropy.md#the-seed-chain).
 
 ```mermaid
 flowchart LR
@@ -82,16 +81,14 @@ the reason:
   device resends the start once, because an earlier delivery can land between the refusal and that
   check. After a second stale-anchor refusal, the device drops the start and resets the node's
   cached anchor to the anchor in the refusal if the progress read returns the latest activity or
-  confirms none exists ([cached anchors](./offline-reconcile.md#cached-anchors)).
+  confirms none exists.
 
-The worker resends a kept start on its backoff
-([worker lifecycle](./offline-reconcile.md#worker-lifecycle)). When the device drops a start, it
-drops the start's queued checkpoints too. The server appended nothing for a start dropped for either
-refusal, so the device first moves its node's cached anchor back to the anchor the start was minted
-from if the cache is ahead. When that drop covers several starts on one node, it moves the anchor
-back to the earliest start's anchor. After a stale-anchor drop, the device sets the node's cached
-anchor to the server's anchor, which the refusal carries, even when it sits ahead of the start's
-anchor.
+The worker resends a kept start on its backoff. When the device drops a start, it drops the start's
+queued checkpoints too. The server appended nothing for a start dropped for either refusal, so the
+device first moves its node's cached anchor back to the anchor the start was minted from if the
+cache is ahead. When that drop covers several starts on one node, it moves the anchor back to the
+earliest start's anchor. After a stale-anchor drop, the device sets the node's cached anchor to the
+server's anchor, which the refusal carries, even when it sits ahead of the start's anchor.
 
 ## The anchors
 

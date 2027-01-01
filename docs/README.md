@@ -29,8 +29,6 @@ How the platform is built — system design, data flows, and operational wiring.
   starts, and checkpoint streams
 - [Seed chain](./architecture/game/seed-chain.md) — the forward sequence of positions each activity
   draws from: where a chain starts, how its two anchors move, and what a rejection undoes
-- [Offline reconcile](./architecture/game/offline-reconcile.md) — how progress made without the
-  server is delivered, checked, and settled in play order on reconnect
 - [Game entropy](./architecture/game/game-entropy.md) — entropy sources, sealed salt, and reward
   provenance
 - [Item generation](./architecture/game/item-generation.md) — the entropy-agnostic interpreter that
@@ -48,6 +46,8 @@ What the finished game is.
 - [One chain for everything an avatar does](./design/avatar-chain/README.md) — the avatar's rules,
   the versioned file that the device and the server both run, how play is sent and proved, the
   device's half, and the tools that try content and attack the new core
+- [Follow a fight from the tap to the pay](./design/avatar-chain/fight-to-pay.md) — what happens to
+  a fight watched, away, offline or on a second device, and every way that play is lost
 
 ## Runbooks
 
