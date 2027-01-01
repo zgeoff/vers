@@ -116,5 +116,12 @@ async function readGoods(
 function pickAnswered(answer: GoodsAnswer): Goods | null {
   return match(answer)
     .with({ kind: 'answered' }, (answered) => answered.value)
-    .otherwise(() => null);
+    .with(
+      { kind: 'no-answer' },
+      { kind: 'not-found' },
+      { kind: 'app-outdated' },
+      { kind: 'session-expired' },
+      () => null,
+    )
+    .exhaustive();
 }
