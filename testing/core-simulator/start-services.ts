@@ -543,10 +543,16 @@ export async function startServices(
 
       await kill('game', 0);
 
-      const live = await readContentStore().readLive();
+      const store = readContentStore();
+
+      const live = await store.readLive();
 
       if (home) {
-        return openTools('release', releaseKey).addVersion(live.number, rulesFile);
+        const answer = await store.readContent(live.contentVersion);
+
+        assert.ok(answer.kind === 'found');
+
+        return openTools('release', releaseKey).addVersion(live.number, rulesFile, answer.content);
       }
 
       assert.ok(game && isRunningGame(game));
