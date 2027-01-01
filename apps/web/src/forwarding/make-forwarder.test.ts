@@ -61,6 +61,20 @@ test.each(['accounts', 'keys', 'replay', 'services'])('it never proxies %s', asy
   expect(response.status).toBe(404);
 });
 
+test('it refuses an address after 600 calls in a minute, and no other address', async () => {
+  const ctx = setupTest();
+
+  const call = (address: string) =>
+    ctx.forward(new Request('http://localhost/api/game/deliver'), address);
+
+  const replies = await Promise.all(Array.from({ length: 600 }, () => call('home')));
+  const refused = await call('home');
+  const other = await call('elsewhere');
+
+  expect(replies).toSatisfyAll((reply: Response) => reply.status === 201);
+  expect([refused.status, other.status]).toStrictEqual([429, 201]);
+});
+
 test('it leaves the live handler in charge until a destination is configured', async () => {
   const ctx = setupTest();
   const disabled = makeForwardingMiddleware({}, () => 'local', { now: () => 0 }, fetch);
