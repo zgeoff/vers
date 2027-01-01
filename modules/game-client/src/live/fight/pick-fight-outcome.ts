@@ -20,11 +20,14 @@ export function pickFightOutcome(
   const isStillOpen = pickCurrentRun(avatar)?.stageID === shown.stageID;
 
   return {
-    kind: match(shown.end)
-      .with('won', () => 'cleared' as const)
-      .with('defeated', () => 'fell' as const)
+    kind: match(shown.cause)
+      .with(null, () => 'cleared' as const)
+      .with('death', () => 'fell' as const)
+      .with('event-limit', 'time-limit', () => 'stopped' as const)
       .exhaustive(),
+    ending: shown.frame.encounter.win ?? shown.frame.encounter.progress,
     nodeID,
+    activityID: shown.activityID,
     xp: close?.xp ?? null,
     entryID: shown.closeID,
     state: close?.state ?? (isStillOpen ? 'unsent' : 'paid'),

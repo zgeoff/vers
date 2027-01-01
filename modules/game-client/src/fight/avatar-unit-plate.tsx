@@ -1,16 +1,12 @@
-import { ResourceBar, Sigil, StatusPill } from '@vers/design-system';
+import { ResourceBar, Sigil } from '@vers/design-system';
 import { css } from '@vers/styled-system/css';
+import { EffectPills } from './effect-pills';
 import { HitNumbers } from './hit-numbers';
 import { LifeReadout } from './life-readout';
 import { SwingBar } from './swing-bar';
 import type { FightUnit } from './types';
 
-const STUB_DISCIPLINE = 'WARD · AEGIS DISCIPLINE';
-const STUB_BARRIER_FRACTION = 0.25;
-const STUB_AETHER = { max: 1600, value: 1024 };
-const STUB_BUFFS = ['Fortified', 'Aegis Ward'];
-const STUB_DEBUFFS = ['Chilled'];
-const STUB_ABILITY_SLOTS = [0, 1, 2, 3, 4, 5];
+const ABILITY_SLOTS = [0, 1, 2, 3, 4, 5];
 
 const plate = css({
   backgroundColor: 'bg.panel',
@@ -37,13 +33,6 @@ const nameText = css({
   fontWeight: 'semibold',
 });
 
-const disciplineText = css({
-  color: 'accent.self',
-  fontFamily: 'mono',
-  fontSize: '2xs',
-  letterSpacing: '[0.04em]',
-});
-
 const levelBadge = css({
   borderColor: 'accent.self',
   borderRadius: '[4px]',
@@ -55,12 +44,6 @@ const levelBadge = css({
   marginLeft: 'auto',
   paddingX: '2',
   paddingY: '1',
-});
-
-const statusRow = css({
-  display: 'flex',
-  flexWrap: 'wrap',
-  gap: '1',
 });
 
 const abilityRow = css({
@@ -88,49 +71,28 @@ export function AvatarUnitPlate(props: Readonly<AvatarUnitPlateProps>) {
     <div className={plate}>
       <div className={identity}>
         <Sigil size={48} tint="self" />
-        <div>
-          <div className={nameText}>{props.avatar.name}</div>
-          <div className={disciplineText}>{STUB_DISCIPLINE}</div>
-        </div>
+        <div className={nameText}>{props.avatar.name}</div>
         <span className={levelBadge}>LV {props.avatar.level}</span>
       </div>
 
-      <LifeReadout life={props.avatar.life} maxLife={props.avatar.maxLife} tint="self">
-        <ResourceBar.Overlay
-          max={props.avatar.maxLife}
-          tint="barrier"
-          value={props.avatar.maxLife * STUB_BARRIER_FRACTION}
-        />
-      </LifeReadout>
+      <LifeReadout life={props.avatar.life} maxLife={props.avatar.maxLife} tint="self" />
 
-      <ResourceBar
-        label="AETHER"
-        max={STUB_AETHER.max}
-        size="sm"
-        tint="aether"
-        value={STUB_AETHER.value}
-      />
+      {/* no fight has a second resource yet, so its track stays empty */}
+      <ResourceBar max={1} size="sm" tint="aether" value={0} />
 
       <SwingBar
         attackSpeed={props.avatar.attackSpeed}
         elapsed={props.elapsed}
         isAlive={props.avatar.isAlive}
-        label="STRIKE"
+        label={props.avatar.attackName.toUpperCase()}
         lastAttackTime={props.avatar.lastAttackTime}
         tint="self"
       />
 
-      <div className={statusRow}>
-        {STUB_BUFFS.map((buff) => (
-          <StatusPill key={buff} kind="buff" name={buff} />
-        ))}
-        {STUB_DEBUFFS.map((debuff) => (
-          <StatusPill key={debuff} kind="debuff" name={debuff} />
-        ))}
-      </div>
+      <EffectPills effects={props.avatar.effects} />
 
       <div className={abilityRow}>
-        {STUB_ABILITY_SLOTS.map((slot) => (
+        {ABILITY_SLOTS.map((slot) => (
           <div className={abilitySlot} key={slot} />
         ))}
       </div>

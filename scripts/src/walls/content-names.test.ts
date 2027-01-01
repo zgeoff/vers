@@ -35,6 +35,13 @@ test('#dropContent leaves out what refers to an entry that went, and keeps a mer
   });
 });
 
+test("#dropContent leaves out the title of an effect that went, and no other effect's", () => {
+  const frost = { id: 'frost', title: 'Frost', kind: 'debuff' };
+  const content = { effects: [{ id: 'flame', title: 'Flame', kind: 'debuff' }, frost] };
+
+  expect(dropContent(content, ['flame'])).toStrictEqual({ effects: [frost] });
+});
+
 test('#pickContentLines lists each line that holds the name, with its place', () => {
   const source = '{\n  "group": "flame",\n  "stat": "flame/power",\n  "name": "flames"\n}';
 

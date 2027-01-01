@@ -42,7 +42,7 @@ async function setupTest() {
   const winGear = async (during?: () => Promise<void>) => {
     await page.getByRole('textbox', { name: 'Name' }).fill('Sage');
     await page.getByRole('button', { name: 'Create Avatar' }).click();
-    await page.getByRole('link', { name: 'Click to start' }).click();
+    await page.getByRole('link', { name: 'Clear the waves' }).click();
     await page.getByText('0 of 2 waves cleared').waitFor();
 
     await during?.();
@@ -115,7 +115,7 @@ test('it wears a sword that it won during a fight, hits harder in the next, and 
 
   // the map shows before the run has ended, and a start that names the old fight is refused
   await reopened.getByRole('link', { name: 'Engage' }).waitFor({ state: 'hidden' });
-  await reopened.getByRole('link', { name: 'Click to start' }).click();
+  await reopened.getByRole('link', { name: 'Clear the waves' }).click();
   await reopened.getByRole('button', { name: 'END RUN' }).waitFor();
   await reopened.getByRole('link', { name: 'Avatar', exact: true }).click();
 

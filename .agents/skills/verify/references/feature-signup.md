@@ -11,8 +11,9 @@ account this one makes for each feature that needs a login.
 - Code step: six code boxes. A code typed into the first box fills all six.
 - Profile: `/onboarding` takes a username, a name, a password twice, the terms checkbox and
   "Remember me", which starts ticked. "Create an Account" stores the user and signs in.
-- After the profile: a sign-up that began at the game's "Sign in" ends at `/play`. Any other opens a
-  page of the original game, which `local` doesn't run, so it shows "Something went wrong".
+- After the profile: a sign-up that began at the game's "Sign in", or at a path with
+  `redirect=/play`, ends at `/play`. Any other opens a page of the original game, which `local`
+  doesn't run, so it shows "Something went wrong".
 - First avatar: `/play` opens on a form that takes a name and an economy mode, Trade or Self-Found.
   "Create Avatar" opens the map, with a `Switch avatar (<name>)` link in the game's navigation.
 
@@ -54,7 +55,7 @@ Name the first avatar, and wait for the map:
 ```wringer
 bun verify browser type --role textbox --name Name --value Wvheron
 bun verify browser click --role button --name "Create Avatar"
-bun verify browser snapshot --until-text "Click to start"
+bun verify browser snapshot --until-text "Clear the waves"
 ```
 
 To show the account and its avatar exist beyond the page, read their rows before and after. Each

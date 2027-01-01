@@ -12,6 +12,7 @@ const line = "export { createAmbush } from '../test-utils/ambush/index';\n";
 
 const activity = {
   id: 'map-ambush',
+  title: 'Ambush',
   startCostMs: 1000,
   maximumMs: 1_800_000,
   encounter: { kind: 'ambush', afterMs: 3000, size: 2 },

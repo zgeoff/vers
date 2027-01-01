@@ -69,10 +69,14 @@ export interface SignOutEnd {
   readonly step: 'ending' | 'failed' | 'leaving';
 }
 
-// where the avatar is on the map, from its save alone
-export interface CurrentRun {
+// a fight of this kind, on this node of the map
+export interface AskedRun {
   readonly nodeID: string;
+  readonly activityID: string;
+}
 
+// where the avatar is on the map, from its save alone
+export interface CurrentRun extends AskedRun {
   // null between two fights of a repeat
   readonly stageID: string | null;
 }
@@ -83,6 +87,9 @@ export interface ShownHit {
   readonly stageID: string;
   readonly atMs: number;
   readonly to: string;
+
+  // the effect that took the life, or null for the hit of a skill
+  readonly effect: string | null;
   readonly lostMilli: number;
 
   // its place beside the other hits on the same fighter

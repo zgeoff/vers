@@ -5,6 +5,7 @@
     "activities": [
       {
         "id": "map-fight",
+        "title": "Clear the waves",
         "startCostMs": 5000,
         "maximumMs": 1800000,
         "encounter": {
@@ -75,6 +76,13 @@
         "name": "bleeding/chance",
         "title": "bleeding chance",
         "unit": "chance"
+      }
+    ],
+    "effects": [
+      {
+        "id": "bleeding",
+        "title": "Bleeding",
+        "kind": "debuff"
       }
     ],
     "items": {

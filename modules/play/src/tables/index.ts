@@ -9,6 +9,7 @@ import { createAvatars } from './create-avatars';
 import { createPlay, replaceRewardGeneration } from './create-play';
 import { createReports } from './create-reports';
 import { wipeAvatars } from './wipe-avatars';
+import { wipeForEffects } from './wipe-for-effects';
 import { wipeForGear } from './wipe-for-gear';
 import { wipeForGroups } from './wipe-for-groups';
 import { wipeForHits } from './wipe-for-hits';
@@ -36,6 +37,7 @@ export const gameShape = {
     wipeForHits,
     addReleasedContent,
     wipeForGroups,
+    wipeForEffects,
   ],
   onRestore: (all, copiedAtMs?: number) => {
     replaceRewardGeneration(all);

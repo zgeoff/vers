@@ -14,12 +14,13 @@ const view = css({
   width: 'full',
 });
 
-// A wave holds at most six enemies, so each plate is capped at a sixth of the row (minus the five
-// gaps between six) and the group centres — a short wave stays plate-sized instead of stretching.
+// Each plate is capped at a sixth of the row (minus the five gaps between six) and the group centres,
+// so a few enemies stay plate-sized instead of stretching. More than fit at a readable width wrap.
 const encounterRow = css({
-  '& > *': { flex: '1', maxWidth: '[calc((100% - 3.75rem) / 6)]', minWidth: '0' },
+  '& > *': { flex: '1', maxWidth: '[calc((100% - 3.75rem) / 6)]', minWidth: '[min(110px, 100%)]' },
   alignItems: 'stretch',
   display: 'flex',
+  flexWrap: 'wrap',
   gap: '3',
   justifyContent: 'center',
 });

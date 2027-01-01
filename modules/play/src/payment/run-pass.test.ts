@@ -39,6 +39,7 @@ function setupTest(role: 'opens' | 'closes' = 'closes', keyAvailable = true) {
           skills: [{ id: 'weapon', title: 'Swing', leastMilli: 1, mostMilli: 1, attackMs: 1 }],
         },
         stats: [],
+        effects: [],
         activities: [],
         items: { rarities: [], bases: [], affixes: [], crafts: [] },
         counted: [],

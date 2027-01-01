@@ -39,8 +39,10 @@ export function LastFightPanel(props: Readonly<LastFightPanelProps>) {
           {match(outcome.kind)
             .with('cleared', () => 'Encounter cleared')
             .with('fell', () => 'Your avatar fell')
+            .with('stopped', () => 'The fight ran too long and was stopped')
             .exhaustive()}
         </Text>
+        {outcome.ending !== null && <Text>{outcome.ending}</Text>}
         {outcome.xp !== null && <Text bold>{formatXP(outcome.xp)}</Text>}
       </div>
       <FightRewards emptyText="No drops this time." rewards={outcome.rewards} />

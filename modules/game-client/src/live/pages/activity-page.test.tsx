@@ -21,7 +21,9 @@ test('it shows a fight that only this device knows of', async () => {
   const enemy = await game.findByText('Grey wolf');
 
   expect(enemy).toBeInTheDocument();
-  expect(game.getByText('0 of 2 waves cleared · 1 enemy left')).toBeInTheDocument();
+  expect(game.getByText('Clear the waves')).toBeInTheDocument();
+  expect(game.getByText('0 of 2 waves cleared · 4 enemies left')).toBeInTheDocument();
+  expect(game.getByText('SWING')).toBeInTheDocument();
   expect(game.getByText('+5 XP')).toBeInTheDocument();
 });
 
@@ -78,6 +80,12 @@ test('it says between two fights that the next one starts, and what the last one
   stub.writeSave(
     buildMockFightingAvatar({
       tipEntryID: 'next',
+      core: {
+        shape: 2,
+        xp: 0,
+        playedMs: 0,
+        openStage: { id: '0_0:1:0', activityID: 'map-fight' },
+      },
       openStage: {
         entryID: 'next',
         stageID: '0_0:1:0',
@@ -108,7 +116,7 @@ test('it says between two fights that the next one starts, and what the last one
   const gold = await last.findByText('7 × gold');
 
   await waitFor(() => {
-    expect(wait).toHaveTextContent('0 of 2 waves cleared · 1 enemy left');
+    expect(wait).toHaveTextContent('0 of 2 waves cleared · 4 enemies left');
   });
 
   expect(callsBefore).toBe(0);
@@ -243,7 +251,7 @@ test('it says that a lost fight waits to be sent, and offers it again', async ()
 
   await game.findByRole('heading', { name: 'Engagement' });
 
-  stub.send(buildMockFrame({ end: 'defeated', closeID: 'close' }));
+  stub.send(buildMockFrame({ activityID: 'map-holdout', end: 'defeated', closeID: 'close' }));
 
   await game.findByText('Grey wolf');
 
@@ -278,7 +286,7 @@ test('it says that a lost fight waits to be sent, and offers it again', async ()
     [
       {
         avatarID: 'sage',
-        run: { kind: 'start', activityID: 'map-fight', nodeID: '0_0' },
+        run: { kind: 'start', activityID: 'map-holdout', nodeID: '0_0' },
         leavesStageID: null,
       },
     ],

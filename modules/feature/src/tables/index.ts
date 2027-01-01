@@ -2,6 +2,7 @@ import type { FileShape } from '@vers/sqlite';
 import { createFeatureReports } from './create-feature-reports';
 import { createRemovals } from './create-removals';
 import { wipeAvatars } from './wipe-avatars';
+import { wipeForEffects } from './wipe-for-effects';
 import { wipeForGear } from './wipe-for-gear';
 import { wipeForGroups } from './wipe-for-groups';
 import { wipeForHits } from './wipe-for-hits';
@@ -33,6 +34,7 @@ export const featuresShape = {
     wipeForTitles,
     wipeForHits,
     wipeForGroups,
+    wipeForEffects,
   ],
   onRestore: null,
 } as const satisfies FileShape;

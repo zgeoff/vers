@@ -20,11 +20,14 @@ export function EndedRun(props: Readonly<EndedRunProps>) {
     return <RunOutcomePanel {...panelProps} outcome={{ kind: 'refused' }} />;
   }
 
+  const isCompleted = outcome.kind === RunOutcomeKind.Completed;
+
   return (
     <RunOutcomePanel
       {...panelProps}
       outcome={{
-        kind: outcome.kind === RunOutcomeKind.Completed ? 'cleared' : 'fell',
+        ending: isCompleted ? 'Every wave is down' : null,
+        kind: isCompleted ? 'cleared' : 'fell',
         rewards: toRunRewards(query),
         xp: outcome.xp,
       }}

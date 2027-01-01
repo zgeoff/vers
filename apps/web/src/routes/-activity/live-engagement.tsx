@@ -40,7 +40,9 @@ export function LiveEngagement(props: Readonly<LiveEngagementProps>) {
 
 function toAvatarUnit(avatar: AvatarSnapshot): FightUnit {
   return {
+    attackName: 'Strike',
     attackSpeed: toAttacksPerSecond(avatar.mainHandAttack?.speedPerMille ?? 0),
+    effects: [],
     hits: [],
     id: avatar.id,
     isAlive: avatar.isAlive,
@@ -54,7 +56,9 @@ function toAvatarUnit(avatar: AvatarSnapshot): FightUnit {
 
 function toEnemyUnit(enemy: EnemySnapshot): FightUnit {
   return {
+    attackName: 'Attack',
     attackSpeed: toAttacksPerSecond(enemy.primaryAttack.speedPerMille),
+    effects: [],
     hits: [],
     id: enemy.id,
     isAlive: enemy.isAlive,

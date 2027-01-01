@@ -1,8 +1,8 @@
 {
-  "playFormat": 10,
+  "playFormat": 11,
   "results": {
     "shape": 6,
-    "lowestAppNumber": 9,
+    "lowestAppNumber": 10,
     "chains": [
       {
         "input": {
@@ -82,6 +82,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -108,6 +109,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -405,6 +413,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -431,6 +440,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -708,6 +724,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -734,6 +751,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -1004,6 +1028,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -1030,6 +1055,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -1307,6 +1339,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -1316,6 +1349,13 @@
                   "waveSizeMin": 1,
                   "waveSizeMax": 1
                 }
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "stats": [
@@ -1589,6 +1629,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -1615,6 +1656,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -1892,6 +1940,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -1918,6 +1967,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -2195,6 +2251,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -2221,6 +2278,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -2498,6 +2562,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -2524,6 +2589,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -2801,6 +2873,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -2827,6 +2900,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -3104,6 +3184,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Hold out",
                 "startCostMs": 5000,
                 "maximumMs": 60000,
                 "encounter": {
@@ -3128,6 +3209,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -3405,6 +3493,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Hold out",
                 "startCostMs": 5000,
                 "maximumMs": 60000,
                 "encounter": {
@@ -3429,6 +3518,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -3706,6 +3802,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Hold out",
                 "startCostMs": 5000,
                 "maximumMs": 60000,
                 "encounter": {
@@ -3730,6 +3827,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -4019,6 +4123,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -4045,6 +4150,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -4325,6 +4437,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -4351,6 +4464,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -4640,6 +4760,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -4666,6 +4787,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -4963,6 +5091,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -4989,6 +5118,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -5338,6 +5474,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -5364,6 +5501,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -5698,6 +5842,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -5724,6 +5869,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -6006,6 +6158,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -6032,6 +6185,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -6292,6 +6452,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -6318,6 +6479,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -6581,6 +6749,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -6607,6 +6776,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -6879,6 +7055,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -6905,6 +7082,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -7186,6 +7370,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -7212,6 +7397,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -7469,6 +7661,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -7495,6 +7688,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -7760,6 +7960,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -7786,6 +7987,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -8051,6 +8259,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -8077,6 +8286,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -8329,6 +8545,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -8355,6 +8572,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -8644,6 +8868,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -8670,6 +8895,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -8932,6 +9164,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -8958,6 +9191,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -9232,6 +9472,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -9258,6 +9499,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -9523,6 +9771,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -9549,6 +9798,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -9885,6 +10141,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -9911,6 +10168,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -10262,6 +10526,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -10288,6 +10553,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -10614,6 +10886,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -10640,6 +10913,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -10978,6 +11258,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -11004,6 +11285,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -11325,6 +11613,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -11351,6 +11640,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -11674,6 +11970,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -11700,6 +11997,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {
@@ -11979,6 +12283,7 @@
             "activities": [
               {
                 "id": "map-fight",
+                "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
                 "encounter": {
@@ -12005,6 +12310,13 @@
                 "name": "bleeding/chance",
                 "title": "bleeding chance",
                 "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
               }
             ],
             "items": {

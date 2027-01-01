@@ -168,6 +168,7 @@
                               "properties": {
                                 "kind": { "type": "string", "const": "frame" },
                                 "stageID": { "type": "string", "minLength": 1 },
+                                "activityID": { "type": "string", "minLength": 1 },
                                 "frame": {
                                   "type": "object",
                                   "properties": {
@@ -178,8 +179,16 @@
                                     },
                                     "encounter": {
                                       "type": "object",
-                                      "properties": { "progress": { "type": "string" } },
-                                      "required": ["progress"],
+                                      "properties": {
+                                        "progress": { "type": "string" },
+                                        "enemiesLeft": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "win": { "type": ["string", "null"] }
+                                      },
+                                      "required": ["progress", "enemiesLeft", "win"],
                                       "additionalProperties": false
                                     },
                                     "fighters": {
@@ -311,6 +320,15 @@
                                   "additionalProperties": false
                                 },
                                 "end": { "type": "string", "enum": ["defeated", "running", "won"] },
+                                "cause": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": ["death", "event-limit", "time-limit"]
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
                                 "closeID": {
                                   "anyOf": [
                                     { "type": "string", "minLength": 1 },
@@ -324,18 +342,33 @@
                                     "properties": {
                                       "by": { "type": "string", "minLength": 1 },
                                       "to": { "type": "string", "minLength": 1 },
+                                      "effect": {
+                                        "anyOf": [
+                                          { "type": "string", "minLength": 1 },
+                                          { "type": "null" }
+                                        ]
+                                      },
                                       "lostMilli": {
                                         "type": "integer",
                                         "minimum": -9007199254740991,
                                         "maximum": 9007199254740991
                                       }
                                     },
-                                    "required": ["by", "to", "lostMilli"],
+                                    "required": ["by", "to", "effect", "lostMilli"],
                                     "additionalProperties": false
                                   }
                                 }
                               },
-                              "required": ["kind", "stageID", "frame", "end", "closeID", "hits"],
+                              "required": [
+                                "kind",
+                                "stageID",
+                                "activityID",
+                                "frame",
+                                "end",
+                                "cause",
+                                "closeID",
+                                "hits"
+                              ],
                               "additionalProperties": false
                             },
                             {
@@ -806,9 +839,17 @@
                       "type": "object",
                       "properties": {
                         "contentVersion": { "type": "string", "minLength": 1 },
-                        "activityIDs": {
+                        "activities": {
                           "type": "array",
-                          "items": { "type": "string", "minLength": 1 }
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "activityID": { "type": "string", "minLength": 1 },
+                              "title": { "type": "string", "minLength": 1 }
+                            },
+                            "required": ["activityID", "title"],
+                            "additionalProperties": false
+                          }
                         },
                         "titles": {
                           "type": "array",
@@ -836,6 +877,19 @@
                               "unit": { "type": "string", "enum": ["chance", "points"] }
                             },
                             "required": ["stat", "title", "unit"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "effects": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "effectID": { "type": "string", "minLength": 1 },
+                              "title": { "type": "string", "minLength": 1 },
+                              "kind": { "type": "string", "enum": ["buff", "debuff"] }
+                            },
+                            "required": ["effectID", "title", "kind"],
                             "additionalProperties": false
                           }
                         },
@@ -885,9 +939,10 @@
                       },
                       "required": [
                         "contentVersion",
-                        "activityIDs",
+                        "activities",
                         "titles",
                         "stats",
+                        "effects",
                         "skills",
                         "slots"
                       ],

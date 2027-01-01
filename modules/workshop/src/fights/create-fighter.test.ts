@@ -220,6 +220,7 @@ test('it plays enemies that keep arriving, and adds up what each of them did', (
     activities: [
       {
         id: 'holdout',
+        title: 'Hold out',
         maximumMs: 6000,
         startCostMs: 0,
         encounter: { kind: 'arrivals', everyMs: 2000, lastsMs: 6000 },

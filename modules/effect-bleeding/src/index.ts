@@ -11,7 +11,7 @@ export function createBleeding() {
   return defineEffect<'bleeding', Wound>({
     id: 'bleeding',
     stats: ['bleeding/chance', 'bleeding/damage'],
-    start: { by: '', tickMilli: 0, ticksLeft: 0 },
+    start: buildClosedWound(),
     react: (wound, event, view) => {
       if (event.kind === 'woke') {
         return tick(wound, view);
@@ -34,12 +34,19 @@ export function createBleeding() {
   });
 }
 
+// an effect shows on a fighter only while its state differs from this one
+function buildClosedWound(): Wound {
+  return { by: '', tickMilli: 0, ticksLeft: 0 };
+}
+
 function tick(wound: Wound, view: FightView): Answer<Wound> {
-  const state = { ...wound, ticksLeft: wound.ticksLeft - 1 };
+  const ticksLeft = wound.ticksLeft - 1;
 
   const moves = [
     { kind: 'hurt', to: view.self, by: wound.by, amountMilli: wound.tickMilli },
   ] as const;
 
-  return state.ticksLeft > 0 ? { state, moves, wakeAfterUs: 500_000 } : { state, moves };
+  return ticksLeft > 0
+    ? { state: { ...wound, ticksLeft }, moves, wakeAfterUs: 500_000 }
+    : { state: buildClosedWound(), moves };
 }

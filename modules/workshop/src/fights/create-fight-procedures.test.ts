@@ -144,7 +144,7 @@ test('it bounds win share and drop rate when every fight times out', async () =>
     activities: ctx.content.activities.slice(0, 1).map((activity) => {
       const encounter = activity.encounter;
 
-      return { id: 'short', startCostMs: 990, maximumMs: 10, encounter };
+      return { id: 'short', title: 'Short', startCostMs: 990, maximumMs: 10, encounter };
     }),
   };
 
@@ -242,7 +242,7 @@ test('it withholds comparisons of winning figures when neither build won', async
     activities: ctx.content.activities.slice(0, 1).map((activity) => {
       const encounter = activity.encounter;
 
-      return { id: 'short', startCostMs: 990, maximumMs: 10, encounter };
+      return { id: 'short', title: 'Short', startCostMs: 990, maximumMs: 10, encounter };
     }),
   };
 

@@ -113,7 +113,7 @@ function AvatarActivity(props: Readonly<{ avatar: ShownAvatar }>) {
           address.replace('/explore');
         }}
         onRetry={() => {
-          startRun.start(outcome.nodeID);
+          startRun.start(outcome);
         }}
         outcome={outcome}
       />

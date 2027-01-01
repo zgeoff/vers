@@ -21,6 +21,7 @@ export function buildStarterContent(): ContentDocument {
     },
     avatar: { lines: [{ stat: 'fight/life', amount: 200_000, perLevel: 20_000 }] },
     activities: [],
+    effects: [],
     stats: [
       { name: 'fight/damage', title: 'damage', unit: 'points' },
       { name: 'fight/life', title: 'life', unit: 'points' },

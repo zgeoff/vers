@@ -1,6 +1,6 @@
 import type { ShownStatus } from '@vers/device-contract';
 import { create } from 'zustand';
-import type { AvatarChoice, FrameItem, ShownHit, SignOutEnd } from '../types';
+import type { AskedRun, AvatarChoice, FrameItem, ShownHit, SignOutEnd } from '../types';
 import type { Swings } from './update-swings';
 
 interface PlayState {
@@ -33,8 +33,8 @@ interface PlayState {
   // the hits whose numbers float over that frame
   readonly hits: ReadonlyArray<ShownHit>;
 
-  // the node where the player asked for a fight that hasn't begun, which no step back does
-  readonly startNodeID: string | null;
+  // the fight that the player asked for and that hasn't begun, which no step back does
+  readonly askedRun: AskedRun | null;
 
   // the node whose fight the player has already been taken to
   readonly engagedNodeID: string | null;
@@ -57,7 +57,7 @@ export const usePlayStore = create<PlayState>()(() => ({
   swings: new Map(),
   closedAt: new Map(),
   hits: [],
-  startNodeID: null,
+  askedRun: null,
   engagedNodeID: null,
   rosterNews: null,
   signOut: null,

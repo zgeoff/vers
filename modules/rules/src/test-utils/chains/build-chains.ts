@@ -50,6 +50,7 @@ export function buildChains(): ReadonlyArray<SharedChain> {
     activities: [
       {
         id: 'map-fight',
+        title: 'Hold out',
         startCostMs: 5000,
         maximumMs: 60_000,
         encounter: { kind: 'arrivals', everyMs: 2000, lastsMs: 9000 },
@@ -214,6 +215,7 @@ export function buildChains(): ReadonlyArray<SharedChain> {
         ...buildStarterContent(),
         activities: withWaves(content, { waveCountMin: 1, waveCountMax: 1 }).activities,
         stats: content.stats,
+        effects: content.effects,
         items: content.items,
         drops: [
           {

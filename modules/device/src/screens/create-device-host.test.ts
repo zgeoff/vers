@@ -95,8 +95,8 @@ test('it shows a page its stage and the hits of the fight that it plays', async 
       kind: 'frame',
       stageID: '0_0:0:0',
       hits: [
-        { by: 'group-0-enemy-0', to: 'avatar-0', lostMilli: 10_000 },
-        { by: 'avatar-0', to: 'group-0-enemy-0', lostMilli: 15_000 },
+        { by: 'group-0-enemy-0', to: 'avatar-0', effect: null, lostMilli: 10_000 },
+        { by: 'avatar-0', to: 'group-0-enemy-0', effect: null, lostMilli: 15_000 },
       ],
     },
   });
@@ -161,12 +161,14 @@ test('it shows the killing blow once the end of the fight is saved, and then the
     last: {
       kind: 'frame',
       stageID: '0_0:0:0',
+      activityID: 'map-fight',
       frame: expect.objectContaining({ atMs: 2501 }),
       end: 'won',
+      cause: null,
       closeID: avatar?.play.tipEntryID ?? null,
       hits: [
-        { by: 'group-1-enemy-0', to: 'avatar-0', lostMilli: 10_000 },
-        { by: 'avatar-0', to: 'group-1-enemy-0', lostMilli: 15_000 },
+        { by: 'group-1-enemy-0', to: 'avatar-0', effect: null, lostMilli: 10_000 },
+        { by: 'avatar-0', to: 'group-1-enemy-0', effect: null, lostMilli: 15_000 },
       ],
     },
     openStage: null,
@@ -262,7 +264,7 @@ test('it reads the titles of the content, and what the avatar can start', async 
 
   expect(content).toStrictEqual({
     contentVersion: '1',
-    activityIDs: ['map-fight'],
+    activities: [{ activityID: 'map-fight', title: 'Clear the waves' }],
     titles: [
       { kind: 'enemy', name: 'wolf', title: 'Wolf' },
       { kind: 'rarity', name: 'common', title: 'Common' },
@@ -278,6 +280,7 @@ test('it reads the titles of the content, and what the avatar can start', async 
       { kind: 'counted', name: 'wolf-claw', title: 'Wolf claw' },
     ],
     stats: saved.stats.map((stat) => ({ stat: stat.name, title: stat.title, unit: stat.unit })),
+    effects: [{ effectID: 'bleeding', title: 'Bleeding', kind: 'debuff' }],
     skills: [
       {
         skillID: 'weapon',
@@ -331,6 +334,7 @@ test("it reads an open fight's titles and skills, and what the newest version st
             activities: [],
             encounter: { ...content.encounter, archetypes: [] },
             stats: [{ name: 'fight/damage', title: 'old damage', unit: 'points' } as const],
+            effects: [{ id: 'bleeding', title: 'Old bleeding', kind: 'debuff' } as const],
             items: { ...content.items, rarities: [], bases: [], affixes: [] },
             counted: [{ name: 'old-claw', title: 'Old claw', trades: true, most: 10 }],
             gear: {
@@ -356,7 +360,7 @@ test("it reads an open fight's titles and skills, and what the newest version st
   expect({ content, build: avatar?.build }).toStrictEqual({
     content: {
       contentVersion: '0',
-      activityIDs: ['map-fight'],
+      activities: [{ activityID: 'map-fight', title: 'Clear the waves' }],
       titles: [
         { kind: 'counted', name: 'old-claw', title: 'Old claw' },
         { kind: 'enemy', name: 'wolf', title: 'Wolf' },
@@ -378,6 +382,7 @@ test("it reads an open fight's titles and skills, and what the newest version st
           .filter((stat) => stat.name !== 'fight/damage')
           .map((stat) => ({ stat: stat.name, title: stat.title, unit: stat.unit })),
       ],
+      effects: [{ effectID: 'bleeding', title: 'Old bleeding', kind: 'debuff' }],
       skills: [
         { skillID: 'old-swing', title: 'Old swing', leastMilli: 1, mostMilli: 1, attackMs: 1 },
       ],

@@ -93,6 +93,7 @@ async function setupTest() {
         },
         avatar: { lines: [] },
         stats: [],
+        effects: [],
         activities: [],
         items: { rarities: [], bases: [], affixes: [], crafts: [] },
         counted: [],

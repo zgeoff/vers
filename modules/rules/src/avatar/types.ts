@@ -206,6 +206,9 @@ export interface CloseStageBody {
 
 export interface ActivityPolicy {
   readonly id: string;
+
+  // what the player picks it by
+  readonly title: string;
   readonly startCostMs: number;
   readonly maximumMs: number;
   readonly encounter: EncounterPolicy;
@@ -257,6 +260,7 @@ export interface ContentDocument {
   readonly avatar: { readonly lines: ReadonlyArray<AvatarLine> };
   readonly activities: ReadonlyArray<ActivityPolicy>;
   readonly stats: ReadonlyArray<StatContent>;
+  readonly effects: ReadonlyArray<EffectContent>;
   readonly items: ItemContent;
   readonly gear: GearContent;
   readonly counted: ReadonlyArray<CountedContent>;
@@ -270,6 +274,15 @@ export interface StatContent {
 
   // thousandths of a point, or millionths of a chance
   readonly unit: 'chance' | 'points';
+}
+
+// how a screen shows an effect on a fighter that has it
+export interface EffectContent {
+  readonly id: string;
+  readonly title: string;
+
+  // whether it helps its fighter or harms it
+  readonly kind: 'buff' | 'debuff';
 }
 
 export interface AvatarLine extends StatLine {

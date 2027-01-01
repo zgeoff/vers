@@ -231,6 +231,7 @@ test('it fails a place whose fights reach the longest time, and shows no figures
 
   const short = {
     id: 'short',
+    title: 'Short',
     startCostMs: 0,
     maximumMs: 10,
     encounter: {
@@ -268,6 +269,7 @@ test('it lists the failed places in the order of the content, whatever failed in
 
   const short = {
     id: 'short',
+    title: 'Short',
     startCostMs: 0,
     maximumMs: 10,
     encounter: {
@@ -378,7 +380,9 @@ test('it refuses to publish when new rules go live during the check', async () =
 
   ctx.loads.during = ctx.releaseRules;
 
-  await expect(ctx.client.content.publish({ content: ctx.content })).rejects.toMatchObject({
+  const content = { ...ctx.content, activities: ctx.content.activities.slice(0, 1) };
+
+  await expect(ctx.client.content.publish({ content })).rejects.toMatchObject({
     code: 'VERSION_REPLACED',
     data: { live: '2' },
   });

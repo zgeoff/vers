@@ -17,6 +17,7 @@ export function useFightOutcome(avatar: ShownAvatar, outcome: RunOutcome): Fight
 
   return {
     kind: outcome.kind,
+    ending: outcome.ending,
     xp: outcome.xp ?? reward?.xp ?? null,
     rewards:
       outcome.state === 'paid'

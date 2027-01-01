@@ -1,11 +1,10 @@
 import { Sigil } from '@vers/design-system';
 import { css, cx } from '@vers/styled-system/css';
+import { EffectPills } from './effect-pills';
 import { HitNumbers } from './hit-numbers';
 import { LifeReadout } from './life-readout';
 import { SwingBar } from './swing-bar';
 import type { FightUnit } from './types';
-
-const STUB_RARITY = 'normal' as const;
 
 const plate = css({
   backgroundColor: 'bg.panel',
@@ -26,7 +25,6 @@ const deadPlate = css({
 
 const header = css({
   alignItems: 'center',
-  color: 'accent.rarity.normal',
   display: 'flex',
   fontFamily: 'mono',
   fontSize: '2xs',
@@ -75,21 +73,21 @@ export function EnemyUnitPlate(props: Readonly<EnemyUnitPlateProps>) {
   return (
     <div className={cx(plate, !props.enemy.isAlive && deadPlate)}>
       <div className={header}>
-        <span>{STUB_RARITY.toUpperCase()}</span>
+        <EffectPills effects={props.enemy.effects} />
         <span className={levelText}>LV {props.enemy.level}</span>
       </div>
       <div className={portrait}>
-        <Sigil tint={STUB_RARITY} />
+        <Sigil tint="normal" />
       </div>
       <div className={name}>{props.enemy.name}</div>
-      <LifeReadout life={props.enemy.life} maxLife={props.enemy.maxLife} tint={STUB_RARITY} />
+      <LifeReadout life={props.enemy.life} maxLife={props.enemy.maxLife} tint="normal" />
       <SwingBar
         attackSpeed={props.enemy.attackSpeed}
         elapsed={props.elapsed}
         isAlive={props.enemy.isAlive}
-        label="ATTACK"
+        label={props.enemy.attackName.toUpperCase()}
         lastAttackTime={props.enemy.lastAttackTime}
-        tint={STUB_RARITY}
+        tint="normal"
       />
       {props.enemy.isAlive ? null : <span className={defeatedOverlay}>DEFEATED</span>}
       <HitNumbers hits={props.enemy.hits} tint="dealt" />

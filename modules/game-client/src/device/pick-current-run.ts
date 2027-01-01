@@ -1,25 +1,25 @@
 import type { ShownAvatar } from '@vers/device-contract';
-import { isRecord } from '@zgeoff/std';
+import { z } from 'zod/mini';
 import type { CurrentRun } from './types';
+
+// The core belongs to the rules, and this is all that a screen reads of it. Only the core names the
+// kind of the open fight, and the stage of an avatar that came from the server.
+const coreSchema = z.object({
+  openStage: z.object({ id: z.string(), activityID: z.string() }),
+});
 
 // Where the avatar fights: the open stage, or what its plan starts next. Null when it stands still.
 export function pickCurrentRun(avatar: Pick<ShownAvatar, 'play'>): CurrentRun | null {
   const play = avatar.play;
-  const stageID = play.openStage ? (play.openStage.stageID ?? pickStageID(play.core)) : null;
 
-  if (stageID !== null) {
-    const [nodeID = ''] = stageID.split(':');
+  if (play.openStage !== null) {
+    const stage = coreSchema.parse(play.core).openStage;
+    const [nodeID = ''] = stage.id.split(':');
 
-    return { nodeID, stageID };
+    return { nodeID, activityID: stage.activityID, stageID: stage.id };
   }
 
-  return play.plan?.repeats ? { nodeID: play.plan.repeats.nodeID, stageID: null } : null;
-}
+  const repeats = play.plan?.repeats;
 
-// an avatar that came from the server names its open stage in its core alone
-function pickStageID(core: unknown): string | null {
-  const stage = isRecord(core) ? core['openStage'] : null;
-  const stageID = isRecord(stage) ? stage['id'] : null;
-
-  return typeof stageID === 'string' ? stageID : null;
+  return repeats ? { nodeID: repeats.nodeID, activityID: repeats.activityID, stageID: null } : null;
 }

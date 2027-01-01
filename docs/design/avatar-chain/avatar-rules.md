@@ -186,10 +186,18 @@ interface CloseStageBody {
 // content, one for each activity
 interface ActivityPolicy {
   readonly id: string;
+  readonly title: string; // what a player reads on the button that starts it, such as 'Hold out'
   readonly startCostMs: number; // the wait before a fight. The content sets it
   readonly maximumMs: number; // 1,800,000 to begin with, and never over 7,200,000
   // one arm for each kind of encounter, such as { kind: 'arrivals', everyMs: 4000, lastsMs: 60_000 }
   readonly encounter: EncounterPolicy;
+}
+
+// content, one for each effect that owns a stat in the content. The content check refuses content without it
+interface EffectContent {
+  readonly id: string;
+  readonly title: string; // what a player reads, such as 'Bleeding'
+  readonly kind: 'buff' | 'debuff'; // whether it helps its fighter or harms it
 }
 ```
 

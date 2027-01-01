@@ -1,5 +1,6 @@
 import type { Rules } from '@vers/rules';
-import type { ScreenFeed } from '../types';
+import { match } from 'ts-pattern';
+import type { ScreenFeed, ShownStage } from '../types';
 
 type Stage = ReturnType<Rules['createStage']>;
 
@@ -11,6 +12,7 @@ export interface PlayedStage {
   readonly avatarID: string;
   readonly openEntryID: string;
   readonly stageID: string;
+  readonly activityID: string;
 
   // the entry that closed it, null while it goes on
   readonly closeID: string | null;
@@ -35,22 +37,40 @@ export function createFrameFeed(screens: Pick<ScreenFeed, 'publishFrame'>) {
       const afterUs = Math.max(lastMs, frame.atMs - HIT_AGE_MS) * 1000;
 
       const hits = played.moments.flatMap((moment) =>
-        moment.kind === 'hit-finished' && moment.atUs > afterUs
-          ? [{ by: moment.hit.by, to: moment.hit.to, lostMilli: moment.lost.lostMilli }]
-          : [],
+        moment.atUs > afterUs ? buildHits(moment) : [],
       );
 
       last = { openEntryID: played.openEntryID, atMs: frame.atMs };
 
-      const end = played.fight.readOutcome().end;
+      const outcome = played.fight.readOutcome();
 
       screens.publishFrame(played.avatarID, {
         stageID: played.stageID,
+        activityID: played.activityID,
         frame,
-        end,
+        end: outcome.end,
+        cause: outcome.cause,
         closeID: played.closeID,
         hits,
       });
     },
   };
+}
+
+// What took life in this moment of the fight, if anything did. The hit of a skill has no effect.
+function buildHits(moment: StageMoment): ShownStage['hits'] {
+  return match(moment)
+    .with({ kind: 'hit-finished' }, (landed) => [
+      {
+        by: landed.hit.by,
+        to: landed.hit.to,
+        effect: null,
+        lostMilli: landed.lost.lostMilli,
+      },
+    ])
+    .with({ kind: 'hurt' }, (hurt) => [
+      { by: hurt.by, to: hurt.to, effect: hurt.effect, lostMilli: hurt.lost.lostMilli },
+    ])
+    .with({ kind: 'died' }, { kind: 'enemies-arrived' }, { kind: 'skill-used' }, () => [])
+    .exhaustive();
 }

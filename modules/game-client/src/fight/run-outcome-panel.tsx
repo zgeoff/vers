@@ -1,5 +1,6 @@
 import { Button, Heading, Text } from '@vers/design-system';
 import { css } from '@vers/styled-system/css';
+import { match } from 'ts-pattern';
 import { FightRewards } from './fight-rewards';
 import { formatXP } from './format-xp';
 import type { FightOutcome } from './types';
@@ -37,15 +38,24 @@ export function RunOutcomePanel(props: Readonly<RunOutcomePanelProps>) {
     );
   }
 
-  const isCleared = props.outcome.kind === 'cleared';
+  const ending = props.outcome.ending;
 
   return (
     <section className={panel} data-testid="run-outcome-panel">
-      <Heading level={2}>{isCleared ? 'Encounter cleared' : 'Your avatar fell'}</Heading>
+      <Heading level={2}>
+        {match(props.outcome.kind)
+          .with('cleared', () => 'Encounter cleared')
+          .with('fell', () => 'Your avatar fell')
+          .with('stopped', () => 'The fight ran too long')
+          .exhaustive()}
+      </Heading>
       <Text>
-        {isCleared
-          ? 'Every wave is down and the node is clear.'
-          : 'The run ended before the node was clear.'}
+        {ending !== null && `${ending}. `}
+        {match(props.outcome.kind)
+          .with('cleared', () => 'The node is clear.')
+          .with('fell', () => 'The run ended before the node was clear.')
+          .with('stopped', () => 'It was stopped before the node was clear.')
+          .exhaustive()}
       </Text>
       {props.outcome.xp !== null && <Text bold>{formatXP(props.outcome.xp)}</Text>}
       <Heading level={3}>Rewards</Heading>

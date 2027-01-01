@@ -24,6 +24,7 @@ export function updateHits(
         stageID: shown.stageID,
         atMs,
         to: landed.to,
+        effect: landed.effect,
         lostMilli: landed.lostMilli,
         lane: before ? before.lane + 1 : 0,
       });

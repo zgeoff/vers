@@ -42,6 +42,7 @@ const PAGE_FILES = [
   './e2e/journey-page.test.ts',
   './e2e/journey-copy.test.ts',
   './e2e/journey-gear.test.ts',
+  './e2e/journey-fights.test.ts',
 
   // each feature's own journeys, in a folder with its name
   ...new Bun.Glob('./e2e/*/*.test.ts').scanSync(),

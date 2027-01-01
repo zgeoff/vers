@@ -67,7 +67,7 @@ test('it signs up, plays a fight on the new game and is paid for it', async ({
 
     await page.getByRole('textbox', { name: 'Name' }).fill(buildAvatarName());
     await page.getByRole('button', { name: 'Create Avatar' }).click();
-    await page.getByRole('link', { name: 'Click to start' }).click();
+    await page.getByRole('link', { name: 'Clear the waves' }).click();
 
     // the next fight starts a second after a win, and the panel stays up through it
     const won = page.getByRole('region', { name: 'Last fight' });
@@ -162,7 +162,7 @@ test('it refuses no call of two accounts that play from one address', async ({
         await page.waitForURL(`${stack.webURL}/play/avatars/create`);
         await page.getByRole('textbox', { name: 'Name' }).fill(buildAvatarName());
         await page.getByRole('button', { name: 'Create Avatar' }).click();
-        await page.getByRole('link', { name: 'Click to start' }).click();
+        await page.getByRole('link', { name: 'Clear the waves' }).click();
 
         const won = page.getByText(/(?<waves>\d+) of \k<waves> waves cleared/u);
         const lost = page.getByRole('heading', { name: 'Your avatar fell' });
@@ -219,7 +219,7 @@ test('it turns on two-factor from the game, and a log-out on the account page en
     await page.getByRole('button', { name: 'Create Avatar' }).click();
 
     // the page opens the map once the avatar is saved, which would close a screen opened before it
-    await expect(page.getByRole('link', { name: 'Click to start' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Clear the waves' })).toBeVisible();
 
     await page.getByRole('link', { name: 'Settings' }).click();
     await page.getByRole('tab', { name: 'Game' }).click();

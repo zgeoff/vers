@@ -7,7 +7,11 @@ export type RunRewards =
   | { readonly kind: 'read'; readonly items: ReadonlyArray<ItemWords> };
 
 export interface FightOutcome {
-  readonly kind: 'cleared' | 'fell';
+  // a fight that ran too long is stopped
+  readonly kind: 'cleared' | 'fell' | 'stopped';
+
+  // how far the fight came, in its own words, or null when nothing says it
+  readonly ending: string | null;
 
   // null until it is known
   readonly xp: number | null;
@@ -17,6 +21,9 @@ export interface FightOutcome {
 export interface FightHit {
   readonly id: string;
   readonly amount: number;
+
+  // what an effect takes, tick by tick
+  readonly isSmall: boolean;
 
   // its place beside the other hits on the unit
   readonly lane: number;
@@ -31,6 +38,16 @@ export interface FightUnit {
   readonly isAlive: boolean;
   readonly attackSpeed: number;
   readonly lastAttackTime: number;
+
+  // what the swing bar calls the attack that it times
+  readonly attackName: string;
+
+  // the effects at work on the unit
+  readonly effects: ReadonlyArray<{
+    readonly id: string;
+    readonly title: string;
+    readonly kind: 'buff' | 'debuff';
+  }>;
 
   // the ones whose numbers still float
   readonly hits: ReadonlyArray<FightHit>;

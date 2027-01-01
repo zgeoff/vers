@@ -39,6 +39,9 @@ export interface EncounterKind<
 
   // what the player reads above the fight, such as "1 of 4 waves cleared"
   readonly formatProgress: (definition: Definition, state: State, now: EncounterClock) => string;
+
+  // what the player reads once the fight is won, with no full stop, such as "Every wave is down"
+  readonly formatWin: (definition: Definition) => string;
 }
 
 // the largest fight that a policy can give, so the content check can refuse one that is too large
@@ -75,4 +78,5 @@ interface EncounterStep extends Omit<EncounterAnswer<Json>, 'state'> {
 export interface Encounter {
   readonly pickNext: (now: EncounterClock) => EncounterStep;
   readonly formatProgress: (now: EncounterClock) => string;
+  readonly formatWin: () => string;
 }

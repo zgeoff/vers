@@ -64,6 +64,15 @@ export function buildContentSchema(
   );
 
   const titledStat = z.strictObject({ name: stat, title, unit: z.enum(['chance', 'points']) });
+
+  const effectIDs = new Set(effectStats.map((value) => getOwner(value)));
+
+  const effect = z.strictObject({
+    id: id.check(z.refine((value) => effectIDs.has(value))),
+    title,
+    kind: z.enum(['buff', 'debuff']),
+  });
+
   const lines = z.array(z.strictObject({ stat, amount: buildRange(-amount, amount) }));
 
   const enemy = z.strictObject({
@@ -131,6 +140,7 @@ export function buildContentSchema(
 
   const activity = z.strictObject({
     id,
+    title,
     startCostMs: buildRange(0),
     maximumMs: buildRange(1, 7_200_000),
     encounter: z.union(buildEncounterKinds().map((kind) => kind.buildPolicy())),
@@ -155,6 +165,7 @@ export function buildContentSchema(
       avatar: z.strictObject({ lines: avatarLines }),
       activities: z.array(activity),
       stats: z.array(titledStat),
+      effects: z.array(effect),
       items: z.strictObject({
         rarities,
         bases: z.array(base),
@@ -175,6 +186,7 @@ export function buildContentSchema(
           areItemsValid(content, solo) &&
           isGearValid(content) &&
           areStatsTitled(content) &&
+          areEffectsTitled(content) &&
           areDropsValid(content) &&
           matchesHistory(
             content,
@@ -198,6 +210,11 @@ function isDamageOrdered(
 
 function isUnique(values: ReadonlyArray<string>) {
   return new Set(values).size === values.length;
+}
+
+// the folder that a stat is named after, such as the effect that reads it
+function getOwner(stat: string) {
+  return stat.split('/')[0] ?? '';
 }
 
 // The opening entry of a stage also holds the avatar's build, its marks and its facts. Each slot adds
@@ -363,6 +380,20 @@ function areStatsTitled(content: ContentDocument) {
 
   return (
     isUnique(content.stats.map((stat) => stat.name)) && shown.every((line) => titled.has(line.stat))
+  );
+}
+
+// a player sees each effect that a stat of the content belongs to
+function areEffectsTitled(content: ContentDocument) {
+  const ids = content.effects.map((effect) => effect.id);
+
+  return (
+    isUnique(ids) &&
+    content.stats.every((stat) => {
+      const owner = getOwner(stat.name);
+
+      return owner === 'fight' || ids.includes(owner);
+    })
   );
 }
 

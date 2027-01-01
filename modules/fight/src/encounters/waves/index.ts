@@ -37,6 +37,7 @@ export function createWaves() {
 
       return `${cleared} of ${definition.groups.length} waves cleared`;
     },
+    formatWin: () => 'Every wave is down',
   });
 }
 

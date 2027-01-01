@@ -64,6 +64,19 @@ test('it sends the next wolf on time while the last one lives, and wins when the
   });
 });
 
+test('it says how long the avatar held out once it has won, and counts the wolves that still live', () => {
+  const ctx = setupTest();
+  const stage = createStage([], ctx.buildInput({}));
+
+  stage.advance(4500);
+
+  expect(stage.readSnapshot().encounter).toStrictEqual({
+    progress: '0 s left',
+    enemiesLeft: 3,
+    win: 'You held out for 4 s',
+  });
+});
+
 test('it starts only the new wolf, and leaves the others their place in their attack', () => {
   const ctx = setupTest();
   const stage = createStage([], ctx.buildInput({}));
@@ -96,7 +109,7 @@ test('it restarts the avatar when a wolf arrives and no other was living', () =>
 
   expect(stage.readSnapshot()).toStrictEqual({
     atMs: 1700,
-    encounter: { progress: '3 s left' },
+    encounter: { progress: '3 s left', enemiesLeft: 2, win: null },
     total: {
       xp: 1,
       drops: [{ enemy: 'wolf', count: 1 }],

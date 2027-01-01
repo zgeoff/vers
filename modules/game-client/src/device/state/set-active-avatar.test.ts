@@ -11,7 +11,7 @@ test('it drops the fight that was shown, and keeps where it ended, when another 
   setWatchedFrame(
     buildMockFrame({
       closeID: 'close',
-      hits: [{ by: 'avatar-0', to: 'group-0-enemy-0', lostMilli: 5000 }],
+      hits: [{ by: 'avatar-0', to: 'group-0-enemy-0', effect: null, lostMilli: 5000 }],
     }),
   );
 
@@ -29,7 +29,7 @@ test('it drops the fight that was shown, and keeps where it ended, when another 
     swings: new Map(),
     closedAt: new Map([['close', '0_0']]),
     hits: [],
-    startNodeID: null,
+    askedRun: null,
     rosterNews: null,
     engagedNodeID: null,
     signOut: null,

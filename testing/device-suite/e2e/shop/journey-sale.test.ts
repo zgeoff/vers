@@ -26,7 +26,7 @@ async function setupTest() {
   const winSword = async () => {
     await page.getByRole('textbox', { name: 'Name' }).fill('Sage');
     await page.getByRole('button', { name: 'Create Avatar' }).click();
-    await page.getByRole('link', { name: 'Click to start' }).click();
+    await page.getByRole('link', { name: 'Clear the waves' }).click();
     await page.getByText('0 of 2 waves cleared').waitFor();
     await page.getByRole('link', { name: 'Stash' }).click();
 
