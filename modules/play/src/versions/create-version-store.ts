@@ -1,10 +1,11 @@
 import type { ContentDocument } from '@vers/rules';
 import { isContentDocument } from '@vers/rules/contract';
-import type { SQLiteFile } from '@vers/sqlite';
+import type { SQLiteFile, Tx } from '@vers/sqlite';
 import invariant from 'tiny-invariant';
 import { play } from '../storage/play';
-import type { AddVersion, RulesSource, RulesVersion } from '../types';
+import type { AddVersion, ContentInput, RulesSource, RulesVersion } from '../types';
 import { measureGoodFor } from './measure-good-for';
+import { mergeContent } from './merge-content';
 import type { NextVersion, VersionHold } from './types';
 
 type Answer = Awaited<ReturnType<AddVersion>>;
@@ -59,13 +60,30 @@ export function createVersionStore(file: SQLiteFile, playFormat: number) {
       return null;
     }
 
-    const document: unknown = JSON.parse(row.document);
-
-    invariant(typeof document === 'object' && document && isContentDocument(document));
+    const document = parseDocument(row.document);
 
     contents.set(version, document);
 
     return document;
+  };
+
+  const readReleased = () => {
+    const [row] = file.read(play.selectFrom('play_released_content').select('document'));
+
+    return row ? parseDocument(row.document) : null;
+  };
+
+  // the content that an input puts live
+  const resolveContent = (input: ContentInput | null): ContentDocument | null => {
+    const live = readNewestContent();
+
+    if (!input || !live) {
+      return input?.document ?? live;
+    }
+
+    return input.kind === 'published'
+      ? input.document
+      : mergeContent({ base: readReleased(), live, released: input.document });
   };
 
   // null until the game holds a version that takes play
@@ -97,17 +115,14 @@ export function createVersionStore(file: SQLiteFile, playFormat: number) {
     playFormat,
     readContent,
     readNewestContent,
+    readReleased,
     readLive,
 
     // What the game's image adds at a start. A release adds each later file, so a restart never
-    // takes a live game back to its image. A new PLAY_FORMAT leaves no live version, and the
-    // published content stays.
+    // takes a live game back to its image. A new PLAY_FORMAT leaves no live version, so the image's
+    // content then goes over the published one, as a release's does.
     readFirst(image: Parameters<AddVersion>[0]): Parameters<AddVersion>[0] | null {
-      if (readLive()) {
-        return null;
-      }
-
-      return readNewest() ? { ...image, content: null } : image;
+      return readLive() ? null : image;
     },
 
     readRow,
@@ -153,7 +168,8 @@ export function createVersionStore(file: SQLiteFile, playFormat: number) {
         return newest ? { kind: 'stale', live: newest.number } : { kind: 'not-checked' };
       }
 
-      const content = input.content ?? (newest && readContent(newest.content_version));
+      const content = resolveContent(input.content);
+      const released = input.content?.kind === 'released' ? input.content.document : null;
       const fileHash = input.rulesFile?.hash ?? live?.file_hash;
       const saved = fileHash === undefined ? null : readRulesFile(fileHash);
       const source = input.rulesFile?.source ?? saved?.source;
@@ -179,7 +195,15 @@ export function createVersionStore(file: SQLiteFile, playFormat: number) {
         return { kind: 'unchanged', number: live.number };
       }
 
-      return { kind: 'next', fileHash, source, isNewFile: !saved, lowestAppNumber, content };
+      return {
+        kind: 'next',
+        fileHash,
+        source,
+        isNewFile: !saved,
+        lowestAppNumber,
+        content,
+        released,
+      };
     },
 
     writeVersion(next: NextVersion, nowMs: number): Extract<Answer, { kind: 'added' }> {
@@ -200,6 +224,10 @@ export function createVersionStore(file: SQLiteFile, playFormat: number) {
               document: JSON.stringify({ ...next.content, contentVersion }),
             }),
           );
+        }
+
+        if (next.released) {
+          writeReleased(tx, next.released);
         }
 
         if (next.isNewFile) {
@@ -235,9 +263,24 @@ export function createVersionStore(file: SQLiteFile, playFormat: number) {
       });
     },
 
+    // a release whose changes are live already still moves what the next one starts from
+    writeReleased(content: ContentDocument) {
+      file.run((tx) => {
+        writeReleased(tx, content);
+      });
+    },
+
     readCounted: (name: string) =>
       readNewestContent()?.counted.find((row) => row.name === name) ?? null,
   };
+}
+
+function parseDocument(text: string): ContentDocument {
+  const document: unknown = JSON.parse(text);
+
+  invariant(typeof document === 'object' && document && isContentDocument(document));
+
+  return document;
 }
 
 // the game gives each document its number, so the number that came with it says nothing
@@ -246,5 +289,16 @@ function isSameContent(left: ContentDocument, right: ContentDocument) {
 
   return (
     JSON.stringify({ ...left, contentVersion }) === JSON.stringify({ ...right, contentVersion })
+  );
+}
+
+function writeReleased(tx: Tx, content: ContentDocument) {
+  const document = JSON.stringify(content);
+
+  tx.all(
+    play
+      .insertInto('play_released_content')
+      .values({ id: 1, document })
+      .onConflict((conflict) => conflict.column('id').doUpdateSet({ document })),
   );
 }

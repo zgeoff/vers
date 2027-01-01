@@ -90,6 +90,7 @@
       "ChainLink",
       "ChainsAnswer",
       "ContentAnswer",
+      "ContentInput",
       "ContentStore",
       "CreateAvatarInput",
       "DeliverInput",
@@ -148,6 +149,7 @@
       "PublishedContent",
       "areEnemiesAlive",
       "collectPlaces",
+      "mergeContent",
       "openFight",
       "parseContent",
       "playContent",
@@ -163,6 +165,7 @@
       "ChainLink",
       "ChainsAnswer",
       "ContentAnswer",
+      "ContentInput",
       "ContentStore",
       "CreateAvatarInput",
       "DeliverInput",
@@ -214,7 +217,7 @@
       "WaitReason"
     ],
     "@vers/play/starting-content.json": [],
-    "@vers/play/tables": ["buildUpgradedContent", "gameShape"],
+    "@vers/play/tables": ["gameShape"],
     "@vers/feature": [
       "AvatarRows",
       "CallingAvatar",

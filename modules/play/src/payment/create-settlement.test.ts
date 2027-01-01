@@ -178,7 +178,11 @@ function setupTest() {
     news: { versions: [], marks: [], askAgainMs: null },
     replies,
     retries,
-    image: { checkedAgainst: null, rulesFile, content },
+    image: {
+      checkedAgainst: null,
+      rulesFile,
+      content: { kind: 'released' as const, document: content },
+    },
     avatarID,
     makeAvatar,
     made,

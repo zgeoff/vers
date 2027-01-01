@@ -1,7 +1,7 @@
 import { createAccountsClient } from '@vers/accounts-http';
 import { createKeysClient } from '@vers/keys-http';
 import { startGame } from '@vers/play';
-import type { AddVersion } from '@vers/play';
+import type { ContentInput } from '@vers/play';
 import { gameShape } from '@vers/play/tables';
 import { createReplayClient } from '@vers/replay-http';
 import {
@@ -26,7 +26,7 @@ import { faucets } from './faucets.generated';
 
 const DAY_LIMIT_MS = 86_400_000;
 
-type Content = NonNullable<Parameters<AddVersion>[0]['content']>;
+type Content = ContentInput['document'];
 
 type Limits = Parameters<typeof startGame>[0]['limits'];
 
@@ -81,7 +81,10 @@ export function main(
       });
 
       try {
-        const result = await game.addFirstVersion({ ...image, content });
+        const result = await game.addFirstVersion({
+          ...image,
+          content: { kind: 'released', document: content },
+        });
 
         if (result?.kind === 'chain-differs') {
           throw new Error(`Rules differ on ${result.chain}`);

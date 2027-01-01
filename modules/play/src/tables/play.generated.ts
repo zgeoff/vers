@@ -65,6 +65,10 @@ export interface PlayTables {
     id: string;
     value_json: string;
   };
+  play_released_content: {
+    id: Generated<number>;
+    document: string;
+  };
   play_revealed_nodes: {
     avatar_id: string;
     node_id: string;

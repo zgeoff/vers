@@ -64,10 +64,12 @@ const publishInputSchema = z.strictObject({
   checkedAgainst: versionNumber,
 });
 
-// a release never sends content, so it can't undo a publish
+// the content is the repo's own. The game puts only what changed in it over the live one, so a release
+// never undoes a publish
 const addVersionInputSchema = z.strictObject({
   checkedAgainst: versionNumber,
   rulesFile: rulesFileSchema,
+  content: contentSchema,
 });
 
 const retryInputSchema = z.union([
@@ -87,6 +89,7 @@ export const toolsContract = {
   readContent: oc.input(contentInputSchema).output(contentAnswerSchema),
   readRulesFile: oc.input(z.strictObject({ hash: hashSchema })).output(fileAnswerSchema),
   publishContent: oc.input(publishInputSchema).output(publishAnswerSchema),
+  readReleasedContent: oc.output(contentAnswerSchema),
   addVersion: oc.input(addVersionInputSchema).output(addVersionAnswerSchema),
   listHeldAvatars: oc.output(heldAvatarsSchema),
   retryHeldAvatars: oc.input(retryInputSchema).output(retryAnswerSchema),

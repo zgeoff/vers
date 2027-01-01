@@ -7,7 +7,7 @@ export async function releaseRules(parts: ReleaseParts): Promise<AddAnswer | Che
   let last: AddAnswer | Checked = await checkRelease(parts);
 
   for (let attempt = 0; attempt < MOST_TRIES && last.kind === 'passed'; attempt++) {
-    const answer = await parts.addVersion(last.live.number, parts.rulesFile);
+    const answer = await parts.addVersion(last.live.number, parts.rulesFile, parts.content);
 
     // someone published content after the check, or the replay service gave the game no answer
     if (answer.kind !== 'stale' && answer.kind !== 'not-checked') {

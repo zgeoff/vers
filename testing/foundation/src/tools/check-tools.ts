@@ -47,7 +47,14 @@ export async function checkTools(services: Services) {
     /refused publishContent \(403\)/u,
   );
 
-  await assert.rejects(operator.addVersion(first.number, rulesFile), /refused addVersion \(403\)/u);
+  const carried = await release.readReleasedContent();
+
+  assert.deepEqual(carried, pulled);
+
+  await assert.rejects(
+    operator.addVersion(first.number, rulesFile, pulled.content),
+    /refused addVersion \(403\)/u,
+  );
 
   const journey = await startPlayer(services);
 
@@ -67,7 +74,7 @@ export async function checkTools(services: Services) {
     },
   });
 
-  const stale = await release.addVersion(first.number, rulesFile);
+  const stale = await release.addVersion(first.number, rulesFile, pulled.content);
 
   assert.deepEqual(stale, { kind: 'stale', live: first.number + 1 });
 
@@ -76,10 +83,20 @@ export async function checkTools(services: Services) {
   const hash = new Bun.CryptoHasher('sha256').update(source).digest('hex');
 
   const released = { ...rulesFile, source, hash };
+  const gem = { name: 'gem', title: 'Gem', trades: true, most: 10 };
+  const changed = { ...pulled.content, counted: [...pulled.content.counted, gem] };
 
-  const added = await release.addVersion(first.number + 1, released);
+  const added = await release.addVersion(first.number + 1, released, changed);
 
   assert.ok(added.kind === 'added');
+
+  const merged = await operator.content.readContent(null);
+
+  // the release adds its own change, and leaves the experience that was published
+  assert.deepEqual(merged, {
+    kind: 'found',
+    content: { ...edited, counted: changed.counted, contentVersion: added.contentVersion },
+  });
 
   const live = await operator.content.readLive();
 
@@ -101,7 +118,7 @@ export async function checkTools(services: Services) {
 
   assert.deepEqual(old, { kind: 'stale', live: live.contentVersion });
 
-  const unchanged = await release.addVersion(live.number, released);
+  const unchanged = await release.addVersion(live.number, released, changed);
 
   assert.deepEqual(unchanged, { kind: 'unchanged', number: live.number });
 
@@ -123,7 +140,13 @@ export async function checkTools(services: Services) {
   const ended = await operator.content.readLive();
 
   assert.deepEqual([checked, shipped, again], ['passed', 'added', 'is-live']);
-  assert.deepEqual(ended, { ...last, number: last.number + 1, fileHash: first.fileHash });
+
+  // the last content that a release carried has a gem, and this checkout's has none
+  assert.deepEqual(ended, {
+    number: last.number + 1,
+    fileHash: first.fileHash,
+    contentVersion: String(Number(last.contentVersion) + 1),
+  });
 }
 
 async function startPlayer(services: Services) {

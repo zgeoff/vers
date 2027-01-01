@@ -15,4 +15,7 @@ export interface NextVersion {
   readonly isNewFile: boolean;
   readonly lowestAppNumber: number;
   readonly content: ContentDocument;
+
+  // the repo's own content, which the next release finds its changes from
+  readonly released: ContentDocument | null;
 }

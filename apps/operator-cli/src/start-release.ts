@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 import { rulesFileSchema } from '@vers/game-contract';
 import { createToolsClient } from '@vers/game-http';
 import { playContent, readPublished } from '@vers/play/content-check';
+import startingContent from '@vers/play/starting-content.json';
 import { isContentDocument, isRules } from '@vers/rules/contract';
 import { importRules } from '@vers/scripts/import-rules';
 import { readCommitRelation } from '@vers/scripts/read-commit-relation';
@@ -52,7 +53,7 @@ async function runRelease(step: string | undefined) {
       return 0;
     }
 
-    const parts = await startRelease({ url: game.url, signingKey });
+    const parts = await startRelease({ url: game.url, signingKey }, step);
 
     const answer = step === 'add' ? await releaseRules(parts) : await checkRelease(parts);
 
@@ -82,7 +83,7 @@ interface ReleaseGame {
   readonly signingKey: string;
 }
 
-async function startRelease(game: ReleaseGame): Promise<ReleaseParts> {
+async function startRelease(game: ReleaseGame, step: 'add' | 'check'): Promise<ReleaseParts> {
   const tools = createToolsClient(
     {
       from: 'release',
@@ -102,9 +103,20 @@ async function startRelease(game: ReleaseGame): Promise<ReleaseParts> {
 
   invariant(isRules(rules), 'Expected a rules file');
 
+  const repoContent: object = startingContent;
+
+  invariant(isContentDocument(repoContent));
+
   return {
     rulesFile,
+    content: repoContent,
     readLive: content.readLive,
+
+    // the check before the deploy asks the game that runs now, which has no such call
+    readReleasedContent:
+      step === 'add'
+        ? tools.readReleasedContent
+        : () => Promise.resolve({ kind: 'not-found' } as const),
     readPublished: (version) => readPublished(content, version),
     checkContent: (published, document) => playContent(rules, published, document).failures,
     addVersion: tools.addVersion,

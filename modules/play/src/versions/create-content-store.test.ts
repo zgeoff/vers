@@ -28,7 +28,7 @@ async function setupTest() {
   const release = (hash: string, content: ContentDocument | null) => {
     const input: Parameters<AddVersion>[0] = {
       checkedAgainst: null,
-      content,
+      content: content && { kind: 'published', document: content },
       rulesFile: {
         hash,
         source: `source of ${hash}`,

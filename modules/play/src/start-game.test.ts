@@ -60,7 +60,7 @@ async function setupTest() {
         source: 'source of first',
         results: { shape: 1, lowestAppNumber: 2, chains, lastStates: {} },
       },
-      content: buildContent(),
+      content: { kind: 'released', document: buildContent() },
     });
 
   const fireTimers = () => {

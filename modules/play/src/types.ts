@@ -351,6 +351,7 @@ export interface ToolCalls {
   readonly holds: Holds;
   readonly content: ContentStore;
   readonly readRulesFile: (hash: string) => Promise<RulesFileAnswer>;
+  readonly readReleasedContent: () => Promise<ContentAnswer>;
   readonly addVersion: AddVersion;
   readonly testAccounts: TestAccounts;
 }
@@ -505,7 +506,13 @@ export interface ReturnedGear {
 interface VersionInput {
   readonly checkedAgainst: number | null;
   readonly rulesFile: BuiltRulesFile | null;
-  readonly content: ContentDocument | null;
+  readonly content: ContentInput | null;
+}
+
+// only what a release changed since the one before goes into the live content
+export interface ContentInput {
+  readonly kind: 'published' | 'released';
+  readonly document: ContentDocument;
 }
 
 interface SettledReport {

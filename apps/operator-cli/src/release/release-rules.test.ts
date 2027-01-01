@@ -22,6 +22,8 @@ function setupTest() {
         source: 'export {}',
         results: { shape: 1, lowestAppNumber: 0, chains: [], lastStates: {} },
       },
+      content,
+      readReleasedContent: () => Promise.resolve({ kind: 'found', content }),
       readLive: () =>
         Promise.resolve({ number: number++, fileHash: 'old', contentVersion: String(number) }),
       readPublished: () => Promise.resolve({ live: content, earlier: [] }),
@@ -73,23 +75,15 @@ test('it adds nothing when the live content fails on the rules', async () => {
   });
 });
 
-test('it checks content published before a hit had a range as the migration leaves it', async () => {
+test("it checks the live content with the repo's changes in it", async () => {
   const ctx = setupTest();
   const checked: Array<object> = [];
-
-  const live: object = {
-    contentVersion: '2',
-    counted: [],
-    stats: [{ name: 'fight/life', title: 'life', unit: 'points' }],
-    items: { affixes: [], bases: [] },
-    encounter: { archetypes: [], tuning: { difficultyScalingFactor: 1 } },
-    gear: { slots: [], skills: [{ id: 'weapon', damageMilli: 14_000 }] },
-  };
-
-  invariant(isContentDocument(live));
+  const parts = ctx.buildParts([]);
+  const live = { ...parts.content, drops: [], contentVersion: '6' };
 
   await checkRelease({
-    ...ctx.buildParts([]),
+    ...parts,
+    content: { ...parts.content, activities: [] },
     readPublished: () => Promise.resolve({ live, earlier: [] }),
     checkContent: (_, content) => {
       checked.push(content);
@@ -98,20 +92,24 @@ test('it checks content published before a hit had a range as the migration leav
     },
   });
 
-  expect(checked).toStrictEqual([
-    {
-      contentVersion: '2',
-      counted: [],
-      avatar: { lines: [{ stat: 'fight/life', amount: 200_000, perLevel: 20_000 }] },
-      stats: [{ name: 'fight/life', title: 'life', unit: 'points' }],
-      items: { affixes: [], bases: [] },
-      encounter: { archetypes: [], tuning: { growthPercent: 100 } },
-      gear: { slots: [], skills: [{ id: 'weapon', leastMilli: 14_000, mostMilli: 14_000 }] },
-    },
-  ]);
+  expect(checked).toStrictEqual([{ ...live, activities: [] }]);
 });
 
-test('it neither checks nor adds rules that are live', async () => {
+test('it releases a change to the content alone', async () => {
+  const ctx = setupTest();
+  const parts = ctx.buildParts([]);
+  const live = { number: 3, fileHash: 'new', contentVersion: '2' };
+
+  const answer = await checkRelease({
+    ...parts,
+    content: { ...parts.content, drops: [] },
+    readLive: () => Promise.resolve(live),
+  });
+
+  expect(answer).toStrictEqual({ kind: 'passed', live });
+});
+
+test('it checks rules and content that are live, and adds nothing', async () => {
   const ctx = setupTest();
   const live = { number: 3, fileHash: 'new', contentVersion: '2' };
 
@@ -122,8 +120,21 @@ test('it neither checks nor adds rules that are live', async () => {
 
   expect({ answer, calls: ctx.calls }).toStrictEqual({
     answer: { kind: 'is-live', live },
-    calls: [],
+    calls: ['check'],
   });
+});
+
+test('it fails when the content that the game started with does not play', async () => {
+  const ctx = setupTest();
+  const failures = [{ where: null, reason: 'The numbers contradict each other' }];
+
+  const answer = await releaseRules({
+    ...ctx.buildParts([]),
+    readLive: () => Promise.resolve({ number: 3, fileHash: 'new', contentVersion: '2' }),
+    checkContent: () => failures,
+  });
+
+  expect(answer).toStrictEqual({ kind: 'content-fails', failures });
 });
 
 test('it gives up while the replay service never answers', async () => {
@@ -152,7 +163,7 @@ test('it finds the rules live when the game added them on its own retry', async 
 
   expect({ answer, calls: ctx.calls }).toStrictEqual({
     answer: { kind: 'is-live', live },
-    calls: ['check', 'add over 3', 'wait'],
+    calls: ['check', 'add over 3', 'wait', 'check'],
   });
 });
 

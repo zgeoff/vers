@@ -65,7 +65,7 @@ export async function checkChangedChain(
     const outcome = await game.addVersion({
       checkedAgainst: null,
       rulesFile: { ...file, results: { ...results, chains } },
-      content,
+      content: { kind: 'released', document: content },
     });
 
     assert.deepEqual(outcome, { kind: 'chain-differs', chain: last.input.name });

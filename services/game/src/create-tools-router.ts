@@ -39,9 +39,16 @@ export function createToolsRouter(tools: ToolCalls) {
 
       return tools.content.publishContent(content, options.input.checkedAgainst);
     }),
-    addVersion: os.addVersion.handler((options) =>
-      tools.addVersion({ ...options.input, content: null }),
-    ),
+    readReleasedContent: os.readReleasedContent.handler(() => tools.readReleasedContent()),
+    addVersion: os.addVersion.handler((options) => {
+      const { content, ...version } = options.input;
+
+      if (!isContentDocument(content)) {
+        throw new ORPCError('BAD_REQUEST');
+      }
+
+      return tools.addVersion({ ...version, content: { kind: 'released', document: content } });
+    }),
     listHeldAvatars: os.listHeldAvatars.handler(() => tools.holds.list()),
     retryHeldAvatars: os.retryHeldAvatars.handler((options) => tools.holds.retry(options.input)),
     createTestAvatar: os.createTestAvatar.handler((options) =>

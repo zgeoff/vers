@@ -140,19 +140,28 @@ CREATE TABLE play_rules_versions (
 ) STRICT;
 CREATE TABLE play_rules_files (hash TEXT PRIMARY KEY, source TEXT NOT NULL) STRICT;
 CREATE TABLE play_contents (version TEXT PRIMARY KEY, document TEXT NOT NULL) STRICT;
+-- one row: the repo's content at the last release
+CREATE TABLE play_released_content (
+  id       INTEGER PRIMARY KEY CHECK (id = 1),
+  document TEXT NOT NULL
+) STRICT;
 ```
 
 ```ts
 // libs/game-contract. A release, a publish and a completely offline game all add a version through it, and nothing
 // else does
 
-const answer = await game.addVersion({ checkedAgainst: 7, rulesFile: null, content });
+const answer = await game.addVersion({
+  checkedAgainst: 7,
+  rulesFile: null,
+  content: { kind: 'published', document },
+});
 // → { kind: 'added', number: 8, contentVersion: '12' }
 
 type AddVersion = (input: {
   readonly checkedAgainst: number | null; // the live version its checks used. Null skips the check for 'stale'
   readonly rulesFile: BuiltRulesFile | null; // null keeps the live one
-  readonly content: ContentDocument | null; // the same. The game gives a new one its number
+  readonly content: ContentInput | null; // the same. The game gives a new one its number
 }) => Promise<
   | { readonly kind: 'added'; readonly number: number; readonly contentVersion: string }
   | { readonly kind: 'chain-differs'; readonly chain: string } // a shared chain, played by replay
@@ -160,6 +169,13 @@ type AddVersion = (input: {
   | { readonly kind: 'stale'; readonly live: number } // another version went live since the checks
   | { readonly kind: 'unchanged'; readonly number: number } // the live version has all three already
 >; // the file, the content and PLAY_FORMAT. The content is compared without its contentVersion
+
+// a publish sends the whole content that goes live. A release sends the repo's own, and the game puts
+// what changed in it since the last release into the live content
+interface ContentInput {
+  readonly kind: 'published' | 'released';
+  readonly document: ContentDocument;
+}
 
 interface BuiltRulesFile {
   readonly hash: string;
@@ -204,18 +220,39 @@ The author of a change never picks a number, and never edits a released file.
 1. In the PR, CI builds the file and plays the shared chains with it. A chain whose recorded result
    or refusal differs fails the check, until the author runs `bun run rules:record` and commits the
    new results.
-2. On main, the release builds the file once. When its hash and `PLAY_FORMAT` are those of the live
-   version, it stops here.
-3. It runs [the content check](./workshop.md#changing-the-content) with the new file on the live
-   content, as that content will be after the commit's migrations. A failure stops the release
-   before anything is deployed.
-4. Once the new services are up, it hands the file to `addVersion`. The game has the replay service
-   play the shared chains with it, then saves the file and the row together. The version is now
-   live.
+2. On main, the release builds the file once. It runs
+   [the content check](./workshop.md#changing-the-content) with that file on
+   [the content that the game will have](#content-in-a-release). A failure stops the release before
+   anything is deployed.
+3. Once the new services are up, it runs the check again, on what is live now. It stops here when
+   the live version has that file, and the repo's content is the one that the last release carried.
+4. It hands the file and the repo's content to `addVersion`. The game has the replay service play
+   the shared chains with the file, then saves the file, the content and the row together. The
+   version is now live.
 
-**An empty game** starts from the rules file and the content in its image. So does the first start
-under a new `PLAY_FORMAT`, which keeps the published content. Any other start adds no version, so a
-restart undoes neither a release nor a publish.
+**An empty game** starts from the rules file and the content in its image. The first start under a
+new `PLAY_FORMAT` takes both as a release does. Any other start adds no version, so a restart undoes
+neither a release nor a publish.
+
+### Content in a release
+
+Change [the repo's content](../../../modules/play/starting-content.json) in the same pull request as
+the rules that need it, such as a new effect and its affix. The release then makes both live as one
+version, with no migration.
+
+The game compares the repo's content with the one that the last release carried, and puts only the
+difference into the live content:
+
+- A number that only the repo changed goes live.
+- A number that someone tuned on the live game stays, even when the repo changed it too.
+- An entry that the repo added goes in. The game removes an entry that the repo took out, whatever
+  was tuned in it.
+- An entry that a publish added to the live game stays, and one that a publish took out stays out.
+- A line whose `stat` the repo changed, or an activity's `encounter` whose `kind` it changed, comes
+  whole from the repo, because the tuned number belonged to the old one.
+
+Entries match by the first of `id`, `name`, `archetypeID`, `enemy`, `stat` and `kind` that they
+have. When an entry in a list has none of them, the whole list counts as one value.
 
 **The app number.** `modules/rules` holds `LOWEST_APP_NUMBER`. The author raises it when an older
 app can't use the file, because a function of `Rules` changed or it needs more from its host. A test

@@ -121,16 +121,10 @@ async function startLive(game: RunningGame, parts: LocalContentParts) {
     results: { shape: 1, lowestAppNumber: LOWEST_APP_NUMBER, chains: [], lastStates: {} },
   };
 
-  const kept = await game.addVersion({ checkedAgainst: null, rulesFile, content: null });
-
-  if (kept.kind !== 'not-checked') {
-    return;
-  }
-
   const added = await game.addVersion({
     checkedAgainst: null,
     rulesFile,
-    content: parts.startingContent,
+    content: { kind: 'released', document: parts.startingContent },
   });
 
   invariant(added.kind === 'added', 'The local game took no starting content');

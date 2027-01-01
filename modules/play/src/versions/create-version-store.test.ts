@@ -5,7 +5,7 @@ import { openFile } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
 import invariant from 'tiny-invariant';
 import { gameShape } from '../tables';
-import type { AddVersion } from '../types';
+import type { AddVersion, ContentInput } from '../types';
 import { createVersionStore } from './create-version-store';
 
 function setupTest() {
@@ -23,9 +23,10 @@ function setupTest() {
     hash: string | null,
     document: Partial<ContentDocument> | null,
     checkedAgainst: number | null = null,
+    kind: ContentInput['kind'] = 'published',
   ): Parameters<AddVersion>[0] => ({
     checkedAgainst,
-    content: document && { ...content, ...document },
+    content: document && { kind, document: { ...content, ...document } },
     rulesFile:
       hash === null
         ? null
@@ -144,6 +145,40 @@ test('it keeps the content for the first rules file of a new play format', () =>
     isNewFile: true,
     lowestAppNumber: 1,
     content: { ...ctx.content, contentVersion: '1' },
+    released: null,
+  });
+});
+
+test('it puts what a release changed into the published content, as one version', () => {
+  const ctx = setupTest();
+  const counted = ctx.content.counted;
+  const gold = { name: 'gold', title: 'Gold', trades: true, most: 1000 } as const;
+
+  const run = (input: Parameters<AddVersion>[0], nowMs: number) => {
+    const next = ctx.store.readNext(input);
+
+    invariant(next.kind === 'next');
+
+    return ctx.store.writeVersion(next, nowMs);
+  };
+
+  run(ctx.buildInput('first', {}, null, 'released'), 1000);
+  run(ctx.buildInput(null, { drops: [] }, 1), 2000);
+
+  const release = { counted: [...counted, gold] };
+  const added = run(ctx.buildInput('second', release, 2, 'released'), 3000);
+
+  expect({
+    added,
+    live: ctx.store.readRules(3),
+    released: ctx.store.readReleased(),
+  }).toStrictEqual({
+    added: { kind: 'added', number: 3, contentVersion: '3' },
+    live: {
+      rulesFile: { hash: 'second', source: 'source of second' },
+      content: { ...ctx.content, ...release, drops: [], contentVersion: '3' },
+    },
+    released: { ...ctx.content, ...release },
   });
 });
 
@@ -163,15 +198,15 @@ test('it adds nothing from an older image once a release is live', () => {
   expect(ctx.store.readFirst(ctx.buildInput('image', {}))).toBeNull();
 });
 
-test('it takes only the rules file from the image of a new play format', () => {
+test('it takes the image of a new play format as a release over the published content', () => {
   const ctx = setupTest();
-  const image = ctx.buildInput('second', {});
+  const image = ctx.buildInput('second', {}, null, 'released');
 
   ctx.add(ctx.store, 'first', 1000);
 
   const store = createVersionStore(ctx.file, 4);
 
-  expect(store.readFirst(image)).toStrictEqual({ ...image, content: null });
+  expect(store.readFirst(image)).toStrictEqual(image);
 });
 
 test('it keeps no rules file of an older play format', () => {

@@ -45,6 +45,11 @@ function setupTest() {
 
       return Promise.resolve({ kind: 'found', source: 'export {};' });
     },
+    readReleasedContent: () => {
+      calls.push(['readReleasedContent']);
+
+      return Promise.resolve({ kind: 'not-found' });
+    },
     addVersion: (input) => {
       calls.push(['addVersion', input]);
 
@@ -210,27 +215,38 @@ test.each([
   expect([reply.status, ctx.calls]).toStrictEqual([400, [['readContent', null]]]);
 });
 
-test("it adds a release's rules file, and keeps the live content", async () => {
+test("it adds a release's rules file with the repo's content", async () => {
   const ctx = setupTest();
-  const input = { checkedAgainst: 7, rulesFile: ctx.rulesFile };
+  const version = { checkedAgainst: 7, rulesFile: ctx.rulesFile };
+  const content = { contentVersion: '3' };
 
-  const reply = await ctx.send('release', 'addVersion', input);
+  const reply = await ctx.send('release', 'addVersion', { ...version, content });
   const answer: unknown = await reply.json();
 
   expect({ answer, calls: ctx.calls }).toStrictEqual({
     answer: { json: { kind: 'not-checked' } },
-    calls: [['addVersion', { ...input, content: null }]],
+    calls: [['addVersion', { ...version, content: { kind: 'released', document: content } }]],
   });
 });
 
-test('it refuses content from a release', async () => {
+test('it tells a release what the last one carried', async () => {
   const ctx = setupTest();
-  const content = { contentVersion: '3' };
+
+  const reply = await ctx.send('release', 'readReleasedContent');
+  const answer: unknown = await reply.json();
+
+  expect({ answer, calls: ctx.calls }).toStrictEqual({
+    answer: { json: { kind: 'not-found' } },
+    calls: [['readReleasedContent']],
+  });
+});
+
+test('it refuses a release with no content', async () => {
+  const ctx = setupTest();
 
   const reply = await ctx.send('release', 'addVersion', {
     checkedAgainst: 7,
     rulesFile: ctx.rulesFile,
-    content,
   });
 
   expect([reply.status, ctx.calls]).toStrictEqual([400, []]);
@@ -242,7 +258,7 @@ test.each([
   ['features', ['listHeldAvatars', 'retryHeldAvatars']],
   ['web', ['listHeldAvatars', 'retryHeldAvatars']],
   ['release', ['publishContent', 'readRulesFile', 'listHeldAvatars', 'retryHeldAvatars']],
-  ['operator', ['addVersion', 'createTestAvatar', 'resetTestAccount']],
+  ['operator', ['addVersion', 'readReleasedContent', 'createTestAvatar', 'resetTestAccount']],
   ['features', ['createTestAvatar', 'resetTestAccount']],
   ['release', ['createTestAvatar', 'resetTestAccount']],
 ] as const)('it refuses %s the calls that are not for it: %j', async (from, names) => {
