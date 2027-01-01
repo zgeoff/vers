@@ -137,9 +137,13 @@ function makeSite(built: string, savedCopy: 'off' | 'on') {
         return next();
       }
 
-      return request.url.includes('/start-device-worker-')
-        ? new Response(new Blob([FULL_DISK, file], { type: file.type }))
-        : new Response(file);
+      if (!request.url.includes('/start-device-worker-')) {
+        return new Response(file);
+      }
+
+      const script = await file.text();
+
+      return new Response(FULL_DISK + script, { headers: { 'content-type': file.type } });
     },
   });
 }
