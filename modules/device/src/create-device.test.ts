@@ -1389,7 +1389,9 @@ test.each(['retry', 'stop'] as const)(
             archetypes: content.encounter.archetypes.map((enemy) =>
               Object.assign(structuredClone(enemy), {
                 baseLife: 1_000_000,
-                skills: [{ id: 'weapon', damageMilli: 1_000_000, attackMs: 1000 }],
+                skills: [
+                  { id: 'weapon', leastMilli: 1_000_000, mostMilli: 1_000_000, attackMs: 1000 },
+                ],
               }),
             ),
           },
@@ -1508,7 +1510,7 @@ test('it says when play with no connection ends, and its last fight starts by th
         archetypes: content.encounter.archetypes.map((enemy) =>
           Object.assign(structuredClone(enemy), {
             baseLife: 1_000_000,
-            skills: [{ id: 'weapon', damageMilli: 0, attackMs: 1_800_000 }],
+            skills: [{ id: 'weapon', leastMilli: 0, mostMilli: 0, attackMs: 1_800_000 }],
           }),
         ),
       },
@@ -1566,7 +1568,7 @@ test('it still says how long play goes on between two fights of a repeat, and no
         archetypes: content.encounter.archetypes.map((enemy) =>
           Object.assign(structuredClone(enemy), {
             baseLife: 1_000_000,
-            skills: [{ id: 'weapon', damageMilli: 0, attackMs: 1_800_000 }],
+            skills: [{ id: 'weapon', leastMilli: 0, mostMilli: 0, attackMs: 1_800_000 }],
           }),
         ),
       },

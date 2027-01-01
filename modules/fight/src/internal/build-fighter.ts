@@ -21,9 +21,11 @@ export function buildFighter(
     );
 
     invariant(
-      Number.isInteger(skill.damageMilli) &&
-        skill.damageMilli >= 0 &&
-        skill.damageMilli <= 1_000_000_000_000,
+      Number.isInteger(skill.leastMilli) &&
+        Number.isInteger(skill.mostMilli) &&
+        skill.leastMilli >= 0 &&
+        skill.leastMilli <= skill.mostMilli &&
+        skill.mostMilli <= 1_000_000_000_000,
       'Invalid damage',
     );
 

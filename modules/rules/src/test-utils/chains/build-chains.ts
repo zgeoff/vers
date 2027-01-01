@@ -40,7 +40,7 @@ export function buildChains(): ReadonlyArray<SharedChain> {
       ...encounter,
       archetypes: encounter.archetypes.map((enemy) => ({
         ...enemy,
-        skills: [{ id: 'weapon', attackMs: 1000, damageMilli: 70_000 }],
+        skills: [{ id: 'weapon', attackMs: 1000, leastMilli: 70_000, mostMilli: 70_000 }],
       })),
       tuning: { ...encounter.tuning, waveSizeMin: 2, waveSizeMax: 2 },
     },
@@ -180,7 +180,9 @@ export function buildChains(): ReadonlyArray<SharedChain> {
           ...defeat.encounter,
           archetypes: defeat.encounter.archetypes.map((enemy) => ({
             ...enemy,
-            skills: [{ id: 'weapon', attackMs: 1000, damageMilli: 700_000_000 }],
+            skills: [
+              { id: 'weapon', attackMs: 1000, leastMilli: 700_000_000, mostMilli: 700_000_000 },
+            ],
           })),
         },
       },
@@ -271,7 +273,7 @@ export function buildChains(): ReadonlyArray<SharedChain> {
           ...start.body,
           build: {
             level: 1,
-            skills: [{ id: 'weapon', damageMilli: 14_000, attackMs: 1250 }],
+            skills: [{ id: 'weapon', leastMilli: 14_000, mostMilli: 14_000, attackMs: 1250 }],
             lines: [
               { stat: 'fight/life', amount: 200_000 },
               { stat: 'fight/damage', amount: 1000 },
@@ -389,7 +391,7 @@ function buildFromStage(avatarID: string) {
                   { stat: 'fight/life', amount: 200_000 },
                   { stat: 'fight/damage', amount: 1000 },
                 ],
-                skills: [{ id: 'weapon', damageMilli: 14_000, attackMs: 1250 }],
+                skills: [{ id: 'weapon', leastMilli: 14_000, mostMilli: 14_000, attackMs: 1250 }],
               },
               condition: { lifeMilli: 200_000 },
             },
@@ -405,7 +407,7 @@ function buildFromStage(avatarID: string) {
                   level: 1,
                   xp: 10,
                   lines: [{ stat: 'fight/life', amount: 15_000 }],
-                  skills: [{ id: 'weapon', damageMilli: 10_000, attackMs: 1000 }],
+                  skills: [{ id: 'weapon', leastMilli: 10_000, mostMilli: 10_000, attackMs: 1000 }],
                 },
               ],
             ],

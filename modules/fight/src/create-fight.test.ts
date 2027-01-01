@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { buildFightRoll, createRNG } from '@vers/rolls';
 import invariant from 'tiny-invariant';
 import { createFight } from './create-fight';
 import { buildExampleFight, createStage, defineEffect } from './index';
@@ -64,12 +65,12 @@ test('it hashes the win in one step and cannot play the end twice', () => {
       steps: [
         {
           atMs: 10_001,
-          result: '7235c38ea8756241895090a06f0eef7a4e549559fe668c21affee7ae54e8ea3f',
+          result: '680cbb2fa795e957e7ab58b50749ef94262819fbc5a9621a7195699d778a5f97',
         },
       ],
       outcome: { atMs: 10_001, end: 'won', cause: null, total },
       later: [],
-      work: { entries: 60, calls: 0, sequences: 0 },
+      work: { entries: 60, calls: 0, sequences: 2 },
     },
   );
 });
@@ -85,8 +86,8 @@ test('it shows partial progress, starting life and additive damage without rewin
       { stat: 'fight/damage', amount: -5 },
     ],
     skills: [
-      { id: 'first', damageMilli: 500, attackMs: 100 },
-      { id: 'second', damageMilli: 100, attackMs: 200 },
+      { id: 'first', leastMilli: 500, mostMilli: 500, attackMs: 100 },
+      { id: 'second', leastMilli: 100, mostMilli: 100, attackMs: 200 },
     ],
   } as const;
 
@@ -138,6 +139,46 @@ test('it shows partial progress, starting life and additive damage without rewin
   });
 });
 
+test('it rolls each blow within its skill from the named sequence, whatever else strikes', () => {
+  const ctx = setupTest();
+  const swing = { id: 'weapon', leastMilli: 10_000, mostMilli: 20_000, attackMs: 1000 };
+
+  const avatar = {
+    ...ctx.avatar,
+    build: {
+      ...ctx.avatar.build,
+      lines: [...ctx.avatar.build.lines, { stat: 'fight/damage', amount: 500 }],
+      skills: [swing, { ...swing, id: 'other', attackMs: 100 }],
+    },
+  } as const;
+
+  const stage = createStage([], { ...ctx.input, avatars: [avatar] }, ctx.options);
+
+  const sequence = createRNG(
+    buildFightRoll(ctx.input.seed, {
+      sourceID: 'avatar-0',
+      skillID: 'weapon',
+      effectID: 'none',
+      targetID: 'group-0-enemy-0',
+      rollName: 'damage',
+    }),
+  );
+
+  stage.advance(3200);
+
+  const blows = ctx.moments.flatMap((moment) =>
+    moment.kind === 'hit-finished' && moment.hit.by === 'avatar-0' && moment.hit.skill === 'weapon'
+      ? [moment.hit.damageMilli]
+      : [],
+  );
+
+  expect(blows).toStrictEqual([
+    sequence.getInt(10_000, 20_000) + 500,
+    sequence.getInt(10_000, 20_000) + 500,
+    sequence.getInt(10_000, 20_000) + 500,
+  ]);
+});
+
 test('it clamps negative life to one point and negative damage to zero', () => {
   const ctx = setupTest();
 
@@ -179,15 +220,22 @@ test('it alternates 1700 ms and 900 ms skills exactly for two hours', () => {
           build: {
             ...ctx.avatar.build,
             skills: [
-              { id: 'first', damageMilli: 0, attackMs: 1700 },
-              { id: 'second', damageMilli: 0, attackMs: 900 },
+              { id: 'first', leastMilli: 0, mostMilli: 0, attackMs: 1700 },
+              { id: 'second', leastMilli: 0, mostMilli: 0, attackMs: 900 },
             ],
           },
         },
       ],
       encounter: {
         kind: 'waves',
-        waves: [[{ ...ctx.wolf, skills: [{ id: 'wait', damageMilli: 0, attackMs: 7_200_000 }] }]],
+        waves: [
+          [
+            {
+              ...ctx.wolf,
+              skills: [{ id: 'wait', leastMilli: 0, mostMilli: 0, attackMs: 7_200_000 }],
+            },
+          ],
+        ],
       },
     },
     ctx.options,
@@ -210,7 +258,10 @@ test('it retargets the second avatar and hashes both lives on defeat', () => {
 
   const avatar = {
     ...ctx.avatar,
-    build: { ...ctx.avatar.build, skills: [{ id: 'weak', damageMilli: 0, attackMs: 1000 }] },
+    build: {
+      ...ctx.avatar.build,
+      skills: [{ id: 'weak', leastMilli: 0, mostMilli: 0, attackMs: 1000 }],
+    },
   };
 
   const stage = createStage([], { ...ctx.input, avatars: [avatar, avatar] }, ctx.options);
@@ -225,7 +276,7 @@ test('it retargets the second avatar and hashes both lives on defeat', () => {
     cause: stage.readOutcome().cause,
   }).toStrictEqual({
     steps: [
-      { atMs: 20_001, result: 'b146440d1ad7cd7370093833f018067c6f3645cf40364f1ff0402c7bfae9ecf8' },
+      { atMs: 20_001, result: 'be9ff744c714f3da8bf96f3b36fa259dc44385e72cffce85a845ff0dbbd98251' },
     ],
     targets: [
       ...Array.from({ length: 10 }, () => 'avatar-0'),
@@ -237,7 +288,7 @@ test('it retargets the second avatar and hashes both lives on defeat', () => {
 
 test.each([1, 2])('it bounds the work of %i fighters attacking every 25 ms', (count) => {
   const ctx = setupTest();
-  const skills = [{ id: 'fast', attackMs: 25, damageMilli: 0 }];
+  const skills = [{ id: 'fast', attackMs: 25, leastMilli: 0, mostMilli: 0 }];
 
   const run = createFight([], {
     ...ctx.input,
@@ -249,7 +300,10 @@ test.each([1, 2])('it bounds the work of %i fighters attacking every 25 ms', (co
         [
           {
             ...ctx.wolf,
-            skills: count === 2 ? skills : [{ id: 'slow', attackMs: 7_200_000, damageMilli: 0 }],
+            skills:
+              count === 2
+                ? skills
+                : [{ id: 'slow', attackMs: 7_200_000, leastMilli: 0, mostMilli: 0 }],
           },
         ],
       ],
@@ -259,7 +313,7 @@ test.each([1, 2])('it bounds the work of %i fighters attacking every 25 ms', (co
   run.stage.advance(7_200_000);
 
   expect({ work: run.work, cause: run.stage.readOutcome().cause }).toStrictEqual({
-    work: { entries: count === 2 ? 1_000_000 : 864_005, calls: 0, sequences: 0 },
+    work: { entries: count === 2 ? 1_000_000 : 864_005, calls: 0, sequences: 2 },
     cause: count === 2 ? 'event-limit' : 'time-limit',
   });
 });
@@ -344,7 +398,7 @@ test('it gives the listener detached hits', () => {
   });
 
   expect(stage.advance(11_000).at(-1)?.result).toBe(
-    '7235c38ea8756241895090a06f0eef7a4e549559fe668c21affee7ae54e8ea3f',
+    '680cbb2fa795e957e7ab58b50749ef94262819fbc5a9621a7195699d778a5f97',
   );
 });
 
@@ -465,14 +519,16 @@ test.each([
 test.each([
   { attackMs: 24 },
   { attackMs: 7_200_001 },
-  { damageMilli: -1 },
-  { damageMilli: 1_000_000_000_001 },
+  { leastMilli: -1 },
+  { leastMilli: 0.5, mostMilli: 1 },
+  { leastMilli: 2, mostMilli: 1 },
+  { mostMilli: 1_000_000_000_001 },
   { attackMs: 25.5 },
   { id: 'none' },
   { id: 'bad|id' },
 ])('it rejects an invalid skill in a later wave %j', (override) => {
   const ctx = setupTest();
-  const skill = { id: 'weapon', attackMs: 25, damageMilli: 0, ...override };
+  const skill = { id: 'weapon', attackMs: 25, leastMilli: 0, mostMilli: 0, ...override };
 
   expect(() =>
     createStage([], {

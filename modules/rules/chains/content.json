@@ -25,7 +25,8 @@
           "skills": [
             {
               "id": "weapon",
-              "damageMilli": 10000,
+              "leastMilli": 10000,
+              "mostMilli": 10000,
               "attackMs": 1000
             }
           ]
@@ -47,8 +48,17 @@
         "waveCountMax": 2,
         "waveSizeMin": 1,
         "waveSizeMax": 1,
-        "difficultyScalingFactor": 1
+        "growthPercent": 100
       }
+    },
+    "avatar": {
+      "lines": [
+        {
+          "stat": "fight/life",
+          "amount": 200000,
+          "perLevel": 20000
+        }
+      ]
     },
     "stats": [
       {
@@ -181,13 +191,15 @@
         {
           "id": "weapon",
           "title": "Swing",
-          "damageMilli": 14000,
+          "leastMilli": 14000,
+          "mostMilli": 14000,
           "attackMs": 1250
         },
         {
           "id": "heavy-swing",
           "title": "Heavy swing",
-          "damageMilli": 30000,
+          "leastMilli": 30000,
+          "mostMilli": 30000,
           "attackMs": 2500
         }
       ]

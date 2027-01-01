@@ -25,7 +25,7 @@ test.each([
         { stat: 'fight/life', amount },
         { stat: 'fight/damage', amount: 1000 },
       ],
-      skills: [{ id: 'weapon', damageMilli: 14_000, attackMs: 1250 }],
+      skills: [{ id: 'weapon', leastMilli: 14_000, mostMilli: 14_000, attackMs: 1250 }],
     });
   },
 );
@@ -53,7 +53,7 @@ test('it takes the lines of the level, the weapon and the armour in order, with 
       { stat: 'fight/damage', amount: 739 },
       { stat: 'fight/life', amount: 5000 },
     ],
-    skills: [{ id: 'heavy-swing', damageMilli: 30_000, attackMs: 2500 }],
+    skills: [{ id: 'heavy-swing', leastMilli: 30_000, mostMilli: 30_000, attackMs: 2500 }],
   });
 });
 
@@ -108,5 +108,7 @@ test('it falls back to the first skill once the content drops the chosen one', (
     skillID: 'retired',
   });
 
-  expect(build.skills).toStrictEqual([{ id: 'weapon', damageMilli: 14_000, attackMs: 1250 }]);
+  expect(build.skills).toStrictEqual([
+    { id: 'weapon', leastMilli: 14_000, mostMilli: 14_000, attackMs: 1250 },
+  ]);
 });

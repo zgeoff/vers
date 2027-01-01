@@ -13,10 +13,30 @@ test('it hashes a step for an arrival and one for a win at the deadline', () => 
   }).input;
 
   const stage = createStage([], { ...input, maximumMs: 2001 });
-  const state = { life: [100_000], rng: '0'.repeat(32), groups: 2 };
+
+  // each wolf takes one blow, and a blow draws even when it can only do 10 damage
+  const [one = '', two = ''] = ['group-0-enemy-0', 'group-1-enemy-0'].map((targetID) => {
+    const blow = createRNG(
+      buildFightRoll(input.seed, {
+        sourceID: 'avatar-0',
+        skillID: 'weapon',
+        effectID: 'none',
+        targetID,
+        rollName: 'damage',
+      }),
+    );
+
+    blow.getInt(10_000, 10_000);
+
+    return blow.getState();
+  });
+
+  const both = (BigInt(`0x${one}`) ^ BigInt(`0x${two}`)).toString(16).padStart(32, '0');
+  const state = { life: [100_000], groups: 2 };
 
   const first = {
     ...state,
+    rng: one,
     atMs: 1001,
     drops: [{ enemy: 'wolf', count: 1 }],
     end: 'running',
@@ -25,6 +45,7 @@ test('it hashes a step for an arrival and one for a win at the deadline', () => 
 
   const last = {
     ...state,
+    rng: both,
     atMs: 2001,
     drops: [{ enemy: 'wolf', count: 2 }],
     end: 'won',
@@ -66,7 +87,7 @@ test('it hashes the state after the avatar draws from its named arrival roll', (
     avatar: [],
     encounter: {
       kind: 'waves',
-      waves: [[{ kind: 'wolf', lines: [{ stat: 'fight/life', amount: -90_000 }] }]],
+      waves: [[{ kind: 'wolf', lines: [] }]],
     },
   }).input;
 
@@ -80,7 +101,8 @@ test('it hashes the state after the avatar draws from its named arrival roll', (
         : null,
   });
 
-  const stage = createStage([effect], { ...input, maximumMs: 1000 });
+  // over before the first blow, so the arrival's roll is the only one
+  const stage = createStage([effect], { ...input, maximumMs: 999 });
 
   const random = createRNG(
     buildFightRoll(input.seed, {
@@ -95,14 +117,14 @@ test('it hashes the state after the avatar draws from its named arrival roll', (
   random.getInt(0, 999_999);
 
   const result = hashStageState({
-    atMs: 1000,
-    drops: [{ enemy: 'wolf', count: 1 }],
-    end: 'won',
+    atMs: 999,
+    drops: [],
+    end: 'defeated',
     groups: 1,
     life: [100_000],
     rng: random.getState(),
-    xp: 1,
+    xp: 0,
   });
 
-  expect(stage.advance(1000)).toStrictEqual([{ atMs: 1000, result }]);
+  expect(stage.advance(999)).toStrictEqual([{ atMs: 999, result }]);
 });

@@ -157,7 +157,7 @@ test('it keeps only the requested tail without losing arrivals and damage totals
       level: 5,
       intoLevelPercent: 10,
       lines: [{ stat: 'fight/life', amount: 50_000 }],
-      skills: [{ id: 'jab', damageMilli: 30_000, attackMs: 1200 }],
+      skills: [{ id: 'jab', leastMilli: 30_000, mostMilli: 30_000, attackMs: 1200 }],
     },
   };
 

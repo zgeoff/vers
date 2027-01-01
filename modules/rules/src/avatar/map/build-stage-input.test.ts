@@ -33,7 +33,7 @@ function setupTest() {
     build: {
       level: 1,
       lines: [{ stat: 'fight/life', amount: 200_000 }],
-      skills: [{ id: 'weapon', damageMilli: 15_000, attackMs: 1250 }],
+      skills: [{ id: 'weapon', leastMilli: 15_000, mostMilli: 15_000, attackMs: 1250 }],
     },
     condition: { lifeMilli: 200_000 },
   };
@@ -71,7 +71,7 @@ test('it opens the step four wolf at the seed of the committed fact', () => {
             level: 1,
             xp: 10,
             lines: [{ stat: 'fight/life', amount: 30_000 }],
-            skills: [{ id: 'weapon', damageMilli: 10_000, attackMs: 1000 }],
+            skills: [{ id: 'weapon', leastMilli: 10_000, mostMilli: 10_000, attackMs: 1000 }],
           },
         ],
       ],
@@ -111,7 +111,7 @@ test('it chooses pool seven modulo two and scales life, damage and XP at ring th
           level: 1,
           xp: 36,
           lines: [{ stat: 'fight/life', amount: 90_000 }],
-          skills: [{ id: 'weapon', damageMilli: 30_000, attackMs: 1000 }],
+          skills: [{ id: 'weapon', leastMilli: 30_000, mostMilli: 30_000, attackMs: 1000 }],
         },
       ],
     ],
@@ -131,7 +131,7 @@ test('it sends a wolf at the start and at each interval before the time runs out
     level: 1,
     xp: 10,
     lines: [{ stat: 'fight/life', amount: 30_000 }],
-    skills: [{ id: 'weapon', damageMilli: 10_000, attackMs: 1000 }],
+    skills: [{ id: 'weapon', leastMilli: 10_000, mostMilli: 10_000, attackMs: 1000 }],
   } as const;
 
   expect(input.encounter).toStrictEqual({

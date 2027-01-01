@@ -3,7 +3,7 @@ const units = [
   { ending: ' ms', unit: ' (ms)' },
 ];
 
-// Turns a field's name in the content into words, such as "Damage (thousandths)" for damageMilli.
+// Turns a field's name in the content into words, such as "Least (thousandths)" for leastMilli.
 export function formatName(name: string): string {
   const words = name
     .replaceAll(/[-_]/gu, ' ')

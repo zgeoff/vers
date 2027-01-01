@@ -175,7 +175,7 @@ test.each([
   ['play', { build: { level: 1, skills: [] } }, 'FIGHT_REFUSED', { reason: expect.any(String) }],
   [
     'play',
-    { build: { level: 1, skills: [{ id: 'jab', damageMilli: 1, attackMs: 24 }] } },
+    { build: { level: 1, skills: [{ id: 'jab', leastMilli: 1, mostMilli: 1, attackMs: 24 }] } },
     'FIGHT_REFUSED',
     { reason: expect.any(String) },
   ],

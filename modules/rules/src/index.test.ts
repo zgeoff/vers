@@ -121,7 +121,7 @@ test('it names the origin and neighbours and completes a level two start', () =>
           { stat: 'fight/life', amount: 220_000 },
           { stat: 'fight/damage', amount: 1000 },
         ],
-        skills: [{ id: 'weapon', damageMilli: 14_000, attackMs: 1250 }],
+        skills: [{ id: 'weapon', leastMilli: 14_000, mostMilli: 14_000, attackMs: 1250 }],
       },
       condition: { lifeMilli: 220_000 },
     },

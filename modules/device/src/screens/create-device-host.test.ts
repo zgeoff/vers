@@ -163,7 +163,7 @@ test('it reads the avatar, its level, its build and its map from the save alone'
         { stat: 'fight/life', amount: 200_000 },
         { stat: 'fight/damage', amount: 1000 },
       ],
-      skills: [{ id: 'weapon', damageMilli: 14_000, attackMs: 1250 }],
+      skills: [{ id: 'weapon', leastMilli: 14_000, mostMilli: 14_000, attackMs: 1250 }],
     },
     sent: { lastStoredID: null, newsAtMs: 1_000_000, endedBy: null, planNumber: 0 },
     map: [
@@ -285,7 +285,7 @@ test("it reads an open fight's titles and skills, and what the newest version st
               ...content.gear,
               slots: [],
               skills: [
-                { id: 'old-swing', title: 'Old swing', damageMilli: 1, attackMs: 1 },
+                { id: 'old-swing', title: 'Old swing', leastMilli: 1, mostMilli: 1, attackMs: 1 },
               ] as const,
             },
           }

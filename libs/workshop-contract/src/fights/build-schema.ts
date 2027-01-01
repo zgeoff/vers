@@ -7,7 +7,8 @@ const skill = z.strictObject({
     .string()
     .regex(/^[a-zA-Z0-9_-]+$/u)
     .refine((value) => value !== 'none'),
-  damageMilli: z.int(),
+  leastMilli: z.int(),
+  mostMilli: z.int(),
   attackMs: z.int(),
 });
 
@@ -19,5 +20,5 @@ export const buildSchema = z
     skills: z.array(skill).optional(),
   })
   .describe(
-    'JSON such as {"level":1}. Add lines in stat units, or replace skills with id, damageMilli and attackMs. XP starts halfway into the level unless you set intoLevelPercent (0–99).',
+    'JSON such as {"level":1}. Add lines in stat units, or replace skills with id, leastMilli, mostMilli and attackMs. XP starts halfway into the level unless you set intoLevelPercent (0–99).',
   );

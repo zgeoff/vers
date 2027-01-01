@@ -197,7 +197,8 @@ function formatBuild(entry: OpenStageBody) {
       skills: build.skills.map((skill) => ({
         id: skill.id,
         attackMs: skill.attackMs,
-        damageMilli: skill.damageMilli,
+        leastMilli: skill.leastMilli,
+        mostMilli: skill.mostMilli,
       })),
     },
     condition: { ...entry.condition },

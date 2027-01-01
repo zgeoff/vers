@@ -24,7 +24,7 @@ function setupTest() {
     const enemy = {
       ...wolf,
       id,
-      skills: [{ id: skill, damageMilli: 10_000, attackMs: 1000 }],
+      skills: [{ id: skill, leastMilli: 10_000, mostMilli: 10_000, attackMs: 1000 }],
       baseLife: 30,
     };
 
@@ -117,7 +117,7 @@ test('it plays a build that no avatar could have, alike with and without a liste
     level: 2,
     intoLevelPercent: 0,
     lines: [{ stat: 'fight/life', amount: 10_000 }],
-    skills: [{ id: 'jab', damageMilli: 45_000, attackMs: 250 }],
+    skills: [{ id: 'jab', leastMilli: 45_000, mostMilli: 45_000, attackMs: 250 }],
   } as const;
 
   const playFight = createFighter(rules, { ...ctx.setup, difficulty: 3, build });
@@ -292,7 +292,7 @@ test('it refuses a build that loses all its life to its lines', () => {
 
 test('it refuses skill numbers that the engine refuses', () => {
   const ctx = setupTest();
-  const skills = [{ id: 'jab', damageMilli: 1, attackMs: 0 }];
+  const skills = [{ id: 'jab', leastMilli: 1, mostMilli: 1, attackMs: 0 }];
 
   expect(
     createFighter(rules, { ...ctx.setup, build: { ...ctx.setup.build, skills } })(ctx.seed),

@@ -165,7 +165,7 @@ test('it opens a fight with the lines of both items and names them for the repor
             { stat: 'fight/damage', amount: 739 },
             { stat: 'fight/life', amount: 5000 },
           ],
-          skills: [{ id: 'weapon', damageMilli: 14_000, attackMs: 1250 }],
+          skills: [{ id: 'weapon', leastMilli: 14_000, mostMilli: 14_000, attackMs: 1250 }],
         },
         condition: { lifeMilli: 205_000 },
       },

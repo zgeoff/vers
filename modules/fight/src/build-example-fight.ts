@@ -35,7 +35,7 @@ function buildSetup(lines: ReadonlyArray<StatLine>) {
   return {
     level: 1,
     lines: [{ stat: 'fight/life', amount: 100_000 }, ...lines],
-    skills: [{ id: 'weapon', damageMilli: 10_000, attackMs: 1000 }],
+    skills: [{ id: 'weapon', leastMilli: 10_000, mostMilli: 10_000, attackMs: 1000 }],
   } as const;
 }
 

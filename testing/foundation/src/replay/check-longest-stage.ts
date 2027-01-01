@@ -18,7 +18,7 @@ export async function checkLongestStage(
   const archetypes = encounter.archetypes.map((enemy) => ({
     ...enemy,
     baseLife: 1_000_000,
-    skills: enemy.skills.map((skill) => ({ ...skill, attackMs: 100, damageMilli: 1 })),
+    skills: enemy.skills.map((skill) => ({ ...skill, attackMs: 100, leastMilli: 1, mostMilli: 1 })),
   }));
 
   const content = {

@@ -14,9 +14,19 @@ export function pickBuild(content: ContentDocument, xp: number, choices: BuildCh
   return {
     level,
     lines: [
-      { stat: 'fight/life', amount: 200_000 + (level - 1) * 20_000 },
+      ...content.avatar.lines.map((line) => ({
+        stat: line.stat,
+        amount: line.amount + (level - 1) * line.perLevel,
+      })),
       ...lines.map((line) => ({ stat: line.stat, amount: line.amount })),
     ],
-    skills: [{ id: skill.id, damageMilli: skill.damageMilli, attackMs: skill.attackMs }],
+    skills: [
+      {
+        id: skill.id,
+        leastMilli: skill.leastMilli,
+        mostMilli: skill.mostMilli,
+        attackMs: skill.attackMs,
+      },
+    ],
   };
 }

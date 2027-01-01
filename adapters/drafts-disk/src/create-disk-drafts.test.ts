@@ -14,7 +14,7 @@ function setupTest() {
 
   const folder = join(root, 'drafts');
   const pool = { id: 'woods', entries: [{ archetypeID: 'wolf', weight: 1 }] } as const;
-  const skill = { id: 'weapon', title: 'Swing', damageMilli: 1, attackMs: 1 };
+  const skill = { id: 'weapon', title: 'Swing', leastMilli: 1, mostMilli: 1, attackMs: 1 };
 
   const content = {
     contentVersion: '1',
@@ -30,9 +30,10 @@ function setupTest() {
         waveCountMax: 5,
         waveSizeMin: 1,
         waveSizeMax: 4,
-        difficultyScalingFactor: 1,
+        growthPercent: 100,
       },
     },
+    avatar: { lines: [] },
     items: { rarities: [], bases: [], affixes: [], crafts: [] },
     counted: [],
     drops: [],

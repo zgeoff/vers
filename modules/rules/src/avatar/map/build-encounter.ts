@@ -9,7 +9,7 @@ export function buildEncounter(input: EncounterInput): EncounterDefinition {
   const archetypes = input.content.encounter.archetypes;
   const tuning = input.content.encounter.tuning;
   const rolls = buildEncounterStream(input.seed);
-  const multiplier = input.difficulty * tuning.difficultyScalingFactor;
+  const growthPercent = tuning.growthPercent;
 
   const choices = input.pool.entries.map((entry) => {
     const enemy = archetypes.find((candidate) => candidate.id === entry.archetypeID);
@@ -22,7 +22,9 @@ export function buildEncounter(input: EncounterInput): EncounterDefinition {
   });
 
   const rollEnemies = (length: number) =>
-    Array.from({ length }, () => buildEnemy(pickWeighted(rolls, choices), multiplier));
+    Array.from({ length }, () =>
+      buildEnemy(pickWeighted(rolls, choices), input.difficulty, growthPercent),
+    );
 
   return match(input.activity.encounter)
     .with({ kind: 'waves' }, (policy) => {

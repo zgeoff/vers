@@ -21,7 +21,7 @@ export function buildContent(): ContentDocument {
           baseLife: 15,
           baseXP: 10,
           lines: [],
-          skills: [{ id: 'weapon', damageMilli: 10_000, attackMs: 1000 }],
+          skills: [{ id: 'weapon', leastMilli: 10_000, mostMilli: 10_000, attackMs: 1000 }],
         },
       ],
       pools: [{ id: 'woods', entries: [{ archetypeID: 'wolf', weight: 1 }] }],
@@ -30,9 +30,10 @@ export function buildContent(): ContentDocument {
         waveCountMax: 2,
         waveSizeMin: 1,
         waveSizeMax: 1,
-        difficultyScalingFactor: 1,
+        growthPercent: 100,
       },
     },
+    avatar: { lines: [{ stat: 'fight/life', amount: 200_000, perLevel: 20_000 }] },
     stats: [
       { name: 'fight/damage', title: 'damage', unit: 'points' },
       { name: 'fight/life', title: 'life', unit: 'points' },
@@ -71,7 +72,9 @@ export function buildContent(): ContentDocument {
         },
         { id: 'body-armour', title: 'Body armour', takes: ['vest'], emptyLines: [] },
       ],
-      skills: [{ id: 'weapon', title: 'Swing', damageMilli: 14_000, attackMs: 1250 }],
+      skills: [
+        { id: 'weapon', title: 'Swing', leastMilli: 14_000, mostMilli: 14_000, attackMs: 1250 },
+      ],
     },
     counted: [{ name: 'wolf-claw', title: 'Claw', trades: true, most: 1_000_000 }],
     drops: [

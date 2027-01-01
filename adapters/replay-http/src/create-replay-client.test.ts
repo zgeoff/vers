@@ -83,7 +83,7 @@ async function setupTest() {
         contentVersion: 'one',
         gear: {
           slots: [{ id: 'weapon', title: 'Weapon', takes: ['weapon'], emptyLines: [] }],
-          skills: [{ id: 'weapon', title: 'Swing', damageMilli: 1, attackMs: 1 }],
+          skills: [{ id: 'weapon', title: 'Swing', leastMilli: 1, mostMilli: 1, attackMs: 1 }],
         },
         encounter: {
           contentVersion: 'one',
@@ -94,9 +94,10 @@ async function setupTest() {
             waveCountMax: 1,
             waveSizeMin: 1,
             waveSizeMax: 1,
-            difficultyScalingFactor: 1,
+            growthPercent: 100,
           },
         },
+        avatar: { lines: [] },
         stats: [],
         activities: [],
         items: { rarities: [], bases: [], affixes: [], crafts: [] },

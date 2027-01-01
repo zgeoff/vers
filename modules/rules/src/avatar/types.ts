@@ -255,9 +255,14 @@ export interface ContentDocument {
       readonly waveCountMax: number;
       readonly waveSizeMin: number;
       readonly waveSizeMax: number;
-      readonly difficultyScalingFactor: number;
+
+      // what each point of difficulty above the first adds to an enemy's life, damage and XP
+      readonly growthPercent: number;
     };
   };
+
+  // what every avatar has, whatever it wears
+  readonly avatar: { readonly lines: ReadonlyArray<AvatarLine> };
   readonly activities: ReadonlyArray<ActivityPolicy>;
   readonly stats: ReadonlyArray<StatContent>;
   readonly items: ItemContent;
@@ -273,6 +278,11 @@ export interface StatContent {
 
   // thousandths of a point, or millionths of a chance
   readonly unit: 'chance' | 'points';
+}
+
+export interface AvatarLine extends StatLine {
+  // added for each level after the first
+  readonly perLevel: number;
 }
 
 export interface GearContent {
@@ -297,7 +307,8 @@ export interface SlotContent {
 export interface SkillContent {
   readonly id: string;
   readonly title: string;
-  readonly damageMilli: number;
+  readonly leastMilli: number;
+  readonly mostMilli: number;
   readonly attackMs: number;
 }
 
