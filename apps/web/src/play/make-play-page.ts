@@ -76,7 +76,10 @@ export function makePlayPage(options: PlayPageOptions): Middleware {
     const page = await serve(request, '/play/play.html');
     const scene = await options.readScene();
 
-    return withHeaders(page, [...pageHeaders, ['Set-Cookie', buildSceneCookie(scene)]]);
+    const cookie = buildSceneCookie(scene, request.headers.get('cookie') ?? '');
+    const cookieHeaders: HeaderList = cookie === null ? [] : [['Set-Cookie', cookie]];
+
+    return withHeaders(page, [...pageHeaders, ...cookieHeaders]);
   };
 }
 

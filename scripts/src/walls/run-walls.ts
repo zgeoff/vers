@@ -91,6 +91,7 @@ export async function runWalls(
     readWorkshopNames(process.cwd()),
     readToyNames(process.cwd(), {
       names: toys,
+      kinds: readFolders('modules/fight/src/encounters'),
       lists: Object.keys(expected),
       old: walls.old,
     }),

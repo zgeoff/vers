@@ -1,12 +1,21 @@
 import { expect, test } from 'bun:test';
 import { buildSceneCookie, pickScene } from './scene-cookie';
 
-test.each(['off', 'on'] as const)('it reads back a scene that the server sent as %s', (scene) => {
-  const cookie = new Bun.Cookie(buildSceneCookie(scene));
+test.each([
+  { scene: 'off', before: 'session=abc' },
+  { scene: 'on', before: 'session=abc; vers-scene=off' },
+] as const)('it changes the scene of a browser that holds "$before" to $scene', (row) => {
+  const cookie = new Bun.Cookie(buildSceneCookie(row.scene, row.before) ?? '');
 
-  expect(pickScene(`session=abc; ${cookie.name}=${cookie.value}`)).toBe(scene);
+  expect(pickScene(`session=abc; ${cookie.name}=${cookie.value}`)).toBe(row.scene);
 });
 
-test('it draws the scene for a browser that was told nothing', () => {
-  expect(pickScene('')).toBe('on');
-});
+test.each([
+  { scene: 'off', before: 'vers-scene=off' },
+  { scene: 'on', before: '' },
+] as const)(
+  'it sends nothing to a browser that holds "$before" when the scene is $scene',
+  (row) => {
+    expect(buildSceneCookie(row.scene, row.before)).toBeNull();
+  },
+);

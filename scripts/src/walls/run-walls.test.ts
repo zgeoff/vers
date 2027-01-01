@@ -55,6 +55,7 @@ function setupTest() {
     'modules/feature/src/registration',
     'apps/offline/src',
     'modules/game-client/src',
+    'modules/fight/src/encounters/siege',
     'services/features/src',
     'services/game/src',
     'libs/report/src',
@@ -199,6 +200,22 @@ test('it refuses a core file that names a feature in a string', async () => {
     code: 1,
     errors:
       'check 10 — modules/play/src/pay.ts names stall. Find it through its generated list, or move the code into its own folder.\n',
+  });
+});
+
+test('it refuses a game client file that names a kind of fight', async () => {
+  const ctx = setupTest();
+
+  ctx.write(
+    'modules/game-client/src/fight/end.ts',
+    "export const held = (k: string) => k === 'siege';",
+  );
+
+  const result = await ctx.run();
+
+  expect(result).toStrictEqual({
+    code: 1,
+    errors: expect.stringContaining('modules/game-client/src/fight/end.ts names siege.'),
   });
 });
 
