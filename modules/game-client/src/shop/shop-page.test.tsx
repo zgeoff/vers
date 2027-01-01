@@ -3,9 +3,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { DeviceInputs, ShownAvatar } from '@vers/device-contract';
-import type { featureAnswerSchema } from '@vers/feature-contract';
+import type { FeatureAnswer } from '@vers/feature-contract';
 import { systemClock } from '@zgeoff/std';
-import type { z } from 'zod';
 import { GamePartsContext } from '../device/game-parts-context';
 import { setActiveAvatar } from '../device/state/set-active-avatar';
 import { setDeviceStatus } from '../device/state/set-device-status';
@@ -18,8 +17,6 @@ import { createStubDevice } from '../test-utils/create-stub-device';
 import { ShopPage } from './shop-page';
 
 type Call = DeviceInputs['server']['callFeature'];
-
-type FeatureAnswer = z.infer<typeof featureAnswerSchema>;
 
 interface ShopOptions {
   readonly avatar: ShownAvatar;

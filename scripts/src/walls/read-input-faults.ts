@@ -65,7 +65,11 @@ export async function readInputFaults(checker: Checker, all: Array<PublicType>) 
     }
 
     const signed = entry ? await checker.isTypeAssignableTo(type, entry) : false;
-    const called = feature ? await checker.isTypeAssignableTo(type, feature) : false;
+
+    // both ways, so a call with one more field is no feature call
+    const fits = feature ? await checker.isTypeAssignableTo(type, feature) : false;
+    const holds = feature ? await checker.isTypeAssignableTo(feature, type) : false;
+    const called = fits && holds;
 
     const values = await checker.getTypeOfSymbol(fields);
 

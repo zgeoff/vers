@@ -2,7 +2,8 @@ import { expect, onTestFinished, test } from 'bun:test';
 import { mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { unbuilt, unbuiltGame } from '@vers/caller';
+import { oc } from '@orpc/contract';
+import { unbuilt } from '@vers/caller';
 import type { PlayReport } from '@vers/play/contract';
 import { sumFigures } from '@vers/report';
 import { z } from 'zod';
@@ -307,7 +308,9 @@ test('it delivers through the listed instance and drains an in-flight poll befor
     clock: { now: () => 10 },
     reportError: () => {},
     game: {
-      ...unbuiltGame,
+      readCompletion: unbuilt,
+      openAvatarLedger: unbuilt,
+      readAccountID: unbuilt,
       openLedger: () => ({
         submit: unbuilt,
         readItems: unbuilt,
@@ -426,7 +429,7 @@ test('it releases unread reports once their reader is removed', () => {
   expect(restarted.after()).toBe(1);
 });
 
-test('it boots a listed offline feature before the game is available', async () => {
+test('it starts while the game is away, and answers a call as unknown', async () => {
   const opened = openTestFile();
   let cleanup: () => void | Promise<void> = opened.file.close;
 
@@ -436,8 +439,8 @@ test('it boots a listed offline feature before the game is available', async () 
 
   const feature = listFeature('wolves', () => ({
     id: 'wolves',
-    contract: {},
-    calls: {},
+    contract: { count: oc.input(z.null()).output(z.number()) },
+    calls: { count: () => Promise.resolve(1) },
     rowSchema: z.number(),
     figures: [],
     faucetPerDay: [],
@@ -455,17 +458,28 @@ test('it boots a listed offline feature before the game is available', async () 
     },
     clock: { now: () => 10 },
     reportError: () => {},
-    game: unbuiltGame,
+    game: {
+      readCompletion: unbuilt,
+      openAvatarLedger: unbuilt,
+      openLedger: () => ({
+        submit: unbuilt,
+        readItems: unbuilt,
+        listHolds: unbuilt,
+        readHold: unbuilt,
+      }),
+      readReports: () => Promise.resolve({ kind: 'unknown' }),
+      readAccountID: () => Promise.resolve({ kind: 'unknown' }),
+    },
   });
 
-  cleanup = service.stop;
+  cleanup = () => service.stop();
 
   const calls = await linked.promise;
 
-  const answer = calls.call(
+  const answer = await calls.call(
     { accountID: 'one', sessionID: null },
     { feature: 'wolves', name: 'count', avatarID: 'ada', input: null },
   );
 
-  await expect(answer).rejects.toThrow('Call is not built yet');
+  expect(answer).toStrictEqual({ kind: 'unknown' });
 });

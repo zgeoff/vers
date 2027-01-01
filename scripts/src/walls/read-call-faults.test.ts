@@ -88,6 +88,29 @@ test("it refuses an input that could hide state in a feature's contract", async 
   expect(faults).toStrictEqual(['counter/contract.count.stuff']);
 });
 
+test('it lets a feature call carry its own input, and no call with one more field', async () => {
+  const ctx = setupTest();
+
+  ctx.write(
+    'libs/feature-contract/src/types.ts',
+    'export interface FeatureCall { feature: string; input: unknown }',
+  );
+
+  ctx.write(
+    'libs/feature-contract/src/contract.ts',
+    `import { oc } from '@orpc/contract';
+    import { z } from 'zod';
+    export const contract = {
+      callFeature: oc.input(z.strictObject({ feature: z.string(), input: z.unknown() })),
+      tell: oc.input(z.strictObject({ feature: z.string(), input: z.unknown(), more: z.unknown() })),
+    };`,
+  );
+
+  const faults = await readCallFaults(['modules/play'], [], ctx.root);
+
+  expect(faults).toStrictEqual(['feature/contract.tell.input', 'feature/contract.tell.more']);
+});
+
 test('it refuses an item in a call that a page makes, and skips the calls between services', async () => {
   const ctx = setupTest();
 

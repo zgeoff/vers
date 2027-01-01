@@ -223,8 +223,6 @@
       "AvatarRows",
       "CallingAvatar",
       "Feature",
-      "FeatureCall",
-      "FeatureCallAnswer",
       "FeatureCalls",
       "FeatureContract",
       "FeatureDeps",
