@@ -57,9 +57,7 @@ export function buildLists(data: Lists) {
       .join(' | ')}\n`,
     'modules/game-client/src/screens.generated.ts': `${data.screens
       .map((name) => `import { screen as ${toName(name)} } from './${name}'\n`)
-      .join(
-        '',
-      )}\nexport { ScreenProvider } from './feature-host/use-feature'\nexport const screens = {${data.screens
+      .join('')}\nexport const screens = {${data.screens
       .map((name) => (name === toName(name) ? name : `${JSON.stringify(name)}: ${toName(name)}`))
       .join(', ')}} as const\n`,
   };

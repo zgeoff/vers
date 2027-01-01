@@ -12,7 +12,6 @@
     "./avatars": "./src/avatars/index.ts",
     "./codex": "./src/codex/index.ts",
     "./explore": "./src/explore/index.ts",
-    "./feature-host": "./src/feature-host/index.ts",
     "./fight": "./src/fight/index.ts",
     "./game": "./src/game/index.ts",
     "./layout": "./src/layout/index.ts",

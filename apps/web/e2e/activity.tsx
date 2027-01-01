@@ -1,14 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Button } from '@vers/design-system';
 import { createDevice, createMemoryPlayStore } from '@vers/device';
-import { createFeatureClient, createGameClient } from '@vers/device-http';
-import { createFeatureMemory } from '@vers/game-client/feature-host';
-import { ScreenLayout } from '@vers/game-client/layout';
-import { ScreenProvider, screens } from '@vers/game-client/screens';
+import { createGameClient } from '@vers/device-http';
 import { statNames } from '@vers/stats/names';
 import { ignoreRejection, systemClock } from '@zgeoff/std';
 import { createContext, useContext, useEffect, useState } from 'react';
-import type { ComponentProps, ComponentType, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Activity, ActivityContext } from '../src/fight/activity';
 import type { FightFrame } from '../src/fight/types';
 import { mountPreview } from '../src/mount-preview';
@@ -21,8 +18,6 @@ import {
   useVisitStatus,
 } from './activity-request';
 import { checkClose, createActivityRules, readClose } from './create-activity-rules';
-import { PaymentConfirmation, createPaymentHandler } from './payment-confirmation';
-import type { PaymentScope } from './payment-confirmation';
 import { trackVisibility } from './track-visibility';
 import { refreshProgress, useActivityProgress } from './use-activity-progress';
 import { useDeviceSleep } from './use-device-sleep';
@@ -77,12 +72,6 @@ const game = createGameClient({
   ...gameOptions,
   send: (request) =>
     connected ? requestVisit(request) : Promise.reject(new Error('Disconnected')),
-});
-
-const features = createFeatureClient({
-  url: `${location.origin}/api/features`,
-  clock: systemClock,
-  send: requestVisit,
 });
 
 const rulesFiles = createActivityRules(game, (frame) => {
@@ -211,7 +200,6 @@ if (created.kind !== 'answered' || created.value.kind !== 'created') {
 }
 
 const avatarID = created.value.avatar.avatarID;
-const avatarName = created.value.avatar.name;
 
 const choice = await device.chooseAvatar(avatarID);
 
@@ -225,44 +213,6 @@ const visibility = trackVisibility({
   current: () => (controller.signal.aborted ? undefined : device),
   time: () => now,
 });
-
-let confirmation: PaymentScope | undefined;
-
-function setConfirmation(scope: PaymentScope | undefined) {
-  confirmation = scope;
-}
-
-const pendingCalls = new Set<Promise<unknown>>();
-
-const host: ComponentProps<typeof ScreenProvider>['value'] = {
-  avatarID,
-  retained: createFeatureMemory(),
-  hostID: JSON.stringify([crypto.randomUUID(), accountID]),
-  get connected() {
-    return connected;
-  },
-  async call(sent) {
-    const response = features.call(sent);
-
-    pendingCalls.add(response);
-
-    try {
-      const answer = await response;
-
-      return answer.kind === 'answered' ? answer.value : { kind: 'unknown' };
-    } finally {
-      pendingCalls.delete(response);
-    }
-  },
-  askForNews: () => {
-    ignoreRejection(device.askForNews(), 'The next device wake checks again');
-  },
-  payWithYes: createPaymentHandler(
-    () => confirmation,
-    avatarID,
-    () => connected,
-  ),
-};
 
 async function fight(
   show: (frame: FightFrame) => void,
@@ -358,14 +308,10 @@ const progressOptions = {
   connected: () => connected,
 };
 
-const featureScreens: Readonly<Record<string, { title: string; Page: ComponentType }>> = screens;
-
 function useJourney() {
   const [hold, setHold] = useState(false);
   const [disconnect, setDisconnect] = useState(true);
   const sleep = useDeviceSleep(() => visibility.flush(), restart);
-  const [openName, setOpenName] = useState<string>();
-  const open = openName === undefined ? undefined : featureScreens[openName];
   const [frame, setFrame] = useState<FightFrame>();
   const [busy, setBusy] = useState(false);
   const progress = useActivityProgress(progressOptions);
@@ -402,134 +348,96 @@ function useJourney() {
 
   return (
     <div className="preview-column">
-      <ScreenProvider value={host}>
-        {open ? (
-          <ScreenLayout title={open.title}>
-            <PaymentConfirmation
-              avatarName={avatarName}
-              gear={progress.gear}
-              avatarID={avatarID}
-              onScope={setConfirmation}
-            >
-              <nav style={{ marginBottom: '1rem' }}>
+      <ActivityContext
+        value={{
+          frame,
+          state: progress.state,
+          ...progress.ledger,
+          children: (
+            <>
+              {progress.failed && (
+                <p role="alert">
+                  {progress.state === 'paused'
+                    ? 'Retry saving this fight on your device.'
+                    : 'Could not check progress. Reconnect to check again.'}
+                </p>
+              )}
+              {!frame && <a href="/activity?sample">Watch sample defeat</a>}
+              {progress.state === 'ready' && (
+                <label>
+                  <input
+                    type="checkbox"
+                    disabled={busy}
+                    checked={hold}
+                    onChange={(event) => {
+                      setHold(event.currentTarget.checked);
+                    }}
+                  />
+                  Hold proof for testing
+                </label>
+              )}
+              {progress.state === 'ready' && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={disconnect}
+                    onChange={(event) => {
+                      setDisconnect(event.currentTarget.checked);
+                    }}
+                  />
+                  Disconnect during fight
+                </label>
+              )}
+              {(progress.state === 'ready' || progress.state === 'paused') && (
                 <Button
+                  disabled={busy}
                   onClick={act(async () => {
-                    setOpenName(undefined);
+                    if (!hold && !failedSave) {
+                      startProof();
+                    }
 
-                    await Promise.allSettled(pendingCalls);
+                    progress.setState('running');
+
+                    const result = await fight(setFrame, sleep.check, disconnect);
+
+                    setFrame(result.frame);
+
+                    progress.setState(result.close.state);
                   })}
                 >
-                  Back to Activity
+                  {progress.state === 'paused' ? 'Retry save' : 'Start fight'}
                 </Button>
-              </nav>
-              <open.Page />
-            </PaymentConfirmation>
-          </ScreenLayout>
-        ) : (
-          <ActivityContext
-            value={{
-              frame,
-              state: progress.state,
-              ...progress.ledger,
-              children: (
-                <>
-                  {progress.failed && (
-                    <p role="alert">
-                      {progress.state === 'paused'
-                        ? 'Retry saving this fight on your device.'
-                        : 'Could not check progress. Reconnect to check again.'}
-                    </p>
-                  )}
-                  {!frame && <a href="/activity?sample">Watch sample defeat</a>}
-                  {progress.state === 'ready' && (
-                    <label>
-                      <input
-                        type="checkbox"
-                        disabled={busy}
-                        checked={hold}
-                        onChange={(event) => {
-                          setHold(event.currentTarget.checked);
-                        }}
-                      />
-                      Hold proof for testing
-                    </label>
-                  )}
-                  {progress.state === 'ready' && (
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={disconnect}
-                        onChange={(event) => {
-                          setDisconnect(event.currentTarget.checked);
-                        }}
-                      />
-                      Disconnect during fight
-                    </label>
-                  )}
-                  {(progress.state === 'ready' || progress.state === 'paused') && (
-                    <Button
-                      disabled={busy}
-                      onClick={act(async () => {
-                        if (!hold && !failedSave) {
-                          startProof();
-                        }
+              )}
+              {progress.state === 'running' && sleep.control}
+              {frame && progress.state !== 'running' && progress.state !== 'paused' && (
+                <Button disabled={busy} onClick={act(restart)}>
+                  Restart device
+                </Button>
+              )}
+              {progress.state === 'unsent' && (
+                <Button disabled={busy} onClick={act(reconnect)}>
+                  Reconnect
+                </Button>
+              )}
+              {progress.state === 'stored' && hold && (
+                <Button
+                  disabled={busy}
+                  onClick={act(async () => {
+                    await post('/resume', null);
 
-                        progress.setState('running');
-
-                        const result = await fight(setFrame, sleep.check, disconnect);
-
-                        setFrame(result.frame);
-
-                        progress.setState(result.close.state);
-                      })}
-                    >
-                      {progress.state === 'paused' ? 'Retry save' : 'Start fight'}
-                    </Button>
-                  )}
-                  {progress.state === 'running' && sleep.control}
-                  {frame && progress.state !== 'running' && progress.state !== 'paused' && (
-                    <Button disabled={busy} onClick={act(restart)}>
-                      Restart device
-                    </Button>
-                  )}
-                  {progress.state === 'unsent' && (
-                    <Button disabled={busy} onClick={act(reconnect)}>
-                      Reconnect
-                    </Button>
-                  )}
-                  {progress.state === 'stored' && hold && (
-                    <Button
-                      disabled={busy}
-                      onClick={act(async () => {
-                        await post('/resume', null);
-
-                        setHold(false);
-                        wakeDevice?.();
-                      })}
-                    >
-                      Resume proof
-                    </Button>
-                  )}
-                  {progress.state === 'paid' &&
-                    Object.entries(featureScreens).map(([name, screen]) => (
-                      <Button
-                        key={name}
-                        disabled={busy}
-                        onClick={() => {
-                          setOpenName(name);
-                        }}
-                      >
-                        {screen.title}
-                      </Button>
-                    ))}
-                </>
-              ),
-            }}
-          >
-            <Activity />
-          </ActivityContext>
-        )}
-      </ScreenProvider>
+                    setHold(false);
+                    wakeDevice?.();
+                  })}
+                >
+                  Resume proof
+                </Button>
+              )}
+            </>
+          ),
+        }}
+      >
+        <Activity />
+      </ActivityContext>
     </div>
   );
 }

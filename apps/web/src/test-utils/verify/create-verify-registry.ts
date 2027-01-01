@@ -302,6 +302,12 @@ export function createVerifyRegistry(options: VerifyRegistryOptions): Wringer {
           'See what the player owns in the stash, put gear on or take it off, choose a skill, and wear a readied item offline',
       },
       {
+        name: 'menu-pages',
+        area: 'Play',
+        summary:
+          "Open a feature's page from its button in the menu, and agree before goods leave the avatar, such as a sale",
+      },
+      {
         name: 'offline-play',
         area: 'Play',
         summary:

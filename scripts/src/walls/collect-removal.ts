@@ -63,7 +63,7 @@ export function collectRemoval(asked: string, tree: Tree): Removal | null {
           `modules/${feature.name}/`,
           `libs/${feature.name}-contract/`,
           `modules/game-client/src/${feature.name}/`,
-          `apps/web/e2e/${feature.name}/`,
+          `testing/device-suite/e2e/${feature.name}/`,
         ])
         .exhaustive(),
     ),

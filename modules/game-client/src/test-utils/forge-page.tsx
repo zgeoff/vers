@@ -16,7 +16,7 @@ export function ForgePage() {
 
   const melt = useMutation({
     networkMode: 'always',
-    mutationFn: () => screen.payWithYes('forge', (yes) => forge.melt({ yes })),
+    mutationFn: () => screen.payWithYes((yes) => forge.melt({ yes })),
   });
 
   return (

@@ -4,7 +4,9 @@ import { createClock } from '@vers/core-simulator/clock';
 import { readGameCall } from '@vers/core-simulator/read-game-call';
 import { startServices } from '@vers/core-simulator/services';
 import type { GameAnswer, GameClient } from '@vers/device';
+import { movesSchema, nameSchema } from '@vers/ledger-contract';
 import { createBackgroundWork } from '@zgeoff/std';
+import { z } from 'zod';
 import type { Control } from './types';
 
 const POLL_MS = 8000;
@@ -16,6 +18,13 @@ interface GameCallSeen {
 }
 
 type Interfere = (name: string, send: () => Promise<Response>) => Promise<Response>;
+
+const yesSchema = z.strictObject({
+  by: nameSchema,
+  feature: nameSchema,
+  key: nameSchema,
+  moves: movesSchema,
+});
 
 // The real services on one clock that follows the real one and jumps when a test asks. A device
 // reaches them over HTTP, and learns there what the test has set. The rest of the site is the suite's
@@ -120,6 +129,20 @@ export async function startSuiteWorld(
     );
   };
 
+  const sendToFeatures = (request: Request, name: string) =>
+    services.send(new Request(`${services.origin}/players/${name}`, request));
+
+  // the web service's route, where the one account of the services signs
+  const answerYes = async (request: Request) => {
+    const body: unknown = await request.json();
+
+    const yes = yesSchema.parse(body);
+
+    const consent = await services.signYes(yes.by, yes.feature, { key: yes.key, moves: yes.moves });
+
+    return Response.json({ kind: 'signed', consent });
+  };
+
   const readControl = async (device: string, seen: number, signal: AbortSignal) => {
     seenBy.set(device, seen);
 
@@ -164,6 +187,14 @@ export async function startSuiteWorld(
 
       if (url.pathname === '/api/accounts/readToken') {
         return answerToken(request, url);
+      }
+
+      if (url.pathname === '/api/accounts/signYes') {
+        return answerYes(request);
+      }
+
+      if (url.pathname.startsWith('/api/features/')) {
+        return sendToFeatures(request, url.pathname.slice('/api/features/'.length));
       }
 
       // the site ends its session, whose cookie the browser then lacks
