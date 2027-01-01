@@ -5,7 +5,7 @@
      bytes += encoder.encode(JSON.stringify(link)).length + (links.length > 0 ? 1 : 0);
  
 -    if (bytes > 256 * 1024 || links.length === 500) {
-+    if (bytes > 256 * 1024 * 1024) {
++    if (bytes > 256 * 1024 * 1024 || links.length === 500) {
        break;
      }
  

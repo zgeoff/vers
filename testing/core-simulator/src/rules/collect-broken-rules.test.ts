@@ -19,6 +19,7 @@ function setupTest() {
     accepted: [],
     notices: [],
     signIns: ['laptop'],
+    historyID: null,
     signedAway: [],
     pending: [],
   };

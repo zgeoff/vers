@@ -150,6 +150,8 @@ export function createDevicePlayer(world: PlayedWorld, seat: PlayerDevice) {
 
     // the player stays after a sign-out that got no answer
     if (account?.isLeaving === true && device) {
+      world.signIns.push(seat.name);
+
       return device.signIn();
     }
 

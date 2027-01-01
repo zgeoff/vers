@@ -17,6 +17,9 @@ export function pickSteps(seed: number, drawn: Drawn): Array<Step> {
 
   // where the player signed in last. Most steps go there, and a few to the device they left
   let here: DeviceName = 'laptop';
+
+  const offline = new Set<DeviceName>();
+
   const pickDevice = () => ({ device: roll(5) === 0 ? pickOther(here) : here });
 
   const shapes: Partial<Record<string, () => object>> = {
@@ -38,12 +41,26 @@ export function pickSteps(seed: number, drawn: Drawn): Array<Step> {
     },
     settle: () => ({}),
     'sign-in': () => {
-      here = roll(4) === 0 ? here : pickOther(here);
+      const device = roll(4) === 0 ? here : pickOther(here);
 
-      return { device: here };
+      // a device with no connection refuses it, and the account stays where it was
+      here = offline.has(device) ? here : device;
+
+      return { device };
     },
     'ship-update': () => ({ part: pick(['content', 'rules']) }),
-    'set-connection': () => ({ ...pickDevice(), to: pick(['on', 'on', 'off']) }),
+    'set-connection': () => {
+      const at = pickDevice();
+      const to = pick(['on', 'on', 'off']);
+
+      if (to === 'off') {
+        offline.add(at.device);
+      } else {
+        offline.delete(at.device);
+      }
+
+      return { ...at, to };
+    },
     'kill-tab': () => ({ ...pickDevice(), afterSaves: roll(4) }),
     'kill-service': () => ({
       service: pick(['game', 'game', 'features', 'keys', 'replay']),

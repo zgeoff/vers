@@ -29,11 +29,15 @@ export async function shipUpdate(world: UpdatedWorld, part: 'content' | 'rules')
     : ({ kind: 'refused', reason: answer } as const);
 }
 
-// each version has another number of waves than the one before it, from one to three
+// each content has another number of waves than the one before it, from one to three
 async function shipContent(world: UpdatedWorld, number: number) {
+  const answer = await world.readContentStore().readContent(null);
+
+  assert.ok(answer.kind === 'found');
+
   const content = buildGoldContent();
   const encounter = content.encounter;
-  const waves = ((number + 1) % 3) + 1;
+  const waves = (answer.content.encounter.tuning.waveCountMax % 3) + 1;
   const tuning = { ...encounter.tuning, waveCountMin: waves, waveCountMax: waves };
 
   await world.releaseContent({ ...content, encounter: { ...encounter, tuning } });

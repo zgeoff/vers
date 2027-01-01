@@ -24,6 +24,7 @@ function setupTest() {
     settled: [],
     notices: [notice],
     signIns: ['laptop', 'phone'],
+    historyID: 'later',
     signedAway: [],
   };
 
@@ -54,6 +55,16 @@ test('it finds a takeover notice when no other device signed in', () => {
   expect(collectUntoldLosses({ ...ctx.told, signIns: ['laptop'] })).toStrictEqual([
     'a/c',
     'laptop h says taken-over with no other device',
+  ]);
+});
+
+test('it finds a takeover notice for play that no later sign-in ended', () => {
+  const ctx = setupTest();
+  const record = { ...ctx.told, signIns: ['laptop', 'phone', 'laptop'], historyID: 'h' };
+
+  expect(collectUntoldLosses(record)).toStrictEqual([
+    'a/c',
+    'laptop h says taken-over and still holds the account',
   ]);
 });
 

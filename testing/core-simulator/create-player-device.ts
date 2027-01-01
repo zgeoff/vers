@@ -354,7 +354,8 @@ export function createPlayerDevice(name: DeviceName, parts: Parts) {
 
     show();
 
-    await tab.display;
+    // another step can close the tab while it opens
+    await started.display;
 
     return device;
   };

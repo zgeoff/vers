@@ -92,6 +92,56 @@ test('it signs in to stay after a sign-out that got no answer', async () => {
   ]);
 });
 
+test('it leaves the account with the phone while a laptop that the player left waits for pay', async () => {
+  const ctx = await setupTest();
+
+  const answers = await ctx.play([
+    { kind: 'open-tab', device: 'laptop' },
+    { kind: 'lose-reply' },
+    { kind: 'sign-out', device: 'laptop' },
+    { kind: 'sign-in', device: 'phone' },
+    { kind: 'open-tab', device: 'phone' },
+    { kind: 'set-connection', device: 'phone', to: 'off' },
+    { kind: 'start-fight', device: 'phone', place: 0 },
+    { kind: 'pass-time', ms: 60_000 },
+    { kind: 'wait-for-pay', device: 'laptop' },
+  ]);
+
+  const rules = await ctx.world.rest();
+  const seen = await ctx.world.read();
+
+  expect(answers.at(-1)).toStrictEqual({ kind: 'signed-out' });
+  expect(rules).toStrictEqual([]);
+  expect(seen.devices.phone.told).toStrictEqual([]);
+  expect(seen.player.rewards).not.toBeEmpty();
+});
+
+test('it counts a sign-in whose answer comes after other steps', async () => {
+  const ctx = await setupTest();
+
+  await ctx.play([
+    { kind: 'delay-reply' },
+    { kind: 'sign-in', device: 'phone' },
+    { kind: 'pass-time', ms: 1 },
+    { kind: 'pass-time', ms: 1 },
+  ]);
+
+  expect(ctx.world.effects()).toMatchObject({ 'sign-in': 1, 'delay-reply': 1 });
+});
+
+test('it changes the content each time, whatever rules files came between', async () => {
+  const ctx = await setupTest();
+
+  const answers = await ctx.play([
+    { kind: 'ship-update', part: 'content' },
+    { kind: 'ship-update', part: 'rules' },
+    { kind: 'ship-update', part: 'rules' },
+    { kind: 'ship-update', part: 'content' },
+  ]);
+
+  expect(answers).toStrictEqual(Array.from({ length: 4 }, () => ({ kind: 'shipped' })));
+});
+
 test('it refuses a sign-in with no connection, and one from a device that is signed in', async () => {
   const ctx = await setupTest();
 

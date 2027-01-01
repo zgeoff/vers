@@ -106,6 +106,7 @@ export async function checkWorld(world: World, when: 'now' | 'at-rest') {
     accepted: world.accepted,
     pending,
     signIns: world.signIns,
+    historyID: avatar.historyID,
     signedAway: world.signedAway,
     notices,
     settled: paid.map((row) => ({ avatarID, closeID: row.entryID })),

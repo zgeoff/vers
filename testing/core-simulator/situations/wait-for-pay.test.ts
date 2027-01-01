@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
-import { readSaved, required, start, until, withDevice } from '../with-device';
+import { buildGoldContent } from '@vers/rules/fixtures';
+import { fight as playFight, readSaved, required, start, until, withDevice } from '../with-device';
 import { createWatchedReply } from './create-watched-reply';
 import { deliverLinks } from './links/deliver-links';
 import { pickEntry } from './links/pick-entry';
@@ -32,6 +33,29 @@ test('it pays the one kill of a fight that the player leaves early online, and o
     expect(opened.openStage?.steps).toHaveLength(1);
     expect(during).toStrictEqual([]);
     expect(paid.map((row) => row.xp)).toStrictEqual([10]);
+  });
+});
+
+// 3
+test('it pays the kill of a fight that then kills the avatar, less what the defeat costs', async () => {
+  await withDevice({}, async (world, device) => {
+    const content = buildGoldContent();
+    const encounter = content.encounter;
+
+    const archetypes = encounter.archetypes.map((enemy) => ({
+      ...enemy,
+      skills: enemy.skills.map((skill) => ({ ...skill, damageMilli: 100_000 })),
+    }));
+
+    await world.releaseContent({ ...content, encounter: { ...encounter, archetypes } });
+    await world.flush(device);
+
+    await playFight(world, device);
+
+    const paid = await waitForPay(world, 1);
+
+    // ten for the first wolf, less a tenth of the progress into the level
+    expect(paid.map((row) => row.xp)).toStrictEqual([9]);
   });
 });
 

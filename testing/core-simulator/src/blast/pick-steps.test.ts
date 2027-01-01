@@ -75,12 +75,25 @@ test('it wears gear in each slot that the content names', () => {
   expect(new Set(slots)).toStrictEqual(new Set(['hand', 'charm']));
 });
 
-test('it ends on the device that the player signed in to last', () => {
+test('it ends on the device that the player signed in to last with a connection', () => {
   const ctx = setupTest();
 
   const ends = Array.from({ length: 300 }, (_, seed) => {
     const steps = pickSteps(seed, ctx.drawn);
-    const signIns = steps.flatMap((step) => (step.kind === 'sign-in' ? [step.device] : []));
+
+    const signIns = steps.flatMap((step, index) => {
+      const isOnline =
+        step.kind === 'sign-in' &&
+        steps
+          .slice(0, index)
+          .flatMap((earlier) =>
+            earlier.kind === 'set-connection' && earlier.device === step.device ? [earlier.to] : [],
+          )
+          .at(-1) !== 'off';
+
+      return isOnline ? [step.device] : [];
+    });
+
     const last = steps.flatMap((step) => (step.kind === 'earn-pay' ? [step.device] : []));
 
     return [signIns.at(-1) ?? 'laptop', ...last].join(' then ');

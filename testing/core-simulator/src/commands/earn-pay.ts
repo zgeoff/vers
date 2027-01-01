@@ -61,13 +61,15 @@ async function playFight(parts: Parts) {
     : ({ kind: 'stuck', reason: 'fight-not-paid' } as const);
 }
 
-// a tab that dies, or a repeat that begins as its fight ends, takes another try
-const TRIES = 8;
+// A tab that dies, or a repeat that begins as its fight ends, takes another try. The limit is real time,
+// because the device works in real time however far the clock moves.
+const LIMIT_MS = 15_000;
 
 async function leavePlay(parts: Parts) {
   const avatarID = parts.world.id;
+  const deadline = performance.now() + LIMIT_MS;
 
-  for (let tries = 0; tries < TRIES; tries++) {
+  while (performance.now() < deadline) {
     const device = await parts.openOnline();
     const saved = await parts.store.readAvatar(avatarID);
 
@@ -88,17 +90,15 @@ async function leavePlay(parts: Parts) {
 
 async function passTurn(world: Pick<World, 'passTime'>, lengthMs: number) {
   await world.passTime(lengthMs);
-
-  await new Promise((resolve) => {
-    setImmediate(resolve);
-  });
+  await Bun.sleep(5);
 }
 
 async function startFight(parts: Parts) {
   const avatarID = parts.world.id;
+  const deadline = performance.now() + LIMIT_MS;
   let reason = 'never-started';
 
-  for (let tries = 0; tries < TRIES; tries++) {
+  while (performance.now() < deadline) {
     const device = await parts.openOnline();
 
     const answer = await device.startStage({
@@ -116,6 +116,7 @@ async function startFight(parts: Parts) {
     reason = answer.kind === 'written' ? reason : answer.reason;
 
     await device.askForNews();
+    await Bun.sleep(5);
   }
 
   return { kind: 'stuck', reason } as const;

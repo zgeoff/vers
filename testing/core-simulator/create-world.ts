@@ -108,6 +108,9 @@ export async function createWorld(options: Options) {
     let releaseAt = 0;
     let pending: Promise<unknown> | undefined;
 
+    // counts the held step once its answer comes
+    let countHeld: ((answer: unknown) => void) | undefined;
+
     const resume = async () => {
       world.releaseReply();
 
@@ -122,6 +125,11 @@ export async function createWorld(options: Options) {
 
         if (isDone) {
           pending = undefined;
+
+          const answer = await held;
+
+          countHeld?.(answer);
+          countHeld = undefined;
         }
 
         world.releaseReply();
@@ -202,9 +210,9 @@ export async function createWorld(options: Options) {
 
         const account = await player.readAccount();
 
-        // the player stays after a sign-out that got no answer
+        // the player stays after a sign-out that got no answer, or repeats it once they play elsewhere
         if (account?.isLeaving === true) {
-          await player.signIn();
+          await (world.signIns.at(-1) === seat.name ? player.signIn() : player.signOut());
         }
 
         if (isNew) {
@@ -267,11 +275,24 @@ export async function createWorld(options: Options) {
       const player = 'device' in step ? players[step.device] : players.laptop;
       const before = look(player);
       const waits = step.kind === 'earn-pay' || step.kind === 'wait-for-pay' ? step.kind : null;
+      const earlier = pending;
+
+      const count = (given: unknown) => {
+        const isCounted = isEffective(step.kind, before, look(player), given);
+
+        if (isCounted) {
+          effects.set(step.kind, (effects.get(step.kind) ?? 0) + 1);
+        }
+
+        return isCounted;
+      };
 
       const answer = await (waits ? playOnline(player, waits) : runWithDelay(step));
 
-      if (isEffective(step.kind, before, look(player), answer)) {
-        effects.set(step.kind, (effects.get(step.kind) ?? 0) + 1);
+      const isCounted = count(answer);
+
+      if (!isCounted && pending && pending !== earlier) {
+        countHeld = count;
       }
 
       const failures = await check('now');

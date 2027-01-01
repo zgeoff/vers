@@ -24,6 +24,9 @@ export interface LossRecord {
   // the device of each sign-in, in order
   readonly signIns: ReadonlyArray<string>;
 
+  // the history that the game still takes play for, which nothing took over
+  readonly historyID: string | null;
+
   // the entries that the player agreed to lose at a sign-out
   readonly signedAway: ReadonlyArray<string>;
 }
@@ -36,12 +39,13 @@ export function collectUntoldLosses(record: LossRecord): Array<string> {
 
   const lost = record.saves.filter((save) => !paid.has(`${save.avatarID}/${save.closeID}`));
 
+  const pickFault = (notice: ToldLoss) =>
+    findFault(notice, collectOwn(notice, lost), record, agreed);
+
   const isTold = (save: SavedFight) =>
     record.notices.some(
       (notice) =>
-        notice.device === save.device &&
-        notice.id === save.historyID &&
-        findFault(notice, collectOwn(notice, lost), record.signIns, agreed) === null,
+        notice.device === save.device && notice.id === save.historyID && pickFault(notice) === null,
     );
 
   const untold = lost
@@ -49,7 +53,7 @@ export function collectUntoldLosses(record: LossRecord): Array<string> {
     .map((save) => `${save.avatarID}/${save.closeID}`);
 
   const faults = record.notices.flatMap((notice) => {
-    const fault = findFault(notice, collectOwn(notice, lost), record.signIns, agreed);
+    const fault = pickFault(notice);
 
     return fault === null ? [] : [`${notice.device} ${notice.id} ${fault}`];
   });
@@ -61,7 +65,7 @@ export function collectUntoldLosses(record: LossRecord): Array<string> {
 function findFault(
   notice: ToldLoss,
   own: ReadonlyArray<SavedFight>,
-  signIns: ReadonlyArray<string>,
+  record: Pick<LossRecord, 'historyID' | 'signIns'>,
   agreed: ReadonlySet<string>,
 ) {
   const said = notice.lost ?? { fights: 0, playedMs: 0 };
@@ -74,8 +78,12 @@ function findFault(
     return `says ${notice.reason}`;
   }
 
-  if (!isAgreed && signIns.every((device) => device === notice.device)) {
+  if (!isAgreed && record.signIns.every((device) => device === notice.device)) {
     return 'says taken-over with no other device';
+  }
+
+  if (!isAgreed && notice.id === record.historyID) {
+    return 'says taken-over and still holds the account';
   }
 
   if (said.fights !== own.length) {
