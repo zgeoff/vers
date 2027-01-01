@@ -34,7 +34,7 @@ counts thousandths of a point, so 220 life is 220,000.
 const stage = createStage(effects, input);
 stage.advance(60_000); // → [{ atMs: 21_250, result: 'c07e…' }, …], the steps since the last call
 stage.readOutcome(); // → { end: 'won', cause: null, atMs: 55_000, total: { xp: 170, drops: [{ enemy: 'wolf', count: 14 }], … }, … }
-stage.readSnapshot(); // → { atMs: 55_000, encounter: { progress: '4 of 4 waves cleared' }, fighters: […], … }
+stage.readSnapshot(); // → { atMs: 55_000, encounter: { progress: '4 of 4 waves cleared', … }, fighters: […], … }
 ```
 
 ```ts

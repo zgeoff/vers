@@ -441,21 +441,67 @@ test('it starts the kind that the player picks over the other kind on the same n
       ],
     ]);
   });
+});
 
-  stub.writeSave(
-    buildMockFightingAvatar({
-      core: {
-        shape: 2,
-        xp: 0,
-        playedMs: 0,
-        openStage: { id: '0_0:1:0', activityID: 'map-holdout' },
-      },
-    }),
-  );
+test('it takes the player to the other kind on the same node once its fight is open', async () => {
+  const startStage = mock<DeviceLink['startStage']>(() => Promise.resolve({ kind: 'written' }));
+  const stub = createStubDevice(buildMockFightingAvatar(), { startStage });
+
+  startStage.mockImplementation(() => {
+    stub.writeSave(
+      buildMockFightingAvatar({
+        core: {
+          shape: 2,
+          xp: 0,
+          playedMs: 0,
+          openStage: { id: '0_0:1:0', activityID: 'map-holdout' },
+        },
+      }),
+    );
+
+    return Promise.resolve({ kind: 'written' });
+  });
+
+  const game = openGame({ device: stub.device, path: '/explore' });
+
+  const start = await game.findByRole('link', { name: 'Hold out' });
+
+  await userEvent.click(start);
 
   await waitFor(() => {
     expect(game.readPath()).toBe('/activity');
   });
+});
+
+test('it leaves alone a run that another tab has started since, and offers another try', async () => {
+  const startStage = mock((_: DeviceInputs['startStage']) =>
+    Promise.resolve({ kind: 'refused', reason: 'another-fight-is-open' } as const),
+  );
+
+  const readAvatar = mock<DeviceLink['readAvatar']>(() =>
+    Promise.resolve(buildMockFightingAvatar()),
+  );
+
+  const stub = createStubDevice(buildMockFightingAvatar(), { readAvatar, startStage });
+  const game = openGame({ device: stub.device, path: '/explore' });
+
+  const start = await game.findByRole('link', { name: 'Hold out' });
+
+  readAvatar.mockImplementation(() =>
+    Promise.resolve(
+      buildMockFightingAvatar({
+        core: {
+          shape: 2,
+          xp: 0,
+          playedMs: 0,
+          openStage: { id: '1_0:1:0', activityID: 'map-fight' },
+        },
+      }),
+    ),
+  );
+
+  await userEvent.click(start);
+  await game.findByTestId('start-activity-retry');
 
   expect(startStage).toHaveBeenCalledTimes(1);
 });

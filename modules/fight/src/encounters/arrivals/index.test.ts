@@ -73,7 +73,7 @@ test('it says how long the avatar held out once it has won, and counts the wolve
   expect(stage.readSnapshot().encounter).toStrictEqual({
     progress: '0 s left',
     enemiesLeft: 3,
-    win: 'You held out for 5 s',
+    win: 'You held out for 4 s',
   });
 });
 

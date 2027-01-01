@@ -44,11 +44,17 @@ export function useStartRun(avatar: ShownAvatar): StartRun {
         }
       }
 
-      // A repeat can open its next fight before the page has read the save again.
+      // A repeat can open its next fight before the page has read the save again. The player saw that
+      // run, and agreed to leave it. A run that another tab has started since is a new choice.
       if (answer.kind === 'refused' && answer.reason === 'another-fight-is-open') {
         const latest = await device.readAvatar({ avatarID: input.avatar.identity.avatarID });
 
-        if (latest && !('kind' in latest) && parts.address.read() === path) {
+        if (
+          latest &&
+          !('kind' in latest) &&
+          isSameRun(input.avatar, latest) &&
+          parts.address.read() === path
+        ) {
           answer = await startStage(device, { ...input, avatar: latest });
         }
       }
@@ -83,6 +89,14 @@ function startStage(device: Pick<DeviceLink, 'startStage'>, input: Tap): Promise
     run: { kind: 'start', activityID: input.run.activityID, nodeID: input.run.nodeID },
     leavesStageID: pickCurrentRun(input.avatar)?.stageID ?? null,
   });
+}
+
+function isSameRun(seen: ShownAvatar, latest: ShownAvatar): boolean {
+  const before = pickCurrentRun(seen);
+  const now = pickCurrentRun(latest);
+
+  // a run that has ended leaves nothing to give up
+  return now === null || (before?.nodeID === now.nodeID && before.activityID === now.activityID);
 }
 
 function formatFailure(answer: Answer | undefined): string | null {

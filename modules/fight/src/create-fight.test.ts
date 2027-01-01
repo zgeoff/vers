@@ -72,35 +72,32 @@ test('it hashes the win in one step and cannot play the end twice', () => {
   );
 });
 
-test('it counts the enemies left over the whole run, and says how a won run ended', () => {
-  const ctx = setupTest();
-  const waves = { ...ctx.input.encounter, groups: [[ctx.wolf], [ctx.wolf, ctx.wolf]] };
+test.each([
+  [500, { progress: '0 of 2 waves cleared', enemiesLeft: 3, win: null }],
+  [1500, { progress: '1 of 2 waves cleared', enemiesLeft: 2, win: null }],
+  [20_000, { progress: '2 of 2 waves cleared', enemiesLeft: 0, win: 'Every wave is down' }],
+])(
+  'it counts the enemies left over the whole fight after %d ms, and says how a win came',
+  (atMs, encounter) => {
+    const ctx = setupTest();
+    const waves = { ...ctx.input.encounter, groups: [[ctx.wolf], [ctx.wolf, ctx.wolf]] };
 
-  const strong = {
-    ...ctx.avatar.build,
-    skills: [{ id: 'strike', leastMilli: 100_000, mostMilli: 100_000, attackMs: 1000 }],
-  } as const;
+    const strong = {
+      ...ctx.avatar.build,
+      skills: [{ id: 'strike', leastMilli: 100_000, mostMilli: 100_000, attackMs: 1000 }],
+    } as const;
 
-  const stage = createStage([], {
-    ...ctx.input,
-    avatars: [{ ...ctx.avatar, build: strong }],
-    encounter: waves,
-  });
+    const stage = createStage([], {
+      ...ctx.input,
+      avatars: [{ ...ctx.avatar, build: strong }],
+      encounter: waves,
+    });
 
-  const start = stage.readSnapshot().encounter;
+    stage.advance(atMs);
 
-  stage.advance(1500);
-
-  const second = stage.readSnapshot().encounter;
-
-  stage.advance(20_000);
-
-  expect([start, second, stage.readSnapshot().encounter]).toStrictEqual([
-    { progress: '0 of 2 waves cleared', enemiesLeft: 3, win: null },
-    { progress: '1 of 2 waves cleared', enemiesLeft: 2, win: null },
-    { progress: '2 of 2 waves cleared', enemiesLeft: 0, win: 'Every wave is down' },
-  ]);
-});
+    expect(stage.readSnapshot().encounter).toStrictEqual(encounter);
+  },
+);
 
 test('it shows partial progress, starting life and additive damage without rewinding', () => {
   const ctx = setupTest();
