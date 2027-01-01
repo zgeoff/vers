@@ -2,6 +2,7 @@ import { APP_NUMBER } from '@vers/game-contract/constants';
 import type { RulesVersion } from '@vers/play/contract';
 import { collectRevealCandidates } from './collect-reveal-candidates';
 import { readAnswer } from './delivery/read-answer';
+import { readMissingRules } from './play/read-missing-rules';
 import { readMap } from './sign-in/read-map';
 import { readServerAvatar } from './sign-in/read-server-avatar';
 import type { PlayPorts, Run, SavedAvatar } from './types';
@@ -17,20 +18,15 @@ export function collectVersions(avatar: SavedAvatar, nowMs: number) {
     .toSorted((left, right) => right.number - left.number);
 }
 
-// the runs whose last try found no rules for the next fight
-const missingRules = new WeakSet<Run>();
-
-export function isMissingRules(run: Run): boolean {
-  return missingRules.has(run);
-}
-
 export async function prepareVersions(ports: PlayPorts, run: Run, avatarID: string) {
   const isPrepared = await prepareNewest(ports, run, avatarID);
 
+  const missing = readMissingRules(run);
+
   if (isPrepared) {
-    missingRules.delete(run);
+    missing.delete(avatarID);
   } else {
-    missingRules.add(run);
+    missing.add(avatarID);
   }
 }
 
@@ -51,7 +47,7 @@ export async function openAvatar(ports: PlayPorts, run: Run, avatarID: string) {
   await prepareVersions(ports, run, avatarID);
 
   // the next delivery can be a minute away, and a new avatar can't fight without its rules
-  if (isMissingRules(run)) {
+  if (readMissingRules(run).has(avatarID)) {
     run.notify();
   }
 
@@ -129,7 +125,6 @@ export async function refreshReveals(
   }
 }
 
-// whether this device holds the rules of the next fight, or can do nothing to get them
 async function prepareNewest(ports: PlayPorts, run: Run, avatarID: string): Promise<boolean> {
   const store = run.writer.store;
 
