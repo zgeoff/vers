@@ -44,19 +44,25 @@ export function useStartRun(avatar: ShownAvatar): StartRun {
         }
       }
 
-      // A repeat can open its next fight before the page has read the save again. The player saw that
-      // run, and agreed to leave it. A run that another tab has started since is a new choice.
-      if (answer.kind === 'refused' && answer.reason === 'another-fight-is-open') {
-        const latest = await device.readAvatar({ avatarID: input.avatar.identity.avatarID });
+      let seen = input.avatar;
+
+      // A repeat moves on by itself: a fight closes, and the next one opens a second later. So the
+      // save can change between a read and a try, more than once.
+      while (answer.kind === 'refused' && answer.reason === 'another-fight-is-open') {
+        const latest = await device.readAvatar({ avatarID: seen.identity.avatarID });
 
         if (
-          latest &&
-          !('kind' in latest) &&
-          isSameRun(input.avatar, latest) &&
-          parts.address.read() === path
+          latest === null ||
+          'kind' in latest ||
+          !hasMovedOn(seen, latest) ||
+          parts.address.read() !== path
         ) {
-          answer = await startStage(device, { ...input, avatar: latest });
+          break;
         }
+
+        seen = latest;
+
+        answer = await startStage(device, { ...input, avatar: seen });
       }
 
       if (answer.kind === 'written') {
@@ -91,12 +97,19 @@ function startStage(device: Pick<DeviceLink, 'startStage'>, input: Tap): Promise
   });
 }
 
-function isSameRun(seen: ShownAvatar, latest: ShownAvatar): boolean {
+// Whether the run that the player agreed to leave has gone on or ended since. Another run, such as one
+// that another tab has started, is for the player to decide on again.
+function hasMovedOn(seen: ShownAvatar, latest: ShownAvatar): boolean {
   const before = pickCurrentRun(seen);
   const now = pickCurrentRun(latest);
 
-  // a run that has ended leaves nothing to give up
-  return now === null || (before?.nodeID === now.nodeID && before.activityID === now.activityID);
+  if (before === null || now === null) {
+    return before !== now;
+  }
+
+  const isSameRun = before.nodeID === now.nodeID && before.activityID === now.activityID;
+
+  return isSameRun && before.stageID !== now.stageID;
 }
 
 function formatFailure(answer: Answer | undefined): string | null {

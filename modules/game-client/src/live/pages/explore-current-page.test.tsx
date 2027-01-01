@@ -506,7 +506,9 @@ test('it leaves alone a run that another tab has started since, and offers anoth
   expect(startStage).toHaveBeenCalledTimes(1);
 });
 
-test('it starts over the next fight of a repeat that began just before the tap', async () => {
+test('it starts over the next fight of a repeat that moves on twice around the tap', async () => {
+  const between = buildMockFightingAvatar({ openStage: null });
+
   const next = buildMockFightingAvatar({
     core: {
       shape: 2,
@@ -521,6 +523,12 @@ test('it starts over the next fight of a repeat that began just before the tap',
   );
 
   const startStage = mock<DeviceLink['startStage']>(() => Promise.resolve({ kind: 'written' }));
+
+  startStage.mockImplementationOnce(() => {
+    readAvatar.mockImplementation(() => Promise.resolve(between));
+
+    return Promise.resolve({ kind: 'refused', reason: 'another-fight-is-open' });
+  });
 
   startStage.mockImplementationOnce(() => {
     readAvatar.mockImplementation(() => Promise.resolve(next));
@@ -541,6 +549,11 @@ test('it starts over the next fight of a repeat that began just before the tap',
         avatarID: 'sage',
         run: { kind: 'start', activityID: 'map-holdout', nodeID: '0_0' },
         leavesStageID: '0_0:0:0',
+      },
+      {
+        avatarID: 'sage',
+        run: { kind: 'start', activityID: 'map-holdout', nodeID: '0_0' },
+        leavesStageID: null,
       },
       {
         avatarID: 'sage',
