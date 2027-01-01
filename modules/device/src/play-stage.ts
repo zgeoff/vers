@@ -281,6 +281,18 @@ export async function playStage(
           continue;
         }
 
+        const isGone = opened.reason === 'unknown-activity' && version === versions[0];
+
+        if (isGone && !start && saved.plan) {
+          return stopRepeat({
+            store: ports.store,
+            publishChange: ports.screens.publishChange,
+            avatar,
+            plan: saved.plan,
+            stageID: run.nodeID,
+          });
+        }
+
         return opened;
       }
 
