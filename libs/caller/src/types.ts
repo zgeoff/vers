@@ -22,7 +22,6 @@ export type AccountCall = (typeof accountCalls)[number];
 
 export type TokenUse = AccountCall | 'play';
 
-// the player whose session the web service opened, or the one it just signed in, with no session yet
 export interface ActingPlayer {
   readonly accountID: AccountID;
   readonly sessionID: string | null;

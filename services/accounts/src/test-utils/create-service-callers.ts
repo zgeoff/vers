@@ -52,7 +52,6 @@ export async function createServiceCallers(now: () => number) {
     return client;
   };
 
-  // the original calls, as the web server makes them for a player or for nobody
   const createSignInClient = async (from: 'game' | 'web', acting?: ActingPlayer) => {
     const token = await signServiceToken({
       from,

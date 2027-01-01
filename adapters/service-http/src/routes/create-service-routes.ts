@@ -13,7 +13,6 @@ export function createServiceRoutes<Router extends Record<string, AnyRouter>>(
 
   return {
     handleServiceCall: async (request, caller, reportError) => {
-      // a call, or a group of calls that the same services may make
       const [name = ''] = new URL(request.url).pathname.slice('/services/'.length).split('/');
 
       if (allowed.get(name)?.includes(caller.from) !== true) {

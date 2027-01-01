@@ -294,9 +294,34 @@ test('it refuses the game every original call', async () => {
     client.verification.getVerification({ target: 'ada@example.com', type: '2fa' }),
   ]);
 
-  const refused = { status: 'rejected', reason: { code: 'FORBIDDEN', defined: false } };
+  const refused = {
+    status: 'rejected' as const,
+    reason: expect.objectContaining({ code: 'FORBIDDEN' }),
+  };
 
-  expect(answers).toMatchObject([refused, refused, refused, refused, refused]);
+  expect(answers).toStrictEqual([refused, refused, refused, refused, refused]);
+});
+
+test('it answers the web server for an account that it has opened no session for', async () => {
+  const ctx = await setupTest();
+  const seeded = await seedUser(ctx);
+
+  const client = await ctx.createSignInClient('web', {
+    accountID: seeded.user.id,
+    sessionID: null,
+  });
+
+  const user = await client.user.getCurrentUser({});
+
+  expect(user?.id).toBe(seeded.user.id);
+});
+
+test("it answers the web server's QA calls", async () => {
+  const ctx = await setupTest();
+  const client = await ctx.createSignInClient('web');
+  const isHeld = await client.qa.hasUser({ id: 'nobody' });
+
+  expect(isHeld).toBeFalse();
 });
 
 test('it refuses the web server the one call that is for the game', async () => {

@@ -2,7 +2,6 @@ import { implement } from '@orpc/server';
 import { emailContract } from '@vers/accounts-contract';
 import type { EmailJobOutput } from '@vers/accounts-contract';
 import type { JobQueue } from '../jobs/create-job-queue';
-import type { ActingContext } from '../types';
 import type { EmailJobPayloads } from './create-email-job-queue';
 
 interface BuildEmailRouterDeps {
@@ -10,7 +9,7 @@ interface BuildEmailRouterDeps {
 }
 
 export function buildEmailRouter(deps: BuildEmailRouterDeps) {
-  const os = implement(emailContract).$context<ActingContext>();
+  const os = implement(emailContract);
 
   return {
     sendChangeEmailNotification: os.sendChangeEmailNotification.handler(
