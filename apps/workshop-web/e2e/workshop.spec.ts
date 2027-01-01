@@ -159,7 +159,11 @@ test('it publishes to a running game, where an open fight keeps its content and 
   await page.getByRole('button', { name: 'Publish…' }).click();
   await page.getByRole('button', { name: 'Publish these numbers' }).click();
 
-  await expect(ctx.panel('Publish')).toContainText('Version 2 is live');
+  await expect(page.getByText('Live version 2 in the test game')).toBeVisible();
+
+  await expect(ctx.panel('Publish')).toContainText(
+    'Version 2 is live. This reached the test game.',
+  );
 
   await ctx.move('finish-fight');
   await ctx.move('start-fight');

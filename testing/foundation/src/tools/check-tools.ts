@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { pickTokenUse } from '@vers/caller';
 import { rulesFileSchema } from '@vers/game-contract';
+import { createLiveGameStubs } from '@vers/scripts/test-utils/create-live-game-stubs';
 import { isRecord } from '@zgeoff/std';
 import { z } from 'zod';
 import { sendPlayerCall } from '../calls/send-player-call';
@@ -130,7 +131,7 @@ export async function checkTools(services: Services) {
   const sent = await runWorkshop(services, 'publish', JSON.stringify({ ...current, drops: [] }));
   const last = await operator.content.readLive();
 
-  assert.deepEqual(sent, { version: last.contentVersion });
+  assert.deepEqual(sent, { game: 'the live game', version: last.contentVersion });
   assert.equal(last.number, live.number + 1);
 
   // the longer file is live, so this checkout's own rules count as new ones
@@ -197,13 +198,17 @@ async function startPlayer(services: Services) {
 
 function runWorkshop(services: Services, command: 'publish' | 'pull', content: string) {
   const flags = command === 'publish' ? ['--content-file', '-'] : [];
+  const programs = join(services.directory, 'programs');
 
-  const settings = {
-    WORKSHOP_GAME_URL: services.current('game').url,
-    WORKSHOP_OPERATOR_KEY: services.operatorKey,
-  };
+  // the command opens the live game on its own, and these programs lead it to the local one
+  createLiveGameStubs(programs, {
+    url: services.current('game').url,
+    operatorKey: services.operatorKey,
+  });
 
-  return runScript(['workshop', 'content', command, ...flags], settings, content);
+  const settings = { PATH: `${programs}:${process.env['PATH'] ?? ''}` };
+
+  return runScript(['workshop', 'content', command, '--live', ...flags], settings, content);
 }
 
 async function runScript(
