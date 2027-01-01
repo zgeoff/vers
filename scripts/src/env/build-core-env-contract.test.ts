@@ -32,6 +32,13 @@ test('it asks accounts for each of its keys, except the one that a rotation reti
   expect(contract.optional).toContain('JWT_SIGNING_RETIRED_PUBKEY');
 });
 
+test('it asks the keys service for no file and no setting for its work', () => {
+  expect(buildCoreEnvContract('keys')).toStrictEqual({
+    optional: ['GIT_SHA'],
+    required: ['LOOT_ROOT', 'OTEL_EXPORTER_OTLP_ENDPOINT', 'PORT', 'PUBLIC_KEYS', 'SENTRY_DSN'],
+  });
+});
+
 test('it asks the replay service for no secret', () => {
   expect(buildCoreEnvContract('replay')).toStrictEqual({
     optional: ['GIT_SHA', 'THREADS'],
