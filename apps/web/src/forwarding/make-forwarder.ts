@@ -1,14 +1,5 @@
-import { buildTraceparent, createTraceContext } from '@vers/trace';
-import type { TraceContext } from '@vers/trace';
-
 interface Clock {
   now: () => number;
-}
-
-interface ForwarderParts {
-  readonly clock: Clock;
-  readonly readTrace: () => TraceContext | null;
-  readonly send: typeof fetch;
 }
 
 type Targets = Partial<Record<'features' | 'game', string | undefined>>;
@@ -17,7 +8,7 @@ type Targets = Partial<Record<'features' | 'game', string | undefined>>;
 // player like a lost connection
 const CALLS_PER_MINUTE = 600;
 
-export function makeForwarder(targets: Targets, parts: ForwarderParts) {
+export function makeForwarder(targets: Targets, clock: Clock, send: typeof fetch) {
   const windows = new Map<string, number>();
 
   let minute = -1;
@@ -42,7 +33,7 @@ export function makeForwarder(targets: Targets, parts: ForwarderParts) {
       return new Response(null, { status: 503 });
     }
 
-    const current = Math.floor(parts.clock.now() / 60_000);
+    const current = Math.floor(clock.now() / 60_000);
 
     if (current !== minute) {
       windows.clear();
@@ -63,15 +54,10 @@ export function makeForwarder(targets: Targets, parts: ForwarderParts) {
     destination.pathname = `/players/${path.join('/')}`;
     destination.search = source.search;
 
+    const headers = pickForwardedHeaders(request.headers);
     const body = request.body ? { body: await request.arrayBuffer() } : {};
-    const headers = pickSentHeaders(request.headers);
 
-    // this server's own span is the parent, and its trace continues the caller's
-    const trace = parts.readTrace() ?? createTraceContext();
-
-    headers.set('traceparent', buildTraceparent(trace));
-
-    const reply = await parts.send(destination.href, {
+    const reply = await send(destination.href, {
       method: request.method,
       ...body,
       headers,
@@ -82,27 +68,45 @@ export function makeForwarder(targets: Targets, parts: ForwarderParts) {
   };
 }
 
-// the rest describe the browser's own connection, and Node's fetch throws on some of them
-const SENT_HEADERS = ['authorization', 'content-type', 'x-vers-app'];
+// the site's cookie stays with the site, and the rest describe the browser's own connection or how
+// its body was framed: Node's fetch rejects a call with some of them, and frames the body again
+const UNSENT_HEADERS = [
+  'connection',
+  'content-length',
+  'cookie',
+  'host',
+  'keep-alive',
+  'proxy-authenticate',
+  'proxy-authorization',
+  'proxy-connection',
+  'te',
+  'trailer',
+  'transfer-encoding',
+  'upgrade',
+];
 
-function pickSentHeaders(given: Headers): Headers {
-  const headers = new Headers();
+function pickForwardedHeaders(given: Headers): Headers {
+  const headers = new Headers(given);
 
-  for (const name of SENT_HEADERS) {
-    const value = given.get(name);
+  // a Connection header can name more headers that belong to the connection alone
+  const named = (given.get('connection') ?? '').split(',').map((name) => name.trim());
 
-    if (value !== null) {
-      headers.set(name, value);
+  for (const name of [...UNSENT_HEADERS, ...named]) {
+    if (name.length > 0) {
+      headers.delete(name);
     }
   }
 
   return headers;
 }
 
-// Fly's proxy compresses a service's reply, and fetch decodes the body but leaves the headers that
-// describe the compressed one
+// fetch decodes a compressed body but keeps the headers that describe the compressed one
 function buildDecodedReply(reply: Response): Response {
-  const headers = new Headers([...reply.headers]);
+  if (!reply.headers.has('content-encoding')) {
+    return reply;
+  }
+
+  const headers = new Headers(reply.headers);
 
   headers.delete('content-encoding');
   headers.delete('content-length');
@@ -113,9 +117,10 @@ function buildDecodedReply(reply: Response): Response {
 export function makeForwardingMiddleware(
   targets: Targets,
   address: (request: Request) => string,
-  parts: ForwarderParts,
+  clock: Clock,
+  send: typeof fetch,
 ) {
-  const forward = makeForwarder(targets, parts);
+  const forward = makeForwarder(targets, clock, send);
 
   return (request: Request, next: () => Promise<Response>) => {
     const [, prefix, service] = new URL(request.url).pathname.split('/');

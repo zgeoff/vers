@@ -90,7 +90,8 @@ export async function startServices(clock: Clock) {
 
     const forward = makeForwarder(
       { game: gameService.url.origin, features: featuresService.url.origin },
-      { clock, readTrace: () => null, send: fetch },
+      clock,
+      fetch,
     );
 
     const health = buildWebHealth('test', clock.now());
