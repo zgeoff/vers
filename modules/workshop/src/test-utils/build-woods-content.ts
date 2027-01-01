@@ -21,14 +21,22 @@ export function buildWoodsContent() {
           skills: [{ id: 'weapon', leastMilli: 10_000, mostMilli: 10_000, attackMs: 1000 }],
         },
       ],
-      tuning: {
-        waveCountMin: 1,
-        waveCountMax: 5,
-        waveSizeMin: 1,
-        waveSizeMax: 4,
-        growthPercent: 100,
-      },
+      tuning: { growthPercent: 100 },
     },
+    activities: startingContent.activities.map((activity) =>
+      activity.encounter.kind === 'waves'
+        ? {
+            ...activity,
+            encounter: {
+              ...activity.encounter,
+              waveCountMin: 1,
+              waveCountMax: 5,
+              waveSizeMin: 1,
+              waveSizeMax: 4,
+            },
+          }
+        : activity,
+    ),
     gear: {
       slots: startingContent.gear.slots.map((slot) => ({
         id: slot.id,

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createFakeRulesFiles } from '@vers/rules-file/fake';
-import { buildChains, buildGoldContent, playChains } from '@vers/rules/fixtures';
+import { buildChains, buildGoldContent, playChains, withWaves } from '@vers/rules/fixtures';
 import type { World } from '../../start-world';
 import { readStable } from '../observations/read-stable';
 
@@ -36,16 +36,19 @@ async function shipContent(world: UpdatedWorld, number: number) {
 
   assert.ok(answer.kind === 'found');
 
-  const content = buildGoldContent();
-  const encounter = content.encounter;
-  const waves = (answer.content.encounter.tuning.waveCountMax % 3) + 1;
-  const tuning = { ...encounter.tuning, waveCountMin: waves, waveCountMax: waves };
+  const live = answer.content.activities[0]?.encounter;
 
-  await world.releaseContent({ ...content, encounter: { ...encounter, tuning } });
+  assert.ok(live?.kind === 'waves');
 
-  const live = await world.readContentStore().readLive();
+  const waves = (live.waveCountMax % 3) + 1;
 
-  return live.number === number ? 'unchanged' : 'added';
+  await world.releaseContent(
+    withWaves(buildGoldContent(), { waveCountMin: waves, waveCountMax: waves }),
+  );
+
+  const after = await world.readContentStore().readLive();
+
+  return after.number === number ? 'unchanged' : 'added';
 }
 
 interface Live {

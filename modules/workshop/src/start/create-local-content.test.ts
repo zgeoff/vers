@@ -27,13 +27,7 @@ function setupTest() {
       contentVersion: '1',
       archetypes: [],
       pools: [{ id: 'woods', entries: [{ archetypeID: 'wolf', weight: 1 }] }],
-      tuning: {
-        waveCountMin: 1,
-        waveCountMax: 1,
-        waveSizeMin: 1,
-        waveSizeMax: 1,
-        growthPercent: 100,
-      },
+      tuning: { growthPercent: 100 },
     },
     avatar: { lines: [] },
     items: { rarities: [], bases: [], affixes: [], crafts: [] },
@@ -78,7 +72,14 @@ test('it keeps the live rules and content when a checkout with other rules opens
 
   const edited: ContentDocument = {
     ...ctx.content,
-    activities: [{ id: 'fight', startCostMs: 1, maximumMs: 1, encounter: { kind: 'waves' } }],
+    activities: [
+      {
+        id: 'fight',
+        startCostMs: 1,
+        maximumMs: 1,
+        encounter: { kind: 'arrivals', everyMs: 1, lastsMs: 1 },
+      },
+    ],
   };
 
   await local.content.publishContent(edited, 1);

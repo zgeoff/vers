@@ -8,7 +8,7 @@ function setupTest() {
   const input = buildExampleFight({
     name: 'test',
     avatar: [{ stat: 'fight/damage', amount: 0 }],
-    encounter: { kind: 'waves', waves: [[{ kind: 'wolf', lines: [] }]] },
+    encounter: { kind: 'waves', groups: [[{ kind: 'wolf', lines: [] }]] },
   }).input;
 
   const moments: Array<FightMoment> = [];

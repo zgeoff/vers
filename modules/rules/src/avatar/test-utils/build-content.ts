@@ -8,7 +8,13 @@ export function buildContent(): ContentDocument {
         id: 'map-fight',
         startCostMs: 5000,
         maximumMs: 1_800_000,
-        encounter: { kind: 'waves' },
+        encounter: {
+          kind: 'waves',
+          waveCountMin: 2,
+          waveCountMax: 2,
+          waveSizeMin: 1,
+          waveSizeMax: 1,
+        },
       },
     ],
     encounter: {
@@ -25,13 +31,7 @@ export function buildContent(): ContentDocument {
         },
       ],
       pools: [{ id: 'woods', entries: [{ archetypeID: 'wolf', weight: 1 }] }],
-      tuning: {
-        waveCountMin: 2,
-        waveCountMax: 2,
-        waveSizeMin: 1,
-        waveSizeMax: 1,
-        growthPercent: 100,
-      },
+      tuning: { growthPercent: 100 },
     },
     avatar: { lines: [{ stat: 'fight/life', amount: 200_000, perLevel: 20_000 }] },
     stats: [

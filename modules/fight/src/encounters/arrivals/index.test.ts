@@ -1,7 +1,9 @@
 import { expect, test } from 'bun:test';
 import invariant from 'tiny-invariant';
 import { buildExampleFight, createStage, defineEffect } from '../../index';
-import type { ArrivalsDefinition, FightMoment, Skill, StageInput } from '../../types';
+import type { EncounterDefinition, FightMoment, Skill, StageInput } from '../../types';
+
+type Arrivals = Extract<EncounterDefinition, { kind: 'arrivals' }>;
 
 function setupTest() {
   const wolf = { kind: 'wolf', lines: [] };
@@ -9,13 +11,15 @@ function setupTest() {
   const input = buildExampleFight({
     name: 'wolves',
     avatar: [],
-    encounter: { kind: 'arrivals', enemies: [wolf, wolf, wolf], everyMs: 1700, lastsMs: 4500 },
+    encounter: {
+      kind: 'arrivals',
+      groups: [[wolf], [wolf], [wolf]],
+      everyMs: 1700,
+      lastsMs: 4500,
+    },
   }).input;
 
-  const buildInput = (
-    change: Partial<ArrivalsDefinition>,
-    skills?: ReadonlyArray<Skill>,
-  ): StageInput => {
+  const buildInput = (change: Partial<Arrivals>, skills?: ReadonlyArray<Skill>): StageInput => {
     const [avatar] = input.avatars;
 
     invariant(avatar && input.encounter.kind === 'arrivals');
@@ -88,13 +92,39 @@ test('it restarts the avatar when a wolf arrives and no other was living', () =>
 
   stage.advance(1700);
 
-  expect(stage.readSnapshot()).toMatchObject({
-    encounter: { kind: 'arrivals', group: 1, endsAtMs: 4500 },
+  const fighter = { level: 1, lifeMilli: 100_000, maxLifeMilli: 100_000, effects: [] };
+
+  expect(stage.readSnapshot()).toStrictEqual({
+    atMs: 1700,
+    encounter: { progress: '3 s left' },
+    total: {
+      xp: 1,
+      drops: [{ enemy: 'wolf', count: 1 }],
+      figures: [{ name: 'fight/kills', subject: 'wolf', amount: 1 }],
+    },
     fighters: [
-      { id: 'avatar-0', next: { skillID: 'strike', readyAtMs: 2700 } },
-      { id: 'group-1-enemy-0', next: { skillID: 'weapon', readyAtMs: 2700 } },
+      {
+        ...fighter,
+        id: 'avatar-0',
+        kind: 'avatar',
+        next: { skillID: 'strike', progressPerMille: 0, readyAtMs: 2700 },
+      },
+      {
+        ...fighter,
+        id: 'group-1-enemy-0',
+        kind: 'wolf',
+        next: { skillID: 'weapon', progressPerMille: 0, readyAtMs: 2700 },
+      },
     ],
   });
+});
+
+test('it refuses a saved fight that sends two enemies at once', () => {
+  const ctx = setupTest();
+  const input = ctx.buildInput({});
+  const encounter = { ...input.encounter, groups: [input.encounter.groups.flat()] };
+
+  expect(() => createStage([], { ...input, encounter })).toThrow('Expected one enemy at a time');
 });
 
 test('it drops a wolf from the snapshot when it dies after a later one arrived', () => {
@@ -268,7 +298,7 @@ test('it plays the same fight however its calls are cut', () => {
 });
 
 test.each([
-  { enemies: [] },
+  { groups: [] },
   { everyMs: 0 },
   { everyMs: 0.5 },
   { lastsMs: 0 },

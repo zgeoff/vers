@@ -53,7 +53,7 @@ async function runRelease(step: string | undefined) {
       return 0;
     }
 
-    const parts = await startRelease({ url: game.url, signingKey }, step);
+    const parts = await startRelease({ url: game.url, signingKey });
 
     const answer = step === 'add' ? await releaseRules(parts) : await checkRelease(parts);
 
@@ -83,7 +83,7 @@ interface ReleaseGame {
   readonly signingKey: string;
 }
 
-async function startRelease(game: ReleaseGame, step: 'add' | 'check'): Promise<ReleaseParts> {
+async function startRelease(game: ReleaseGame): Promise<ReleaseParts> {
   const tools = createToolsClient(
     {
       from: 'release',
@@ -111,12 +111,7 @@ async function startRelease(game: ReleaseGame, step: 'add' | 'check'): Promise<R
     rulesFile,
     content: repoContent,
     readLive: content.readLive,
-
-    // the check before the deploy asks the game that runs now, which has no such call
-    readReleasedContent:
-      step === 'add'
-        ? tools.readReleasedContent
-        : () => Promise.resolve({ kind: 'not-found' } as const),
+    readReleasedContent: tools.readReleasedContent,
     readPublished: (version) => readPublished(content, version),
     checkContent: (published, document) => playContent(rules, published, document).failures,
     addVersion: tools.addVersion,

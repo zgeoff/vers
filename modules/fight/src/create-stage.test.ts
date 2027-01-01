@@ -9,7 +9,7 @@ test('it hashes a step for an arrival and one for a win at the deadline', () => 
   const input = buildExampleFight({
     name: 'deadline',
     avatar: [],
-    encounter: { kind: 'waves', waves: [[wolf], [wolf]] },
+    encounter: { kind: 'waves', groups: [[wolf], [wolf]] },
   }).input;
 
   const stage = createStage([], { ...input, maximumMs: 2001 });
@@ -87,7 +87,7 @@ test('it hashes the state after the avatar draws from its named arrival roll', (
     avatar: [],
     encounter: {
       kind: 'waves',
-      waves: [[{ kind: 'wolf', lines: [] }]],
+      groups: [[{ kind: 'wolf', lines: [] }]],
     },
   }).input;
 

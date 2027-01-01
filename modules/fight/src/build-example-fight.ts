@@ -1,19 +1,22 @@
 import type { StatLine } from '@vers/stats';
-import { match } from 'ts-pattern';
 import { buildFighter } from './internal/build-fighter';
-import type { ArrivalsDefinition, EncounterDefinition, ExampleFight } from './types';
+import type { EncounterDefinition, ExampleFight } from './types';
 
 interface ExampleEnemy {
   readonly kind: string;
   readonly lines: ReadonlyArray<StatLine>;
 }
 
+type WithExamples<Definition> = Definition extends EncounterDefinition
+  ? Omit<Definition, 'groups'> & {
+      readonly groups: ReadonlyArray<ReadonlyArray<ExampleEnemy>>;
+    }
+  : never;
+
 interface Example {
   readonly name: string;
   readonly avatar: ReadonlyArray<StatLine>;
-  readonly encounter:
-    | { readonly kind: 'waves'; readonly waves: ReadonlyArray<ReadonlyArray<ExampleEnemy>> }
-    | (Omit<ArrivalsDefinition, 'enemies'> & { readonly enemies: ReadonlyArray<ExampleEnemy> });
+  readonly encounter: WithExamples<EncounterDefinition>;
 }
 
 export function buildExampleFight(example: Example): ExampleFight {
@@ -24,7 +27,10 @@ export function buildExampleFight(example: Example): ExampleFight {
     name: example.name,
     input: {
       avatars: [{ build, condition: { lifeMilli } }],
-      encounter: buildEncounter(example.encounter),
+      encounter: {
+        ...example.encounter,
+        groups: example.encounter.groups.map((group) => group.map((enemy) => buildEnemy(enemy))),
+      },
       seed: '6a4f12f57f350326fb569913988c2cfe',
       maximumMs: 7_200_000,
     },
@@ -37,19 +43,6 @@ function buildSetup(lines: ReadonlyArray<StatLine>) {
     lines: [{ stat: 'fight/life', amount: 100_000 }, ...lines],
     skills: [{ id: 'weapon', leastMilli: 10_000, mostMilli: 10_000, attackMs: 1000 }],
   } as const;
-}
-
-function buildEncounter(encounter: Example['encounter']): EncounterDefinition {
-  return match(encounter)
-    .with({ kind: 'waves' }, (definition) => ({
-      kind: definition.kind,
-      waves: definition.waves.map((wave) => wave.map((enemy) => buildEnemy(enemy))),
-    }))
-    .with({ kind: 'arrivals' }, (definition) => ({
-      ...definition,
-      enemies: definition.enemies.map((enemy) => buildEnemy(enemy)),
-    }))
-    .exhaustive();
 }
 
 function buildEnemy(enemy: ExampleEnemy) {

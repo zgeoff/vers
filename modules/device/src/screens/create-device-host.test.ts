@@ -256,6 +256,9 @@ test('it reads the titles of the content, and what the avatar can start', async 
   const calls = createOneGameHost(ctx.ports).openPage().calls;
 
   const content = await calls.readContent({ avatarID: 'a' });
+  const saved = await ctx.ports.store.readContent('one');
+
+  invariant(saved);
 
   expect(content).toStrictEqual({
     contentVersion: '1',
@@ -267,16 +270,14 @@ test('it reads the titles of the content, and what the avatar can start', async 
       { kind: 'rarity', name: 'rare', title: 'Rare' },
       { kind: 'base', name: 'rusty-sword', title: 'Rusty sword' },
       { kind: 'base', name: 'leather-vest', title: 'Leather vest' },
-      { kind: 'affix', name: 'jagged', title: 'Jagged' },
-      { kind: 'affix', name: 'keen', title: 'Keen' },
-      { kind: 'affix', name: 'sturdy', title: 'Sturdy' },
+      ...saved.items.affixes.map((affix) => ({
+        kind: 'affix' as const,
+        name: affix.name,
+        title: affix.title,
+      })),
       { kind: 'counted', name: 'wolf-claw', title: 'Wolf claw' },
     ],
-    stats: [
-      { stat: 'fight/damage', title: 'damage', unit: 'points' },
-      { stat: 'fight/life', title: 'life', unit: 'points' },
-      { stat: 'bleeding/chance', title: 'bleeding chance', unit: 'chance' },
-    ],
+    stats: saved.stats.map((stat) => ({ stat: stat.name, title: stat.title, unit: stat.unit })),
     skills: [
       {
         skillID: 'weapon',
@@ -348,6 +349,9 @@ test("it reads an open fight's titles and skills, and what the newest version st
 
   const content = await calls.readContent({ avatarID: 'a' });
   const avatar = await calls.readAvatar({ avatarID: 'a' });
+  const newest = await ctx.ports.store.readContent('one');
+
+  invariant(newest);
 
   expect({ content, build: avatar?.build }).toStrictEqual({
     content: {
@@ -361,15 +365,18 @@ test("it reads an open fight's titles and skills, and what the newest version st
         { kind: 'rarity', name: 'rare', title: 'Rare' },
         { kind: 'base', name: 'rusty-sword', title: 'Rusty sword' },
         { kind: 'base', name: 'leather-vest', title: 'Leather vest' },
-        { kind: 'affix', name: 'jagged', title: 'Jagged' },
-        { kind: 'affix', name: 'keen', title: 'Keen' },
-        { kind: 'affix', name: 'sturdy', title: 'Sturdy' },
+        ...newest.items.affixes.map((affix) => ({
+          kind: 'affix' as const,
+          name: affix.name,
+          title: affix.title,
+        })),
         { kind: 'counted', name: 'wolf-claw', title: 'Wolf claw' },
       ],
       stats: [
         { stat: 'fight/damage', title: 'old damage', unit: 'points' },
-        { stat: 'fight/life', title: 'life', unit: 'points' },
-        { stat: 'bleeding/chance', title: 'bleeding chance', unit: 'chance' },
+        ...newest.stats
+          .filter((stat) => stat.name !== 'fight/damage')
+          .map((stat) => ({ stat: stat.name, title: stat.title, unit: stat.unit })),
       ],
       skills: [
         { skillID: 'old-swing', title: 'Old swing', leastMilli: 1, mostMilli: 1, attackMs: 1 },

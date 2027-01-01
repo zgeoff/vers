@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import assert from 'node:assert/strict';
 import { buildContentSchema } from './avatar/content/build-content-schema';
+import { withWaves } from './avatar/test-utils/with-waves';
 import * as rules from './index';
 import { runChain } from './run-chain';
 import { buildChains } from './test-utils/chains/build-chains';
@@ -27,10 +28,10 @@ test.each([
 
   const last = runChain(rules, input).last;
 
-  expect(last.core).toStrictEqual({ shape: 5, xp, playedMs, openStage: null });
+  expect(last.core).toStrictEqual({ shape: 6, xp, playedMs, openStage: null });
 
   expect(last.puts).toStrictEqual([
-    { key: { kind: 'node', id: '0_0' }, value: { shape: 5, starts: 1, isCleared } },
+    { key: { kind: 'node', id: '0_0' }, value: { shape: 6, starts: 1, isCleared } },
   ]);
 });
 
@@ -138,10 +139,10 @@ test.each([
   const last = runChain(rules, input).last;
 
   expect({ core: last.core, puts: new Set(last.puts) }).toStrictEqual({
-    core: { shape: 5, ...totals, openStage: null },
+    core: { shape: 6, ...totals, openStage: null },
     puts: new Set([
-      { key: { kind: 'build', id: 'build' }, value: { shape: 5, ...choices } },
-      { key: { kind: 'node', id: '0_0' }, value: { shape: 5, starts, isCleared: true } },
+      { key: { kind: 'build', id: 'build' }, value: { shape: 6, ...choices } },
+      { key: { kind: 'node', id: '0_0' }, value: { shape: 6, starts, isCleared: true } },
     ]),
   });
 });
@@ -223,7 +224,7 @@ test('it frees what a start names in a slot that the content took away or gave a
     builds: [
       {
         key: { kind: 'build', id: 'build' },
-        value: { shape: 5, worn: { 'ring-1': `${'a'.repeat(64)}:6:band` }, skillID: null },
+        value: { shape: 6, worn: { 'ring-1': `${'a'.repeat(64)}:6:band` }, skillID: null },
       },
     ],
   });
@@ -240,7 +241,7 @@ test.each([
   const last = runChain(rules, { ...input, drafts: input.drafts.slice(0, drafts) }).last;
 
   expect(last.puts).toStrictEqual([
-    { key: { kind: 'build', id: 'build' }, value: { shape: 5, worn, skillID: null } },
+    { key: { kind: 'build', id: 'build' }, value: { shape: 6, worn, skillID: null } },
   ]);
 });
 
@@ -277,8 +278,8 @@ test('it pays five XP at the cap after a ten XP kill and defeat in the same wave
   const last = runChain(rules, input).last;
 
   expect(last).toStrictEqual({
-    core: { shape: 5, xp: 1_000_000_000_000, playedMs: 7001, openStage: null },
-    puts: [{ key: { kind: 'node', id: '0_0' }, value: { shape: 5, starts: 1, isCleared: false } }],
+    core: { shape: 6, xp: 1_000_000_000_000, playedMs: 7001, openStage: null },
+    puts: [{ key: { kind: 'node', id: '0_0' }, value: { shape: 6, starts: 1, isCleared: false } }],
     pay: {
       drops: [{ enemy: 'wolf', count: 1 }],
       marks: [],
@@ -294,17 +295,10 @@ test('it checks the encounter against the opening entry size before making a sta
     throw new Error('Missing starter');
   }
 
-  const encounter = chain.content.encounter;
   const schema = buildContentSchema(['bleeding/chance'], []);
 
   const parse = (size: number) =>
-    schema.safeParse({
-      ...chain.content,
-      encounter: {
-        ...encounter,
-        tuning: { ...encounter.tuning, waveSizeMin: size, waveSizeMax: size },
-      },
-    });
+    schema.safeParse(withWaves(chain.content, { waveSizeMin: size, waveSizeMax: size }));
 
   const small = parse(3);
 
@@ -313,12 +307,17 @@ test('it checks the encounter against the opening entry size before making a sta
   }
 
   const replay = runReplay(rules, { ...chain, content: small.data });
+  const encounter = rules.readCore(replay.opening.stated.core).openStage?.input.encounter;
 
-  expect(rules.readCore(replay.opening.stated.core).openStage?.input.encounter).toMatchObject({
-    kind: 'waves',
-    waves: [[{ kind: 'wolf' }, { kind: 'wolf' }, { kind: 'wolf' }]],
-  });
+  const wolf = {
+    kind: 'wolf',
+    level: 1,
+    xp: 10,
+    lines: [{ stat: 'fight/life' as const, amount: 30_000 }],
+    skills: [{ id: 'weapon', attackMs: 1000, leastMilli: 10_000, mostMilli: 10_000 }],
+  };
 
+  expect(encounter).toStrictEqual({ kind: 'waves', groups: [[wolf, wolf, wolf]] });
   expect(parse(1000).success).toBe(false);
 });
 
@@ -338,20 +337,15 @@ test('it opens a fight in ten items of twenty lines each, with every mark and th
 
   const parse = (size: number) =>
     schema.safeParse({
-      ...chain.content,
+      ...withWaves(chain.content, {
+        waveCountMin: 1,
+        waveCountMax: 1,
+        waveSizeMin: size,
+        waveSizeMax: size,
+      }),
       items: { ...chain.content.items, bases: [], affixes: [] },
       drops: [],
       gear: { ...chain.content.gear, slots },
-      encounter: {
-        ...chain.content.encounter,
-        tuning: {
-          ...chain.content.encounter.tuning,
-          waveCountMin: 1,
-          waveCountMax: 1,
-          waveSizeMin: size,
-          waveSizeMax: size,
-        },
-      },
     });
 
   // the most enemies that the check lets through beside ten slots
@@ -393,7 +387,7 @@ test('it opens a fight in ten items of twenty lines each, with every mark and th
     facts: [node, ...charms],
     from: {
       ...chain.from,
-      puts: [{ key: { kind: 'build', id: 'build' }, value: { shape: 5, worn, skillID: null } }],
+      puts: [{ key: { kind: 'build', id: 'build' }, value: { shape: 6, worn, skillID: null } }],
     },
     drafts: [{ ...start, body }, ...chain.drafts.slice(1)],
   });

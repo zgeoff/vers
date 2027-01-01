@@ -38,6 +38,14 @@ export interface Fault {
   message: string;
 }
 
+// runs Bun in a copy of the repo, and answers its exit code
+export type RunInCopy = (
+  command: Array<string>,
+  env?: Readonly<Record<string, string>>,
+) => Promise<number>;
+
+export type CopyCheck = (copy: string, run: RunInCopy) => Array<Fault> | Promise<Array<Fault>>;
+
 export interface EffectExamples {
   readonly effect: FightEffect;
   readonly examples: ReadonlyArray<ExampleFight>;

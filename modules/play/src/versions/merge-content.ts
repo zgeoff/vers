@@ -5,8 +5,8 @@ import { isContentDocument, isJson } from '@vers/rules/contract';
 import invariant from 'tiny-invariant';
 
 interface ReleasedContent {
-  // what the last release carried. Null before the first one that carried content
-  readonly base: ContentDocument | null;
+  // what the last release carried
+  readonly base: ContentDocument;
   readonly live: ContentDocument;
   readonly released: ContentDocument;
 }
@@ -14,10 +14,6 @@ interface ReleasedContent {
 // Puts what changed in the repo since the last release into the live content. A number that someone
 // tuned on the live game stays, even when the repo changed it too.
 export function mergeContent(contents: ReleasedContent): ContentDocument {
-  if (contents.base === null) {
-    return contents.live;
-  }
-
   const merged = mergeValue(
     toJSON(contents.base),
     toJSON(contents.live),

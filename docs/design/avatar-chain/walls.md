@@ -28,6 +28,7 @@ flowchart LR
 | `bun run walls --delete <name>`         | [Removes one feature or effect](#take-each-feature-out) from a copy of the repo, and tests that |
 | `bun run walls --delete <name> --apply` | Removes it from your working copy, and lists the content lines still to edit                    |
 | `bun run walls --delete-each`           | Removes and tests every feature and effect in turn, each from a copy of its own                 |
+| `bun run walls --add-kind`              | [Adds a kind of fight](#add-a-kind-of-fight) to a copy of the repo, and pays for such a fight   |
 
 ## Import rules
 
@@ -181,6 +182,15 @@ The tests need Docker, and the command starts the database that they use.
 
 Check [the table of toys](./architecture.md#what-the-toys-prove) for what else must work after each
 removal.
+
+## Add a kind of fight
+
+Every night, CI adds
+[a kind of fight that only tests have](../../../modules/fight/src/test-utils/ambush/index.ts) to a
+copy of the repo. Adding it changes two files: one line in
+[the list of kinds](./engine.md#kinds-of-encounter), and one activity in the content. CI then runs
+the type check and the walls, plays a fight of that kind, replays it and pays for it. CI fails when
+one of these steps needs a change to any other file.
 
 ## Prove each rule
 

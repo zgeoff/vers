@@ -1,6 +1,8 @@
 import type { Json } from '@vers/canonical-json';
 import type { Figure } from '@vers/report';
 import type { NameIn, StatLine, StatName } from '@vers/stats';
+import type { z } from 'zod/mini';
+import type * as kinds from './encounters/index';
 
 export interface FightEffect {
   readonly id: string;
@@ -41,19 +43,13 @@ export interface EnemySetup extends FighterSetup {
   readonly xp: number;
 }
 
-export type EncounterDefinition = ArrivalsDefinition | WavesDefinition;
+type Kind = ReturnType<(typeof kinds)[keyof typeof kinds]>;
 
-export interface WavesDefinition {
-  readonly kind: 'waves';
-  readonly waves: ReadonlyArray<ReadonlyArray<EnemySetup>>;
-}
+// what a start saves: a union with one arm for each kind in the list
+export type EncounterDefinition = ReturnType<Kind['roll']>;
 
-export interface ArrivalsDefinition {
-  readonly kind: 'arrivals';
-  readonly enemies: ReadonlyArray<EnemySetup>;
-  readonly everyMs: number;
-  readonly lastsMs: number;
-}
+// what an activity says of its fight, one arm for each kind too
+export type EncounterPolicy = Readonly<z.output<Kind['policy']>>;
 
 export interface StageCondition {
   readonly lifeMilli: number;
@@ -79,9 +75,10 @@ export interface StageSnapshot {
   readonly total: StageTally;
 }
 
-export type EncounterView =
-  | { readonly kind: 'arrivals'; readonly group: number; readonly endsAtMs: number }
-  | { readonly kind: 'waves'; readonly group: number; readonly groups: number };
+export interface EncounterView {
+  // in the words of the kind, such as "1 of 4 waves cleared"
+  readonly progress: string;
+}
 
 export interface FighterSnapshot {
   readonly id: FighterID;

@@ -32,7 +32,7 @@ export interface Fighter {
   hears: boolean;
   copies: Array<Copy>;
   skill: number;
-  readyAtUs: number;
+  readyAtUs: number | null;
   use: Booking | null;
 }
 

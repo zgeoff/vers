@@ -20,11 +20,11 @@
   "names": {
     "@vers/fight": [
       "Answer",
-      "ArrivalsDefinition",
       "Build",
       "CreateStage",
       "EffectDefinition",
       "EncounterDefinition",
+      "EncounterPolicy",
       "EncounterView",
       "EnemySetup",
       "ExampleFight",
@@ -46,10 +46,11 @@
       "StageOutcome",
       "StageSnapshot",
       "StageTally",
-      "WavesDefinition",
+      "buildEncounterKinds",
       "buildExampleFight",
       "createStage",
-      "defineEffect"
+      "defineEffect",
+      "getEncounterKind"
     ],
     "@vers/item": [
       "Affix",
@@ -245,7 +246,6 @@
     "@vers/rules": [
       "ActivityPolicy",
       "ApplyInput",
-      "ArrivalsPolicy",
       "AvatarCore",
       "AvatarLine",
       "BuildChoices",
@@ -294,7 +294,6 @@
       "StagePay",
       "StagePlace",
       "StatContent",
-      "WavesPolicy",
       "WearBody",
       "WearFact",
       "WearKey",
@@ -338,7 +337,8 @@
       "checkPrevious",
       "isJson",
       "playChains",
-      "runReplay"
+      "runReplay",
+      "withWaves"
     ],
     "@vers/rules/tools": ["isRulesFile", "resolveEffectStats", "resolveThreshold"],
     "@vers/stats": ["NameIn", "StatLine", "StatName"],

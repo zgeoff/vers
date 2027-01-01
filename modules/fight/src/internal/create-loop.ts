@@ -70,7 +70,7 @@ export function createLoop(
   const encounter = createEncounter(input.encounter, maximumMs);
 
   // refuse a bad enemy when the stage opens, before anyone waits for it to arrive
-  for (const enemy of encounter.enemies) {
+  for (const enemy of input.encounter.groups.flat()) {
     buildFighter(enemy, 'enemy', enemy);
   }
 
@@ -101,7 +101,7 @@ export function createLoop(
   let latest: ReadonlySet<Fighter> = new Set();
 
   let enemies: ReadonlyArray<Fighter> = [];
-  let fighters: ReadonlyArray<Fighter> = [];
+  let fighters: ReadonlyArray<Fighter> = avatars;
   let asking: Booking | null = null;
   let isAskDue = false;
   let pending = 0;
@@ -460,7 +460,11 @@ export function createLoop(
 
     if (!started) {
       started = true;
-      onMoment?.({ kind: 'enemies-arrived', group: 0, atUs });
+
+      if (groups > 0) {
+        onMoment?.({ kind: 'enemies-arrived', group: 0, atUs });
+      }
+
       checkListener();
     }
 
@@ -529,7 +533,12 @@ export function createLoop(
     }),
     readSnapshot: () => ({
       atMs: toMs(atUs),
-      encounter: encounter.view(toMs(atUs)),
+      encounter: {
+        progress: encounter.formatProgress({
+          atUs,
+          enemiesLiving: enemies.filter((enemy) => isAlive(enemy)).length,
+        }),
+      },
       total: tally.read(),
       fighters: fighters
         .filter((fighter) => fighter.side === 0 || isAlive(fighter) || latest.has(fighter))

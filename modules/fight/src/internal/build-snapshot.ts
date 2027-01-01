@@ -8,6 +8,7 @@ export function buildSnapshot(fighter: Fighter, atUs: number, running: boolean):
   invariant(skill);
 
   const alive = fighter.lifeMilli > 0;
+  const readyAtUs = fighter.readyAtUs;
 
   return {
     id: fighter.id,
@@ -17,11 +18,11 @@ export function buildSnapshot(fighter: Fighter, atUs: number, running: boolean):
     maxLifeMilli: fighter.maxLifeMilli,
     next: {
       skillID: skill.id,
-      progressPerMille: Math.min(
-        1000,
-        Math.floor((atUs - fighter.readyAtUs + skill.attackMs * 1000) / skill.attackMs),
-      ),
-      readyAtMs: alive && running ? toMs(fighter.readyAtUs) : null,
+      progressPerMille:
+        readyAtUs === null
+          ? 0
+          : Math.min(1000, Math.floor((atUs - readyAtUs + skill.attackMs * 1000) / skill.attackMs)),
+      readyAtMs: alive && running && readyAtUs !== null ? toMs(readyAtUs) : null,
     },
     effects: alive
       ? fighter.copies

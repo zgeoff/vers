@@ -17,7 +17,7 @@ export function runLimit(limit: 'entries' | 'calls') {
 
   const run = createLoop(effects, {
     avatars: [{ build, condition: { lifeMilli: 1000 } }],
-    encounter: { kind: 'waves', waves: [[{ ...build, kind: 'wolf', xp: 1 }]] },
+    encounter: { kind: 'waves', groups: [[{ ...build, kind: 'wolf', xp: 1 }]] },
     maximumMs: 7_200_000,
     seed: '6a4f12f57f350326fb569913988c2cfe',
   });

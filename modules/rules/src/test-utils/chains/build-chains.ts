@@ -1,5 +1,6 @@
 import { buildChain } from '@vers/chain/fixtures';
 import { buildStarterContent } from '../../avatar/test-utils/build-starter-content';
+import { withWaves } from '../../avatar/test-utils/with-waves';
 import type { ContentDocument, EntryDraft, SharedChain, WearFact } from '../../types';
 import { buildContent } from './build-content';
 
@@ -17,7 +18,7 @@ export function buildChains(): ReadonlyArray<SharedChain> {
   }
 
   const varied: ContentDocument = {
-    ...content,
+    ...withWaves(content, { waveSizeMax: 3, waveCountMax: 4 }),
     encounter: {
       ...encounter,
       archetypes: [wolf, { ...wolf, id: 'bear', name: 'Bear', baseLife: 30, baseXP: 12 }],
@@ -30,19 +31,17 @@ export function buildChains(): ReadonlyArray<SharedChain> {
           ],
         },
       ],
-      tuning: { ...encounter.tuning, waveSizeMax: 3, waveCountMax: 4 },
     },
   };
 
   const defeat: ContentDocument = {
-    ...content,
+    ...withWaves(content, { waveSizeMin: 2, waveSizeMax: 2 }),
     encounter: {
       ...encounter,
       archetypes: encounter.archetypes.map((enemy) => ({
         ...enemy,
         skills: [{ id: 'weapon', attackMs: 1000, leastMilli: 70_000, mostMilli: 70_000 }],
       })),
-      tuning: { ...encounter.tuning, waveSizeMin: 2, waveSizeMax: 2 },
     },
   };
 
@@ -60,7 +59,7 @@ export function buildChains(): ReadonlyArray<SharedChain> {
 
   // odd ranges, so that an engine that rounds another way rolls another hit
   const ranged: ContentDocument = {
-    ...content,
+    ...withWaves(content, { waveSizeMax: 3 }),
     encounter: {
       ...encounter,
       archetypes: [
@@ -70,7 +69,7 @@ export function buildChains(): ReadonlyArray<SharedChain> {
           skills: [{ id: 'weapon', attackMs: 1000, leastMilli: 2001, mostMilli: 4447 }],
         },
       ],
-      tuning: { ...encounter.tuning, waveSizeMax: 3, growthPercent: 37 },
+      tuning: { growthPercent: 37 },
     },
     gear: {
       ...content.gear,
@@ -213,7 +212,7 @@ export function buildChains(): ReadonlyArray<SharedChain> {
     chain('starter', [start, close], {
       content: {
         ...buildStarterContent(),
-        activities: content.activities,
+        activities: withWaves(content, { waveCountMin: 1, waveCountMax: 1 }).activities,
         stats: content.stats,
         items: content.items,
         drops: [
@@ -238,19 +237,13 @@ export function buildChains(): ReadonlyArray<SharedChain> {
     chain('left-before-a-wave', [start, leave(1)]),
     chain('left-after-a-wave', [start, leave(1500)]),
     chain('left-within-a-wave', [start, leave(1500)], {
-      content: {
-        ...content,
-        encounter: {
-          ...encounter,
-          tuning: { ...encounter.tuning, waveSizeMin: 2, waveSizeMax: 2 },
-        },
-      },
+      content: withWaves(content, { waveSizeMin: 2, waveSizeMax: 2 }),
     }),
     chain('arrivals', [start, close], { content: holdout }),
     chain('arrivals-left', [start, leave(4500)], { content: holdout }),
     chain('arrivals-defeat', [start, close], {
       from: buildFrom(50),
-      content: { ...holdout, encounter: { ...defeat.encounter, tuning: encounter.tuning } },
+      content: { ...holdout, encounter: defeat.encounter },
     }),
     chain('start-over', [start, start, { ...close, body: { ...close.body, stageID: '0_0:1:0' } }]),
     chain('level-gained', [start, close], { from: buildFrom(80) }),
@@ -383,11 +376,11 @@ export function buildChains(): ReadonlyArray<SharedChain> {
 }
 
 function buildFrom(xp: number) {
-  return { core: { shape: 5, xp, playedMs: 0, openStage: null }, puts: [], pay: null };
+  return { core: { shape: 6, xp, playedMs: 0, openStage: null }, puts: [], pay: null };
 }
 
 function buildWorn(worn: Readonly<Record<string, string>>) {
-  return { key: { kind: 'build', id: 'build' }, value: { shape: 5, worn, skillID: null } };
+  return { key: { kind: 'build', id: 'build' }, value: { shape: 6, worn, skillID: null } };
 }
 
 // a stage that version 7 opened
@@ -395,7 +388,7 @@ function buildFromStage(avatarID: string) {
   return {
     ...buildFrom(0),
     core: {
-      shape: 5,
+      shape: 6,
       xp: 0,
       playedMs: 5000,
       openStage: {
@@ -423,7 +416,7 @@ function buildFromStage(avatarID: string) {
           maximumMs: 1_800_000,
           encounter: {
             kind: 'waves',
-            waves: [
+            groups: [
               [
                 {
                   kind: 'wolf',

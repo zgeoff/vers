@@ -188,10 +188,8 @@ interface ActivityPolicy {
   readonly id: string;
   readonly startCostMs: number; // the wait before a fight. The content sets it
   readonly maximumMs: number; // 1,800,000 to begin with, and never over 7,200,000
-  readonly encounter:
-    | { readonly kind: 'waves' } // the encounter's tuning sets how many, and how big
-    // a wolf every so often until the time runs out. At most 999 come, and lastsMs is at most maximumMs
-    | { readonly kind: 'arrivals'; readonly everyMs: number; readonly lastsMs: number };
+  // one arm for each kind of encounter, such as { kind: 'arrivals', everyMs: 4000, lastsMs: 60_000 }
+  readonly encounter: EncounterPolicy;
 }
 ```
 

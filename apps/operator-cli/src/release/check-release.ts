@@ -1,4 +1,5 @@
 import { mergeContent } from '@vers/play/content-check';
+import invariant from 'tiny-invariant';
 import type { Checked, ReleaseParts } from './types';
 
 // Plays the content that the game will have once it takes this release: the live one, with what the
@@ -9,7 +10,9 @@ export async function checkRelease(
   const live = await parts.readLive();
   const last = await parts.readReleasedContent();
 
-  const base = last.kind === 'found' ? last.content : null;
+  invariant(last.kind === 'found', 'Expected the content of the last release');
+
+  const base = last.content;
   const isCarried = Bun.deepEquals(base, parts.content);
   const isLive = isCarried && live.fileHash === parts.rulesFile.hash;
 

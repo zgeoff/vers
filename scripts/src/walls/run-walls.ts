@@ -19,6 +19,7 @@ import { readToyNames } from './read-toy-names';
 import { readWorkshopNames } from './read-workshop-names';
 import { runCopyChecks } from './run-copy-checks';
 import { runFeatureExamples } from './run-feature-examples';
+import { runKindAddition } from './run-kind-addition';
 import { runRemoval } from './run-removal';
 import type { Fault } from './types';
 
@@ -130,6 +131,8 @@ export async function runWalls(
       console.log(`Removing ${path}`);
       faults.push(...(await runRemoval(process.cwd(), path, data, runCopyChecks)));
     }
+  } else if (args[0] === '--add-kind' && faults.length === 0) {
+    faults.push(...(await runKindAddition(process.cwd())));
   } else if (args[0] === '--delete' && faults.length === 0) {
     const [, asked = '', ...flags] = args;
 

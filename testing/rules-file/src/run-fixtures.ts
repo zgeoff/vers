@@ -148,12 +148,8 @@ export function runFixtures(rules: RulesFile) {
     playEncounter(effectContent, 1),
   ];
 
-  if (stage.input.encounter.kind !== 'waves') {
-    throw new Error('Missing waves');
-  }
-
-  const waves = stage.input.encounter.waves.map((wave) =>
-    wave.map((enemy) => ({
+  const groups = stage.input.encounter.groups.map((group) =>
+    group.map((enemy) => ({
       ...enemy,
       lines: [...enemy.lines, ...effectLines],
     })),
@@ -161,7 +157,10 @@ export function runFixtures(rules: RulesFile) {
 
   const saved = {
     ...open,
-    openStage: { ...stage, input: { ...stage.input, encounter: { kind: 'waves', waves } } },
+    openStage: {
+      ...stage,
+      input: { ...stage.input, encounter: { ...stage.input.encounter, groups } },
+    },
   };
 
   if (!isJson(saved)) {

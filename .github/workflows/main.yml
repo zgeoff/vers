@@ -279,7 +279,8 @@ jobs:
         run: bun run --cwd apps/workshop-web test:page
 
   # Removes each feature and each effect from a copy of the repo, one at a time, and runs every test
-  # that is left. It starts the Postgres test container and installs Litestream by itself.
+  # that is left. It starts the Postgres test container and installs Litestream by itself. Then it adds
+  # a kind of fight to another copy, and plays and pays one fight of it.
   removal:
     needs: [pick-tests, checks, checks-web]
     if: ${{ fromJSON(needs.pick-tests.outputs.runs)['removal'] }}
@@ -311,6 +312,9 @@ jobs:
 
       - name: Remove each feature and effect in turn
         run: bun run walls --delete-each
+
+      - name: Add a kind of fight and pay one
+        run: bun run walls --add-kind
 
   e2e:
     needs: [pick-tests, checks, checks-web]

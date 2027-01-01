@@ -1,4 +1,3 @@
-import { createEncounter } from './encounters/create-encounter';
 import { createLoop } from './internal/create-loop';
 import type { Work } from './internal/types';
 import type { FightEffect, Stage, StageInput, StageOptions } from './types';
@@ -16,7 +15,7 @@ export function createFight(
     }
   }
 
-  for (const enemy of createEncounter(input.encounter, input.maximumMs).enemies) {
+  for (const enemy of input.encounter.groups.flat()) {
     for (const line of enemy.lines) {
       names.add(line.stat);
     }

@@ -3,6 +3,7 @@ import { createFeatureReports } from './create-feature-reports';
 import { createRemovals } from './create-removals';
 import { wipeAvatars } from './wipe-avatars';
 import { wipeForGear } from './wipe-for-gear';
+import { wipeForGroups } from './wipe-for-groups';
 import { wipeForHits } from './wipe-for-hits';
 import { wipeForRights } from './wipe-for-rights';
 import { wipeForSlots } from './wipe-for-slots';
@@ -31,6 +32,7 @@ export const featuresShape = {
     wipeForSlots,
     wipeForTitles,
     wipeForHits,
+    wipeForGroups,
   ],
   onRestore: null,
 } as const satisfies FileShape;
