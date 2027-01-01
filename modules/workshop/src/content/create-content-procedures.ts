@@ -45,6 +45,11 @@ export function createContentProcedures(parts: WorkshopParts) {
           id: pool.id,
           enemies: pool.entries.flatMap((entry) => collectEnemies(content, pool.id, entry)),
         })),
+        slots: content.gear.slots.map((slot) => ({
+          id: slot.id,
+          title: slot.title,
+          items: collectItems(content, slot.takes),
+        })),
       };
     }),
     check: procedures.check.handler(async (options) => {
@@ -118,4 +123,19 @@ function collectEnemies(content: ContentDocument, poolID: string, entry: Pool['e
     .map((pool) => pool.id);
 
   return [{ enemy: { ...enemy }, weight: entry.weight, alsoIn }];
+}
+
+function collectItems(content: ContentDocument, classes: ReadonlyArray<string>) {
+  const items = content.items;
+
+  return items.bases
+    .filter((base) => classes.includes(base.class))
+    .map((base) => ({
+      name: base.name,
+      title: base.title,
+      mostAffixes: base.slots,
+      affixes: items.affixes
+        .filter((affix) => affix.fits.includes(base.class))
+        .map((affix) => ({ name: affix.name, title: affix.title })),
+    }));
 }

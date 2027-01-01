@@ -9,11 +9,17 @@ export interface DraftState {
   readonly savedContent: Content | null;
 }
 
+// the item in each slot, by the slot's ID
+export type Worn = Readonly<
+  Record<string, { readonly base: string; readonly affixes: Array<string> }>
+>;
+
 export interface Setup {
   readonly pool: string;
   readonly activity: string;
   readonly difficulty: number;
   readonly level: number;
+  readonly worn: Worn;
   readonly seed: string;
   readonly fights: number;
 }

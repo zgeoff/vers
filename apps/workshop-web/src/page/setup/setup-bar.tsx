@@ -9,6 +9,7 @@ import { Select } from '../common/select';
 import { buildStartRange } from '../range/build-start-range';
 import { setRange, setSetup, useWorkshopStore } from '../state';
 import type { FightSetup } from './use-fight-setup';
+import { WornFields } from './worn-fields';
 
 const row = css({ alignItems: 'end', display: 'flex', flexWrap: 'wrap', gap: '4' });
 const fightCounts = [100, 1000, 5000, 10_000];
@@ -106,6 +107,7 @@ export function SetupBar(props: Props) {
           />
         </Labelled>
       </div>
+      {shown && input && <WornFields slots={shown.slots} worn={input.build.worn} />}
     </Panel>
   );
 }

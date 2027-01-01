@@ -24,7 +24,7 @@ test('it plays one thousand fights by default and lists numbers to replay', asyn
   expect(play.ran).toStrictEqual({
     command: 'fight play',
     input: {
-      build: { level: 1, intoLevelPercent: 50, lines: [] },
+      build: { level: 1, intoLevelPercent: 50, worn: {}, lines: [] },
       activity: 'map-fight',
       difficulty: 1,
       pool: 'woods',
@@ -58,6 +58,64 @@ test('it shows a clear loss of wins after doubling the wolf life', async () => {
 
   expect(answer.onlyFirstWon.fights).toHaveLength(5);
   expect(answer.onlySecondWon).toStrictEqual({ count: 0, fights: [] });
+});
+
+test('it wins more fights with a worn sword after a change doubles its damage', async () => {
+  const ctx = setupTest();
+  const items = structuredClone(ctx.content.items);
+
+  for (const line of items.bases.flatMap((base) => base.lines)) {
+    line.amount *= 2;
+  }
+
+  const answer = await ctx.fight.compare({
+    ...ctx.input,
+    difficulty: 3,
+    build: { level: 1, worn: { weapon: { base: 'rusty-sword' } } },
+    secondContent: { ...ctx.content, items },
+  });
+
+  expect(answer.changes).toContainEqual(
+    expect.objectContaining({ figure: 'wonPercent', verdict: 'higher' }),
+  );
+});
+
+test('it gives a worn item the lines of its base, and of each affix at the middle of its range', async () => {
+  const ctx = setupTest();
+  const worn = { 'body-armour': { base: 'leather-vest', affixes: ['sturdy'] } };
+
+  // the vest gives 5,000, and the affix gives from 1,000 to 10,000
+  const lines = [{ stat: 'fight/life', amount: 10_500 }];
+
+  const answer = await ctx.fight.compare({
+    ...ctx.input,
+    fights: 100,
+    build: { level: 1, worn },
+    secondBuild: { level: 1, lines },
+  });
+
+  const bare = await ctx.fight.play({ ...ctx.input, fights: 100 });
+
+  expect(answer.second).toStrictEqual(answer.first);
+  expect(answer.first.lifeLeftPercent).not.toStrictEqual(bare.figures.lifeLeftPercent);
+});
+
+test.each([
+  [{ ring: { base: 'rusty-sword' } }, ['build', 'worn', 'ring'], 'weapon, body-armour'],
+  [{ weapon: { base: 'axe' } }, ['build', 'worn', 'weapon', 'base'], 'rusty-sword'],
+  [{ weapon: { base: 'leather-vest' } }, ['build', 'worn', 'weapon', 'base'], 'rusty-sword'],
+  [
+    { weapon: { base: 'rusty-sword', affixes: ['keen', 'blunt'] } },
+    ['build', 'worn', 'weapon', 'affixes', 1],
+    'jagged, keen, sturdy',
+  ],
+])('it refuses to wear %j, and names what the content has', async (worn, path, names) => {
+  const ctx = setupTest();
+
+  await expect(ctx.fight.play({ ...ctx.input, build: { level: 1, worn } })).rejects.toMatchObject({
+    code: 'BAD_REQUEST',
+    data: { issues: [{ path, message: expect.toEndWith(names) }] },
+  });
 });
 
 test('it reports no change for equal copies of content with reordered keys', async () => {

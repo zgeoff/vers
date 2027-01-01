@@ -234,6 +234,7 @@ test.each([
   { extra: true },
   { build: { level: 1, intoLevelPercent: 100 } },
   { build: { level: 1, lines: [{ stat: 'fight/missing', amount: 1 }] } },
+  { build: { level: 1, worn: { weapon: { base: 'missing' } } } },
   { content: { ...content, extra: true } },
   { content: { ...content, encounter: { ...content.encounter, ['__proto__']: { extra: 1 } } } },
 ])('it rejects invalid play input %j', (fields) => {

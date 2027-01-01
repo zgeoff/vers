@@ -120,6 +120,8 @@ interface WorkshopBuild {
   // how far into the level its XP starts, from 0 to 99. 50 by default. A defeat costs a tenth of the
   // progress it reaches, with the fight's XP added
   readonly intoLevelPercent?: number;
+  // the items worn, by the slot's ID, as { weapon: { base: 'rusty-sword', affixes: ['keen'] } }
+  readonly worn?: Readonly<Record<string, { base: string; affixes?: ReadonlyArray<string> }>>;
   // added to the rules' own, in each stat's unit, as { stat: 'fight/life', amount: 50_000 }
   readonly lines?: ReadonlyArray<StatLine>;
   readonly skills?: ReadonlyArray<Skill>; // in place of the rules' own
@@ -212,6 +214,15 @@ interface ExplainAnswer {
 interface ShowAnswer {
   readonly activities: ReadonlyArray<string>;
   readonly pools: ReadonlyArray<{ id: string; enemies: ReadonlyArray<PoolEnemy> }>;
+  // what each slot takes
+  readonly slots: ReadonlyArray<{ id: string; title: string; items: ReadonlyArray<SlotItem> }>;
+}
+
+interface SlotItem {
+  readonly name: string; // its base
+  readonly title: string;
+  readonly mostAffixes: number;
+  readonly affixes: ReadonlyArray<{ name: string; title: string }>; // the ones that fit it
 }
 
 interface PoolEnemy {
@@ -338,6 +349,11 @@ answers `stale` when the document's `contentVersion` isn't the live one. It answ
   and writes only when it passes.
 - Any build may fight, even one that no avatar could have. Whether an avatar may use a build is
   [the avatar's rules'](./avatar-rules.md) to say.
+- A build's worn items take their lines from the content, so a change to a base or an affix changes
+  the fight. An affix counts at the middle of its range, rounded down.
+- A build may wear any base that its slot takes, with any affixes of the content. An item that the
+  slot doesn't take is refused, because the game would take it off. The page offers only the affixes
+  that fit an item, up to the most that it can have.
 - An unknown ID or an extra field is refused, in the content too, and never replaced by a default.
 - Fight `n` of seed `s` uses the first 16 bytes of SHA-256 over `vers/workshop-fight/v1|<s>|<n>` as
   its fight's seed. Fight 417 is then the same in every command.
@@ -435,6 +451,8 @@ workshop command may touch a player.
 - Reach each refusal through the CLI, and check its exit code and its data.
 - Publish from a checkout ahead of the live version. Run the port's tests on the game's own code:
   `replaced`, and `stale` for a file pulled before another publish and checked after it.
+- Wear a sword, double its damage, and expect a higher `wonPercent`. Publish a change to a sword
+  from the page, and expect it on the next sword that drops.
 - Sweep a wolf's life upwards, and expect `wonPercent` to fall. Expect each point to equal `play`
   with that value. Save a draft from the page, and read it from the CLI.
 - Explain a fight that was lost, and add up what its moments say the avatar lost and recovered.
@@ -456,7 +474,8 @@ workshop command may touch a player.
   and `xpPerHour` would flatter a build that loses.
 - **1,000 fights by default.** Near an even chance, the share won then has a margin of 3 points.
 - **A build's extra strength is stat lines,** as gear and passives are. The workshop can then try
-  whatever an item can do to a fight, before the item exists.
+  whatever an item can do to a fight, before the item exists. For an item that the content has, use
+  `worn` instead.
 
 ## Builder decides
 

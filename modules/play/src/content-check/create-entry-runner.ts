@@ -35,7 +35,7 @@ export function createEntryRunner(rules: Rules, content: ContentDocument, run: R
   const marks = collectMarks(content);
 
   const runEntries = (seed: string): EntryRun => {
-    const opened = openFight(rules, content, { ...run, xp, marks, seed });
+    const opened = openFight(rules, content, { ...run, xp, marks, worn: [], seed });
 
     if (opened.kind === 'refused') {
       return opened;

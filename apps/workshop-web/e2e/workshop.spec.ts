@@ -5,6 +5,7 @@ import type { Page } from '@playwright/test';
 import { z } from 'zod';
 
 const WOLF = 'Encounter › Archetypes › Wolf';
+const SWORD = 'Items › Bases › Rusty sword';
 
 const EntrySchema = z.object({
   role: z.string(),
@@ -12,7 +13,15 @@ const EntrySchema = z.object({
   wolfLives: z.number().array(),
 });
 
-const GoodsSchema = z.object({ gear: z.unknown().array() });
+const LineSchema = z.object({ stat: z.string(), amount: z.number() });
+
+const ItemSchema = z.looseObject({
+  id: z.string(),
+  base: z.string(),
+  baseLines: LineSchema.array(),
+});
+
+const GoodsSchema = z.object({ gear: z.looseObject({ item: ItemSchema }).array() });
 const PlayerSchema = z.object({ entries: EntrySchema.array(), goods: GoodsSchema });
 
 function setupTest(page: Page) {
@@ -21,6 +30,16 @@ function setupTest(page: Page) {
     figure: (name: string) =>
       page.getByRole('region', { name: 'What the numbers do' }).getByRole('row', { name }),
     panel: (name: string) => page.getByRole('region', { name }),
+    publish: async () => {
+      const name = 'Publish these numbers';
+
+      await page.getByRole('button', { name: 'Publish…' }).click();
+      await page.getByRole('button', { name }).click();
+
+      await expect(page.getByRole('region', { name: 'Publish' })).toContainText('is live');
+
+      await page.getByRole('button', { name: 'Close' }).click();
+    },
     move: (call: 'finish-fight' | 'start-fight') =>
       page.request.get(`http://127.0.0.1:23172/${call}`),
     readPlayer: async () => {
@@ -159,4 +178,68 @@ test('it publishes to a running game, where an open fight keeps its content and 
 
   expect(before.goods.gear).not.toHaveLength(0);
   expect(after.goods.gear).toStrictEqual(expect.arrayContaining(before.goods.gear));
+});
+
+test('it dresses the avatar in a sword, and publishes a change that the next drop has', async ({
+  page,
+}) => {
+  const ctx = setupTest(page);
+  const damage = page.getByLabel(`${SWORD} Lines › Fight/damage › Amount`, { exact: true });
+
+  await ctx.move('start-fight');
+  await page.goto('/');
+  await page.getByLabel('Difficulty', { exact: true }).fill('4');
+  await page.getByLabel('Weapon', { exact: true }).selectOption('rusty-sword');
+  await page.getByLabel('Find a number').fill('rusty-sword');
+
+  await expect(ctx.figure('Fights won')).toContainText('No clear change');
+
+  await damage.fill('40000');
+
+  await expect(ctx.figure('Fights won')).toContainText('▲ Higher');
+
+  await damage.fill('8000');
+
+  // every wolf then drops a sword
+  await page
+    .getByLabel('Drops › Wolf › Gives Rusty sword › Chance', { exact: true })
+    .fill('1000000');
+
+  await ctx.publish();
+  await ctx.move('finish-fight');
+  await ctx.move('start-fight');
+  await damage.fill('40000');
+  await ctx.publish();
+  await ctx.move('finish-fight');
+
+  const before = await ctx.readPlayer();
+
+  await ctx.move('start-fight');
+  await ctx.move('finish-fight');
+
+  const after = await ctx.readPlayer();
+
+  const held = new Set(before.goods.gear.map((row) => row.item.id));
+
+  const oldSwords = before.goods.gear
+    .map((row) => row.item)
+    .filter((item) => item.base === 'rusty-sword');
+
+  expect(oldSwords).not.toHaveLength(0);
+
+  expect(oldSwords.map((item) => item.baseLines)).toStrictEqual(
+    oldSwords.map(() => [{ stat: 'fight/damage', amount: 8000 }]),
+  );
+
+  expect(after.goods.gear).toStrictEqual(expect.arrayContaining(before.goods.gear));
+
+  const swords = after.goods.gear
+    .map((row) => row.item)
+    .filter((item) => item.base === 'rusty-sword' && !held.has(item.id));
+
+  expect(swords).not.toHaveLength(0);
+
+  expect(swords.map((item) => item.baseLines)).toStrictEqual(
+    swords.map(() => [{ stat: 'fight/damage', amount: 40_000 }]),
+  );
 });

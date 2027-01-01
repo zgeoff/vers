@@ -148,6 +148,7 @@
       "ParsedContent",
       "Place",
       "PublishedContent",
+      "WornFact",
       "areEnemiesAlive",
       "collectPlaces",
       "mergeContent",

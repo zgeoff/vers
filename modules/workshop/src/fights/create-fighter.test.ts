@@ -13,7 +13,7 @@ import { createFighter } from './create-fighter';
 
 function setupTest() {
   const content = buildContent();
-  const build = { level: 1, intoLevelPercent: 50, lines: [] };
+  const build = { level: 1, intoLevelPercent: 50, worn: [], lines: [] };
   const setup = { content, activity: 'map-fight', pool: 'woods', difficulty: 1, build };
 
   const buildDen = (id: string, skill: string): ContentDocument => {
@@ -102,7 +102,7 @@ test('it charges a defeat at level 100, and counts only the life that was lost',
 
 test('it takes the XP of a defeat from how far the build is into its level', () => {
   const ctx = setupTest();
-  const build = { level: 2, intoLevelPercent: 20, lines: [] };
+  const build = { level: 2, intoLevelPercent: 20, worn: [], lines: [] };
 
   expect(createFighter(rules, { ...ctx.setup, difficulty: 100, build })(ctx.seed)).toMatchObject({
     kind: 'played',
@@ -116,6 +116,7 @@ test('it plays a build that no avatar could have, alike with and without a liste
   const build = {
     level: 2,
     intoLevelPercent: 0,
+    worn: [],
     lines: [{ stat: 'fight/life', amount: 10_000 }],
     skills: [{ id: 'jab', leastMilli: 45_000, mostMilli: 45_000, attackMs: 250 }],
   } as const;
