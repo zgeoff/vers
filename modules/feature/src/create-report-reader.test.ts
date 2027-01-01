@@ -1,4 +1,7 @@
 import { expect, onTestFinished, test } from 'bun:test';
+import { mkdtempSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { unbuilt, unbuiltGame } from '@vers/caller';
 import type { PlayReport } from '@vers/play/contract';
 import { sumFigures } from '@vers/report';
@@ -8,11 +11,12 @@ import { createReportReader } from './create-report-reader';
 import { listFeature } from './list-feature';
 import { clearRemovedFeatures } from './registration/clear-removed-features';
 import { startFeatures } from './start-features';
+import { wipeRows } from './tables/wipe-rows';
 import { openTestFile } from './test-utils/open-test-file';
 import type { FeatureCalls } from './types';
 
-function setupTest() {
-  const opened = openTestFile();
+function setupTest(path = ':memory:') {
+  const opened = openTestFile(path);
   const file = opened.file;
 
   onTestFinished(file.close);
@@ -55,7 +59,7 @@ function setupTest() {
     ],
   });
 
-  return { reader, counter, kills, report, file };
+  return { reader, counter, kills, report, file, engine: opened.engine };
 }
 
 test('it copies a repeated page once and resumes after pruning', () => {
@@ -110,6 +114,57 @@ test('it rolls back a batch, isolates the third report and lets another reader f
   resume();
 
   expect([delay, before, ctx.kills('slow'), ctx.kills('fast')]).toStrictEqual([1000, 4, 200, 200]);
+});
+
+test.each([{ readers: [] }, { readers: ['wolves'] }])(
+  'it writes nothing to its file while the game has no new report, with $readers.length readers',
+  async (row) => {
+    const folder = mkdtempSync(join(tmpdir(), 'reports-'));
+
+    onTestFinished(() => {
+      rmSync(folder, { recursive: true });
+    });
+
+    const path = join(folder, 'features.db');
+    const ctx = setupTest(path);
+    const readers = row.readers.map((id) => ctx.counter(id));
+
+    ctx.reader.copy(0, { kind: 'reports', reports: [ctx.report(1)], last: 1 }, 10);
+
+    for (const deliver of readers) {
+      deliver();
+    }
+
+    ctx.reader.prune();
+    ctx.engine.all('PRAGMA wal_checkpoint(TRUNCATE)', []);
+
+    await ctx.reader.poll(
+      () => Promise.resolve({ kind: 'reports', reports: [], last: 1 }),
+      () => 20,
+    );
+
+    for (const deliver of readers) {
+      deliver();
+    }
+
+    ctx.reader.prune();
+
+    expect(statSync(`${path}-wal`).size).toBe(0);
+  },
+);
+
+test('it keeps no report that nobody reads, also after the avatars were wiped', () => {
+  const ctx = setupTest();
+  const page = { kind: 'reports' as const, reports: [ctx.report(1)], last: 1 };
+
+  ctx.reader.copy(0, page, 10);
+
+  wipeRows(ctx.engine.all);
+
+  ctx.reader.copy(0, page, 10);
+  ctx.reader.prune();
+
+  expect(ctx.engine.all('SELECT position FROM feature_reports', [])).toStrictEqual([]);
 });
 
 test('it refuses a skipped number without advancing either cursor', () => {

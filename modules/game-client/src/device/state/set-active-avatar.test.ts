@@ -30,6 +30,7 @@ test('it drops the fight that was shown, and keeps where it ended, when another 
     closedAt: new Map([['close', '0_0']]),
     hits: [],
     startNodeID: null,
+    rosterNews: null,
     engagedNodeID: null,
     signOut: null,
   });

@@ -187,5 +187,5 @@ is signed. These checks keep a browser out of the QA procedures:
 - The accounts service and the game service each take the calls from the web app's key alone, on a
   path that the edge never forwards for a browser.
 
-In production, each web app machine gives each client IP 10 requests a minute to any path under
-`/api/qa`, whatever the method, the same budget as a sign-in form submission.
+In production, each web app machine gives each client IP 100 requests a minute to any path under
+`/api/qa`, whatever the method. No other path shares that budget.

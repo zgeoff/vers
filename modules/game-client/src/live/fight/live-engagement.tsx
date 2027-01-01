@@ -1,4 +1,3 @@
-import { Text } from '@vers/design-system';
 import type { ReactNode } from 'react';
 import { useContent } from '../../device/reads/use-content';
 import { usePlayStore } from '../../device/state/use-play-store';
@@ -16,8 +15,7 @@ interface LiveEngagementProps {
 }
 
 export function LiveEngagement(props: Readonly<LiveEngagementProps>) {
-  const content = useContent().data;
-  const titles = content?.titles ?? [];
+  const titles = useContent().data?.titles ?? [];
   const watched = usePlayStore((state) => state.watched);
   const swings = usePlayStore((state) => state.swings);
   const hits = usePlayStore((state) => state.hits);
@@ -58,20 +56,17 @@ export function LiveEngagement(props: Readonly<LiveEngagementProps>) {
     (shown.end !== 'running' && (doing === 'playing' || doing === 'idle'));
 
   return (
-    <>
-      <EngagementView
-        fight={{
-          name: 'World Map Encounter',
-          progress: formatProgress(shown, isNextStarting),
-          xp: shown.frame.total.xp,
-          elapsed: shown.frame.atMs,
-          avatar: units.avatar,
-          enemies: units.enemies,
-        }}
-        lastFight={props.lastFight}
-        onEndRun={props.onEndRun}
-      />
-      {content && <Text>Content {content.contentVersion}</Text>}
-    </>
+    <EngagementView
+      fight={{
+        name: 'World Map Encounter',
+        progress: formatProgress(shown, isNextStarting),
+        xp: shown.frame.total.xp,
+        elapsed: shown.frame.atMs,
+        avatar: units.avatar,
+        enemies: units.enemies,
+      }}
+      lastFight={props.lastFight}
+      onEndRun={props.onEndRun}
+    />
   );
 }

@@ -119,7 +119,10 @@ export function createReportReader(file: SQLiteFile) {
         );
       }
 
-      writeCursor(tx, 'play', page.last);
+      // every write is copied to the backup, and an idle game answers with no reports each second
+      if (page.reports.length > 0) {
+        writeCursor(tx, 'play', page.last);
+      }
     });
   };
 
@@ -265,8 +268,12 @@ export function createReportReader(file: SQLiteFile) {
           .limit(1),
       );
 
+      // SQLite writes to the file for a delete with no condition, even when the table is empty
       const remove = queries.deleteFrom('feature_reports');
-      const query = first ? remove.where('position', '<=', first.position) : remove;
+
+      const query = first
+        ? remove.where('position', '<=', first.position)
+        : remove.where('position', '>', 0);
 
       tx.all(query);
     });

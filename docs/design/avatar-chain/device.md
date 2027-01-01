@@ -101,7 +101,7 @@ message, so the two sides can be a page and a worker, or a web view and another 
 // libs/device-contract, an oRPC contract. The device's side answers it in every app
 
 for await (const item of await device.watch({ avatarID })) show(item);
-// { kind: 'status', status }    the current one comes first
+// { kind: 'status', status }    the current one comes first, and the only kind when avatarID is null
 // { kind: 'changed' }           read the saved rows again
 // { kind: 'frame', stageID, frame, end, closeID, hits: [{ by: 'avatar-0', to: 'group-0-enemy-2', lostMilli: 12_000 }] }
 //                               end is 'won' or 'defeated' in the last frame of a fight that was played out,

@@ -2,12 +2,19 @@ import { Field, Heading, StatusButton, Text } from '@vers/design-system';
 import { css } from '@vers/styled-system/css';
 import { useState } from 'react';
 
+const screenStyles = css({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '6',
+  padding: '8',
+});
+
 const formStyles = css({
   display: 'flex',
   flexDirection: 'column',
   gap: '4',
-  marginBottom: '6',
-  width: '96',
+  maxWidth: '96',
+  width: 'full',
 });
 
 const modeGroupStyles = css({
@@ -55,7 +62,7 @@ export function AvatarCreateForm(props: AvatarCreateFormProps) {
   const [way, setWay] = useState<Way>('trade');
 
   return (
-    <>
+    <main className={screenStyles}>
       <Heading level={1}>Create an Avatar</Heading>
       <form
         className={formStyles}
@@ -126,6 +133,6 @@ export function AvatarCreateForm(props: AvatarCreateFormProps) {
           Create Avatar
         </StatusButton>
       </form>
-    </>
+    </main>
   );
 }

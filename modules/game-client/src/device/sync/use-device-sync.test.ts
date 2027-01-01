@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, mock, test } from 'bun:test';
 import { waitFor } from '@testing-library/react';
 import { buildMockAvatar } from '../../test-utils/build-mock-avatar';
 import { buildMockFrame } from '../../test-utils/build-mock-frame';
@@ -22,6 +22,19 @@ test('it tells of one session, whichever avatars the page plays', async () => {
   });
 
   expect(game.events).toStrictEqual([{ name: 'session_started', properties: {} }]);
+});
+
+test('it watches the device before the player has an avatar, and names none', async () => {
+  const stub = createStubDevice(buildMockAvatar(), { listAvatars: () => Promise.resolve([]) });
+  const watch = mock(stub.device.watch);
+
+  openGame({ device: { ...stub.device, watch }, path: '/codex', avatarID: null });
+
+  await waitFor(() => {
+    expect(usePlayStore.getState().status).not.toBeNull();
+  });
+
+  expect(watch.mock.calls.map(([input]) => input)).toStrictEqual([{ avatarID: null }]);
 });
 
 test('it tells of no session while another tab plays', async () => {

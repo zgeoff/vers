@@ -15,7 +15,7 @@ test('it displays information about the hovered node', () => {
   setHoveredNode(node);
   render(<NodeTooltip />);
 
-  const nodeID = screen.getByText('Test World Map Node (node123)');
+  const nodeID = screen.getByText('World Map Node (node123)');
   const [difficulty] = screen.getAllByText(makeNodeTextMatcher('Difficulty 2'));
 
   expect(nodeID).toBeInTheDocument();

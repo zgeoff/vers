@@ -32,7 +32,9 @@ function setupTest() {
 
           return Promise.resolve({ kind: 'signed-in' });
         },
-        watch: async function* watch() {
+        watch: async function* watch(input) {
+          events.push(`watch ${JSON.stringify(input.avatarID)}`);
+
           yield {
             kind: 'status',
             status: {
@@ -103,7 +105,7 @@ test('it leaves a device alone that plays the same account', async () => {
 
   const events = await ctx.openPage('alice', { kind: 'signed-in', accountID: 'alice' });
 
-  expect(events).toStrictEqual(['wait 3000', 'show']);
+  expect(events).toStrictEqual(['wait 3000', 'show', 'watch null']);
 });
 
 // 74
@@ -112,7 +114,7 @@ test('it signs the device in again after a session that ended during play', asyn
 
   const events = await ctx.openPage('alice', { kind: 'signed-in', accountID: 'alice' }, true);
 
-  expect(events).toStrictEqual(['wait 3000', 'show', 'sign in']);
+  expect(events).toStrictEqual(['wait 3000', 'show', 'watch null', 'sign in']);
 });
 
 test('it asks for a sign-in when the site says that nobody is signed in', async () => {

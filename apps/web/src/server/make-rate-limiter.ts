@@ -7,7 +7,7 @@ import { getClientIPAddress } from './get-client-ip-address';
 import type { Middleware } from './middleware';
 import { readSessionID } from './read-session-id';
 
-type RateLimitTier = 'accounts' | 'default' | 'rpc' | 'strict' | 'strong';
+type RateLimitTier = 'accounts' | 'default' | 'qa' | 'rpc' | 'strict' | 'strong';
 
 interface RateLimitBucket {
   readonly limit: number;
@@ -38,6 +38,7 @@ export function makeRateLimiter(options: MakeRateLimiterOptions): Middleware {
   const buckets: Readonly<Record<RateLimitTier, RateLimitBucket>> = {
     accounts: { limit: 60 * options.maxMultiple, windowMs: 60_000 },
     default: { limit: 1000 * options.maxMultiple, windowMs: 60_000 },
+    qa: { limit: 100 * options.maxMultiple, windowMs: 60_000 },
     rpc: { limit: 60 * options.maxMultiple, windowMs: 60_000 },
     strict: { limit: 10 * options.maxMultiple, windowMs: 60_000 },
     strong: { limit: 100 * options.maxMultiple, windowMs: 60_000 },
@@ -95,7 +96,7 @@ function pickRateLimitTier(request: Request): RateLimitTier {
   }
 
   if (pathname === QA_PATH_PREFIX || pathname.startsWith(`${QA_PATH_PREFIX}/`)) {
-    return 'strict';
+    return 'qa';
   }
 
   if (pathname.startsWith(ACCOUNTS_PATH_PREFIX)) {

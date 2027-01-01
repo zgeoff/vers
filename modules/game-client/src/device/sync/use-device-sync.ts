@@ -16,8 +16,6 @@ import { createRefresh } from './create-refresh';
 import { followDevice } from './follow-device';
 import { runChoice } from './run-choice';
 
-// a page with no avatar still watches, for the device's status
-const NO_AVATAR = 'none';
 const CHOOSE_AGAIN_MS = 1000;
 
 // Keeps what the page shows in step with the device, for as long as the game is mounted.
@@ -47,7 +45,7 @@ export function useDeviceSync() {
     background.run('watch the device', () =>
       followDevice({
         device,
-        avatarID: avatarID ?? NO_AVATAR,
+        avatarID,
         signal: aborter.signal,
         onStart: () => {
           background.run('read the save', refresh);

@@ -83,6 +83,8 @@ interface AvatarRosterProps {
   readonly isAtCap: boolean;
   readonly isPending: boolean;
   readonly message: null | string;
+  readonly news?: null | string;
+
   // a roster with no change to offer shows no buttons for one
   readonly changes?: {
     readonly onDelete: (avatarID: string) => void;
@@ -102,6 +104,7 @@ export function AvatarRoster(props: AvatarRosterProps) {
           {props.message}
         </Text>
       )}
+      {props.message === null && typeof props.news === 'string' && <output>{props.news}</output>}
       <div className={grid}>
         {props.avatars.map((avatar) => {
           const isActive = avatar.id === props.activeAvatarID;

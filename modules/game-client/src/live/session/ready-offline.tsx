@@ -20,11 +20,14 @@ export function ReadyOffline() {
     ...(content ? [] : ['the rules of its fights']),
   ];
 
-  if (missing.length === 0) {
-    return <Text>Ready offline.</Text>;
-  }
-
   const list = new Intl.ListFormat('en', { type: 'conjunction' }).format(missing);
 
-  return <Text>Not ready offline yet. Still to save: {list}.</Text>;
+  return (
+    <>
+      <Text>
+        {missing.length === 0 ? 'Ready offline.' : `Not ready offline yet. Still to save: ${list}.`}
+      </Text>
+      {content && <Text>Content {content.contentVersion}</Text>}
+    </>
+  );
 }
