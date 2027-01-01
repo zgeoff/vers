@@ -516,8 +516,7 @@
             "key": "ms",
             "files": [
               "modules/feature/src/types.ts",
-              "testing/core-simulator/create-world.ts",
-              "testing/core-simulator/create-world.test.ts",
+              "testing/core-simulator/**",
               "testing/*-suite/e2e/**",
               "apps/web/src/test-utils/verify/register-simulator.ts"
             ]

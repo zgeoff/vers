@@ -25,6 +25,18 @@ const commands = {
       .max(Math.floor(Number.MAX_SAFE_INTEGER / 60_000)),
   },
   settle: {},
+  'wait-for-pay': { device },
+  'earn-pay': { device },
+  wear: {
+    device,
+    slot: z.string().min(1),
+    item: z.string().regex(/^(?:none|drop-\d{1,4})$/u),
+  },
+  blast: {
+    runs: z.int().positive().optional(),
+    minutes: z.number().positive().optional(),
+    seed: z.int().nonnegative().optional(),
+  },
   'read-player': {},
   'read-steps': {},
   'save-steps': {
@@ -43,6 +55,7 @@ const commands = {
   },
 };
 
+const BLAST_LIMIT_MS = 10 * 60 * 60_000;
 const portSchema = z.int().min(1).max(65_535);
 
 const stepsSchema = z.strictObject({
@@ -58,11 +71,12 @@ export function registerSimulator<D extends AnyDrivers>(builder: WringerBuilder<
       access: 'read-write',
       evidence: 'local',
       host: local(),
-      launch: () => ({
+      launch: (ctx) => ({
         command: [
           process.execPath,
-          join(import.meta.dir, '../../../../../testing/core-simulator/create-world.ts'),
+          join(import.meta.dir, '../../../../../testing/core-simulator/main.ts'),
         ],
+        env: { VERS_BLAST_FOLDER: join(ctx.runDirectory, 'blast') },
         ready: (line) =>
           line['event'] === 'listening' ? { port: String(portSchema.parse(line['port'])) } : null,
       }),
@@ -90,6 +104,7 @@ export function registerSimulator<D extends AnyDrivers>(builder: WringerBuilder<
       effect: read ? 'read' : 'write',
       args: z.strictObject(fields),
       data: z.json(),
+      timeoutMs: kind === 'blast' ? BLAST_LIMIT_MS : undefined,
       run: (input, ctx) => {
         const args: Record<string, unknown> = input;
 
@@ -101,6 +116,14 @@ export function registerSimulator<D extends AnyDrivers>(builder: WringerBuilder<
 
         if (kind === 'save-steps') {
           return send(ctx, 'saved', args);
+        }
+
+        if (kind === 'blast') {
+          if ((args['runs'] === undefined) === (args['minutes'] === undefined)) {
+            throw new WringerError('usage', { message: 'Give the blast --runs or --minutes.' });
+          }
+
+          return runBlast(ctx, args);
         }
 
         if ('device' in fields) {
@@ -125,11 +148,9 @@ export function registerSimulator<D extends AnyDrivers>(builder: WringerBuilder<
   return registry;
 }
 
-async function send(
-  ctx: Pick<DriveContext, 'endpoints' | 'signal'>,
-  route: 'player' | 'steps' | 'saved',
-  body?: unknown,
-) {
+type Link = Pick<DriveContext, 'endpoints' | 'signal'>;
+
+async function send(ctx: Link, route: 'blast' | 'player' | 'saved' | 'steps', body?: unknown) {
   const port = portSchema.parse(Number(ctx.endpoints['port']));
 
   const response = await fetch(`http://127.0.0.1:${port}/${route}`, {
@@ -163,4 +184,27 @@ async function send(
   const data: unknown = await response.json();
 
   return z.json().parse(data);
+}
+
+const count = z.int().nonnegative();
+
+const blastSchema = z.strictObject({
+  runs: count,
+  failed: count,
+  never: z.array(z.string()),
+  saved: z.array(z.string()),
+  seed: count,
+});
+
+async function runBlast(ctx: Link, input: object) {
+  const answer = await send(ctx, 'blast', input);
+
+  const result = blastSchema.parse(answer);
+
+  return {
+    runs: result.runs,
+    failed: result.failed,
+    never: result.never,
+    saved: result.saved,
+  };
 }

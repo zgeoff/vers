@@ -9,18 +9,24 @@ export function createNetwork() {
   const routes = new Map<string, Send>();
   const stopped = new Set<string>();
 
-  const send: Send = (request) => {
+  let calls = 0;
+
+  const send: Send = async (request) => {
     const origin = new URL(request.url).origin;
 
     const route = routes.get(origin);
 
-    if (route) {
-      return route(request);
+    if (!route) {
+      return stopped.has(origin) ? unavailable() : new Response(null, { status: 503 });
     }
 
-    const response = stopped.has(origin) ? unavailable() : new Response(null, { status: 503 });
+    calls++;
 
-    return Promise.resolve(response);
+    try {
+      return await route(request);
+    } finally {
+      calls--;
+    }
   };
 
   const endpoint = (name: string) => {
@@ -93,7 +99,7 @@ export function createNetwork() {
     return { active: () => active, listen, send: protect(send), fence, protect };
   };
 
-  return { send, endpoint };
+  return { send, endpoint, isCalling: () => calls > 0 };
 }
 
 const fenced = new WeakSet<Response>();

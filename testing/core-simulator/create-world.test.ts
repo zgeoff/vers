@@ -206,7 +206,12 @@ test.skipIf(slow)(
 
     const step = { kind: 'open-tab', device: 'laptop' } as const;
     const duringPlay = [{ step: 1, rules: ['goods-wrong'] }];
-    const server = serve({ ...world, write: () => Promise.resolve(null) });
+
+    const server = serve({
+      ...world,
+      write: () => Promise.resolve(null),
+      blast: () => Promise.resolve(null),
+    });
 
     try {
       try {
@@ -265,6 +270,19 @@ test.skipIf(slow)(
     }
   },
 );
+
+test.skipIf(slow)('it holds a second reply while an earlier one is still held', async () => {
+  const ctx = await setupTest(302, [
+    { kind: 'open-tab', device: 'laptop' },
+    { kind: 'delay-reply' },
+    { kind: 'settle' },
+    { kind: 'delay-reply' },
+    { kind: 'start-fight', device: 'laptop', place: 0 },
+  ]);
+
+  expect(ctx.rules).toStrictEqual([]);
+  expect(ctx.trace.state.player.rewards).not.toBeEmpty();
+});
 
 test.skipIf(slow)('it reports no pending findings on a clean replay', async () => {
   const world = await createWorld({ seed: 1 });

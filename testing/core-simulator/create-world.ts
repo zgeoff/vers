@@ -1,49 +1,20 @@
 import assert from 'node:assert/strict';
-import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Device } from '@vers/device';
 import type { FeatureCall } from '@vers/feature-contract';
 import { isRecord } from '@zgeoff/std';
 import { z } from 'zod';
 import { checkWorld } from './check-world.ts';
+import { earnPay } from './src/commands/earn-pay.ts';
 import { leaveFight } from './src/commands/leave-fight.ts';
+import { settlePlay } from './src/commands/settle-play.ts';
+import { waitForPay } from './src/commands/wait-for-pay.ts';
+import { wearItem } from './src/commands/wear-item.ts';
 import { readStable } from './src/observations/read-stable.ts';
-import { serve } from './src/serve.ts';
-import { writeSteps } from './src/write-steps.ts';
+import { isEffective } from './src/steps/is-effective.ts';
+import type { Step } from './src/steps/step-schema.ts';
+import { stepSchema } from './src/steps/step-schema.ts';
 import { startWorld } from './start-world.ts';
-
-const laptop = { device: z.literal('laptop') };
-
-const stepSchema = z.union([
-  z.strictObject({
-    ...laptop,
-    kind: z.literal('call'),
-    feature: z.string().min(1),
-    name: z.string().min(1),
-    sent: z.json(),
-  }),
-  z.strictObject({
-    ...laptop,
-    kind: z.enum(['open-tab', 'close-tab', 'leave-fight', 'lose-delivery-reply']),
-  }),
-  z.strictObject({
-    ...laptop,
-    kind: z.literal('start-fight'),
-    place: z.int().nonnegative().max(33_554_431),
-  }),
-  z.strictObject({ kind: z.enum(['lose-reply', 'delay-reply']) }),
-  z.strictObject({ ...laptop, kind: z.literal('kill-tab'), afterSaves: z.int().nonnegative() }),
-  z.strictObject({
-    kind: z.literal('kill-service'),
-    service: z.enum(['game', 'features', 'keys', 'replay']),
-    afterSaves: z.int().nonnegative(),
-  }),
-  z.strictObject({ ...laptop, kind: z.literal('set-connection'), to: z.enum(['on', 'off']) }),
-  z.strictObject({ kind: z.literal('pass-time'), ms: z.int().positive() }),
-  z.strictObject({ kind: z.literal('settle') }),
-]);
-
-type Step = z.infer<typeof stepSchema>;
 
 // what a step sends to name the first item that the avatar won
 const FIRST_DROP = 'drop-0';
@@ -54,6 +25,9 @@ export const runSchema = z.object({
   steps: z.array(stepSchema),
   trace: z.boolean().optional(),
 });
+
+const STALLED = Symbol('stalled');
+const stuckSchema = z.looseObject({ kind: z.literal('stuck') });
 
 interface Options {
   seed: number;
@@ -75,7 +49,8 @@ export async function createWorld(options: Options) {
 
     const chosen = await device.chooseAvatar(world.id);
 
-    assert.equal(chosen.kind, 'chosen');
+    // a tab can die while it opens, and `resume` closes it
+    assert.ok(chosen.kind === 'chosen' || world.killed(), JSON.stringify(chosen));
   };
 
   const close = async () => {
@@ -159,7 +134,7 @@ export async function createWorld(options: Options) {
       return sent;
     }
 
-    const rewards = await world.scan();
+    const rewards = await readStable(world.scan, world.recover);
 
     const [first] = rewards.flatMap((reward) => reward.items);
 
@@ -229,43 +204,20 @@ export async function createWorld(options: Options) {
       await new Promise((resolve) => {
         setImmediate(resolve);
       });
+    } else if (step.kind === 'wear') {
+      if (!device) {
+        return { kind: 'refused', reason: 'no-avatar-chosen' };
+      }
+
+      const rewards = step.item === 'none' ? [] : await readStable(world.scan, world.recover);
+
+      return wearItem(device, world.id, step, rewards);
     } else if (step.kind === 'settle') {
-      const visited = new Set<string | null>();
-
-      let deadline = 0;
-
       if (device) {
         await device.askForNews();
       }
 
-      let retries = 0;
-
-      while (true) {
-        await world.recover();
-
-        const avatar = await world.read();
-
-        if (avatar.news.isHeld || avatar.tipEntryID === avatar.news.settledID) {
-          break;
-        }
-
-        if (!visited.has(avatar.news.settledID)) {
-          visited.add(avatar.news.settledID);
-
-          retries = 0;
-          deadline = performance.now() + 15_000;
-        }
-
-        if (performance.now() > deadline || retries >= 64) {
-          throw new Error('Settlement stopped advancing');
-        }
-
-        if (world.advanceRetry()) {
-          retries++;
-        } else {
-          await Bun.sleep(10);
-        }
-      }
+      await settlePlay(world);
 
       if (device) {
         await device.askForNews();
@@ -302,9 +254,21 @@ export async function createWorld(options: Options) {
     const resume = async () => {
       world.releaseReply();
 
-      await pending;
+      // a later step may have asked for another delay, which then holds the same task again
+      while (pending) {
+        const held = pending;
 
-      pending = undefined;
+        const isDone = await Promise.race([
+          held.then(() => true),
+          world.waitForDelay().then(() => false),
+        ]);
+
+        if (isDone) {
+          pending = undefined;
+        }
+
+        world.releaseReply();
+      }
 
       await world.recover();
 
@@ -313,15 +277,7 @@ export async function createWorld(options: Options) {
       }
     };
 
-    const runWithDelay = async (step: Step) => {
-      if (pending && number < releaseAt) {
-        return run(step);
-      }
-
-      await resume();
-
-      const task = run(step);
-
+    const runUntilHeld = async (task: ReturnType<typeof run>) => {
       const answer = await Promise.race([task, world.waitForDelay()]);
 
       if (world.delayed()) {
@@ -334,11 +290,93 @@ export async function createWorld(options: Options) {
       return answer;
     };
 
+    const runWithDelay = async (step: Step) => {
+      if (pending && number < releaseAt) {
+        const played = run(step);
+
+        const first = await Promise.race([played, waitForStall()]);
+
+        if (first !== STALLED) {
+          return first;
+        }
+
+        // the step waits for the very answer that is held
+        await resume();
+
+        return runUntilHeld(played);
+      }
+
+      await resume();
+
+      return runUntilHeld(run(step));
+    };
+
+    const effects = new Map<Step['kind'], number>();
+
+    const look = () => ({
+      isOpen: device !== undefined,
+      isConnected: world.connected(),
+      settlements: world.settlements.length,
+      batches: world.batches.filter((batch) => batch.feature !== undefined).length,
+    });
+
+    const stayOpen = async () => {
+      await resume();
+      await open();
+
+      // each armed kill strikes once, so the second tab lives
+      await resume();
+      await open();
+
+      assert.ok(device);
+
+      return device;
+    };
+
+    const openOnline = async () => {
+      world.disarmDelay();
+
+      const active = await stayOpen();
+
+      if (!world.connected()) {
+        world.connect(true);
+
+        await active.askForNews();
+      }
+
+      return active;
+    };
+
+    const playOnline = async (kind: 'earn-pay' | 'wait-for-pay') => {
+      if (kind === 'earn-pay') {
+        return earnPay({
+          world,
+          openOnline,
+          readStage: stage,
+          waitForPay: () => waitForPay(world, stayOpen),
+        });
+      }
+
+      return { kind: await waitForPay(world, stayOpen) };
+    };
+
     const runStep = async (step: Step) => {
       number++;
 
-      const answer = await runWithDelay(step);
+      const before = look();
+      const waits = step.kind === 'earn-pay' || step.kind === 'wait-for-pay' ? step.kind : null;
+
+      const answer = await (waits ? playOnline(waits) : runWithDelay(step));
+
+      if (isEffective(step.kind, before, look(), answer)) {
+        effects.set(step.kind, (effects.get(step.kind) ?? 0) + 1);
+      }
+
       const failures = await check('now');
+
+      if (waits && stuckSchema.safeParse(answer).success) {
+        failures.add('stuck');
+      }
 
       if (failures.size > 0) {
         duringPlay.push({ step: number, rules: ruleOrder.filter((rule) => failures.has(rule)) });
@@ -398,6 +436,9 @@ export async function createWorld(options: Options) {
       parse,
       run: runStep,
       duringPlay,
+
+      // how often each kind of step took effect
+      effects: () => ({ ...Object.fromEntries(effects), ...world.strikes() }),
       rest,
       read,
       async stop() {
@@ -415,6 +456,15 @@ export async function createWorld(options: Options) {
 
     throw error;
   }
+}
+
+// a step that runs takes a few milliseconds of real time, so this one can only be waiting
+const STALLED_MS = 1000;
+
+async function waitForStall(): Promise<typeof STALLED> {
+  await Bun.sleep(STALLED_MS);
+
+  return STALLED;
 }
 
 const traceLink = z.looseObject({
@@ -455,10 +505,14 @@ interface Run {
   trace?: boolean;
 }
 
+const REPLAY_LIMIT_MS = 60_000;
+
 export async function replay(run: Run) {
   const start = performance.now();
 
   const child = Bun.spawn([process.execPath, join(import.meta.dir, 'replay.ts')], {
+    timeout: REPLAY_LIMIT_MS,
+    killSignal: 'SIGKILL',
     stdin: new Blob([JSON.stringify(run)]),
     stdout: 'pipe',
     stderr: 'inherit',
@@ -477,41 +531,4 @@ export async function replay(run: Run) {
   }
 
   return { ...parsed, elapsedMs: performance.now() - start };
-}
-
-if (import.meta.main) {
-  const world = await createWorld({ seed: 1 });
-
-  const write = (name: string, steps: ReadonlyArray<Step>) =>
-    writeSteps(
-      { kind: 'online', seed: world.seed, steps },
-      (candidate) => replay({ kind: 'online', seed: world.seed, steps: candidate }),
-      async (file, slow) => {
-        const suite = slow ? 'slow' : 'ordinary';
-        const folder = join(import.meta.dir, 'saved', suite);
-
-        await mkdir(folder, { recursive: true });
-
-        const path = join(folder, `${name}.json`);
-
-        await writeFile(path, `${JSON.stringify(file, null, 2)}\n`, { flag: 'wx' });
-
-        return path;
-      },
-    );
-
-  const server = serve({ ...world, write });
-
-  await new Promise<void>((resolve) => {
-    const shutdown = () => {
-      resolve();
-    };
-
-    process.once('SIGTERM', shutdown);
-    process.once('SIGINT', shutdown);
-    console.log(JSON.stringify({ event: 'listening', port: server.port }));
-  });
-
-  await server.stop(true);
-  await world.stop();
 }

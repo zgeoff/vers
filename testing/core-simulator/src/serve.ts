@@ -1,3 +1,6 @@
+import { parseBlastInput } from './blast/parse-blast-input';
+import type { BlastInput } from './blast/types';
+
 interface World<Step> {
   readonly seed: number;
   readonly parse: (value: unknown) => Step;
@@ -5,6 +8,9 @@ interface World<Step> {
   readonly run: (step: Step) => Promise<unknown>;
   readonly read: () => Promise<unknown>;
   readonly write: (name: string, steps: ReadonlyArray<Step>) => Promise<unknown>;
+
+  // plays worlds of its own, so this one stays as it was
+  readonly blast: (input: BlastInput) => Promise<unknown>;
 }
 
 export function serve<Step>(world: World<Step>) {
@@ -15,6 +21,22 @@ export function serve<Step>(world: World<Step>) {
     const saved = await world.write(name, structuredClone(steps));
 
     return Response.json(saved);
+  };
+
+  const runBlastRequest = async (request: Request) => {
+    let input: BlastInput;
+
+    try {
+      const body: unknown = await request.json();
+
+      input = parseBlastInput(body);
+    } catch {
+      return new Response(null, { status: 400 });
+    }
+
+    const result = await world.blast(input);
+
+    return Response.json(result);
   };
 
   const runRequest = async (request: Request) => {
@@ -32,12 +54,16 @@ export function serve<Step>(world: World<Step>) {
       }
     }
 
-    if (request.method !== 'POST' || (pathname !== '/steps' && pathname !== '/saved')) {
+    if (request.method !== 'POST' || !['/blast', '/saved', '/steps'].includes(pathname)) {
       return new Response(null, { status: 404 });
     }
 
     if (request.headers.get('content-type')?.split(';')[0]?.trim() !== 'application/json') {
       return new Response(null, { status: 415 });
+    }
+
+    if (pathname === '/blast') {
+      return runBlastRequest(request);
     }
 
     let step: Step;
@@ -101,6 +127,9 @@ export function serve<Step>(world: World<Step>) {
       ) {
         return new Response(null, { status: 403 });
       }
+
+      // a blast answers once it ends, after Bun's own limit for an idle request
+      server.timeout(request, 0);
 
       const previous = pending;
       const next = Promise.withResolvers<void>();

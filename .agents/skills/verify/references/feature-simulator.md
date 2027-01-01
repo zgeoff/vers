@@ -8,6 +8,7 @@ tab.
 - Start a fight and advance the clock while the laptop has no connection.
 - Lose or delay a reply, close a tab or interrupt a service.
 - Read the player's rewards and replay the recorded steps.
+- Play random runs with `blast`, in worlds of their own.
 
 ## How a user reaches it
 

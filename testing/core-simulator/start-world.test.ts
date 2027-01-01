@@ -1,6 +1,23 @@
 import { expect, test } from 'bun:test';
 import { waitForPay } from './situations/wait-for-pay';
-import { fight, withDevice } from './with-device';
+import { fight, start, withDevice } from './with-device';
+
+test('it starts a stopped service once when two steps meet it', async () => {
+  await withDevice({}, async (world, device) => {
+    await world.killService('game', 1);
+
+    // the first save of this fight stops the game
+    await device.startStage({ ...start, avatarID: world.id });
+    await device.askForNews();
+
+    const recovered = await Promise.all([world.recover(), world.recover()]);
+    const goods = await world.goods();
+
+    expect(recovered).toStrictEqual([true, true]);
+    expect(world.restarts).toStrictEqual(['game']);
+    expect(goods.gear).toStrictEqual([]);
+  });
+});
 
 test('it goes on when the answer about the map comes too late, and asks again', async () => {
   const gate = Promise.withResolvers<void>();

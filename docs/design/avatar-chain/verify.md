@@ -51,6 +51,8 @@ bun verify simulator blast --minutes 5
 | `set-connection --to off`                     | Cuts the device's connection, or brings it back with `on`                                 |
 | `pass-time --minutes 30`                      | Moves the clock, for the devices and the services                                         |
 | `settle`                                      | Lets the game check and pay for what has landed                                           |
+| `wait-for-pay`                                | Keeps the device online until the game has paid, and stops early at a fight still open    |
+| `earn-pay`                                    | Ends any play, then starts one more fight, leaves it and waits until it is paid           |
 | `read-player`                                 | Prints what the ledger and the game hold, and what each device shows and has said         |
 | `read-steps`, `save-steps --name x`           | Prints what was done so far, or saves it as a test                                        |
 | `lose-reply`, `delay-reply`                   | Loses the next reply, or holds it until the step after next                               |
@@ -224,7 +226,8 @@ bun verify simulator blast --minutes 5              # or --runs 9000. --seed 1 s
   discovery. Count failures even if they won't repeat.
 - Shrink a failure during play from the first failing prefix, keeping the same rule broken during
   play. Keep a failure first seen at rest broken at rest. Use the rule order and file format of
-  `save-steps`. Save a regression only when the failure repeats.
+  `save-steps`. Save a regression only when the failure repeats. Treat a world that throws or never
+  ends as a broken rule named `crash`.
 - Count only steps that take effect. Observe the effect inside the world even when `runStep` returns
   null. Count a lost reply when the link drops it. Exclude refused starts and unused faults from the
   counts. List unused kinds under `never` without failing the run.
@@ -240,13 +243,14 @@ For independent runs with the same failure probability, zero failures in 9,000 p
 95% upper bound at about 1 in 3,000. Time a run in the first world. If 9,000 runs take more than 2
 hours, split them across jobs, with separate seeds on one commit.
 
-A failed nightly run alerts through the existing `main.yml` path, and an agent files the bug.
+A failed nightly run alerts through the existing `main.yml` path, and an agent files the bug. Find
+each failed run's steps, and the shortened test, in the job's artifact.
 
 The nightly job also plays the blast's steps for 30 minutes against the services as real processes,
 on real files. It ends a service part-way through a step, starts another, and checks the same rules.
 
-End each run by starting a fight, when a legal start exists. It must be delivered and paid, and the
-settler's queue must empty by its own retries, before anything forces it with `settle`.
+End each run with `earn-pay`. Its fight must be delivered and paid, and the settler's queue must
+empty by its own retries, before anything forces it with `settle`.
 
 Keep one small patch per core guard, such as the check that the last settled entry hasn't moved, the
 check that a history is live, or a batch key. Name the test that detects the removal. If two guards

@@ -12,6 +12,7 @@
     "./with-device": "./with-device.ts"
   },
   "scripts": {
+    "blast": "bun blast.ts",
     "guards": "bun guards/run-guards.ts",
     "replay": "bun replay.ts",
     "test": "bun test --randomize",

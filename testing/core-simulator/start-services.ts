@@ -95,24 +95,38 @@ export async function startServices(
 
   const restarts: Array<Service> = [];
   const content = buildGoldContent();
-  let interrupted: Service | undefined;
+
+  const interrupted = new Set<Service>();
+
+  let recovering: Promise<void> | undefined;
   let game: Listening | undefined;
 
+  const restartStopped = async () => {
+    for (const service of interrupted) {
+      const launch = restart.get(service);
+
+      assert.ok(launch);
+
+      await launch();
+
+      restarts.push(service);
+      interrupted.delete(service);
+    }
+  };
+
+  // two steps can meet the same stopped service, and it starts once for both
   const recover = async () => {
-    if (!interrupted) {
+    if (interrupted.size === 0) {
       return false;
     }
 
-    const service = interrupted;
-    const launch = restart.get(service);
+    recovering ??= restartStopped();
 
-    assert.ok(launch);
-
-    await launch();
-
-    restarts.push(service);
-
-    interrupted = undefined;
+    try {
+      await recovering;
+    } finally {
+      recovering = undefined;
+    }
 
     return true;
   };
@@ -126,7 +140,9 @@ export async function startServices(
 
     remaining.delete(service);
 
-    interrupted = service;
+    await recover();
+
+    interrupted.add(service);
 
     await recover();
   };
@@ -181,8 +197,7 @@ export async function startServices(
         }
 
         remaining.delete(service);
-
-        interrupted = service;
+        interrupted.add(service);
         fence?.();
 
         return true;
@@ -384,6 +399,7 @@ export async function startServices(
 
       return trial.submit({ ...ask, consents: [consent] });
     },
+    isCalling: network.isCalling,
     holds: createHoldsClient({
       from: 'operator',
       origin: GAME_URL,
@@ -408,7 +424,7 @@ export async function startServices(
     },
     recover,
     restarts,
-    interrupted: () => Boolean(interrupted),
+    interrupted: () => interrupted.size > 0,
     GAME_URL,
     session,
     signer,
