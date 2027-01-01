@@ -6,17 +6,21 @@ interface Run<Step> {
 
 interface Replay {
   readonly rules: ReadonlyArray<string>;
+  readonly duringPlay?: ReadonlyArray<{ readonly rules: ReadonlyArray<string> }> | undefined;
   readonly elapsedMs: number;
 }
+
+type When = 'at-rest' | 'during-play';
 
 export async function writeSteps<Step>(
   run: Run<Step>,
   replay: (steps: ReadonlyArray<Step>) => Promise<Replay>,
   write: (file: Run<Step> & { broke: string }, slow: boolean) => Promise<string>,
+  when: When = 'at-rest',
 ) {
   const first = await replay(run.steps);
 
-  const [broke] = first.rules;
+  const [broke] = collectRules(first, when);
 
   if (broke === undefined) {
     return { broke: null };
@@ -24,7 +28,7 @@ export async function writeSteps<Step>(
 
   const repeat = await replay(run.steps);
 
-  if (!repeat.rules.includes(broke)) {
+  if (!collectRules(repeat, when).includes(broke)) {
     throw new Error(`${broke} did not repeat on the original steps`);
   }
 
@@ -36,7 +40,7 @@ export async function writeSteps<Step>(
 
     const result = await replay(candidate);
 
-    if (result.rules.includes(broke)) {
+    if (collectRules(result, when).includes(broke)) {
       steps = candidate;
       index = 0;
     } else {
@@ -46,7 +50,7 @@ export async function writeSteps<Step>(
 
   const final = await replay(steps);
 
-  if (!final.rules.includes(broke)) {
+  if (!collectRules(final, when).includes(broke)) {
     throw new Error(`${broke} did not repeat after shortening`);
   }
 
@@ -56,4 +60,12 @@ export async function writeSteps<Step>(
   );
 
   return { broke, steps: steps.length, file };
+}
+
+function collectRules(result: Replay, when: When) {
+  if (when === 'at-rest') {
+    return result.rules;
+  }
+
+  return (result.duringPlay ?? []).flatMap((found) => found.rules);
 }

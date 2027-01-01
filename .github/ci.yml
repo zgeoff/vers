@@ -20,6 +20,7 @@ slow-tests:
   offline: always
   desktop: always
   simulator: always
+  blast: daily
   workshop-page: always
   images: always
   python: always

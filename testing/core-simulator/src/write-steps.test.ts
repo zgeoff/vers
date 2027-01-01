@@ -34,6 +34,28 @@ test('it removes irrelevant steps while preserving the first broken rule at rest
   ]);
 });
 
+test('it keeps a rule that breaks only during play when asked to look there', async () => {
+  const ctx = setupTest();
+
+  const result = await writeSteps(
+    ctx.run,
+    (steps: ReadonlyArray<string>) =>
+      Promise.resolve({
+        rules: [],
+        duringPlay: steps.includes('open-tab') ? [{ rules: ['goods-wrong'] }] : undefined,
+        elapsedMs: 1,
+      }),
+    ctx.write,
+    'during-play',
+  );
+
+  expect(result).toStrictEqual({ broke: 'goods-wrong', file: 'lost.json', steps: 1 });
+
+  expect(ctx.files).toStrictEqual([
+    { file: { kind: 'online', seed: 11, steps: ['open-tab'], broke: 'goods-wrong' }, slow: false },
+  ]);
+});
+
 test('it writes nothing after recovery hides the failure', async () => {
   const ctx = setupTest();
 

@@ -92,8 +92,49 @@ jobs:
         working-directory: apps/bugsink
         run: bun run test:adapter
 
+  core-changed:
+    uses: zgeoff/tools/.github/workflows/paths-changed.yml@2dc19cea3464c086e9b7b895a9f7c688b1d84cd2 # main
+    with:
+      paths: |
+        adapters/**
+        libs/**
+        modules/**
+        services/**
+        testing/**
+        bun.lock
+        .bun-version
+        .github/workflows/pr.yml
+
+  # 100 random runs of the core, with seeds that no other run has
+  blast:
+    needs: core-changed
+    # != 'false', so a failed core-changed job still plays them
+    if: ${{ !cancelled() && needs.core-changed.outputs.changed != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+
+      - name: Install Dependencies
+        run: bun install --frozen-lockfile
+
+      - run: bun run --cwd services/game codegen
+
+      - name: Play random runs
+        env:
+          SEED: ${{ github.run_number }}0000
+        run: bun run --cwd testing/core-simulator blast --runs 100 --seed "$SEED"
+
   pr:
-    needs: [checks, checks-web, size, paths-changed, python]
+    needs: [checks, checks-web, size, paths-changed, python, core-changed, blast]
     # runs after a failed or skipped job, which it reports
     if: always()
     permissions:

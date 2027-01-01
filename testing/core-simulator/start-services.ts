@@ -384,6 +384,7 @@ export async function startServices(
 
       return trial.submit({ ...ask, consents: [consent] });
     },
+    isCalling: network.isCalling,
     holds: createHoldsClient({
       from: 'operator',
       origin: GAME_URL,

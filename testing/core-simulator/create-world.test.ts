@@ -206,7 +206,12 @@ test.skipIf(slow)(
 
     const step = { kind: 'open-tab', device: 'laptop' } as const;
     const duringPlay = [{ step: 1, rules: ['goods-wrong'] }];
-    const server = serve({ ...world, write: () => Promise.resolve(null) });
+
+    const server = serve({
+      ...world,
+      write: () => Promise.resolve(null),
+      blast: () => Promise.resolve(null),
+    });
 
     try {
       try {

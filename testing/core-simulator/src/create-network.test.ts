@@ -43,3 +43,17 @@ test('it fences outstanding calls before replacing a listener', async () => {
 
   expect(stale.status).toBe(503);
 });
+
+test('it says that a call is running until the call ends', async () => {
+  const network = createNetwork();
+  const pending = Promise.withResolvers<Response>();
+  const listener = network.endpoint('game').listen(() => pending.promise);
+  const answer = network.send(new Request(listener.url.href));
+  const during = network.isCalling();
+
+  pending.resolve(Response.json('ok'));
+
+  await answer;
+
+  expect([during, network.isCalling()]).toStrictEqual([true, false]);
+});

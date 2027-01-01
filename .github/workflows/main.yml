@@ -106,6 +106,41 @@ jobs:
       - run: bun run --cwd testing/core-simulator test:slow
       - run: bun run --cwd testing/core-simulator guards
 
+  # 9,000 random runs a night, with seeds that no other night has
+  blast:
+    needs: [pick-tests, checks, checks-web]
+    if: ${{ fromJSON(needs.pick-tests.outputs.runs)['blast'] }}
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    name: blast (${{ matrix.part }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: ${{ github.workflow }}-blast-${{ matrix.part }}-${{ github.sha }}
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+
+      - name: Install Dependencies
+        run: bun install --frozen-lockfile
+
+      - run: bun run --cwd services/game codegen
+
+      - name: Play random runs
+        env:
+          SEED: ${{ github.run_number }}${{ matrix.part }}0000
+        run: bun run --cwd testing/core-simulator blast --runs 2250 --seed "$SEED"
+
   offline:
     needs: [pick-tests, checks, checks-web]
     if: ${{ fromJSON(needs.pick-tests.outputs.runs)['offline'] }}
@@ -551,6 +586,7 @@ jobs:
         offline,
         desktop,
         simulator,
+        blast,
         workshop-page,
         removal,
         images,
@@ -613,6 +649,7 @@ jobs:
         offline,
         desktop,
         simulator,
+        blast,
         workshop-page,
         removal,
         images,
@@ -698,6 +735,7 @@ jobs:
         offline,
         desktop,
         simulator,
+        blast,
         workshop-page,
         removal,
         images,
@@ -762,6 +800,7 @@ jobs:
         offline,
         desktop,
         simulator,
+        blast,
         workshop-page,
         removal,
         images,
@@ -850,6 +889,7 @@ jobs:
         offline,
         desktop,
         simulator,
+        blast,
         workshop-page,
         removal,
         images,
@@ -1002,6 +1042,7 @@ jobs:
         offline,
         desktop,
         simulator,
+        blast,
         workshop-page,
         removal,
         images,
@@ -1066,6 +1107,7 @@ jobs:
         offline,
         desktop,
         simulator,
+        blast,
         workshop-page,
         removal,
         images,
@@ -1172,6 +1214,7 @@ jobs:
         offline,
         desktop,
         simulator,
+        blast,
         workshop-page,
         removal,
         images,
@@ -1321,6 +1364,7 @@ jobs:
         offline,
         desktop,
         simulator,
+        blast,
         workshop-page,
         removal,
         images,
@@ -1369,14 +1413,14 @@ jobs:
             pick-tests=${{ needs.pick-tests.result }}, checks=${{ needs.checks.result }},
             checks-web=${{ needs.checks-web.result }}, python=${{ needs.python.result }}, e2e=${{
             needs.e2e.result }}, offline=${{ needs.offline.result }}, desktop=${{
-            needs.desktop.result }}, simulator=${{ needs.simulator.result }}, workshop-page=${{
-            needs.workshop-page.result }}, removal=${{ needs.removal.result }}, images=${{
-            needs.images.result }}, images-check=${{ needs.images-check.result }}, migrate=${{
-            needs.migrate.result }}, manifest=${{ needs.manifest.result }}, preflight=${{
-            needs.preflight.result }}, full-stack-e2e=${{ needs.full-stack-e2e.result }}, deploy=${{
-            needs.deploy.result }}, engine-versions=${{ needs.engine-versions.result }}, rules=${{
-            needs.rules.result }}, verify=${{ needs.verify.result }}, infra=${{ needs.infra.result
-            }}
+            needs.desktop.result }}, simulator=${{ needs.simulator.result }}, blast=${{
+            needs.blast.result }}, workshop-page=${{ needs.workshop-page.result }}, removal=${{
+            needs.removal.result }}, images=${{ needs.images.result }}, images-check=${{
+            needs.images-check.result }}, migrate=${{ needs.migrate.result }}, manifest=${{
+            needs.manifest.result }}, preflight=${{ needs.preflight.result }}, full-stack-e2e=${{
+            needs.full-stack-e2e.result }}, deploy=${{ needs.deploy.result }}, engine-versions=${{
+            needs.engine-versions.result }}, rules=${{ needs.rules.result }}, verify=${{
+            needs.verify.result }}, infra=${{ needs.infra.result }}
           CANCELLED_NEED: ${{ contains(needs.*.result, 'cancelled') }}
           GITHUB_TOKEN: ${{ github.token }}
         run: bun run ci:discord-alert

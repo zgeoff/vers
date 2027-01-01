@@ -181,6 +181,16 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
 
     const commits: Array<{ from: PlayPoint; write: LinksWrite }> = [];
     let remaining: number | undefined;
+    let killedTabs = 0;
+
+    const abortTab = () => {
+      if (tab && !tab.controller.signal.aborted) {
+        killedTabs++;
+
+        tab.controller.abort();
+      }
+    };
+
     const storage = createMemoryStorage();
 
     const openStore = (playFormat: number) =>
@@ -190,7 +200,8 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
 
           if (remaining !== undefined && --remaining <= 0) {
             remaining = undefined;
-            tab?.controller.abort();
+
+            abortTab();
           }
         },
         storage,
@@ -514,9 +525,18 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
       },
       deliveries,
       connected: () => connected,
+
+      // how often each planted fault has struck, which can be long after the step that planted it
+      strikes: () => ({
+        'lose-reply': faults.lostReplies(),
+        'delay-reply': faults.delays(),
+        'lose-delivery-reply': lostDeliveries,
+        'kill-tab': killedTabs,
+        'kill-service': services.restarts.length,
+      }),
       killTab(saves: number) {
         if (saves === 0) {
-          tab?.controller.abort();
+          abortTab();
         } else {
           remaining = saves;
         }
@@ -585,6 +605,7 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
       },
       advance: clock.jump,
       passTime: clock.advance,
+      isCalling: services.isCalling,
       read: readOpened,
       holds: services.holds,
       faults: services.faults,
