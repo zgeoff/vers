@@ -5,8 +5,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./storage": "./src/store/index.ts",
-    "./examples": "./src/examples/create-observed-play-store.ts",
-    "./examples/store": "./src/examples/collect-store-cases.ts"
+    "./test-utils/collect-store-cases": "./src/test-utils/collect-store-cases.ts",
+    "./test-utils/create-observed-play-store": "./src/test-utils/create-observed-play-store.ts"
   },
   "scripts": {
     "test": "bun test --randomize"

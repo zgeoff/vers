@@ -70,7 +70,6 @@
     "@vers/styled-system": "workspace:*",
     "@vers/telemetry-otel": "workspace:*",
     "@vers/trace": "workspace:*",
-    "@vers/utils": "workspace:*",
     "@vers/worldmap": "workspace:*",
     "@zgeoff/std": "catalog:",
     "iron-session": "catalog:",

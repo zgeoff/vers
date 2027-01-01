@@ -133,8 +133,8 @@
             "**/mocks/**",
             "**/e2e/**",
             "**/test-setup.ts",
-            "modules/*/{examples,fixtures,src/examples}",
-            "modules/*/{examples,fixtures,src/examples}/**",
+            "modules/*/{examples,fixtures}",
+            "modules/*/{examples,fixtures}/**",
             "libs/game/idle-client/memory-outbox",
             "modules/*/src/examples.ts"
           ]
@@ -343,7 +343,6 @@
               "**/*.{test,spec,bench}.{ts,tsx}",
               "**/{test-utils,mocks,e2e}/**",
               "**/test-setup.ts",
-              "modules/*/src/examples/**",
               "modules/*/src/examples.ts"
             ],
             "reason": "move what the game needs out of the test code"

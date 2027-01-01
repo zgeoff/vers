@@ -4,8 +4,8 @@ import * as rules from '@vers/rules';
 import { buildContent } from '@vers/rules/fixtures';
 import { waitFor } from '@zgeoff/testing';
 import invariant from 'tiny-invariant';
-import * as memory from './create-memory-play-store';
 import { createMemoryPlayStore } from './index';
+import * as storeWriter from './store/create-writer';
 import { createOneGameDevice } from './test-utils/create-one-game-device';
 import type { OneGamePorts } from './test-utils/types';
 import type { PlayPoint, PlayStore } from './types';
@@ -204,10 +204,10 @@ function setupTest() {
       });
     });
 
-    const bind = memory.createWriter;
+    const bind = storeWriter.createWriter;
     const attached = Promise.withResolvers<PlayStore>();
 
-    const hook = spyOn(memory, 'createWriter').mockImplementation((root, id, guard) => {
+    const hook = spyOn(storeWriter, 'createWriter').mockImplementation((root, id, guard) => {
       const writer = bind(root, id, guard);
 
       attached.resolve(writer);
@@ -2446,9 +2446,9 @@ test('it drains a saved tap before shutdown returns', async () => {
 
   const saved = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
-  const bind = memory.createWriter;
+  const bind = storeWriter.createWriter;
 
-  const hook = spyOn(memory, 'createWriter').mockImplementation((store, id, guard) => {
+  const hook = spyOn(storeWriter, 'createWriter').mockImplementation((store, id, guard) => {
     const writer = bind(store, id, guard);
 
     return {
@@ -2564,7 +2564,7 @@ test('it counts saved steps toward the cutoff on a second cold return', async ()
 
     await running.done;
 
-    const writer = memory.createWriter(ctx.store, 'owner');
+    const writer = storeWriter.createWriter(ctx.store, 'owner');
 
     const next = await readPoint();
 

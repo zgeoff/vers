@@ -9,8 +9,8 @@ import type {
   PlayPorts,
   RulesFiles,
 } from '@vers/device';
-import { createObservedPlayStore } from '@vers/device/examples';
 import { createMemoryStorage } from '@vers/device/storage';
+import { createObservedPlayStore } from '@vers/device/test-utils/create-observed-play-store';
 import type { DeliverInput, DeliverReply, PlayerCalls } from '@vers/play/contract';
 import { createFakeRulesFiles } from '@vers/rules-file/fake';
 import { PLAY_FORMAT } from '@vers/rules/contract';

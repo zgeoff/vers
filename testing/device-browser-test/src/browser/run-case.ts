@@ -1,5 +1,5 @@
 import { openBrowserPlayStore } from '@vers/device-browser';
-import { collectStoreCases } from '@vers/device/examples/store';
+import { collectStoreCases } from '@vers/device/test-utils/collect-store-cases';
 import type { Check, PutFault } from '../types';
 import { failPut } from './fail-put';
 

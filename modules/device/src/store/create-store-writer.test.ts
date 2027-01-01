@@ -1,10 +1,10 @@
 import { expect, test } from 'bun:test';
 import { createDeviceWriter } from '../create-device-writer';
-import { createWriter } from '../create-memory-play-store';
 import { createStoreScenario } from '../test-utils/create-store-scenario';
 import type { PlayStorage } from '../types';
 import { createMemoryStorage } from './create-memory-storage';
 import { createPlayStore } from './create-play-store';
+import { createWriter } from './create-writer';
 
 test('it drops a claim that is still saving when its device writer stops', async () => {
   const storage = createMemoryStorage();

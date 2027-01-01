@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
-import { createMemoryPlayStore, createWriter } from './create-memory-play-store';
-import { createObservedPlayStore } from './examples/create-observed-play-store';
+import { createMemoryPlayStore } from './create-memory-play-store';
+import { createWriter } from './store/create-writer';
+import { createObservedPlayStore } from './test-utils/create-observed-play-store';
 import { createStoreScenario } from './test-utils/create-store-scenario';
 
 test('it reports only committed links and isolates a failing observer', async () => {

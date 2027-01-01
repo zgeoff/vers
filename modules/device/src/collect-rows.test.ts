@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
-import { createMemoryPlayStore, createWriter } from './create-memory-play-store';
+import { createMemoryPlayStore } from './create-memory-play-store';
+import { createWriter } from './store/create-writer';
 import type { BaseWrite, SignInWrite } from './types';
 
 async function setupTest() {
