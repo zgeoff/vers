@@ -2,57 +2,23 @@ import { isRecord } from '@zgeoff/std';
 import type { Step } from '../steps/step-schema';
 import { stepSchema } from '../steps/step-schema';
 import { buildRoll } from './build-roll';
+import { STEP_WEIGHTS } from './constants';
 import type { ExampleCall } from './read-example-calls';
 
 const laptop = { device: 'laptop' } as const;
 
-const WEIGHTS = {
-  'start-fight': 16,
-  'pass-time': 16,
-  'leave-fight': 8,
-  wear: 8,
-  call: 6,
-  settle: 6,
-  'open-tab': 6,
-  'close-tab': 4,
-  'set-connection': 6,
-  'kill-tab': 4,
-  'kill-service': 6,
-  'lose-reply': 3,
-  'delay-reply': 3,
-  'lose-delivery-reply': 4,
-  'wait-for-pay': 2,
-} as const satisfies Record<Step['kind'], number>;
-
-// A fight that must be paid by the game's own retries, on a device that may have been cut off or closed.
-// The pause lets a repeat begin, so that the second leave can end it.
-const ENDING: ReadonlyArray<Step> = [
-  { ...laptop, kind: 'set-connection', to: 'on' },
-  { ...laptop, kind: 'open-tab' },
-  { ...laptop, kind: 'leave-fight' },
-  { ...laptop, kind: 'start-fight', place: 0 },
-  { kind: 'pass-time', ms: 60_000 },
-  { ...laptop, kind: 'open-tab' },
-  { ...laptop, kind: 'leave-fight' },
-  { kind: 'pass-time', ms: 1000 },
-  { ...laptop, kind: 'leave-fight' },
-  { ...laptop, kind: 'wait-for-pay' },
-];
-
 // what the steps draw from, which features and content decide
-interface Drawn {
+export interface Drawn {
   readonly calls: ReadonlyArray<ExampleCall>;
   readonly slots: ReadonlyArray<string>;
 }
 
-export const stepKinds: ReadonlyArray<string> = Object.keys(WEIGHTS);
-
-// 8 to 30 random steps, then the ending. One seed always gives the same steps.
+// 8 to 30 random steps, then a fight that the game's own retries must pay. One seed always gives the same steps.
 export function pickSteps(seed: number, drawn: Drawn): Array<Step> {
   const roll = buildRoll(seed);
   const pick = <T>(values: ReadonlyArray<T>) => pickOne(values, roll);
 
-  const kinds = Object.entries(WEIGHTS).flatMap(([kind, weight]) =>
+  const kinds = Object.entries(STEP_WEIGHTS).flatMap(([kind, weight]) =>
     kind === 'call' && drawn.calls.length === 0 ? [] : Array.from({ length: weight }, () => kind),
   );
 
@@ -87,7 +53,7 @@ export function pickSteps(seed: number, drawn: Drawn): Array<Step> {
     return stepSchema.parse({ kind, ...fields });
   });
 
-  return [{ ...laptop, kind: 'open-tab' }, ...steps, ...ENDING];
+  return [{ ...laptop, kind: 'open-tab' }, ...steps, { ...laptop, kind: 'earn-pay' }];
 }
 
 function pickOne<T>(values: ReadonlyArray<T>, roll: (size: number) => number): T {

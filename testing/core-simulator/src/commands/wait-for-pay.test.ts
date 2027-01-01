@@ -4,7 +4,7 @@ import { createWorld } from '../../create-world';
 async function setupTest() {
   const world = await createWorld({ seed: 1048 });
 
-  onTestFinished(world.stop);
+  onTestFinished(() => world.stop());
 
   await world.run({ kind: 'open-tab', device: 'laptop' });
   await world.run({ kind: 'start-fight', device: 'laptop', place: 0 });

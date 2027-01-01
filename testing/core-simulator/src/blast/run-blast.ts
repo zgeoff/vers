@@ -20,6 +20,9 @@ interface Parts {
 // Shortening plays a failure many times over, so a blast that breaks everywhere shortens only a few.
 const MOST_SAVED = 3;
 
+// one that won't repeat costs a single replay, so more of those are tried
+const MOST_REPLAYED = 10;
+
 export async function runBlast(input: BlastInput, parts: Parts) {
   const limit = input.limit;
   const startedAtMs = parts.now();
@@ -63,9 +66,12 @@ export async function runBlast(input: BlastInput, parts: Parts) {
   }
 
   const saved: Array<string> = [];
-  const repeatable = failures.filter((row) => row.failure.when !== 'crash');
 
-  for (const row of repeatable.slice(0, MOST_SAVED)) {
+  for (const row of failures.slice(0, MOST_REPLAYED)) {
+    if (saved.length === MOST_SAVED) {
+      break;
+    }
+
     const file = await parts.writeTest(row.seed, row.failure);
 
     if (file !== null) {

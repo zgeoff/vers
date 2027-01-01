@@ -2,15 +2,22 @@ import { expect, test } from 'bun:test';
 import { parseBlastInput } from './parse-blast-input';
 
 test.each([
-  { input: { runs: 5 }, parsed: { seed: 1, limit: { runs: 5 } } },
-  { input: { minutes: 0.5, seed: 7 }, parsed: { seed: 7, limit: { minutes: 0.5 } } },
-])('it reads $input', (row) => {
-  expect(parseBlastInput(row.input)).toStrictEqual(row.parsed);
+  [{ runs: 9000 }, { seed: 1, limit: { runs: 9000 } }],
+  [
+    { minutes: 0.5, seed: 302 },
+    { seed: 302, limit: { minutes: 0.5 } },
+  ],
+])('it reads the limit and the first seed from %o', (input, parsed) => {
+  expect(parseBlastInput(input)).toStrictEqual(parsed);
 });
 
-test.each([{}, { runs: 5, minutes: 5 }, { runs: 0 }, { minutes: 0 }, { runs: 5, seed: -1 }])(
-  'it refuses %o',
-  (input) => {
-    expect(() => parseBlastInput(input)).toThrow();
-  },
-);
+test.each([
+  [{}],
+  [{ runs: 1, minutes: 1 }],
+  [{ runs: 0 }],
+  [{ minutes: 0 }],
+  [{ runs: 1, seed: -1 }],
+  [{ runs: 3, seed: Number.MAX_SAFE_INTEGER }],
+])('it refuses %o', (input) => {
+  expect(() => parseBlastInput(input)).toThrow();
+});

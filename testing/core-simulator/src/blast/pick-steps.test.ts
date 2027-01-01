@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
-import { pickSteps, stepKinds } from './pick-steps';
+import { STEP_WEIGHTS } from './constants';
+import { pickSteps } from './pick-steps';
 
 function setupTest() {
   const swap = {
@@ -12,25 +13,34 @@ function setupTest() {
   return { drawn: { calls: [swap], slots: ['hand', 'charm'] } };
 }
 
-test('it gives a seed the same steps each time, and the next seed others', () => {
+test('it gives a seed the same steps each time', () => {
   const ctx = setupTest();
   const steps = pickSteps(9, ctx.drawn);
 
   expect(pickSteps(9, ctx.drawn)).toStrictEqual(steps);
-  expect(pickSteps(10, ctx.drawn)).not.toStrictEqual(steps);
+});
+
+test('it gives each seed steps of its own, past 32 bits too', () => {
+  const ctx = setupTest();
+
+  const runs = [9, 10, 9 + 2 ** 32, 9 + 2 ** 33].map((seed) =>
+    JSON.stringify(pickSteps(seed, ctx.drawn)),
+  );
+
+  expect(new Set(runs).size).toBe(4);
 });
 
 test('it opens a tab, plays 8 to 30 steps, and ends with a fight that waits for its pay', () => {
   const ctx = setupTest();
   const runs = Array.from({ length: 300 }, (_, seed) => pickSteps(seed, ctx.drawn));
 
-  // one opening step before them, and the ten of the ending after
-  const lengths = runs.map((steps) => steps.length - 11);
+  // one opening step before them, and the ending after
+  const lengths = runs.map((steps) => steps.length - 2);
 
   expect(Math.min(...lengths)).toBe(8);
   expect(Math.max(...lengths)).toBe(30);
   expect(new Set(runs.map((steps) => steps[0]?.kind))).toStrictEqual(new Set(['open-tab']));
-  expect(new Set(runs.map((steps) => steps.at(-1)?.kind))).toStrictEqual(new Set(['wait-for-pay']));
+  expect(new Set(runs.map((steps) => steps.at(-1)?.kind))).toStrictEqual(new Set(['earn-pay']));
 });
 
 test('it draws every kind of step over many seeds', () => {
@@ -40,7 +50,7 @@ test('it draws every kind of step over many seeds', () => {
     .flat()
     .map((step): string => step.kind);
 
-  expect(new Set(kinds)).toStrictEqual(new Set(stepKinds));
+  expect(new Set(kinds)).toStrictEqual(new Set(Object.keys(STEP_WEIGHTS)));
 });
 
 test("it makes a feature's call as its example has it, and with another ID", () => {

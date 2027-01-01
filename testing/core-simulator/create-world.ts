@@ -5,6 +5,7 @@ import type { FeatureCall } from '@vers/feature-contract';
 import { isRecord } from '@zgeoff/std';
 import { z } from 'zod';
 import { checkWorld } from './check-world.ts';
+import { earnPay } from './src/commands/earn-pay.ts';
 import { leaveFight } from './src/commands/leave-fight.ts';
 import { settlePlay } from './src/commands/settle-play.ts';
 import { waitForPay } from './src/commands/wait-for-pay.ts';
@@ -315,31 +316,56 @@ export async function createWorld(options: Options) {
       isOpen: device !== undefined,
       isConnected: world.connected(),
       settlements: world.settlements.length,
+      batches: world.batches.length,
     });
 
-    const waitOnline = async () => {
-      const kind = await waitForPay(world, async () => {
-        await resume();
-        await open();
+    const stayOpen = async () => {
+      await resume();
+      await open();
 
-        // each armed kill strikes once, so the second tab lives
-        await resume();
-        await open();
+      // each armed kill strikes once, so the second tab lives
+      await resume();
+      await open();
 
-        assert.ok(device);
+      assert.ok(device);
 
-        return device;
-      });
+      return device;
+    };
 
-      return { kind };
+    const openOnline = async () => {
+      world.disarmDelay();
+
+      const active = await stayOpen();
+
+      if (!world.connected()) {
+        world.connect(true);
+
+        await active.askForNews();
+      }
+
+      return active;
+    };
+
+    const playOnline = async (kind: 'earn-pay' | 'wait-for-pay') => {
+      if (kind === 'earn-pay') {
+        return earnPay({
+          world,
+          openOnline,
+          readStage: stage,
+          waitForPay: () => waitForPay(world, stayOpen),
+        });
+      }
+
+      return { kind: await waitForPay(world, stayOpen) };
     };
 
     const runStep = async (step: Step) => {
       number++;
 
       const before = look();
+      const waits = step.kind === 'earn-pay' || step.kind === 'wait-for-pay' ? step.kind : null;
 
-      const answer = await (step.kind === 'wait-for-pay' ? waitOnline() : runWithDelay(step));
+      const answer = await (waits ? playOnline(waits) : runWithDelay(step));
 
       if (isEffective(step.kind, before, look(), answer)) {
         effects.set(step.kind, (effects.get(step.kind) ?? 0) + 1);
@@ -347,7 +373,7 @@ export async function createWorld(options: Options) {
 
       const failures = await check('now');
 
-      if (step.kind === 'wait-for-pay' && Bun.deepEquals(answer, { kind: 'stuck' })) {
+      if (waits && isRecord(answer) && answer['kind'] === 'stuck') {
         failures.add('stuck');
       }
 
@@ -478,10 +504,14 @@ interface Run {
   trace?: boolean;
 }
 
+const REPLAY_LIMIT_MS = 120_000;
+
 export async function replay(run: Run) {
   const start = performance.now();
 
   const child = Bun.spawn([process.execPath, join(import.meta.dir, 'replay.ts')], {
+    timeout: REPLAY_LIMIT_MS,
+    killSignal: 'SIGKILL',
     stdin: new Blob([JSON.stringify(run)]),
     stdout: 'pipe',
     stderr: 'inherit',

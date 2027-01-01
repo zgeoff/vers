@@ -26,6 +26,7 @@ const commands = {
   },
   settle: {},
   'wait-for-pay': { device },
+  'earn-pay': { device },
   wear: {
     device,
     slot: z.string().min(1),
@@ -122,7 +123,7 @@ export function registerSimulator<D extends AnyDrivers>(builder: WringerBuilder<
             throw new WringerError('usage', { message: 'Give the blast --runs or --minutes.' });
           }
 
-          return send(ctx, 'blast', args);
+          return runBlast(ctx, args);
         }
 
         if ('device' in fields) {
@@ -147,11 +148,9 @@ export function registerSimulator<D extends AnyDrivers>(builder: WringerBuilder<
   return registry;
 }
 
-async function send(
-  ctx: Pick<DriveContext, 'endpoints' | 'signal'>,
-  route: 'blast' | 'player' | 'saved' | 'steps',
-  body?: unknown,
-) {
+type Link = Pick<DriveContext, 'endpoints' | 'signal'>;
+
+async function send(ctx: Link, route: 'blast' | 'player' | 'saved' | 'steps', body?: unknown) {
   const port = portSchema.parse(Number(ctx.endpoints['port']));
 
   const response = await fetch(`http://127.0.0.1:${port}/${route}`, {
@@ -185,4 +184,27 @@ async function send(
   const data: unknown = await response.json();
 
   return z.json().parse(data);
+}
+
+const count = z.int().nonnegative();
+
+const blastSchema = z.strictObject({
+  runs: count,
+  failed: count,
+  never: z.array(z.string()),
+  saved: z.array(z.string()),
+  seed: count,
+});
+
+async function runBlast(ctx: Link, input: object) {
+  const answer = await send(ctx, 'blast', input);
+
+  const result = blastSchema.parse(answer);
+
+  return {
+    runs: result.runs,
+    failed: result.failed,
+    never: result.never,
+    saved: result.saved,
+  };
 }

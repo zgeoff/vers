@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { stepSchema } from '../steps/step-schema';
-import type { BlastRun } from './types';
+import type { BlastFailure, BlastRun } from './types';
 
 const runSchema = z.object({
   seed: z.int(),
@@ -17,8 +17,15 @@ const runSchema = z.object({
 
 const LIMIT_MS = 120_000;
 
+interface Options {
+  // the steps of a seed's run, for a process that ended before it could name them
+  readonly collectSteps: (seed: number) => BlastFailure['steps'];
+  readonly limitMs?: number;
+}
+
 // Plays runs in a process of its own, which it starts again after a crash or a run that never ends.
-export function createPlayer(path: string, limitMs: number = LIMIT_MS) {
+export function createPlayer(path: string, options: Options) {
+  const limitMs = options.limitMs ?? LIMIT_MS;
   let child: ReturnType<typeof start> | undefined;
 
   const stop = () => {
@@ -60,7 +67,9 @@ export function createPlayer(path: string, limitMs: number = LIMIT_MS) {
       const detail =
         answer === 'timeout' ? `No end after ${limitMs} ms` : `The process ended with ${answer}`;
 
-      return { seed, effects: {}, failure: { broke: 'crash', when: 'crash', steps: [], detail } };
+      const steps = options.collectSteps(seed);
+
+      return { seed, effects: {}, failure: { broke: 'crash', when: 'crash', steps, detail } };
     },
   };
 }

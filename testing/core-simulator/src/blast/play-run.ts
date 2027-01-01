@@ -1,5 +1,5 @@
 import type { Step } from '../steps/step-schema';
-import type { BlastRun } from './types';
+import type { BlastFailure, BlastRun } from './types';
 
 interface WorldOptions {
   readonly seed: number;
@@ -13,18 +13,47 @@ interface PlayedWorld {
   readonly stop: () => Promise<void>;
 }
 
-// Stops at the first broken rule: later steps say nothing more about it.
 export async function playRun(
   seed: number,
   steps: ReadonlyArray<Step>,
   createWorld: (options: WorldOptions) => Promise<PlayedWorld>,
 ): Promise<BlastRun> {
-  let played = 0;
-  let world: PlayedWorld | undefined;
+  let world: PlayedWorld;
 
   try {
     world = await createWorld({ seed });
+  } catch (error) {
+    return { seed, effects: {}, failure: buildCrash([], error) };
+  }
 
+  const failure = await playSteps(world, steps);
+
+  const effects = world.effects();
+
+  try {
+    await world.stop();
+  } catch (error) {
+    // a world that broke may fail to stop as well, and its first failure says more
+    return { seed, effects, failure: failure ?? buildCrash(steps, error) };
+  }
+
+  return { seed, effects, failure };
+}
+
+function buildCrash(steps: ReadonlyArray<Step>, error: unknown): BlastFailure {
+  const detail = error instanceof Error ? (error.stack ?? error.message) : String(error);
+
+  return { broke: 'crash', when: 'crash', steps, detail };
+}
+
+// Stops at the first broken rule: later steps say nothing more about it.
+async function playSteps(
+  world: PlayedWorld,
+  steps: ReadonlyArray<Step>,
+): Promise<BlastFailure | null> {
+  let played = 0;
+
+  try {
     for (const step of steps) {
       played++;
 
@@ -34,30 +63,14 @@ export async function playRun(
       const broke = found?.rules[0];
 
       if (broke !== undefined) {
-        const failure = { broke, when: 'during-play', steps: steps.slice(0, played) } as const;
-
-        return { seed, effects: world.effects(), failure: { ...failure, detail: '' } };
+        return { broke, when: 'during-play', steps: steps.slice(0, played), detail: '' };
       }
     }
 
     const [broke] = await world.rest();
 
-    const failure = broke === undefined ? null : { broke, when: 'at-rest' as const, steps };
-
-    return { seed, effects: world.effects(), failure: failure && { ...failure, detail: '' } };
+    return broke === undefined ? null : { broke, when: 'at-rest', steps, detail: '' };
   } catch (error) {
-    const detail = error instanceof Error ? (error.stack ?? error.message) : String(error);
-
-    const failure = {
-      broke: 'crash',
-      when: 'crash',
-      steps: steps.slice(0, played),
-      detail,
-    } as const;
-
-    return { seed, effects: world?.effects() ?? {}, failure };
-  } finally {
-    // a world that crashed may fail to stop as well, and its process ends soon
-    await world?.stop().catch(() => {});
+    return buildCrash(steps.slice(0, played), error);
   }
 }

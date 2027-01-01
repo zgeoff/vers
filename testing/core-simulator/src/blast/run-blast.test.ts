@@ -116,6 +116,37 @@ test('it keeps each failure before it replays any, and counts one that will not 
   expect(result).toMatchObject({ failed: 2, saved: ['saved/ordinary/blast-1.json'] });
 });
 
+test('it saves three failures that repeat, past the ones that do not', async () => {
+  const ctx = setupTest();
+
+  const broken: BlastFailure = {
+    broke: 'crash',
+    when: 'crash',
+    steps: [{ kind: 'settle' }],
+    detail: 'it broke',
+  };
+
+  const result = await runBlast(
+    { seed: 1, limit: { runs: 9 } },
+    {
+      players: [ctx.player(() => ({ failure: broken }))],
+      kinds: [],
+      now: () => 0,
+      writeFailure: () => Promise.resolve(),
+      writeTest: (seed) => {
+        const file = seed < 4 ? null : `blast-${seed}.json`;
+
+        return Promise.resolve(file);
+      },
+    },
+  );
+
+  expect(result).toMatchObject({
+    failed: 9,
+    saved: ['blast-4.json', 'blast-5.json', 'blast-6.json'],
+  });
+});
+
 test('it stops its players when one of them throws', async () => {
   const ctx = setupTest();
 

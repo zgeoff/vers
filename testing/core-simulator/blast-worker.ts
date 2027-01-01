@@ -1,11 +1,9 @@
-import { join } from 'node:path';
-import { buildGoldContent } from '@vers/rules/fixtures';
 import { createBackgroundWork } from '@zgeoff/std';
 import { z } from 'zod';
 import { createWorld } from './create-world.ts';
 import { pickSteps } from './src/blast/pick-steps.ts';
 import { playRun } from './src/blast/play-run.ts';
-import { readExampleCalls } from './src/blast/read-example-calls.ts';
+import { readDrawn } from './src/blast/read-drawn.ts';
 
 const background = createBackgroundWork({
   onError: (error) => {
@@ -14,8 +12,7 @@ const background = createBackgroundWork({
   },
 });
 
-const slots = buildGoldContent().gear.slots.map((slot) => slot.id);
-const exampleCalls = readExampleCalls(join(import.meta.dir, '../../modules'));
+const reading = readDrawn();
 
 // Plays the run of each seed that the blast sends it, one after another.
 process.on('message', (message) => {
@@ -25,8 +22,8 @@ process.on('message', (message) => {
 });
 
 async function playSeed(seed: number) {
-  const calls = await exampleCalls;
-  const run = await playRun(seed, pickSteps(seed, { calls, slots }), createWorld);
+  const drawn = await reading;
+  const run = await playRun(seed, pickSteps(seed, drawn), createWorld);
 
   process.send?.(run);
 }

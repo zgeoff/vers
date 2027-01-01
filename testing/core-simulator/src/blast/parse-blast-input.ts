@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import type { BlastInput } from './types';
 
-const seed = z.int().nonnegative().default(1);
+// every later run's seed must still be a safe integer
+const HIGHEST_SEED = Number.MAX_SAFE_INTEGER - 10_000_000;
+const seed = z.int().nonnegative().max(HIGHEST_SEED).default(1);
 
 const inputSchema = z.union([
   z.strictObject({ seed, runs: z.int().positive().max(100_000) }),

@@ -12,7 +12,14 @@ export const stepSchema = z.union([
   }),
   z.strictObject({
     ...laptop,
-    kind: z.enum(['open-tab', 'close-tab', 'leave-fight', 'lose-delivery-reply', 'wait-for-pay']),
+    kind: z.enum([
+      'open-tab',
+      'close-tab',
+      'leave-fight',
+      'lose-delivery-reply',
+      'wait-for-pay',
+      'earn-pay',
+    ]),
   }),
   z.strictObject({
     ...laptop,

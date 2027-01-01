@@ -100,12 +100,13 @@ jobs:
         libs/**
         modules/**
         services/**
+        scripts/src/**
         testing/**
         bun.lock
         .bun-version
         .github/workflows/pr.yml
 
-  # 100 random runs of the core, with seeds that no other run has
+  # 100 random runs of the core. The 1 that starts each seed keeps it apart from a night's
   blast:
     needs: core-changed
     # != 'false', so a failed core-changed job still plays them
@@ -130,8 +131,19 @@ jobs:
 
       - name: Play random runs
         env:
-          SEED: ${{ github.run_number }}0000
+          SEED: 1${{ github.run_number }}${{ github.run_attempt }}000
+          VERS_BLAST_FOLDER: ${{ runner.temp }}/blast
         run: bun run --cwd testing/core-simulator blast --runs 100 --seed "$SEED"
+
+      - name: Keep the failed runs
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: blast
+          if-no-files-found: ignore
+          path: |
+            ${{ runner.temp }}/blast
+            testing/core-simulator/saved/*/blast-*.json
 
   pr:
     needs: [checks, checks-web, size, paths-changed, python, core-changed, blast]

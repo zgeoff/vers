@@ -12,15 +12,31 @@ interface Replay {
 
 type When = 'at-rest' | 'during-play';
 
+interface Options {
+  readonly when?: When;
+
+  // the rule that a run already broke. Without it, the first rule that the replay breaks
+  readonly broke?: string;
+
+  // false once the steps must be saved as short as they are
+  readonly hasTime?: () => boolean;
+}
+
 export async function writeSteps<Step>(
   run: Run<Step>,
   replay: (steps: ReadonlyArray<Step>) => Promise<Replay>,
   write: (file: Run<Step> & { broke: string }, slow: boolean) => Promise<string>,
-  when: When = 'at-rest',
+  options: Options = {},
 ) {
+  const when = options.when ?? 'at-rest';
+  const hasTime = options.hasTime ?? (() => true);
+
   const first = await replay(run.steps);
 
-  const [broke] = collectRules(first, when);
+  const found = collectRules(first, when);
+
+  const broke =
+    options.broke === undefined ? found[0] : found.find((rule) => rule === options.broke);
 
   if (broke === undefined) {
     return { broke: null };
@@ -35,7 +51,7 @@ export async function writeSteps<Step>(
   let steps = [...run.steps];
   let index = 0;
 
-  while (index < steps.length) {
+  while (index < steps.length && hasTime()) {
     const candidate = steps.toSpliced(index, 1);
 
     const result = await replay(candidate);

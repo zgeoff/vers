@@ -23,7 +23,10 @@ async function setupTest() {
     });`,
   );
 
-  const player = createPlayer(path, 1000);
+  const player = createPlayer(path, {
+    limitMs: 1000,
+    collectSteps: () => [{ kind: 'settle' }],
+  });
 
   onTestFinished(player.stop);
 
@@ -60,7 +63,7 @@ test.each([
   expect(run.failure).toStrictEqual({
     broke: 'crash',
     when: 'crash',
-    steps: [],
+    steps: [{ kind: 'settle' }],
     detail: row.detail,
   });
 

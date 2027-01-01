@@ -44,9 +44,11 @@ test('it stops at the first rule that breaks during play, and keeps the steps up
     run: async (step: Step) => {
       await ctx.world.run(step);
 
-      if (step.kind === 'lose-reply') {
-        ctx.world.duringPlay.push({ step: 2, rules: ['goods-wrong', 'stuck'] });
-      }
+      const broken = ctx.played.filter((kind) => kind === 'lose-reply');
+
+      ctx.world.duringPlay.push(
+        ...broken.map(() => ({ step: 2, rules: ['goods-wrong', 'stuck'] })),
+      );
     },
   };
 
@@ -73,6 +75,20 @@ test('it keeps every step for a rule that breaks only at rest', async () => {
     when: 'at-rest',
     steps: ctx.steps,
     detail: '',
+  });
+});
+
+test('it reports a world that only fails to stop as a crash', async () => {
+  const ctx = setupTest();
+  const world = { ...ctx.world, stop: () => Promise.reject(new Error('it would not stop')) };
+
+  const run = await playRun(4, ctx.steps, () => Promise.resolve(world));
+
+  expect(run.failure).toStrictEqual({
+    broke: 'crash',
+    when: 'crash',
+    steps: ctx.steps,
+    detail: expect.stringContaining('it would not stop'),
   });
 });
 
