@@ -131,16 +131,13 @@ async function runCutover(app: string): Promise<void> {
   }
 
   const target = staleness.target;
-  const stale = readStaleApps() ?? [];
-  const first = (target.deployAfter ?? []).filter((name) => stale.includes(name));
+  const first = target.deployAfter;
 
-  await Promise.all(
-    first.map(async (name) => {
-      console.log(`waiting for ${name} to run ${staleness.sha}`);
+  if (first !== undefined && (readStaleApps() ?? []).includes(first)) {
+    console.log(`waiting for ${first} to run ${staleness.sha}`);
 
-      await waitForFirstApp(name);
-    }),
-  );
+    await waitForFirstApp(first);
+  }
 
   console.log(`deploying ${target.app} at ${staleness.sha} — ${staleness.staleReason}`);
 

@@ -14,7 +14,7 @@ export interface DeployTarget {
   // the app runs exactly one machine, which Fly never stops
   readonly alwaysOn?: true;
 
-  readonly deployAfter?: ReadonlyArray<string>;
+  readonly deployAfter?: string;
 
   // the build args that the images job in main.yml bakes into the image, which the env checks count as covered
   readonly buildArgsFromEnv?: ReadonlyArray<string>;
@@ -48,9 +48,6 @@ interface HTTPProbe {
   readonly kind: 'http';
   readonly url: string;
   readonly expectStatus: number;
-
-  // a GET when unset
-  readonly method?: 'POST';
 }
 
 interface JSONPostProbe {

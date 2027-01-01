@@ -230,7 +230,8 @@ async function startJourney() {
 
     const forward = makeForwarder(
       { game: services.current('game').url, features: services.current('features').url },
-      { clock: Date, readTrace: () => null, send: fetch },
+      Date,
+      fetch,
     );
 
     let quote: Parameters<typeof services.signer.signYes>[1] | undefined;
