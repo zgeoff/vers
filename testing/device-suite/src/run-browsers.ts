@@ -8,9 +8,9 @@ import { writePlayPages } from './play-page/write-play-pages';
 // the game's own page. The browsers run side by side, and the runs of one browser in turn.
 const LIMIT_MS = 30_000;
 
-// a page draws its map in software on a host with no graphics card, and the slowest test of it takes
-// 45 seconds in Chromium on CI
-const PAGE_LIMIT_MS = 90_000;
+// A page draws its map in software on a host with no graphics card, and the three browsers share the
+// host. Its slowest test takes up to 90 seconds in Chromium on CI.
+const PAGE_LIMIT_MS = 150_000;
 const pages = mkdtempSync(join(tmpdir(), 'vers-play-pages-'));
 
 await writePlayPages(pages);
