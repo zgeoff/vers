@@ -1,39 +1,19 @@
 import { createORPCClient } from '@orpc/client';
 import type { RouterContractClient } from '@orpc/contract';
 import { servicesContract } from '@vers/accounts-contract';
-import type { AccountsContract, QAContract } from '@vers/accounts-contract';
-import { signServiceToken } from '@vers/caller';
-import type { ActingPlayer, CallingService } from '@vers/caller';
+import type { CallingService } from '@vers/caller';
 import { createServiceLink } from '@vers/caller/service-client';
-import { buildRPCTestClient } from '@vers/test-utils';
 import { systemClock } from '@zgeoff/std';
-import { updateEnv } from '@zgeoff/testing';
-import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
 import { createTestAccounts } from './create-test-accounts';
 
 export async function createServiceCallers(now: () => number) {
   const clock = { ...systemClock, now };
 
-  const player = await createTestKey();
-  const yes = await createTestKey();
-  const game = await createTestKey();
-  const web = await createTestKey();
-
-  const services = {
-    game: [game.publicKey],
-    web: [web.publicKey],
-    features: [],
-    operator: [],
-    release: [],
-  };
-
-  updateEnv('PLAYER_TOKEN_SIGNING_KEY', player.privateKey);
-  updateEnv('YES_SIGNING_KEY', yes.privateKey);
-  updateEnv('PUBLIC_KEYS', JSON.stringify({ players: [], yeses: [], services }));
-
   const accounts = await createTestAccounts({ clock });
 
-  const createClient = (from: CallingService, privateKey: string) => {
+  const keys = accounts.keys;
+
+  const createCaller = (from: CallingService, privateKey: string) => {
     const link = createServiceLink(
       servicesContract,
       { to: 'accounts', timeoutMs: 5000 },
@@ -52,40 +32,15 @@ export async function createServiceCallers(now: () => number) {
     return client;
   };
 
-  const createSignInClient = async (from: 'game' | 'web', acting?: ActingPlayer) => {
-    const token = await signServiceToken({
-      from,
-      to: 'accounts',
-      nowMs: now(),
-      player: acting,
-      privateKey: from === 'web' ? web.privateKey : game.privateKey,
-    });
-
-    return buildRPCTestClient<AccountsContract & { readonly qa: QAContract }>(accounts.app, {
-      token,
-      url: 'http://accounts/services',
-    });
-  };
-
   return {
     ...accounts,
-    createSignInClient,
-    game: createClient('game', game.privateKey),
-    web: createClient('web', web.privateKey),
-    stranger: createClient('web', game.privateKey),
+    game: createCaller('game', keys.game.privateKey),
+    web: createCaller('web', keys.web.privateKey),
+    stranger: createCaller('web', keys.game.privateKey),
     publicKeys: {
-      players: [player.publicKey],
-      yeses: [yes.publicKey],
-      services: { ...services, game: [], web: [] },
+      players: [keys.player.publicKey],
+      yeses: [keys.yes.publicKey],
+      services: { game: [], web: [], features: [], operator: [], release: [] },
     },
-  };
-}
-
-async function createTestKey() {
-  const pair = await generateKeyPair('Ed25519', { extractable: true });
-
-  return {
-    privateKey: await exportPKCS8(pair.privateKey),
-    publicKey: await exportSPKI(pair.publicKey),
   };
 }

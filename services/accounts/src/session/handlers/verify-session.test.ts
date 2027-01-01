@@ -1,7 +1,5 @@
 import { expect, test } from 'bun:test';
-import type { AccountsContract } from '@vers/accounts-contract';
-import { createAnonymousViewer } from '@vers/service-test-utils/bun';
-import { buildRPCTestClient, resolveTestJWTKeyPair } from '@vers/test-utils';
+import { resolveTestJWTKeyPair } from '@vers/test-utils';
 import { systemClock } from '@zgeoff/std';
 import * as jose from 'jose';
 import { createTestAccounts } from '../../test-utils/create-test-accounts';
@@ -24,10 +22,7 @@ test('it verifies an unverified session and returns a token pair', async () => {
   const created = await seedUser(ctx);
 
   const session = seedSession(ctx, { userID: created.user.id, verified: false });
-
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   const result = await client.verifySession({ id: session.id });
 
@@ -55,9 +50,7 @@ test("it mints tokens verifiable with the signing key's public half", async () =
     verified: false,
   });
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   const result = await client.verifySession({ id: session.id });
   const keyPair = await resolveTestJWTKeyPair();
@@ -81,9 +74,7 @@ test("it mints tokens verifiable with the signing key's public half", async () =
 test('it throws NOT_FOUND for a session that does not exist', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   await expect(client.verifySession({ id: 'does-not-exist' })).rejects.toMatchObject({
     code: 'NOT_FOUND',
@@ -96,10 +87,7 @@ test('it throws NOT_FOUND for a session that is already verified', async () => {
   const created = await seedUser(ctx);
 
   const session = seedSession(ctx, { userID: created.user.id, verified: true });
-
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   await expect(client.verifySession({ id: session.id })).rejects.toMatchObject({
     code: 'NOT_FOUND',
@@ -113,10 +101,7 @@ test("it deletes the user's other verified session when a new session verifies",
 
   const other = seedSession(ctx, { userID: created.user.id, verified: true });
   const session = seedSession(ctx, { userID: created.user.id, verified: false });
-
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   const result = await client.verifySession({ id: session.id });
 
@@ -135,10 +120,7 @@ test("it deletes the user's other unverified sessions when a session verifies", 
 
   const other = seedSession(ctx, { userID: created.user.id, verified: false });
   const session = seedSession(ctx, { userID: created.user.id, verified: false });
-
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   const result = await client.verifySession({ id: session.id });
 
@@ -157,10 +139,7 @@ test('it verifies one session and refuses the other when two verify at once', as
 
   const first = seedSession(ctx, { userID: created.user.id, verified: false });
   const second = seedSession(ctx, { userID: created.user.id, verified: false });
-
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   const outcomes = await Promise.allSettled([
     client.verifySession({ id: first.id }),
@@ -234,10 +213,7 @@ test("it leaves other users' sessions untouched", async () => {
   });
 
   const session = seedSession(ctx, { userID: created.user.id, verified: false });
-
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   const result = await client.verifySession({ id: session.id });
 
@@ -256,10 +232,7 @@ test('it evicts nothing when the session was already verified', async () => {
 
   const other = seedSession(ctx, { userID: created.user.id, verified: false });
   const session = seedSession(ctx, { userID: created.user.id, verified: true });
-
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   await expect(client.verifySession({ id: session.id })).rejects.toMatchObject({
     code: 'NOT_FOUND',
@@ -276,10 +249,7 @@ test("it drops the evicted session's pending step-up transactions", async () => 
   const other = seedSession(ctx, { userID: created.user.id, verified: true });
   const pendingTransaction = seedPendingTransaction(ctx, { sessionID: other.id });
   const session = seedSession(ctx, { userID: created.user.id, verified: false });
-
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   const result = await client.verifySession({ id: session.id });
 

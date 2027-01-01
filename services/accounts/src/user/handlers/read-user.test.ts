@@ -1,7 +1,4 @@
 import { expect, test } from 'bun:test';
-import type { AccountsContract } from '@vers/accounts-contract';
-import { createAnonymousViewer } from '@vers/service-test-utils/bun';
-import { buildRPCTestClient } from '@vers/test-utils';
 import { createTestAccounts } from '../../test-utils/create-test-accounts';
 import { seedUser } from '../../test-utils/seed-user';
 
@@ -13,9 +10,8 @@ test('it gets a user by id', async () => {
   await using ctx = await setupTest();
 
   const created = await seedUser(ctx);
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient().user;
 
   const result = await client.getUser({ id: created.user.id });
 
@@ -33,9 +29,8 @@ test('it gets a user by email', async () => {
   await using ctx = await setupTest();
 
   const created = await seedUser(ctx);
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient().user;
 
   const result = await client.getUser({ email: created.user.email });
 
@@ -45,9 +40,7 @@ test('it gets a user by email', async () => {
 test('it returns null for a non-existent user', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient().user;
 
   const result = await client.getUser({ id: 'non-existent-id' });
 
@@ -59,9 +52,7 @@ test('it returns null when neither id nor email is provided', async () => {
 
   await seedUser(ctx);
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient().user;
 
   const result = await client.getUser({});
 

@@ -1,8 +1,5 @@
 import { expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
-import type { AccountsContract } from '@vers/accounts-contract';
-import { createAnonymousViewer } from '@vers/service-test-utils/bun';
-import { buildRPCTestClient } from '@vers/test-utils';
 import { createTestAccounts } from '../../test-utils/create-test-accounts';
 import { readStoredGrants } from '../../test-utils/read-stored-grants';
 import { readStoredPendingTransaction } from '../../test-utils/read-stored-pending-transaction';
@@ -25,9 +22,7 @@ test('it consumes a matching pending transaction and returns a grant token', asy
     target: 'user@example.com',
   });
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   const result = await client.stepUp.consumePendingTransaction({
     action: 'TwoFactorAuth',
@@ -54,9 +49,7 @@ test('it stores the grant under its token hash with the transaction action, targ
     target: created.user.id,
   });
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   const issuedAt = new Date();
 
@@ -92,10 +85,7 @@ test('it sweeps expired grants when it issues a new one', async () => {
   });
 
   const transaction = seedPendingTransaction(ctx);
-
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   await client.stepUp.consumePendingTransaction({
     action: 'TwoFactorAuth',
@@ -114,10 +104,7 @@ test('it throws NOT_FOUND when consuming the same pending transaction twice', as
   await using ctx = await setupTest();
 
   const transaction = seedPendingTransaction(ctx);
-
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   await client.stepUp.consumePendingTransaction({
     action: 'TwoFactorAuth',
@@ -146,9 +133,7 @@ test('it throws TRANSACTION_MISMATCH and still burns the transaction when a fiel
     target: 'user@example.com',
   });
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   await expect(
     client.stepUp.consumePendingTransaction({
@@ -192,9 +177,7 @@ test.each([
     target: 'issued',
   });
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   await expect(
     client.stepUp.consumePendingTransaction({ ...presented, id: transaction.id }),
@@ -218,9 +201,7 @@ test('it keeps the pending transaction when issuing its grant fails', async () =
     [],
   );
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   await expect(
     client.stepUp.consumePendingTransaction({
@@ -238,9 +219,7 @@ test('it keeps the pending transaction when issuing its grant fails', async () =
 test('it throws NOT_FOUND for a transaction that does not exist', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   await expect(
     client.stepUp.consumePendingTransaction({

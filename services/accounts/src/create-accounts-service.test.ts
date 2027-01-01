@@ -32,14 +32,18 @@ async function setupTest() {
 
   onTestFinished(() => rm(folder, { force: true, recursive: true }));
 
-  return { app: accounts.app, file: accounts.file, path: join(folder, 'accounts.db') };
+  return {
+    app: accounts.app,
+    createClient: accounts.createClient,
+    file: accounts.file,
+    path: join(folder, 'accounts.db'),
+  };
 }
 
 test('it writes a user to its file', async () => {
   const ctx = await setupTest();
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token });
+  const client = ctx.createClient();
 
   await client.user.createUser({
     email: 'wired@example.com',
@@ -63,9 +67,8 @@ test('it writes a user to its file', async () => {
 test('it writes a session to its file', async () => {
   const ctx = await setupTest();
   const seeded = await seedUser(ctx);
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token });
+  const client = ctx.createClient();
 
   await client.session.createSession({
     ipAddress: '127.0.0.1',
@@ -93,9 +96,8 @@ test('it writes a session to its file', async () => {
 
 test('it writes a verification to its file', async () => {
   const ctx = await setupTest();
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token });
+  const client = ctx.createClient();
 
   await client.verification.createVerification({ target: 'wired@example.com', type: 'onboarding' });
 
@@ -192,9 +194,8 @@ test('it delivers an email that was stored while the service was down', async ()
 
 test('it publishes the signing key as one RS256 signature key whose id is its thumbprint', async () => {
   const ctx = await setupTest();
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token });
+  const client = ctx.createClient();
 
   const published = await client.session.getSigningKeys({});
   const keyPair = await resolveTestJWTKeyPair();
@@ -225,10 +226,7 @@ test('it mints access tokens that verify against the published key set by key id
   const seeded = await seedUser(ctx);
 
   const session = seedSession(ctx, { userID: seeded.user.id, verified: false });
-
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token });
+  const client = ctx.createClient();
 
   const tokens = await client.session.verifySession({ id: session.id });
   const published = await client.session.getSigningKeys({});

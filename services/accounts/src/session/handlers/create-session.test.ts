@@ -1,7 +1,4 @@
 import { expect, test } from 'bun:test';
-import type { AccountsContract } from '@vers/accounts-contract';
-import { createAnonymousViewer } from '@vers/service-test-utils/bun';
-import { buildRPCTestClient } from '@vers/test-utils';
 import { createFakeClock } from '@zgeoff/testing/clock';
 import { createTestAccounts } from '../../test-utils/create-test-accounts';
 import { seedUser } from '../../test-utils/seed-user';
@@ -16,9 +13,8 @@ test("it creates an unverified session that lasts a day by the service's clock",
   await using ctx = await createTestAccounts({ clock: createFakeClock({ startMs }) });
 
   const created = await seedUser(ctx);
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   const session = await client.createSession({
     ipAddress: '127.0.0.1',
@@ -41,9 +37,8 @@ test('it creates a session with the long duration when rememberMe is set', async
   await using ctx = await setupTest();
 
   const created = await seedUser(ctx);
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
   const before = Date.now();
 
   const session = await client.createSession({
@@ -63,9 +58,8 @@ test('it honors an explicit expiresAt over the default duration', async () => {
   await using ctx = await setupTest();
 
   const created = await seedUser(ctx);
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
 
@@ -83,9 +77,8 @@ test('it refuses a password version that is not the current one', async () => {
   await using ctx = await setupTest();
 
   const created = await seedUser(ctx, { passwordVersion: 2 });
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   await expect(
     client.createSession({

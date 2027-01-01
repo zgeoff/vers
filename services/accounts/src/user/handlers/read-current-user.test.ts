@@ -1,7 +1,4 @@
 import { expect, test } from 'bun:test';
-import type { AccountsContract } from '@vers/accounts-contract';
-import { createAnonymousViewer } from '@vers/service-test-utils/bun';
-import { buildRPCTestClient } from '@vers/test-utils';
 import { createTestAccounts } from '../../test-utils/create-test-accounts';
 import { seedRemovedUser } from '../../test-utils/seed-removed-user';
 import { seedViewer } from '../../test-utils/seed-viewer';
@@ -15,7 +12,7 @@ test('it returns the acting user', async () => {
 
   const viewer = await seedViewer(ctx);
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient(viewer.player).user;
 
   const result = await client.getCurrentUser({});
 
@@ -36,7 +33,7 @@ test('it throws UNAUTHORIZED when the acting user no longer exists', async () =>
 
   seedRemovedUser(ctx, viewer.user.id);
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient(viewer.player).user;
 
   await expect(client.getCurrentUser({})).rejects.toMatchObject({
     code: 'UNAUTHORIZED',
@@ -47,9 +44,7 @@ test('it throws UNAUTHORIZED when the acting user no longer exists', async () =>
 test('it rejects an anonymous acting user with UNAUTHORIZED', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient().user;
 
   await expect(client.getCurrentUser({})).rejects.toMatchObject({
     code: 'UNAUTHORIZED',

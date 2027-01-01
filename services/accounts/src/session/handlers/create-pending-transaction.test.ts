@@ -1,7 +1,4 @@
 import { expect, test } from 'bun:test';
-import type { AccountsContract } from '@vers/accounts-contract';
-import { createAnonymousViewer } from '@vers/service-test-utils/bun';
-import { buildRPCTestClient } from '@vers/test-utils';
 import { createTestAccounts } from '../../test-utils/create-test-accounts';
 import { readStoredPendingTransaction } from '../../test-utils/read-stored-pending-transaction';
 import { seedPendingTransaction } from '../test-utils/seed-pending-transaction';
@@ -13,9 +10,7 @@ function setupTest() {
 test('it creates a pending transaction under the given id', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   const result = await client.stepUp.createPendingTransaction({
     action: 'TwoFactorAuth',
@@ -41,9 +36,7 @@ test('it throws CONFLICT when the id is already in use', async () => {
 
   seedPendingTransaction(ctx, { id: 'taken' });
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   await expect(
     client.stepUp.createPendingTransaction({
@@ -64,9 +57,7 @@ test('it sweeps expired pending transactions before creating a new one', async (
     id: 'expired',
   });
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   await client.stepUp.createPendingTransaction({
     action: 'TwoFactorAuth',

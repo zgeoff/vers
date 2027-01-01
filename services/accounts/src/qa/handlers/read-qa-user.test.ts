@@ -1,17 +1,13 @@
 import { expect, test } from 'bun:test';
-import type { QAContract } from '@vers/accounts-contract';
-import { createAnonymousViewer } from '@vers/service-test-utils/bun';
-import { buildRPCTestClient } from '@vers/test-utils';
 import { createTestAccounts } from '../../test-utils/create-test-accounts';
 import { seedUser } from '../../test-utils/seed-user';
 
 async function setupTest() {
   const accounts = await createTestAccounts();
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts', scope: 'qa:seed' });
 
   return {
     file: accounts.file,
-    qa: buildRPCTestClient<{ readonly qa: QAContract }>(accounts.app, { token: viewer.token }).qa,
+    qa: accounts.createClient().qa,
     [Symbol.asyncDispose]: accounts.stop,
   };
 }

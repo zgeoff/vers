@@ -1,20 +1,18 @@
 import { expect, expectTypeOf, onTestFinished, test } from 'bun:test';
+import type { RouterContractClient } from '@orpc/contract';
 import type { ErrorEvent } from '@sentry/bun';
 import type { AccountsContract } from '@vers/accounts-contract';
 import { sentEmails } from '@vers/mail-resend/mocks';
 import { setSentryHandleForTesting, startErrorReporting } from '@vers/service-runtime';
-import { createAnonymousViewer } from '@vers/service-test-utils/bun';
-import { buildRPCTestClient } from '@vers/test-utils';
 import { createTestAccounts } from '../test-utils/create-test-accounts';
 
 async function setupTest() {
   const accounts = await createTestAccounts();
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
   accounts.queue.start();
 
   return {
-    client: buildRPCTestClient<AccountsContract>(accounts.app, { token: viewer.token }).email,
+    client: accounts.createClient().email,
     stop: accounts.stop,
     [Symbol.asyncDispose]: accounts.stop,
   };
@@ -44,9 +42,7 @@ test('#sendWelcome it rejects invalid input', async () => {
 });
 
 test('#sendWelcome it refuses input without the expiry and the link at compile time', () => {
-  type Input = Parameters<
-    ReturnType<typeof buildRPCTestClient<AccountsContract>>['email']['sendWelcome']
-  >[0];
+  type Input = Parameters<RouterContractClient<AccountsContract>['email']['sendWelcome']>[0];
 
   expectTypeOf<{ to: string; verificationCode: string }>().not.toExtend<Input>();
 });

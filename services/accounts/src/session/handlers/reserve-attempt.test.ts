@@ -1,19 +1,11 @@
 import { expect, test } from 'bun:test';
-import type { AccountsContract } from '@vers/accounts-contract';
-import { createAnonymousViewer } from '@vers/service-test-utils/bun';
-import { buildRPCTestClient } from '@vers/test-utils';
 import { createTestAccounts } from '../../test-utils/create-test-accounts';
 import { seedPendingTransaction } from '../test-utils/seed-pending-transaction';
 
 async function setupTest() {
   const accounts = await createTestAccounts();
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
-  const client = buildRPCTestClient<AccountsContract>(accounts.app, {
-    token: viewer.token,
-  }).session;
-
-  return { ...accounts, client };
+  return { ...accounts, client: accounts.createClient().session };
 }
 
 test('it reserves an attempt and returns how many remain', async () => {

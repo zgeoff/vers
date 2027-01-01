@@ -12,7 +12,6 @@ import { exportPKCS8, generateKeyPair } from 'jose';
 import * as z from 'zod';
 import { createAccountsService } from '../create-accounts-service';
 import { envShape } from '../env-shape';
-import { createTestAccounts } from '../test-utils/create-test-accounts';
 import { loadPlayerKeys } from './load-player-keys';
 
 async function setupTest() {
@@ -84,9 +83,15 @@ test('it stops before it opens the file when one setting is set without the othe
 });
 
 test('it answers no call for the new game without its settings', async () => {
-  await using ctx = await createTestAccounts();
+  const service = await createAccountsService({
+    createServiceRoutes,
+    mail,
+    openEngine: openBunEngine,
+  });
 
-  const reply = await ctx.app.handle(
+  onTestFinished(() => service.stop());
+
+  const reply = await service.app.handle(
     new Request('http://accounts/services/readToken', { method: 'POST' }),
   );
 

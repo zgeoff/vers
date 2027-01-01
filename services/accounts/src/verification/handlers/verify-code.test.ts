@@ -1,7 +1,4 @@
 import { expect, onTestFinished, setSystemTime, test } from 'bun:test';
-import type { AccountsContract } from '@vers/accounts-contract';
-import { createAnonymousViewer } from '@vers/service-test-utils/bun';
-import { buildRPCTestClient } from '@vers/test-utils';
 import { createTestAccounts } from '../../test-utils/create-test-accounts';
 import { readStoredVerifications } from '../../test-utils/read-stored-verifications';
 import { seedLastVerification } from '../../test-utils/seed-last-verification';
@@ -14,11 +11,7 @@ function setupTest() {
 test('it verifies a valid code', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, {
-    token: viewer.token,
-  }).verification;
+  const client = ctx.createClient().verification;
 
   const created = await client.createVerification({
     target: 'onboard@example.com',
@@ -45,11 +38,7 @@ test('it verifies a valid code', async () => {
 test('it rejects an invalid code with INVALID_CODE', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, {
-    token: viewer.token,
-  }).verification;
+  const client = ctx.createClient().verification;
 
   seedVerification(ctx, { target: 'invalid@example.com', type: 'onboarding' });
 
@@ -61,11 +50,7 @@ test('it rejects an invalid code with INVALID_CODE', async () => {
 test('it rejects an expired code with CODE_EXPIRED and deletes it', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, {
-    token: viewer.token,
-  }).verification;
+  const client = ctx.createClient().verification;
 
   const verification = seedVerification(ctx, {
     expiresAt: new Date(Date.now() - 60_000),
@@ -85,11 +70,7 @@ test('it rejects an expired code with CODE_EXPIRED and deletes it', async () => 
 test('it does not delete a 2fa setup verification', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, {
-    token: viewer.token,
-  }).verification;
+  const client = ctx.createClient().verification;
 
   const created = await client.createVerification({ target: '+15551234567', type: '2fa-setup' });
 
@@ -103,11 +84,7 @@ test('it does not delete a 2fa setup verification', async () => {
 test('it does not delete a 2fa verification', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, {
-    token: viewer.token,
-  }).verification;
+  const client = ctx.createClient().verification;
 
   const created = await client.createVerification({ target: '+15551234568', type: '2fa' });
 
@@ -121,11 +98,7 @@ test('it does not delete a 2fa verification', async () => {
 test('it rejects an immediately replayed 2fa code with CODE_ALREADY_USED', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, {
-    token: viewer.token,
-  }).verification;
+  const client = ctx.createClient().verification;
 
   const created = await client.createVerification({ target: '+15551234569', type: '2fa' });
 
@@ -139,11 +112,7 @@ test('it rejects an immediately replayed 2fa code with CODE_ALREADY_USED', async
 test('it records the verified code and timestamp on a successful 2fa verification', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, {
-    token: viewer.token,
-  }).verification;
+  const client = ctx.createClient().verification;
 
   const created = await client.createVerification({ target: '+15551234570', type: '2fa' });
 
@@ -158,11 +127,7 @@ test('it records the verified code and timestamp on a successful 2fa verificatio
 test('it accepts the same 2fa code again once the replay window has passed', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, {
-    token: viewer.token,
-  }).verification;
+  const client = ctx.createClient().verification;
 
   const created = await client.createVerification({
     period: 300,
@@ -182,11 +147,7 @@ test('it accepts the same 2fa code again once the replay window has passed', asy
 test('it accepts an onboarding code entered five minutes after it was created', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, {
-    token: viewer.token,
-  }).verification;
+  const client = ctx.createClient().verification;
 
   const created = await client.createVerification({
     target: 'slow-reader@example.com',
@@ -199,15 +160,8 @@ test('it accepts an onboarding code entered five minutes after it was created', 
 
   setSystemTime(new Date(Date.now() + 5 * 60_000));
 
-  // the s2s token lives 60 seconds, so the later call needs one minted on the advanced clock
-  const laterViewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const laterClient = buildRPCTestClient<AccountsContract>(ctx.app, {
-    token: laterViewer.token,
-  }).verification;
-
   await expect(
-    laterClient.verifyCode({
+    client.verifyCode({
       code: created.otp,
       target: 'slow-reader@example.com',
       type: 'onboarding',
@@ -218,11 +172,7 @@ test('it accepts an onboarding code entered five minutes after it was created', 
 test('it rejects an onboarding code entered after ten minutes with CODE_EXPIRED', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, {
-    token: viewer.token,
-  }).verification;
+  const client = ctx.createClient().verification;
 
   const created = await client.createVerification({
     target: 'late-reader@example.com',
@@ -235,14 +185,8 @@ test('it rejects an onboarding code entered after ten minutes with CODE_EXPIRED'
 
   setSystemTime(new Date(Date.now() + 11 * 60_000));
 
-  const laterViewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const laterClient = buildRPCTestClient<AccountsContract>(ctx.app, {
-    token: laterViewer.token,
-  }).verification;
-
   await expect(
-    laterClient.verifyCode({
+    client.verifyCode({
       code: created.otp,
       target: 'late-reader@example.com',
       type: 'onboarding',
@@ -253,11 +197,7 @@ test('it rejects an onboarding code entered after ten minutes with CODE_EXPIRED'
 test('it rejects a 2fa code entered five minutes after it was created with INVALID_CODE', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, {
-    token: viewer.token,
-  }).verification;
+  const client = ctx.createClient().verification;
 
   const created = await client.createVerification({ target: '+15551234572', type: '2fa' });
 
@@ -267,13 +207,7 @@ test('it rejects a 2fa code entered five minutes after it was created with INVAL
 
   setSystemTime(new Date(Date.now() + 5 * 60_000));
 
-  const laterViewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const laterClient = buildRPCTestClient<AccountsContract>(ctx.app, {
-    token: laterViewer.token,
-  }).verification;
-
   await expect(
-    laterClient.verifyCode({ code: created.otp, target: '+15551234572', type: '2fa' }),
+    client.verifyCode({ code: created.otp, target: '+15551234572', type: '2fa' }),
   ).rejects.toMatchObject({ code: 'INVALID_CODE' });
 });

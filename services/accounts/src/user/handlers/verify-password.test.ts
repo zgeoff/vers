@@ -1,7 +1,4 @@
 import { expect, test } from 'bun:test';
-import type { AccountsContract } from '@vers/accounts-contract';
-import { createAnonymousViewer } from '@vers/service-test-utils/bun';
-import { buildRPCTestClient } from '@vers/test-utils';
 import { systemClock } from '@zgeoff/std';
 import { createTestAccounts } from '../../test-utils/create-test-accounts';
 import { readStoredUser } from '../../test-utils/read-stored-user';
@@ -17,9 +14,8 @@ test('it verifies a correct password', async () => {
   await using ctx = await setupTest();
 
   const created = await seedUser(ctx, { password: 'password123' });
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient().user;
 
   const result = await client.verifyPassword({
     email: created.user.email,
@@ -33,9 +29,8 @@ test('it returns success=false for an incorrect password', async () => {
   await using ctx = await setupTest();
 
   const created = await seedUser(ctx, { password: 'password123' });
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient().user;
 
   const result = await client.verifyPassword({
     email: created.user.email,
@@ -48,9 +43,7 @@ test('it returns success=false for an incorrect password', async () => {
 test('it returns success=false for an unknown email without revealing user existence', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient().user;
 
   const result = await client.verifyPassword({
     email: 'nonexistent@test.com',
@@ -64,9 +57,8 @@ test('it returns success=false for a user without a password set', async () => {
   await using ctx = await setupTest();
 
   const created = await seedUser(ctx, { password: null });
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient().user;
 
   const result = await client.verifyPassword({
     email: created.user.email,
@@ -84,9 +76,7 @@ test('it verifies a legacy bcrypt hash and rehashes it as argon2id on success', 
     passwordAlgorithm: 'bcrypt',
   });
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient().user;
 
   const result = await client.verifyPassword({
     email: created.user.email,
@@ -124,9 +114,7 @@ test('it leaves a legacy bcrypt hash untouched on a failed attempt', async () =>
     passwordAlgorithm: 'bcrypt',
   });
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient().user;
 
   const result = await client.verifyPassword({
     email: created.user.email,

@@ -1,7 +1,4 @@
 import { expect, test } from 'bun:test';
-import type { AccountsContract } from '@vers/accounts-contract';
-import { createAnonymousViewer } from '@vers/service-test-utils/bun';
-import { buildRPCTestClient } from '@vers/test-utils';
 import { systemClock } from '@zgeoff/std';
 import { createSession } from '../../session/handlers/create-session';
 import { readSessions } from '../../session/handlers/read-sessions';
@@ -24,7 +21,7 @@ test('it changes the acting user password', async () => {
 
   seedSession(ctx, { id: 'this-device', userID: viewer.user.id, verified: true });
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient(viewer.player).user;
 
   const result = await client.changePassword({ password: 'newpassword123', passwordVersion: 0 });
 
@@ -47,7 +44,7 @@ test("it signs out the player's other devices and keeps the one that changed the
   seedSession(ctx, { id: 'signing-in', userID: viewer.user.id, verified: false });
   seedSession(ctx, { id: 'another-player', userID: other.user.id, verified: true });
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient(viewer.player).user;
 
   await client.changePassword({ password: 'newpassword123', passwordVersion: 0 });
 
@@ -104,7 +101,7 @@ test('it cancels a reset link that was sent before the change', async () => {
 
   seedSession(ctx, { id: 'this-device', userID: viewer.user.id, verified: true });
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient(viewer.player).user;
 
   const link = await client.createPasswordResetToken({ id: viewer.user.id });
 
@@ -127,7 +124,7 @@ test('it changes nothing for a device that a takeover signed out after its call 
   seedSession(ctx, { id: 'this-device', userID: viewer.user.id, verified: true });
   seedSession(ctx, { id: 'taking-over', userID: viewer.user.id, verified: false });
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token });
+  const client = ctx.createClient(viewer.player);
 
   await client.session.verifySession({ id: 'taking-over' });
 
@@ -157,7 +154,7 @@ test('it signs no device out when the change is refused', async () => {
   seedSession(ctx, { id: 'this-device', userID: viewer.user.id, verified: true });
   seedSession(ctx, { id: 'signing-in', userID: viewer.user.id, verified: false });
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient(viewer.player).user;
 
   await expect(
     client.changePassword({ password: 'newpassword123', passwordVersion: 0 }),
@@ -176,7 +173,7 @@ test('it rejects a caller whose token names no session with UNAUTHORIZED', async
 
   const viewer = await seedViewer(ctx);
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient(viewer.player).user;
 
   await expect(
     client.changePassword({ password: 'newpassword123', passwordVersion: 0 }),
@@ -191,7 +188,7 @@ test('it keeps a password that was reset after the old one was checked', async (
     user: { password: 'reset-password', passwordVersion: 1 },
   });
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient(viewer.player).user;
 
   await expect(
     client.changePassword({ password: 'newpassword123', passwordVersion: 0 }),
@@ -207,7 +204,7 @@ test('it throws NOT_FOUND when the acting user no longer exists', async () => {
 
   seedRemovedUser(ctx, viewer.user.id);
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient(viewer.player).user;
 
   await expect(
     client.changePassword({ password: 'newpassword123', passwordVersion: 0 }),
@@ -219,9 +216,7 @@ test('it throws NOT_FOUND when the acting user no longer exists', async () => {
 test('it rejects an anonymous acting user with UNAUTHORIZED', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient().user;
 
   await expect(
     client.changePassword({ password: 'newpassword123', passwordVersion: 0 }),

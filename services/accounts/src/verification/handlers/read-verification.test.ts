@@ -1,7 +1,4 @@
 import { expect, test } from 'bun:test';
-import type { AccountsContract } from '@vers/accounts-contract';
-import { createAnonymousViewer } from '@vers/service-test-utils/bun';
-import { buildRPCTestClient } from '@vers/test-utils';
 import { createTestAccounts } from '../../test-utils/create-test-accounts';
 import { readStoredVerifications } from '../../test-utils/read-stored-verifications';
 import { seedVerification } from '../test-utils/seed-verification';
@@ -13,11 +10,7 @@ function setupTest() {
 test('it returns an existing verification', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, {
-    token: viewer.token,
-  }).verification;
+  const client = ctx.createClient().verification;
 
   const verification = seedVerification(ctx, {
     target: 'existing@example.com',
@@ -39,11 +32,7 @@ test('it returns an existing verification', async () => {
 test('it returns null for a non-existent verification', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, {
-    token: viewer.token,
-  }).verification;
+  const client = ctx.createClient().verification;
 
   const found = await client.getVerification({ target: 'missing@example.com', type: 'onboarding' });
 
@@ -53,11 +42,7 @@ test('it returns null for a non-existent verification', async () => {
 test('it deletes an expired verification and returns null', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, {
-    token: viewer.token,
-  }).verification;
+  const client = ctx.createClient().verification;
 
   const verification = seedVerification(ctx, {
     expiresAt: new Date(Date.now() - 60_000),

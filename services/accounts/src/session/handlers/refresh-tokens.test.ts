@@ -1,8 +1,5 @@
 import { expect, test } from 'bun:test';
-import type { AccountsContract } from '@vers/accounts-contract';
 import { ROTATION_GRACE_DURATION } from '@vers/accounts-contract';
-import { createAnonymousViewer } from '@vers/service-test-utils/bun';
-import { buildRPCTestClient } from '@vers/test-utils';
 import { createInMemoryMetrics } from '@vers/test-utils/bun';
 import { systemClock } from '@zgeoff/std';
 import { makeAnswerQueue } from '@zgeoff/testing/mocks';
@@ -29,9 +26,7 @@ test('it returns the same refresh token within the grace window', async () => {
     userID: created.user.id,
   });
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   const result = await client.refreshTokens({ id: session.id, refreshToken: 'fresh-token' });
 
@@ -51,9 +46,7 @@ test('it rotates the refresh token after the grace window and records the previo
     userID: created.user.id,
   });
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   const result = await client.refreshTokens({ id: session.id, refreshToken: 'old-token' });
 
@@ -78,9 +71,7 @@ test('it records a rotation window when it rotates the token', async () => {
     userID: created.user.id,
   });
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   await client.refreshTokens({ id: session.id, refreshToken: 'old-token' });
 
@@ -103,9 +94,7 @@ test("it returns the session's current refresh token when the previous token arr
     userID: created.user.id,
   });
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   const result = await client.refreshTokens({ id: session.id, refreshToken: 'old-token' });
 
@@ -129,9 +118,7 @@ test('it revokes the session when the previous token arrives after the window', 
     userID: created.user.id,
   });
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
   const request = client.refreshTokens({ id: session.id, refreshToken: 'old-token' });
 
   await expect(request).rejects.toMatchObject({ code: 'REFRESH_TOKEN_REUSED' });
@@ -151,9 +138,7 @@ test('it revokes the session when the previous token arrives and no window was e
     userID: created.user.id,
   });
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
   const request = client.refreshTokens({ id: session.id, refreshToken: 'old-token' });
 
   await expect(request).rejects.toMatchObject({ code: 'REFRESH_TOKEN_REUSED' });
@@ -174,9 +159,7 @@ test('it answers an immediate reuse of the previous token with the current token
     userID: created.user.id,
   });
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   const rotated = await client.refreshTokens({ id: session.id, refreshToken: 'old-token' });
   const second = await client.refreshTokens({ id: session.id, refreshToken: 'old-token' });
@@ -200,9 +183,7 @@ test('it deletes the session and throws SESSION_EXPIRED for an expired session',
     userID: created.user.id,
   });
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   await expect(
     client.refreshTokens({ id: session.id, refreshToken: 'expired-token' }),
@@ -214,9 +195,7 @@ test('it deletes the session and throws SESSION_EXPIRED for an expired session',
 test('it throws NOT_FOUND for a session that does not exist', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   await expect(
     client.refreshTokens({ id: 'does-not-exist', refreshToken: 'anything' }),
@@ -233,9 +212,7 @@ test('it throws NOT_FOUND when the presented refresh token does not match', asyn
     userID: created.user.id,
   });
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   await expect(
     client.refreshTokens({ id: session.id, refreshToken: 'wrong-token' }),
@@ -255,9 +232,7 @@ test('it converges two concurrent rotations on one refresh token', async () => {
     userID: created.user.id,
   });
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   const [first, second] = await Promise.all([
     client.refreshTokens({ id: session.id, refreshToken: 'old-token' }),
@@ -283,9 +258,7 @@ test('it answers a concurrent rotation race with the winning token and records o
     userID: created.user.id,
   });
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   const [first, second] = await Promise.all([
     client.refreshTokens({ id: session.id, refreshToken: 'old-token' }),
