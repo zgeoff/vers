@@ -54,15 +54,43 @@ export function makeForwarder(targets: Targets, clock: Clock, send: typeof fetch
     destination.pathname = `/players/${path.join('/')}`;
     destination.search = source.search;
 
-    const headers = new Headers(request.headers);
-
-    headers.delete('host');
-    headers.delete('cookie');
-
+    const headers = pickForwardedHeaders(request.headers);
     const body = request.body ? { body: await request.arrayBuffer() } : {};
 
     return send(destination.href, { method: request.method, ...body, headers, redirect: 'manual' });
   };
+}
+
+// the site's cookie stays with the site, and the rest describe the browser's own connection or how
+// its body was framed: Node's fetch rejects a call with some of them, and frames the body again
+const UNSENT_HEADERS = [
+  'connection',
+  'content-length',
+  'cookie',
+  'host',
+  'keep-alive',
+  'proxy-authenticate',
+  'proxy-authorization',
+  'proxy-connection',
+  'te',
+  'trailer',
+  'transfer-encoding',
+  'upgrade',
+];
+
+function pickForwardedHeaders(given: Headers): Headers {
+  const headers = new Headers(given);
+
+  // a Connection header can name more headers that belong to the connection alone
+  const named = (given.get('connection') ?? '').split(',').map((name) => name.trim());
+
+  for (const name of [...UNSENT_HEADERS, ...named]) {
+    if (name.length > 0) {
+      headers.delete(name);
+    }
+  }
+
+  return headers;
 }
 
 export function makeForwardingMiddleware(

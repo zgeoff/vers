@@ -12,6 +12,10 @@ function setupTest() {
           query: new URL(request.url).search,
           cookie: request.headers.get('cookie'),
           token: request.headers.get('authorization'),
+          app: request.headers.get('x-vers-app'),
+          hops: ['keep-alive', 'proxy-authorization', 'te', 'upgrade', 'x-hop'].map((name) =>
+            request.headers.get(name),
+          ),
           body: await request.text(),
         },
         { status: 201 },
@@ -48,6 +52,43 @@ test.each(['game', 'features'])('it forwards only player calls to %s', async (se
       query: '?q=3',
       cookie: null,
       token: 'Bearer test',
+      app: null,
+      hops: [null, null, null, null, null],
+      body: 'test',
+    },
+  ]);
+});
+
+test('it drops the headers of the browser connection, and keeps the rest', async () => {
+  const ctx = setupTest();
+
+  const response = await ctx.forward(
+    new Request('http://localhost/api/game/deliver', {
+      body: 'test',
+      method: 'POST',
+      headers: {
+        authorization: 'Bearer test',
+        connection: 'keep-alive, x-hop',
+        'keep-alive': 'timeout=5',
+        'proxy-authorization': 'Basic test',
+        te: 'trailers',
+        upgrade: 'h2c',
+        'x-hop': 'test',
+        'x-vers-app': '8',
+      },
+    }),
+    'address',
+  );
+
+  expect([response.status, await response.json()]).toStrictEqual([
+    201,
+    {
+      path: '/players/deliver',
+      query: '',
+      cookie: null,
+      token: 'Bearer test',
+      app: '8',
+      hops: [null, null, null, null, null],
       body: 'test',
     },
   ]);
