@@ -5,75 +5,57 @@ import { openBunEngine } from '@vers/sqlite-bun';
 import { buildUpgradedContent } from './build-upgraded-content';
 import { gameShape } from './index';
 
-test('it gives the slots of the format before this one a title, the classes they take and what counts while they are empty', () => {
+// the content as the format before this one published it
+function setupTest() {
   const content = buildContent();
+  const { stats: _, ...untitled } = content;
+  const affixes = content.items.affixes.map(({ title: _title, ...affix }) => affix);
 
-  const published = {
-    ...content,
-    gear: {
-      slots: [
-        { class: 'sword', slot: 'weapon' },
-        { class: 'body-armour', slot: 'body-armour' },
-      ],
-      startingWeapon: [{ stat: 'fight/damage', amount: 1000 }],
-      skills: content.gear.skills,
-    },
-  };
+  return { content, published: { ...untitled, items: { ...content.items, affixes } } };
+}
 
-  expect(buildUpgradedContent(published)).toStrictEqual(content);
+test('it gives each affix a title, and each stat that the content gives', () => {
+  const ctx = setupTest();
+
+  expect(buildUpgradedContent(ctx.published)).toStrictEqual(ctx.content);
 });
 
-test('it gives no slot to content that has nothing for it', () => {
-  const content = buildContent();
+test('it titles no stat that the content never gives', () => {
+  const ctx = setupTest();
+  const published = ctx.published;
+  const gear = { ...published.gear, slots: [] };
+  const items = { ...published.items, affixes: [], bases: published.items.bases.slice(0, 1) };
 
-  const gear = {
-    slots: [{ class: 'sword', slot: 'weapon' }],
-    startingWeapon: [],
-    skills: [],
-  };
-
-  expect(buildUpgradedContent({ ...content, gear })).toStrictEqual({
-    ...content,
-    gear: {
-      slots: [{ id: 'weapon', title: 'Weapon', takes: ['sword'], emptyLines: [] }],
-      skills: [],
-    },
+  expect(buildUpgradedContent({ ...published, gear, items })).toStrictEqual({
+    ...published,
+    gear,
+    items,
+    stats: [{ name: 'fight/damage', title: 'damage', unit: 'points' }],
   });
 });
 
-test('it keeps content that names its slots', () => {
-  const content = buildContent();
-  const gear = { ...content.gear, slots: content.gear.slots.slice(0, 1) };
+test('it keeps content that titles its stats', () => {
+  const ctx = setupTest();
+  const stats = ctx.content.stats.map((stat) => ({ ...stat, title: 'other' }));
 
-  expect(buildUpgradedContent({ ...content, gear })).toStrictEqual({ ...content, gear });
+  expect(buildUpgradedContent({ ...ctx.content, stats })).toStrictEqual({ ...ctx.content, stats });
 });
 
-test('it gives the content that the wipe-7 migration writes', () => {
+test('it gives the content that the wipe-8 migration writes', () => {
+  const ctx = setupTest();
   const engine = openBunEngine(':memory:');
 
   onTestFinished(engine.close);
-  openFile(engine, { ...gameShape, migrations: gameShape.migrations.slice(0, 11) });
-
-  const published = {
-    ...buildContent(),
-    gear: {
-      slots: [
-        { class: 'sword', slot: 'weapon' },
-        { class: 'body-armour', slot: 'body-armour' },
-      ],
-      startingWeapon: [{ stat: 'fight/damage', amount: 1000 }],
-      skills: [],
-    },
-  };
+  openFile(engine, { ...gameShape, migrations: gameShape.migrations.slice(0, 12) });
 
   engine.all("INSERT INTO play_rules_files VALUES ('hash', 'source')", []);
-  engine.all("INSERT INTO play_contents VALUES ('1', ?)", [JSON.stringify(published)]);
-  engine.all("INSERT INTO play_rules_versions VALUES (1, 'hash', '1', 1, 6, 10, NULL)", []);
+  engine.all("INSERT INTO play_contents VALUES ('1', ?)", [JSON.stringify(ctx.published)]);
+  engine.all("INSERT INTO play_rules_versions VALUES (1, 'hash', '1', 1, 7, 10, NULL)", []);
 
   openFile(engine, gameShape);
 
   const [row] = engine.all("SELECT document FROM play_contents WHERE version = '2'", []);
   const written: unknown = JSON.parse(String(row?.['document']));
 
-  expect(written).toStrictEqual({ ...buildUpgradedContent(published), contentVersion: '2' });
+  expect(written).toStrictEqual({ ...buildUpgradedContent(ctx.published), contentVersion: '2' });
 });

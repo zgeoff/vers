@@ -33,6 +33,10 @@ export function buildContent(): ContentDocument {
         difficultyScalingFactor: 1,
       },
     },
+    stats: [
+      { name: 'fight/damage', title: 'damage', unit: 'points' },
+      { name: 'fight/life', title: 'life', unit: 'points' },
+    ],
     items: {
       rarities: [{ name: 'common', title: 'Common', weight: 70, least: 0, most: 0 }],
       bases: [
@@ -48,6 +52,7 @@ export function buildContent(): ContentDocument {
       affixes: [
         {
           name: 'sturdy',
+          title: 'Sturdy',
           group: 'life',
           weight: 1,
           fits: ['sword'],

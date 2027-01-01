@@ -259,10 +259,20 @@ export interface ContentDocument {
     };
   };
   readonly activities: ReadonlyArray<ActivityPolicy>;
+  readonly stats: ReadonlyArray<StatContent>;
   readonly items: ItemContent;
   readonly gear: GearContent;
   readonly counted: ReadonlyArray<CountedContent>;
   readonly drops: ReadonlyArray<EnemyDrops>;
+}
+
+// how a screen words a line of this stat
+export interface StatContent {
+  readonly name: StatName;
+  readonly title: string;
+
+  // thousandths of a point, or millionths of a chance
+  readonly unit: 'chance' | 'points';
 }
 
 export interface GearContent {

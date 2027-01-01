@@ -60,6 +60,7 @@ export function buildContentSchema(
       (value === 'fight/life' || value === 'fight/damage' || effectStats.includes(value)),
   );
 
+  const titledStat = z.strictObject({ name: stat, title, unit: z.enum(['chance', 'points']) });
   const lines = z.array(z.strictObject({ stat, amount: buildRange(-amount, amount) }));
 
   const enemy = z.strictObject({
@@ -106,6 +107,7 @@ export function buildContentSchema(
 
   const affix = z.strictObject({
     name,
+    title,
     group: name,
     weight,
     fits,
@@ -158,6 +160,7 @@ export function buildContentSchema(
       contentVersion: title,
       encounter,
       activities: z.array(activity),
+      stats: z.array(titledStat),
       items: z.strictObject({
         rarities,
         bases: z.array(base),
@@ -177,6 +180,7 @@ export function buildContentSchema(
           isEncounterValid(content) &&
           areItemsValid(content, solo) &&
           isGearValid(content) &&
+          areStatsTitled(content) &&
           areDropsValid(content) &&
           matchesHistory(
             content,
@@ -335,6 +339,22 @@ function isGearValid(content: ContentDocument) {
       gear.slots.flatMap((slot) => slot.emptyLines),
       0,
     )
+  );
+}
+
+// a player reads each line of an item, and of a slot while it is empty
+function areStatsTitled(content: ContentDocument) {
+  const items = content.items;
+  const titled = new Set(content.stats.map((stat) => stat.name));
+
+  const shown = [
+    ...items.bases.flatMap((base) => base.lines),
+    ...items.affixes.map((affix) => affix.line),
+    ...content.gear.slots.flatMap((slot) => slot.emptyLines),
+  ];
+
+  return (
+    isUnique(content.stats.map((stat) => stat.name)) && shown.every((line) => titled.has(line.stat))
   );
 }
 

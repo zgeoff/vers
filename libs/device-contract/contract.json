@@ -735,12 +735,36 @@
                             "skillID": {
                               "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
                             },
-                            "readyItemIDs": {
+                            "ready": {
                               "type": "array",
-                              "items": { "type": "string", "minLength": 1 }
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "itemID": { "type": "string", "minLength": 1 },
+                                  "class": { "type": "string", "minLength": 1 },
+                                  "lines": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "stat": { "type": "string", "minLength": 1 },
+                                        "amount": {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "required": ["stat", "amount"],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": ["itemID", "class", "lines"],
+                                "additionalProperties": false
+                              }
                             }
                           },
-                          "required": ["worn", "skillID", "readyItemIDs"],
+                          "required": ["worn", "skillID", "ready"],
                           "additionalProperties": false
                         },
                         "build": { "$ref": "#/components/schemas/__schema0" }
@@ -795,12 +819,25 @@
                             "properties": {
                               "kind": {
                                 "type": "string",
-                                "enum": ["base", "counted", "enemy", "rarity"]
+                                "enum": ["affix", "base", "counted", "enemy", "rarity"]
                               },
                               "name": { "type": "string", "minLength": 1 },
                               "title": { "type": "string", "minLength": 1 }
                             },
                             "required": ["kind", "name", "title"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "stats": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "stat": { "type": "string", "minLength": 1 },
+                              "title": { "type": "string", "minLength": 1 },
+                              "unit": { "type": "string", "enum": ["chance", "points"] }
+                            },
+                            "required": ["stat", "title", "unit"],
                             "additionalProperties": false
                           }
                         },
@@ -810,9 +847,19 @@
                             "type": "object",
                             "properties": {
                               "skillID": { "type": "string", "minLength": 1 },
-                              "title": { "type": "string", "minLength": 1 }
+                              "title": { "type": "string", "minLength": 1 },
+                              "damageMilli": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "attackMs": {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              }
                             },
-                            "required": ["skillID", "title"],
+                            "required": ["skillID", "title", "damageMilli", "attackMs"],
                             "additionalProperties": false
                           }
                         },
@@ -833,7 +880,14 @@
                           }
                         }
                       },
-                      "required": ["contentVersion", "activityIDs", "titles", "skills", "slots"],
+                      "required": [
+                        "contentVersion",
+                        "activityIDs",
+                        "titles",
+                        "stats",
+                        "skills",
+                        "slots"
+                      ],
                       "additionalProperties": false
                     },
                     { "type": "null" }

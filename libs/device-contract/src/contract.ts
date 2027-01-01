@@ -42,12 +42,20 @@ const listedAvatarSchema = z.strictObject({
 });
 
 const titleSchema = z.strictObject({
-  kind: z.enum(['base', 'counted', 'enemy', 'rarity']),
+  kind: z.enum(['affix', 'base', 'counted', 'enemy', 'rarity']),
   name: id,
   title: id,
 });
 
-const skillSchema = z.strictObject({ skillID: id, title: id });
+// how a screen words a line of this stat
+const statSchema = z.strictObject({ stat: id, title: id, unit: z.enum(['chance', 'points']) });
+
+const skillSchema = z.strictObject({
+  skillID: id,
+  title: id,
+  damageMilli: z.int(),
+  attackMs: z.int().positive(),
+});
 
 // takes lists the classes of item that fit
 const slotSchema = z.strictObject({ slot: id, title: id, takes: toListSchema(z.array(id)) });
@@ -56,6 +64,7 @@ const contentSchema = z.strictObject({
   contentVersion: id,
   activityIDs: toListSchema(z.array(id)),
   titles: toListSchema(z.array(titleSchema)),
+  stats: toListSchema(z.array(statSchema)),
 
   // what the avatar can choose now. The first is the skill of one that never chose
   skills: toListSchema(z.array(skillSchema)),

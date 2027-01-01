@@ -64,6 +64,15 @@ const sentSchema = z.strictObject({
   endedBy: id.nullable(),
 });
 
+const lineSchema = z.strictObject({ stat: id, amount: z.int() });
+
+// what the device knows of an item without the game: what it adds, and no name
+const readyItemSchema = z.strictObject({
+  itemID: id,
+  class: id,
+  lines: toListSchema(z.array(lineSchema)),
+});
+
 const gearSchema = z.strictObject({
   // the item in each slot. An empty slot has no key
   worn: z.record(id, id),
@@ -72,7 +81,7 @@ const gearSchema = z.strictObject({
   skillID: id.nullable(),
 
   // the items that can go on with no connection, the worn ones among them
-  readyItemIDs: toListSchema(z.array(id)),
+  ready: toListSchema(z.array(readyItemSchema)),
 });
 
 // each rules version decides the shape of the build, as it does the core's

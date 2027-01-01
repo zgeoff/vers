@@ -19,7 +19,9 @@ test('it keeps resolved lines when the source changes or disappears', () => {
   const content = {
     rarities: [{ name: 'magic', title: 'Magic', weight: 1, least: 1, most: 1 }],
     bases: [{ name: 'blade', title: 'Blade', class: 'sword', slots: 1, lines: [base] }],
-    affixes: [{ name: 'sturdy', group: 'life', weight: 1, fits: ['sword'], line: range }],
+    affixes: [
+      { name: 'sturdy', title: 'Sturdy', group: 'life', weight: 1, fits: ['sword'], line: range },
+    ],
     crafts: [],
   };
 
@@ -79,6 +81,7 @@ test.each([
       affixes: [
         {
           name: 'sturdy',
+          title: 'Sturdy',
           group: 'life',
           weight: 1,
           fits: ['sword'],
@@ -108,10 +111,10 @@ test('it draws the rarity, the count, then each fitting affix by name, weight an
       ],
       bases: [{ name: 'blade', title: 'Blade', class: 'sword', slots: 10, lines: [] }],
       affixes: [
-        { name: 'd', group: 'guard', weight: 5, fits: ['sword'], line },
-        { name: 'c', group: 'power', weight: 1, fits: ['sword'], line },
-        { name: 'b', group: 'power', weight: 3, fits: ['sword'], line },
-        { name: 'a', group: 'armour', weight: 9, fits: ['vest'], line },
+        { name: 'd', title: 'D', group: 'guard', weight: 5, fits: ['sword'], line },
+        { name: 'c', title: 'C', group: 'power', weight: 1, fits: ['sword'], line },
+        { name: 'b', title: 'B', group: 'power', weight: 3, fits: ['sword'], line },
+        { name: 'a', title: 'A', group: 'armour', weight: 9, fits: ['vest'], line },
       ],
       crafts: [],
     },
@@ -169,10 +172,24 @@ test('it never gives an item two affixes of one group, or more affixes than slot
     ],
     bases: [{ name: 'blade', title: 'Blade', class: 'sword', slots: 2, lines: [] }],
     affixes: [
-      { name: 'flat-power', group: 'power', weight: 3, fits: ['sword'], line },
-      { name: 'share-power', group: 'power', weight: 1, fits: ['sword'], line },
-      { name: 'flat-guard', group: 'guard', weight: 3, fits: ['sword'], line },
-      { name: 'share-guard', group: 'guard', weight: 1, fits: ['sword'], line },
+      { name: 'flat-power', title: 'Flat power', group: 'power', weight: 3, fits: ['sword'], line },
+      {
+        name: 'share-power',
+        title: 'Share power',
+        group: 'power',
+        weight: 1,
+        fits: ['sword'],
+        line,
+      },
+      { name: 'flat-guard', title: 'Flat guard', group: 'guard', weight: 3, fits: ['sword'], line },
+      {
+        name: 'share-guard',
+        title: 'Share guard',
+        group: 'guard',
+        weight: 1,
+        fits: ['sword'],
+        line,
+      },
     ],
     crafts: [],
   };

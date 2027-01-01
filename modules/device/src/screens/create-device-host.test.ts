@@ -156,7 +156,7 @@ test('it reads the avatar, its level, its build and its map from the save alone'
 
   expect({ listed, build: avatar?.build, gear, sent: avatar?.sent, map }).toStrictEqual({
     listed: [{ avatarID: 'a', name: 'Sage', way: 'trade', level: 1 }],
-    gear: { worn: {}, skillID: null, readyItemIDs: [] },
+    gear: { worn: {}, skillID: null, ready: [] },
     build: {
       level: 1,
       lines: [
@@ -169,6 +169,44 @@ test('it reads the avatar, its level, its build and its map from the save alone'
     map: [
       { nodeID: '0_0', node: expect.any(Object), isCleared: false, canStart: true },
       { nodeID: '3_3', node: expect.any(Object), isCleared: false, canStart: false },
+    ],
+  });
+});
+
+test('it reads what each item adds that can go on with no connection, and not one that is only asked for', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const store = ctx.ports.store;
+  const point = { avatarID: 'a', historyID: 'h' };
+
+  await store.writeRight(point, { kind: 'ask', itemID: 'sword' });
+
+  const [asked] = await store.readRights('a');
+
+  invariant(asked);
+
+  await store.writeRight(point, {
+    kind: 'answer',
+    fact: {
+      kind: 'wear',
+      id: 'sword',
+      class: 'sword',
+      lines: [{ stat: 'fight/damage', amount: 2000 }],
+      rightID: asked.rightID,
+    },
+  });
+
+  await store.writeRight(point, { kind: 'ask', itemID: 'vest' });
+
+  const avatar = await createOneGameHost(ctx.ports).openPage().calls.readAvatar({ avatarID: 'a' });
+
+  expect(avatar?.gear).toStrictEqual({
+    worn: {},
+    skillID: null,
+    ready: [
+      { itemID: 'sword', class: 'sword', lines: [{ stat: 'fight/damage', amount: 2000 }] },
     ],
   });
 });
@@ -192,11 +230,19 @@ test('it reads the titles of the content, and what the avatar can start', async 
       { kind: 'rarity', name: 'rare', title: 'Rare' },
       { kind: 'base', name: 'rusty-sword', title: 'Rusty sword' },
       { kind: 'base', name: 'leather-vest', title: 'Leather vest' },
+      { kind: 'affix', name: 'jagged', title: 'Jagged' },
+      { kind: 'affix', name: 'keen', title: 'Keen' },
+      { kind: 'affix', name: 'sturdy', title: 'Sturdy' },
       { kind: 'counted', name: 'wolf-claw', title: 'Wolf claw' },
     ],
+    stats: [
+      { stat: 'fight/damage', title: 'damage', unit: 'points' },
+      { stat: 'fight/life', title: 'life', unit: 'points' },
+      { stat: 'bleeding/chance', title: 'chance to bleed', unit: 'chance' },
+    ],
     skills: [
-      { skillID: 'weapon', title: 'Swing' },
-      { skillID: 'heavy-swing', title: 'Heavy swing' },
+      { skillID: 'weapon', title: 'Swing', damageMilli: 14_000, attackMs: 1250 },
+      { skillID: 'heavy-swing', title: 'Heavy swing', damageMilli: 30_000, attackMs: 2500 },
     ],
     slots: [
       { slot: 'weapon', title: 'Weapon', takes: ['sword'] },
@@ -234,7 +280,8 @@ test("it reads an open fight's titles and skills, and what the newest version ca
             contentVersion: '0',
             activities: [],
             encounter: { ...content.encounter, archetypes: [] },
-            items: { ...content.items, rarities: [], bases: [] },
+            stats: [],
+            items: { ...content.items, rarities: [], bases: [], affixes: [] },
             counted: [{ name: 'old-claw', title: 'Old claw', trades: true, most: 10 }],
             gear: {
               ...content.gear,
@@ -256,7 +303,8 @@ test("it reads an open fight's titles and skills, and what the newest version ca
     contentVersion: '0',
     activityIDs: ['map-fight'],
     titles: [{ kind: 'counted', name: 'old-claw', title: 'Old claw' }],
-    skills: [{ skillID: 'old-swing', title: 'Old swing' }],
+    stats: [],
+    skills: [{ skillID: 'old-swing', title: 'Old swing', damageMilli: 1, attackMs: 1 }],
     slots: [],
   });
 });

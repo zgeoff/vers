@@ -30,6 +30,7 @@ export interface BaseContent {
 
 export interface AffixContent {
   readonly name: Name;
+  readonly title: string;
   readonly group: Name;
   readonly weight: number;
   readonly fits: ReadonlyArray<ItemClass>;

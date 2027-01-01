@@ -73,14 +73,15 @@ test('it adds nothing when the live content fails on the rules', async () => {
   });
 });
 
-test('it checks content published before it named the slots as the migration leaves it', async () => {
+test('it checks content published before it titled the stats as the migration leaves it', async () => {
   const ctx = setupTest();
   const checked: Array<object> = [];
 
   const live: object = {
     contentVersion: '2',
     counted: [],
-    gear: { slots: [{ class: 'sword', slot: 'weapon' }], startingWeapon: [], skills: [] },
+    items: { affixes: [], bases: [{ lines: [{ stat: 'fight/life', amount: 5000 }] }] },
+    gear: { slots: [], skills: [] },
   };
 
   invariant(isContentDocument(live));
@@ -99,10 +100,9 @@ test('it checks content published before it named the slots as the migration lea
     {
       contentVersion: '2',
       counted: [],
-      gear: {
-        slots: [{ id: 'weapon', title: 'Weapon', takes: ['sword'], emptyLines: [] }],
-        skills: [],
-      },
+      stats: [{ name: 'fight/life', title: 'life', unit: 'points' }],
+      items: { affixes: [], bases: [{ lines: [{ stat: 'fight/life', amount: 5000 }] }] },
+      gear: { slots: [], skills: [] },
     },
   ]);
 });

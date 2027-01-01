@@ -33,6 +33,7 @@ function setupTest() {
     affixes: [
       {
         name: 'jagged',
+        title: 'Jagged',
         group: 'life',
         weight: 1,
         fits: ['sword'],
@@ -40,6 +41,7 @@ function setupTest() {
       },
       {
         name: 'keen',
+        title: 'Keen',
         group: 'damage',
         weight: 1,
         fits: ['sword'],
@@ -99,6 +101,7 @@ test('it takes the new line from today’s content, and the old lines from the i
   const affixes: ItemContent['affixes'] = [
     {
       name: 'jagged',
+      title: 'Jagged',
       group: 'life',
       weight: 1,
       fits: ['sword'],
@@ -168,7 +171,7 @@ test('it crafts an old item by its own group and slots, once its affix and base 
   const content: ItemContent = {
     ...ctx.content,
     bases: [],
-    affixes: [jagged, { ...jagged, name: 'honed', group: 'damage' }],
+    affixes: [jagged, { ...jagged, name: 'honed', title: 'Honed', group: 'damage' }],
     crafts: [
       { ...sharpen, change: { kind: 'add', affixes: ['honed', 'jagged'] } },
       { ...sharpen, name: 'crafting/hone', change: { kind: 'add', affixes: ['honed'] } },
