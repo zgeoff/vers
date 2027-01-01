@@ -33,7 +33,7 @@ function setupTest() {
           return Promise.resolve({ kind: 'signed-in' });
         },
         watch: async function* watch(input) {
-          events.push(`watch ${input.avatarID}`);
+          events.push(`watch ${JSON.stringify(input.avatarID)}`);
 
           yield {
             kind: 'status',

@@ -128,7 +128,6 @@ interface AfterDefeatInput {
 }
 
 interface WatchInput {
-  // a page with no avatar hears the device's status alone
   readonly avatarID: string | null;
 }
 

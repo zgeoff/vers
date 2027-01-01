@@ -102,6 +102,39 @@ test('it shows a page its stage and the hits of the fight that it plays', async 
   });
 });
 
+test('it tells a page that watches no avatar of the status alone', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const host = createOneGameHost(ctx.ports);
+  const page = host.openPage();
+  const items = page.calls.watch({ avatarID: 'a' });
+
+  const watching = new AbortController();
+
+  const hearing = Array.fromAsync(page.calls.watch({ avatarID: null }, watching.signal));
+
+  ctx.run(host);
+
+  await waitForDoing(items, 'idle');
+
+  await page.calls.startStage(ctx.start);
+
+  ctx.advance(5000 + 2600);
+
+  await waitForItem(items, (item) => item.kind === 'frame' && item.hits.length > 0);
+  await waitForItem(items, (item) => item.kind === 'changed');
+
+  watching.abort();
+
+  const heard = await hearing;
+
+  const kinds = new Set(heard.map((item) => item.kind));
+
+  expect(kinds).toStrictEqual(new Set(['status']));
+});
+
 test('it shows the killing blow once the end of the fight is saved, and then the change', async () => {
   const ctx = setupTest();
 
