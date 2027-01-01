@@ -73,6 +73,8 @@ function NodeVisit(props: Readonly<NodeVisitProps>) {
   const hasTold = useRef(false);
   const startRun = useStartRun(avatar);
   const isStarting = startRun.isStarting;
+  const failure = startRun.failure;
+  const hasFailed = failure !== null;
   const lastOutcome = pickRunOutcome(avatar, watched);
   const outcome = lastOutcome?.nodeID === node.id ? lastOutcome : null;
   const hasBegun = hasBeenLive || startRun.hasTried;
@@ -110,15 +112,14 @@ function NodeVisit(props: Readonly<NodeVisitProps>) {
   useEffect(() => {
     const isHere = source.read() === '/explore/current';
 
-    if (isHere && isLive && !isStarting && engagedNodeID !== node.id) {
+    // the run that a refused start left in place isn't the one that the player asked for
+    if (isHere && isLive && !isStarting && !hasFailed && engagedNodeID !== node.id) {
       setEngagedNode(node.id);
 
       // a step back from the fight leads to the map, where the player asked for it
       address.replace('/activity');
     }
-  }, [address, engagedNodeID, isLive, isStarting, node.id, source]);
-
-  const failure = startRun.failure;
+  }, [address, engagedNodeID, hasFailed, isLive, isStarting, node.id, source]);
 
   if (failure) {
     return (

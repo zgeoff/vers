@@ -44,6 +44,15 @@ export function useStartRun(avatar: ShownAvatar): StartRun {
         }
       }
 
+      // A repeat can open its next fight before the page has read the save again.
+      if (answer.kind === 'refused' && answer.reason === 'another-fight-is-open') {
+        const latest = await device.readAvatar({ avatarID: input.avatar.identity.avatarID });
+
+        if (latest && parts.address.read() === path) {
+          answer = await startStage(device, { ...input, avatar: latest });
+        }
+      }
+
       if (answer.kind === 'written') {
         setEngagedNode(null);
       }

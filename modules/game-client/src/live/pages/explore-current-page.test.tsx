@@ -460,6 +460,69 @@ test('it starts the kind that the player picks over the other kind on the same n
   expect(startStage).toHaveBeenCalledTimes(1);
 });
 
+test('it starts over the next fight of a repeat that began just before the tap', async () => {
+  const next = buildMockFightingAvatar({
+    core: {
+      shape: 2,
+      xp: 0,
+      playedMs: 0,
+      openStage: { id: '0_0:1:0', activityID: 'map-fight' },
+    },
+  });
+
+  const readAvatar = mock<DeviceLink['readAvatar']>(() =>
+    Promise.resolve(buildMockFightingAvatar()),
+  );
+
+  const startStage = mock<DeviceLink['startStage']>(() => Promise.resolve({ kind: 'written' }));
+
+  startStage.mockImplementationOnce(() => {
+    readAvatar.mockImplementation(() => Promise.resolve(next));
+
+    return Promise.resolve({ kind: 'refused', reason: 'another-fight-is-open' });
+  });
+
+  const stub = createStubDevice(buildMockFightingAvatar(), { readAvatar, startStage });
+  const game = openGame({ device: stub.device, path: '/explore' });
+
+  const start = await game.findByRole('link', { name: 'Hold out' });
+
+  await userEvent.click(start);
+
+  await waitFor(() => {
+    expect(startStage.mock.calls.map(([call]) => call)).toStrictEqual([
+      {
+        avatarID: 'sage',
+        run: { kind: 'start', activityID: 'map-holdout', nodeID: '0_0' },
+        leavesStageID: '0_0:0:0',
+      },
+      {
+        avatarID: 'sage',
+        run: { kind: 'start', activityID: 'map-holdout', nodeID: '0_0' },
+        leavesStageID: '0_0:1:0',
+      },
+    ]);
+  });
+});
+
+test('it stays to show why it could not start the other kind on a node whose run goes on', async () => {
+  const startStage = mock((_: DeviceInputs['startStage']) =>
+    Promise.resolve({ kind: 'refused', reason: 'no-time-left' } as const),
+  );
+
+  const stub = createStubDevice(buildMockFightingAvatar(), { startStage });
+  const game = openGame({ device: stub.device, path: '/explore' });
+
+  const start = await game.findByRole('link', { name: 'Hold out' });
+
+  await userEvent.click(start);
+
+  const reason = await game.findByText('Progress is paused — reconnect to continue.');
+
+  expect(reason).toBeVisible();
+  expect(game.readPath()).toBe('/explore/current');
+});
+
 test('it starts the run on a retry once the rules that were missing can be fetched', async () => {
   const askForNews = mock(() => Promise.resolve());
 
