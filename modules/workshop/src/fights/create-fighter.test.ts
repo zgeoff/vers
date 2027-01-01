@@ -3,6 +3,7 @@ import type { StageInput } from '@vers/fight';
 import starting from '@vers/play/starting-content.json';
 import * as rules from '@vers/rules';
 import type { ContentDocument, RulesFile } from '@vers/rules';
+import { buildContentSchema } from '@vers/rules/content';
 import { buildContent } from '@vers/rules/fixtures';
 import invariant from 'tiny-invariant';
 import { buildFightSeed } from './build-fight-seed';
@@ -147,6 +148,28 @@ test.each([
     });
   },
 );
+
+test('it plays content that names a registered craft', () => {
+  const ctx = setupTest();
+  const schema = buildContentSchema(['bleeding/chance', 'bleeding/damage'], ['crafting']);
+
+  const sharpen = {
+    name: 'crafting/sharpen',
+    title: 'Sharpen',
+    fits: ['sword'],
+    change: { kind: 'add', affixes: ['jagged'] },
+  };
+
+  const content = schema.parse(
+    { ...ctx.content, items: { ...ctx.content.items, crafts: [sharpen] } },
+    { jitless: true },
+  );
+
+  expect(createFighter(rules, { ...ctx.setup, content })(ctx.seed)).toMatchObject({
+    kind: 'played',
+    xpChange: 45,
+  });
+});
 
 test('it leaves out a drop that needs a mark', () => {
   const ctx = setupTest();

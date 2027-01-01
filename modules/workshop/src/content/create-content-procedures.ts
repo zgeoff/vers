@@ -17,7 +17,10 @@ export function createContentProcedures(parts: WorkshopParts) {
   const loadRules = async (hash: string) => {
     const rules = await parts.loadRulesFile(hash);
 
-    invariant(isRulesFile(rules), 'Expected a rules file with every function of this checkout');
+    invariant(
+      isRulesFile(rules),
+      'The live rules file is older than this checkout. Release the rules first. For a game on this computer, pull its content, delete game.db in its folder, then publish.',
+    );
 
     return rules;
   };
