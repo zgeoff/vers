@@ -1,5 +1,3 @@
-// Copies a reply into one that calls back once its reader has taken the whole body, for a test that
-// waits until the receiver has the reply, however slowly it reads.
 export async function createWatchedReply(reply: Response, onRead: () => void): Promise<Response> {
   const body = await reply.bytes();
 

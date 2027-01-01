@@ -125,6 +125,17 @@ test('it pays a fight once when its proof comes back after later play has landed
   const first = Promise.withResolvers<void>();
   const later = Promise.withResolvers<void>();
   let isHeldRead = false;
+  let unread = 0;
+
+  const watch = (reply: Response, onRead = () => {}) => {
+    unread += 1;
+
+    return createWatchedReply(reply, () => {
+      unread -= 1;
+
+      onRead();
+    });
+  };
 
   await withDevice(
     {
@@ -136,7 +147,7 @@ test('it pays a fight once when its proof comes back after later play has landed
 
         // a second check of the same fight overtakes the first one
         if (known) {
-          return known.clone();
+          return watch(known.clone());
         }
 
         if (proofs.size === 2) {
@@ -150,12 +161,12 @@ test('it pays a fight once when its proof comes back after later play has landed
         if (proofs.size === 2) {
           await first.promise;
 
-          return createWatchedReply(proof, () => {
+          return watch(proof, () => {
             isHeldRead = true;
           });
         }
 
-        return proof;
+        return watch(proof);
       },
     },
     async (world, device) => {
@@ -170,8 +181,8 @@ test('it pays a fight once when its proof comes back after later play has landed
 
       first.resolve();
 
-      // the game acts on a held proof only once it has read it, and a busy host reads it late
-      await until(() => isHeldRead && checked.includes(pickEntry(links, 4).id));
+      // the game acts on a proof only once it has read it, and a busy host reads it late
+      await until(() => isHeldRead && unread === 0 && checked.includes(pickEntry(links, 4).id));
       await waitTurns();
 
       const early = world.settlements.map((row) => row.entryID);
