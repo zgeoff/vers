@@ -86,7 +86,7 @@ export default defineDeployManifest({
       configDir: 'services/features',
 
       // the game refuses a feature that its own list lacks, so its list ships before the feature
-      deployAfter: 'vers-service-game',
+      deployAfter: ['vers-service-game'],
       dockerfile: 'services/Dockerfile',
       exposure: 'flycast',
       trigger: { kind: 'turbo-affected', pkg: '@vers/features' },
@@ -114,8 +114,8 @@ export default defineDeployManifest({
       configDir: 'apps/web',
 
       // the probes below call both services, and a service with a file is down while Fly replaces its
-      // one machine. The features service itself ships after the game.
-      deployAfter: 'vers-service-features',
+      // one machine
+      deployAfter: ['vers-service-game', 'vers-service-features'],
       dockerfile: 'apps/web/Dockerfile',
       exposure: 'public',
 

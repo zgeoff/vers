@@ -66,8 +66,8 @@ export function makeForwarder(targets: Targets, parts: ForwarderParts) {
     const body = request.body ? { body: await request.arrayBuffer() } : {};
     const headers = pickSentHeaders(request.headers);
 
-    // this server's trace continues the caller's
-    const trace = createTraceContext(parts.readTrace() ?? undefined);
+    // this server's own span is the parent, and its trace continues the caller's
+    const trace = parts.readTrace() ?? createTraceContext();
 
     headers.set('traceparent', buildTraceparent(trace));
 

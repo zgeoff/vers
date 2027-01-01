@@ -1,5 +1,5 @@
 import { expect, onTestFinished, test } from 'bun:test';
-import { createTraceContext } from '@vers/trace';
+import { buildTraceparent, createTraceContext } from '@vers/trace';
 import { makeForwarder, makeForwardingMiddleware } from './make-forwarder';
 
 function setupTest() {
@@ -60,15 +60,13 @@ test.each(['game', 'features'])('it forwards only player calls to %s', async (se
 test('it sends a service only the headers that a service reads', async () => {
   const received = Promise.withResolvers<Array<string>>();
 
-  const server = Bun.serve({
-    hostname: '127.0.0.1',
-    port: 0,
-    fetch: (request) => {
-      received.resolve([...request.headers.keys()]);
+  const handleRequest = (request: Request) => {
+    received.resolve([...request.headers.keys()]);
 
-      return new Response();
-    },
-  });
+    return new Response();
+  };
+
+  const server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: handleRequest });
 
   onTestFinished(() => server.stop(true));
 
@@ -101,15 +99,13 @@ test('it sends a service only the headers that a service reads', async () => {
 test("it continues this server's trace in the call to a service", async () => {
   const received = Promise.withResolvers<string | null>();
 
-  const server = Bun.serve({
-    hostname: '127.0.0.1',
-    port: 0,
-    fetch: (request) => {
-      received.resolve(request.headers.get('traceparent'));
+  const handleRequest = (request: Request) => {
+    received.resolve(request.headers.get('traceparent'));
 
-      return new Response();
-    },
-  });
+    return new Response();
+  };
+
+  const server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: handleRequest });
 
   onTestFinished(() => server.stop(true));
 
@@ -124,7 +120,7 @@ test("it continues this server's trace in the call to a service", async () => {
 
   const traceparent = await received.promise;
 
-  expect(traceparent).toContain(trace.traceID);
+  expect(traceparent).toBe(buildTraceparent(trace));
 });
 
 test('it drops the encoding of a compressed reply, whose body it has decoded', async () => {

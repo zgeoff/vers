@@ -14,7 +14,7 @@ export interface DeployTarget {
   // the app runs exactly one machine, which Fly never stops
   readonly alwaysOn?: true;
 
-  readonly deployAfter?: string;
+  readonly deployAfter?: ReadonlyArray<string>;
 
   // the build args that the images job in main.yml bakes into the image, which the env checks count as covered
   readonly buildArgsFromEnv?: ReadonlyArray<string>;
