@@ -39,7 +39,11 @@ export function createContentStore(store: VersionStore, addVersion: AddVersion):
         return conflict;
       }
 
-      const answer = await addVersion({ checkedAgainst, rulesFile: null, content });
+      const answer = await addVersion({
+        checkedAgainst,
+        rulesFile: null,
+        content: { kind: 'published', document: content },
+      });
 
       return match(answer)
         .returnType<PublishAnswer>()

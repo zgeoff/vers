@@ -11,10 +11,11 @@ const peer = { to: 'game', timeoutMs: 40_000 } as const;
 
 type Content = Extract<ContentAnswer, { kind: 'found' }>['content'];
 
-interface ToolsClient extends Pick<ToolCalls, 'content' | 'readRulesFile'> {
+interface ToolsClient extends Pick<ToolCalls, 'content' | 'readReleasedContent' | 'readRulesFile'> {
   readonly addVersion: (
     checkedAgainst: number,
     rulesFile: BuiltRulesFile,
+    content: Content,
   ) => ReturnType<ToolCalls['addVersion']>;
 }
 
@@ -25,28 +26,38 @@ export function createToolsClient(
   const link = createServiceLink(contract.services, peer, options);
   const client: RouterContractClient<typeof contract.services> = createORPCClient(link);
 
+  const parseAnswer = (answer: Awaited<ReturnType<typeof client.readContent>>): ContentAnswer => {
+    if (answer.kind === 'not-found') {
+      return answer;
+    }
+
+    const content = answer.content;
+
+    if (!isContent(content)) {
+      throw new NoReplyError('The game sent content with no contentVersion');
+    }
+
+    return { kind: 'found', content };
+  };
+
   return {
     content: {
       readLive: () => client.readLive(),
       readContent: async (version) => {
         const answer = await client.readContent({ version });
 
-        if (answer.kind === 'not-found') {
-          return answer;
-        }
-
-        const content = answer.content;
-
-        if (!isContent(content)) {
-          throw new NoReplyError('The game sent content with no contentVersion');
-        }
-
-        return { kind: 'found', content };
+        return parseAnswer(answer);
       },
       publishContent: (content, checkedAgainst) =>
         client.publishContent({ content, checkedAgainst }),
     },
     readRulesFile: (hash) => client.readRulesFile({ hash }),
-    addVersion: (checkedAgainst, rulesFile) => client.addVersion({ checkedAgainst, rulesFile }),
+    readReleasedContent: async () => {
+      const answer = await client.readReleasedContent();
+
+      return parseAnswer(answer);
+    },
+    addVersion: (checkedAgainst, rulesFile, content) =>
+      client.addVersion({ checkedAgainst, rulesFile, content }),
   };
 }

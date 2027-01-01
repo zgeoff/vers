@@ -56,7 +56,7 @@ function setupTest() {
         source: `source of ${hash}`,
         results: { shape: 1, lowestAppNumber: 2, chains, lastStates: {} },
       },
-      content: buildContent(),
+      content: { kind: 'released', document: buildContent() },
     }),
     readNumbers() {
       const notHeld = { held_at_ms: null, hold_started_at_ms: null, hold_ended_at_ms: null };
@@ -119,12 +119,36 @@ test('it plays no chains for content alone', async () => {
   const result = await ctx.admission.run({
     checkedAgainst: 1,
     rulesFile: null,
-    content: { ...buildContent(), counted: [] },
+    content: { kind: 'published', document: { ...buildContent(), counted: [] } },
   });
 
   expect([result, ctx.calls.length]).toStrictEqual([
     { kind: 'added', number: 2, contentVersion: '2' },
     1,
+  ]);
+});
+
+test('it remembers the content of a release that changes nothing live', async () => {
+  const ctx = setupTest();
+  const document = { ...buildContent(), drops: [] };
+
+  await ctx.admission.run(ctx.buildImage('first'));
+
+  await ctx.admission.run({
+    checkedAgainst: 1,
+    rulesFile: null,
+    content: { kind: 'published', document },
+  });
+
+  const result = await ctx.admission.run({
+    checkedAgainst: 2,
+    rulesFile: null,
+    content: { kind: 'released', document },
+  });
+
+  expect([result, ctx.store.readReleased()]).toStrictEqual([
+    { kind: 'unchanged', number: 2 },
+    document,
   ]);
 });
 

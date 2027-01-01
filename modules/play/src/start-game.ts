@@ -443,6 +443,13 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
             ? Promise.resolve({ kind: 'found', source: rulesFile.source })
             : Promise.resolve({ kind: 'not-found' });
         },
+        readReleasedContent: () => {
+          const content = store.readReleased();
+
+          return content
+            ? Promise.resolve({ kind: 'found', content })
+            : Promise.resolve({ kind: 'not-found' });
+        },
         addVersion,
         testAccounts: {
           createAvatar: (input) => {

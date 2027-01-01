@@ -9,7 +9,10 @@ type Input = Parameters<AddVersion>[0];
 interface AdmissionParts {
   readonly now: () => number;
   readonly replay: Pick<Replay, 'playChains'>;
-  readonly store: Pick<ReturnType<typeof createVersionStore>, 'readNext' | 'writeVersion'>;
+  readonly store: Pick<
+    ReturnType<typeof createVersionStore>,
+    'readNext' | 'writeReleased' | 'writeVersion'
+  >;
   readonly schedule: (delayMs: number, retry: () => Promise<Answer>) => () => void;
 }
 
@@ -54,6 +57,10 @@ export function createVersionAdmission(parts: AdmissionParts) {
 
   const runCheck = async (input: Input, key: string): Promise<Answer> => {
     const next = parts.store.readNext(input);
+
+    if (next.kind === 'unchanged' && input.content?.kind === 'released') {
+      parts.store.writeReleased(input.content.document);
+    }
 
     if (next.kind !== 'next') {
       return next;

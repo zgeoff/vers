@@ -4903,6 +4903,43 @@
         }
       }
     },
+    "/services/readReleasedContent": {
+      "post": {
+        "operationId": "services.readReleasedContent",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": { "type": "string", "const": "found" },
+                        "content": {
+                          "type": "object",
+                          "propertyNames": { "type": "string" },
+                          "additionalProperties": { "$ref": "#/components/schemas/__schema0" }
+                        }
+                      },
+                      "required": ["kind", "content"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": { "kind": { "type": "string", "const": "not-found" } },
+                      "required": ["kind"],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/services/addVersion": {
       "post": {
         "operationId": "services.addVersion",
@@ -5136,9 +5173,14 @@
                     },
                     "required": ["hash", "source", "results"],
                     "additionalProperties": false
+                  },
+                  "content": {
+                    "type": "object",
+                    "propertyNames": { "type": "string" },
+                    "additionalProperties": { "$ref": "#/components/schemas/__schema0" }
                   }
                 },
-                "required": ["checkedAgainst", "rulesFile"],
+                "required": ["checkedAgainst", "rulesFile", "content"],
                 "additionalProperties": false
               }
             }

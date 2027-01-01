@@ -198,8 +198,7 @@ interface PublicKeys {
   - `operator`, for [the holds](./proving.md#held-avatars),
     [the settled fights](./proving.md#the-cheat-detector), reading a rules file, and reading and
     [publishing content](./workshop.md#publishing);
-  - `release`, for reading content, and for [`addVersion`](./rules-versions.md#the-tables) with no
-    content;
+  - `release`, for reading content, and for [`addVersion`](./rules-versions.md#the-tables);
   - `web`, for making and resetting
     [a test account's avatars](../../architecture/services/auth.md#qa-seeding-route).
 - No service has the keys of `operator` and `release`. Agents and the owner read the operator's from

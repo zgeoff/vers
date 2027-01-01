@@ -1,3 +1,4 @@
+export { mergeContent } from '../versions/merge-content';
 export { areEnemiesAlive } from './are-enemies-alive';
 export { collectPlaces } from './collect-places';
 export { openFight } from './open-fight';

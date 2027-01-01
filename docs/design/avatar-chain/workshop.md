@@ -396,8 +396,9 @@ undo a change, and never overwrites one that the file's author didn't see.
    printed, such as "Content 8". When it shows an older one, check the connection, then stop that
    fight and start another.
 
-Editing the starting content in the repo changes only a game that starts empty. The live game
-changes when you publish.
+To change content together with the rules that it needs, edit the repo's content instead.
+[The next release](./rules-versions.md#content-in-a-release) puts the change into the live content
+and keeps what was published.
 
 ### Publishing
 
@@ -414,8 +415,9 @@ When two publishes meet, [the first one wins](./rules-versions.md#how-a-version-
 - It plays each fight through a start and a close. A refusal by the rules is a failure. So is an
   opening or closing entry that could be over 32 KiB, and so is content with no activities.
 - It refuses [what the items design lists](./items.md#constraints).
-- A release plays the same starts and closes on the live content, with the rules file that it is
-  about to ship. It plays none of the fights behind the figures, and uses no code of the workshop's.
+- A release plays the same starts and closes on the content that the game will have, with the rules
+  file that it is about to ship. It plays none of the fights behind the figures, and uses no code of
+  the workshop's.
 
 ## Commands that stay out
 
