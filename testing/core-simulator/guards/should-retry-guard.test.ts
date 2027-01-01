@@ -35,6 +35,27 @@ test.each([
     retry: false,
   },
   {
+    name: 'keeps a test whose wait for a condition timed out with the guard out',
+    whole: { exitCode: 0, output: ' 1 pass\n 0 fail\n' },
+    patched: {
+      exitCode: 1,
+      output:
+        'error: condition timed out\n      at until (/repo/testing/core-simulator/with-device.ts:83:13)\n(fail) it leaves [1502.40ms]\n\n 0 pass\n 1 fail\n',
+    },
+    failure: null,
+    retry: false,
+  },
+  {
+    name: 'keeps a call that timed out with the guard out',
+    whole: { exitCode: 0, output: ' 1 pass\n 0 fail\n' },
+    patched: {
+      exitCode: 1,
+      output: 'TimeoutError: The call timed out\n(fail) it leaves [40.10ms]\n\n 0 pass\n 1 fail\n',
+    },
+    failure: null,
+    retry: false,
+  },
+  {
     name: 'keeps a run that failed to build with the guard out',
     whole: { exitCode: 0, output: ' 1 pass\n 0 fail\n' },
     patched: { exitCode: 1, output: 'error: Cannot find module\n' },

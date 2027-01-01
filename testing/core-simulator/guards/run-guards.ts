@@ -55,9 +55,7 @@ async function checkGuard(guard: Guard) {
   try {
     return await checkPatchedRuns(guard, whole.run, {
       runPatched: () => runPatched(guard),
-      writeLog: (text) => {
-        console.log(text);
-      },
+      writeLog: console.log,
     });
   } finally {
     await $`git apply --reverse ${patch}`.cwd(copy).quiet();
