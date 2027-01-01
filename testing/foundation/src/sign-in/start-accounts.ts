@@ -40,9 +40,6 @@ export async function startAccounts(gameKey: string) {
   };
 
   const directory = mkdtempSync(join(tmpdir(), 'vers-accounts-'));
-
-  const signingKey = await exportPKCS8(users.privateKey);
-
   const reservation = reservePort();
   const url = `http://127.0.0.1:${reservation.port}`;
 
@@ -61,7 +58,7 @@ export async function startAccounts(gameKey: string) {
         API_IDENTIFIER: 'foundation',
         EMAIL_FROM: 'game@vers.test',
         RESEND_API_KEY: 'unused',
-        JWT_SIGNING_PRIVKEY: signingKey,
+        JWT_SIGNING_PRIVKEY: await exportPKCS8(users.privateKey),
         PLAYER_TOKEN_SIGNING_KEY: player.privateKey,
         YES_SIGNING_KEY: yes.privateKey,
         PUBLIC_KEYS: JSON.stringify({ players: [], yeses: [], services }),
