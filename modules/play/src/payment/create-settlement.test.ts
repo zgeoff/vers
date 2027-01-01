@@ -383,26 +383,28 @@ test('it rolls back mint and XP on report failure, then pays once across restart
 
   await admission.run(ctx.image);
 
-  for (const [, delays] of schedules) {
-    for (const delay of delays) {
-      const reply = send();
+  const expected = schedules.flatMap(([, delays]) =>
+    delays.map((retryAfterMs) => ({
+      lastStoredID: null,
+      outcome: { kind: 'wait', reason: 'version-not-known-yet', retryAfterMs },
+    })),
+  );
 
-      expect(reply.lastStoredID).toBeNull();
+  const replies: Array<unknown> = [];
 
-      expect(reply.outcome).toStrictEqual({
-        kind: 'wait',
-        reason: 'version-not-known-yet',
-        retryAfterMs: delay,
-      });
+  while (replies.length < expected.length) {
+    const reply = send();
 
-      const retry = ctx.retries.shift();
+    replies.push({ lastStoredID: reply.lastStoredID, outcome: reply.outcome });
 
-      assert.ok(retry);
+    const retry = ctx.retries.shift();
 
-      await retry();
-    }
+    assert.ok(retry);
+
+    await retry();
   }
 
+  expect(replies).toStrictEqual(expected);
   expect(send().outcome.kind).toBe('landed');
   expect(send().lastStoredID).toBe(close.id);
 

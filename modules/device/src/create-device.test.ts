@@ -857,7 +857,7 @@ test('it asks for new content again within seconds when the call after a deliver
 
       // a wait of a few seconds passes at once here, and a longer one never does
       schedule: (run, delayMs) => {
-        const timer = delayMs < 60_000 ? setTimeout(run, 0) : undefined;
+        const timer = delayMs <= 5000 ? setTimeout(run, 0) : undefined;
 
         return () => {
           clearTimeout(timer);
