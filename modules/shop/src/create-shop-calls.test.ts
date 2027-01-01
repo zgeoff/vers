@@ -120,7 +120,7 @@ test('it lists only free priced gear', async () => {
   const ctx = setupTest();
 
   ctx.gear.push(
-    { kind: 'free', item: { ...ctx.item, id: 'mail', class: 'body-armour' } },
+    { kind: 'free', item: { ...ctx.item, id: 'mail', class: 'body-armour', rarity: 'rare' } },
     {
       kind: 'held',
       item: { ...ctx.item, id: 'held' },
@@ -135,7 +135,7 @@ test('it lists only free priced gear', async () => {
   expect(page).toStrictEqual({
     offers: [
       { itemID: 'blade', base: 'iron', price: 20 },
-      { itemID: 'mail', base: 'iron', price: 15 },
+      { itemID: 'mail', base: 'iron', price: 75 },
     ],
     nextID: null,
   });
@@ -310,4 +310,17 @@ test('it recovers a request that never arrived without using the old signature',
   expect(reopened).toStrictEqual(first);
   expect(ctx.batches.at(-1)?.consents).toStrictEqual([]);
   expect(ctx.state.paid).toBeFalse();
+});
+
+test('it asks for the price of a rare item when it sells one', async () => {
+  const ctx = setupTest();
+
+  ctx.item.rarity = 'rare';
+
+  const asked = await ctx.sell(null);
+
+  expect(asked).toMatchObject({
+    kind: 'needs-yes',
+    ask: { moves: [{}, { goods: { counts: [{ name: 'gold', amount: 100 }] } }] },
+  });
 });

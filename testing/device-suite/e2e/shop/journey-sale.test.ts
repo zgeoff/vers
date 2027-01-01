@@ -63,6 +63,12 @@ test('it sells a sword once the player agrees, and the gold is there after a rel
   await ctx.winSword();
   await ctx.page.getByRole('link', { name: 'Shop' }).click();
 
+  const offer = ctx.page.getByRole('listitem').filter({ hasText: /sword/iu }).first();
+
+  const offered = await offer.getByText(/^\d+ gold$/u).textContent();
+
+  const price = Number(offered?.replace(' gold', ''));
+
   await ctx.page
     .getByRole('button', { name: /^Sell .*sword/iu })
     .first()
@@ -83,14 +89,15 @@ test('it sells a sword once the player agrees, and the gold is there after a rel
     .first()
     .click();
 
-  await dialog.getByRole('region', { name: 'Sage gets' }).getByText('20 Gold').waitFor();
+  await dialog.getByRole('region', { name: 'Sage gets' }).getByText(`${price} Gold`).waitFor();
   await dialog.getByRole('button', { name: 'Agree' }).click();
-  await ctx.page.getByText(/^Sold .* for 20 gold\.$/u).waitFor();
-  await ctx.page.goto(new URL('/play/stash', ctx.world.url).href);
+  await ctx.page.getByText(`for ${price} gold.`).waitFor();
 
   const gold = ctx.page.locator('dl > div', { hasText: 'Gold' }).locator('dd');
 
-  await gold.filter({ hasText: /^20$/u }).waitFor();
+  await gold.getByText(String(price), { exact: true }).waitFor();
+  await ctx.page.goto(new URL('/play/stash', ctx.world.url).href);
+  await gold.getByText(String(price), { exact: true }).waitFor();
 
   expect(ctx.faults).toStrictEqual([]);
 });
@@ -115,4 +122,35 @@ test('it refuses a sword that the avatar wears, and asks nothing', async () => {
 
   expect(questions).toBe(0);
   expect(gold).toBe(0);
+});
+
+test('it keeps the message above the buttons when the list scrolls', async () => {
+  const ctx = await setupTest();
+
+  await ctx.winSword();
+  await ctx.page.getByRole('link', { name: 'Shop' }).click();
+
+  const button = ctx.page.getByRole('button', { name: /^Sell .*sword/iu }).first();
+
+  await button.click();
+
+  const dialog = ctx.page.getByRole('dialog', { name: 'Shop: do you agree?' });
+
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+
+  const message = ctx.page.getByText(/^You kept/u);
+
+  await message.waitFor();
+
+  const covering = await button.evaluate((element) => {
+    // the drops decide how long the list is, so this makes room to scroll any button to the top
+    element.closest('ul')?.style.setProperty('padding-bottom', '200vh');
+    element.scrollIntoView({ block: 'start' });
+
+    const box = element.getBoundingClientRect();
+
+    return document.elementFromPoint(box.x + box.width / 2, box.y + 4)?.textContent;
+  });
+
+  expect(covering).toStartWith('You kept');
 });

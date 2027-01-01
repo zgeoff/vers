@@ -89,7 +89,7 @@ export const createShop = ({ ledger }: FeatureDeps): Feature<'shop', ShopRow, ty
       }
       if (yes === null) {
         const [item] = await ledger.readItems([itemID]);
-        const price = item === undefined ? undefined : prices[item.class];
+        const price = item === undefined ? undefined : pickPrice(prices, item);
         if (price === undefined) return { kind: 'not-wanted' };
         player.rows.update(itemID, (saved) => saved ?? { price });
       }
@@ -118,6 +118,7 @@ function buildSale(avatarID: AvatarID, itemID: ItemID, price: number): Ask {
 }
 ```
 
+- Price an item by its class, and pay more for a rarer one.
 - The shop can pay all players together up to 1,000,000 gold a day.
 - List priced, free items at the saved offer or, for a first sale, the current price. On a full
   page, return the last item ID read as `nextID`. Otherwise return null.
@@ -131,6 +132,7 @@ answers `done` again, even when a restore has lost its offer.
 
 - List each offer as the stash shows the item, with its rarity, its lines, its mark and its price.
   Read the offers again each time that the player's goods change.
+- Above the offers, show how much gold the player has.
 - Refuse an item that the avatar wears or keeps ready offline before you call `sell`, and say how to
   free it. The ledger refuses it too, but only once the player has agreed.
 - When no reply to a sale comes, offer the player a button that calls `sell` again for the same
@@ -416,20 +418,20 @@ the feature's row. A feature that holds items also releases each hold whose term
 
 ## Tests
 
-| Case                                                                | What must hold                                             |
-| ------------------------------------------------------------------- | ---------------------------------------------------------- |
-| The shop buys a drop, online and offline                            | One item is burnt, 20 gold is paid, and the rows are equal |
-| A sale reply is lost. A second tab asks after a price change        | Retry returns the first answer without paying again        |
-| A yes for another item, another price or another feature            | `needs-yes`, and nothing moves                             |
-| The day's gold runs out in the middle of two sales                  | The second is refused, and its item stays                  |
-| The features service is killed before and after the ledger's answer | One sale, once the screen sends it again                   |
-| A player names an avatar of another account                         | `no-such-avatar`, and the feature never ran                |
-| A new feature takes a removed one's name                            | Its first batch pays                                       |
-| A row in an old shape                                               | The call throws, and changes nothing                       |
-| A feature loops for ever on one report                              | Fights are paid, and an agent is told                      |
-| Remove the market with an open hold. Lose the first release reply   | The hold ends and the seller can use the item again        |
-| Buy a listing after its time, with the loop stopped                 | The sale is refused                                        |
-| Move the clock past a listing's time, then restart the service      | The listing ends once, and the seller can wear the item    |
+| Case                                                                | What must hold                                               |
+| ------------------------------------------------------------------- | ------------------------------------------------------------ |
+| The shop buys a drop, online and offline                            | One item is burnt, its price is paid, and the rows are equal |
+| A sale reply is lost. A second tab asks after a price change        | Retry returns the first answer without paying again          |
+| A yes for another item, another price or another feature            | `needs-yes`, and nothing moves                               |
+| The day's gold runs out in the middle of two sales                  | The second is refused, and its item stays                    |
+| The features service is killed before and after the ledger's answer | One sale, once the screen sends it again                     |
+| A player names an avatar of another account                         | `no-such-avatar`, and the feature never ran                  |
+| A new feature takes a removed one's name                            | Its first batch pays                                         |
+| A row in an old shape                                               | The call throws, and changes nothing                         |
+| A feature loops for ever on one report                              | Fights are paid, and an agent is told                        |
+| Remove the market with an open hold. Lose the first release reply   | The hold ends and the seller can use the item again          |
+| Buy a listing after its time, with the loop stopped                 | The sale is refused                                          |
+| Move the clock past a listing's time, then restart the service      | The listing ends once, and the seller can wear the item      |
 
 These must fail the type check: a feature that has another's ID, a call that its contract lacks, a
 figure under another feature's name, `listGear` on `ledger`, and an `onReport` that waits.
