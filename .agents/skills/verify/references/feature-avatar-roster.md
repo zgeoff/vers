@@ -1,8 +1,8 @@
 # avatar-roster
 
-A player keeps several avatars and plays as one at a time. The roster lists them, adds one in either
-economy mode, and switches the active one. Each device remembers its own choice, so another device
-asks again.
+A player keeps several avatars and plays as one at a time. On the roster, the player sees them all,
+adds one in either economy mode, and switches the active one. Each device remembers its own choice,
+so the player chooses again on another device.
 
 ## Sub-features
 
@@ -18,13 +18,13 @@ asks again.
 ## How a user reaches it
 
 - The `Switch avatar (<name>)` link in the game's navigation opens the roster.
-- The `+ Create avatar` link on the roster. An account with no avatar opens on the form.
+- The `+ Create avatar` link on the roster. With no avatar on the account, you land on the form.
 - The `Avatar` link in the game's navigation opens the avatar screen.
 
 ## How to drive it
 
-Sign up first, as the [signup map](feature-signup.md) says, and make an avatar such as `Wvheron`.
-Add a second one in the other mode:
+Sign up first, as in the [signup map](feature-signup.md), and make an avatar such as `Wvheron`. Add
+a second one in the other mode:
 
 ```wringer
 bun verify browser goto /play/avatars
@@ -47,4 +47,4 @@ bun verify action query-file --service game --query "select name, way, level, xp
 
 - The roster's card for the active avatar has `Active` at the end of its button name.
 - The avatar screen counts XP from fights that the game hasn't paid yet. The `xp` column holds only
-  what it has paid. See [fight](feature-fight.md).
+  what the game has paid. See [fight](feature-fight.md).

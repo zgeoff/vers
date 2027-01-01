@@ -1,8 +1,8 @@
 # signup
 
 A new player signs up with an email address, types the 6-character code from the welcome email, and
-fills in a profile. The player is then signed in, and `/play` asks for a first avatar. Every other
-feature plays as the account this one makes.
+fills in a profile. The player is then signed in, and `/play` asks for a first avatar. Use the
+account this one makes for each feature that needs a login.
 
 ## Sub-features
 
@@ -69,13 +69,13 @@ bun verify action query-file --service game --query "select account_id, name, wa
 
 ## Gotchas
 
-- A taken email address still moves on to `/verify-otp`, and gets an email that says the account
-  exists, with no code, so `read-email` times out. Pick another name.
-- A Signup click within 1.5 s of `browser goto` lands inside the form's window, as the conventions
-  say. Click it again.
+- When the email address is taken, you still reach `/verify-otp`, and the email has no code, only a
+  note that the account exists, so `read-email` times out. Pick another name.
+- The form refuses a Signup click within 1.5 s of `browser goto`, as in the conventions. Click it
+  again.
 - The terms `browser check` takes about 15 s and then succeeds, because a styled box covers the
   input, and the check waits out its timeout before it clicks the input itself.
 - `read-email` reads the last email to the address. After a second Signup click, it waits for the
   new email, and the older code no longer works.
-- An avatar name with a digit or a space stays on the form, and marks the Name field invalid with a
-  message under it.
+- With a digit or a space in the avatar name, you stay on the form, and it marks the Name field
+  invalid with a message under it.

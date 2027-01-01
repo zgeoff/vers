@@ -78,31 +78,33 @@ These hold for every feature, so keep them here and out of each map. The help ma
 <!-- repo: conventions -->
 
 - To check [workshop fights](references/feature-workshop-fights.md), run
-  `bun verify use --target workshop`, then start a local verification run with `bun verify attach`.
-  Run the workshop CLI in your worktree with `bun verify exec`. You need no browser, service or
-  secret. End the run with `bun verify detach`. Never publish game content during a check. Keep the
-  evidence files local. Include the verdict when you report the check in a PR.
+  `bun verify use --target workshop`, then start the run with `bun verify attach`. On this target,
+  `attach` connects to nothing, and `bun verify exec` runs the workshop CLI from your worktree with
+  your edits. You need no browser, service or secret. End the run with `bun verify detach`. Never
+  publish game content during a check. `bun verify publish` puts the verdict in the PR, and leaves
+  this target's evidence files on your machine.
 - Check a web change on `local`. Run `bun verify use --target local`, then `bun verify up` to start
   the five services, the web server and an email stub. The game is at `/play`.
-- Check a change to the original game, which is the site's pages outside `/play` and the account
-  pages, with its tests in `apps/web/e2e/`. No target runs its services, so those pages show
-  "Something went wrong".
-- `prod` is the deployed game at versidle.com, read-only: run `bun verify use --target prod`, then
-  `bun verify attach`, and drive only the landing page there. Its `doctor` check `served-build`
-  fails while main holds web app changes that versidle.com doesn't serve yet. Wait for the `Main`
-  workflow run of that merge, run `git fetch origin main`, and run `doctor` again.
+- Check a change to the original game with its tests in `apps/web/e2e/`. Its pages are the game
+  screens outside `/play`, such as `/respite` and `/explore`. No target runs its services, so on
+  `local` those pages show "Something went wrong".
+- `prod` is the deployed game at versidle.com, and it is read-only. Run
+  `bun verify use --target prod`, then `bun verify attach`, and drive only the landing page there.
+  Its `doctor` check `served-build` fails while main holds web app changes that versidle.com doesn't
+  serve yet. Wait for the `Main` workflow run of that merge, run `git fetch origin main`, and run
+  `doctor` again.
 - Before the first run on `local` or `prod`, install Chromium with `bun run verify:install-browser`.
 - Each `bun verify up` starts with empty files and a signed-out browser. Drive the
   [landing page](references/feature-landing-page.md) first, while no one is signed in. Then sign up,
-  as the [signup map](references/feature-signup.md) says, and play every other feature as that
+  as in the [signup map](references/feature-signup.md), and play every other feature as that
   account.
 - Name the account `wv-<name>@qa.versidle.com`, with a name of 3 to 6 lowercase letters, such as
   `wv-heron@qa.versidle.com`. An avatar name takes 3 to 16 letters and nothing else, such as
   `Wvheron`.
 - Read what the game stored with `action query-file`, which opens one service's SQLite file to read.
   List its tables with `select name from sqlite_master where type = 'table'`.
-- Find a page element by its role and accessible name, by `--label`, or by `--text` it shows. A
-  hidden checkbox, such as "Agree to terms", ticks with `browser check --label`.
+- Find a page element by its role and accessible name, by `--label`, or by `--text` it shows. Tick a
+  hidden checkbox, such as "Agree to terms", with `browser check --label`.
 - A form refuses a send within 1.5 s of its page loading, and shows "Something went wrong". Click
   its button again.
 - A click returns before the page moves, so its `data.url` can name the old page. Wait for the next

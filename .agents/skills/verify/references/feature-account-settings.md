@@ -13,9 +13,10 @@ A signed-in player changes the account's email address or its password, each on 
 - Step-up: on an account with 2FA, each change first asks for an authenticator code. Can't be
   driven: no command makes an authenticator code, so drive the changes on an account without 2FA.
 - Enable 2FA: `/account/2fa/verify` shows a QR code and an `otpauth://` URI with a copy icon, and
-  asks for an authenticator code. When the browser refuses the clipboard, a message under the URI
-  asks you to copy it yourself, and it goes when you copy again. Can't be driven: no command makes
-  an authenticator code, clicks the copy icon, which has no role or name, or refuses the clipboard.
+  asks for an authenticator code. When the browser refuses the clipboard, you see a message under
+  the URI to copy the URI yourself, and the message goes when you copy again. Can't be driven: no
+  command makes an authenticator code, clicks the copy icon, which has no role or name, or refuses
+  the clipboard.
 - Failed send: when "Change email" or "Change password" can't reach the server, the form shows an
   error above the submit button, and you can send it again.
 - Settings tabs: Game, Audio and Interface are placeholders, with nothing to drive.
@@ -26,7 +27,7 @@ A signed-in player changes the account's email address or its password, each on 
 
 ## How to drive it
 
-Sign up first, as the [signup map](feature-signup.md) says, and open the change:
+Sign up first, as in the [signup map](feature-signup.md), and open the change:
 
 ```wringer
 bun verify browser goto /account/change-email
@@ -45,8 +46,8 @@ stays the same when the email changes:
 bun verify action query-file --service accounts --query "select id, email, updated_at_ms from accounts_users where username = 'wv_heron'"
 ```
 
-Then log out and log in, as the [sign-in map](feature-sign-in.md) says, with the new email or
-password. After a password change, check that the old password fails.
+Then log out, and log in with the new email or password, as in the
+[sign-in map](feature-sign-in.md). After a password change, check that the old password fails.
 
 To see a failed send, use the `local` target, the only one `set-network` runs on. Open the change
 and fill in the form. Then cut the network, and send the form:
@@ -58,7 +59,7 @@ bun verify browser snapshot --until-text "Something went wrong"
 bun verify action set-network --network online
 ```
 
-The snapshot shows the error. With the network back, click the button again to send the form.
+With the network back, click the button again to send the form.
 
 ## Gotchas
 

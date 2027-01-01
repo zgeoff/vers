@@ -21,7 +21,7 @@ session of its own, which ends the browser's session.
 
 ## How to drive it
 
-Sign up first, as the [signup map](feature-signup.md) says. The link names the address that the
+Sign up first, as in the [signup map](feature-signup.md). The link holds the address that the
 browser goes back to. Use the port of the run's web app, which `bun verify status` prints in
 `endpoints.web`. The challenge below matches a verifier of 43 letters `v`. Open the link with
 `bun verify browser goto "/app-sign-in?challenge=7w_YNF9DSfIdPf_pRjSq646_kPr-2-o9NAl16JGghdM&redirectAddress=http%3A%2F%2F127.0.0.1%3A<port>%2Fback&state=ssssssssssssssssssssss"`,

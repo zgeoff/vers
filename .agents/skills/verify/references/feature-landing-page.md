@@ -49,7 +49,7 @@ own, so the service's error sits under `data.json.json`.
 
 ## Gotchas
 
-- On `prod`, `http request` refuses every write but the anonymous `getAvatars` call above, which the
-  target allows because it writes nothing.
+- On `prod`, the only POST that `http request` sends is the anonymous `getAvatars` call above,
+  because it only reads. The target refuses every other POST.
 - `browser goto /` returns before the page's network is idle, so it can miss a console error that a
   late request raises. Load the page with `load-page` when you check for errors.

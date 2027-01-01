@@ -21,7 +21,7 @@ it does any [fight](feature-fight.md).
 
 ## How to drive it
 
-Start a fight, as the [fight map](feature-fight.md) says, and leave the run going. Then cut the
+Start a fight, as in the [fight map](feature-fight.md), and leave the run going. Then cut the
 network, and wait for a fight to end:
 
 ```wringer

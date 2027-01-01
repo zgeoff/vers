@@ -1,13 +1,14 @@
 # device-takeover
 
-A player plays on one device at a time. A login on a second device while the first one is signed in
-says "You are logged in elsewhere", and Confirm ends the first device's session. When the player
-picks an avatar on the second device, its game moves there. The first device then stops playing, and
-says what was lost.
+A player plays on one device at a time. When the player logs in on a second device while the first
+one is signed in, the page says "You are logged in elsewhere", and Confirm ends the first device's
+session. When the player picks an avatar on the second device, play moves to that device. The first
+device then stops playing, and shows what was lost.
 
 ## Sub-features
 
-- Takeover prompt: a login while another device holds a session asks to take over, with Confirm.
+- Takeover prompt: a login while another device holds a session shows a prompt to take over, with
+  Confirm.
 - Choice of avatar: the second device asks which avatar to play as.
 - First device stops: it shows the "Playing on another device" dialog, which counts any play that it
   never sent, and then offers "Play here".
@@ -17,13 +18,13 @@ says what was lost.
 
 ## How a user reaches it
 
-- Log in on another device while an avatar fights, as the [sign-in map](feature-sign-in.md) says.
+- Log in on another device while an avatar fights, as in the [sign-in map](feature-sign-in.md).
 
 ## How to drive it
 
-Drive this feature last, because it signs the browser out. Start a fight, as the
-[fight map](feature-fight.md) says. Then sign in on the second device, which opens `/play`, and pick
-the avatar there by its card's whole name:
+Drive this feature last, because it signs the browser out. Start a fight, as in the
+[fight map](feature-fight.md). Then sign in on the second device, which opens `/play`, and pick the
+avatar there by its card's whole name:
 
 ```wringer
 bun verify action second-device-sign-in --email wv-heron@qa.versidle.com --password Verify-pass-123

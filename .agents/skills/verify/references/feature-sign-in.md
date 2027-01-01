@@ -15,7 +15,7 @@ and resets a forgotten password from a link in an email.
 - Reset password: the link's page takes a new password twice, and the new password logs in.
 - Two-factor login: an account with 2FA asks for an authenticator code after the password. Can't be
   driven: no command makes an authenticator code.
-- Signed in elsewhere: a login while another device plays asks to take over. See
+- Signed in elsewhere: a login while another device plays shows a prompt to take over. See
   [device-takeover](feature-device-takeover.md).
 
 ## How a user reaches it
@@ -26,7 +26,7 @@ and resets a forgotten password from a link in an email.
 
 ## How to drive it
 
-Sign up first, as the [signup map](feature-signup.md) says. Log out, then log in:
+Sign up first, as in the [signup map](feature-signup.md). Log out, then log in:
 
 ```wringer
 bun verify browser goto /play/settings
