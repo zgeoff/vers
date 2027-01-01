@@ -21,6 +21,7 @@ function setupTest() {
 
   return [
     { activities: [...activities, ...activities] },
+    { activities: [{ ...activities[0], title: '' }] },
     { activities: [{ ...activities[0], maximumMs: 7_200_001 }] },
     { activities: [{ ...activities[0], encounter: { kind: 'other' } }] },
     ...[
@@ -155,6 +156,33 @@ test.each(setupTest())('it refuses invalid content %j', (change) => {
   expect(buildContentSchema([], []).safeParse({ ...buildContent(), ...change }).success).toBe(
     false,
   );
+});
+
+test.each([
+  [[{ id: 'flame', title: 'Flame', kind: 'debuff' }], true],
+  [[], false],
+  [[{ id: 'flame', title: '', kind: 'debuff' }], false],
+  [[{ id: 'flame', title: 'Flame', kind: 'other' }], false],
+  [
+    [
+      { id: 'flame', title: 'Flame', kind: 'debuff' },
+      { id: 'flame', title: 'Fire', kind: 'buff' },
+    ],
+    false,
+  ],
+  [
+    [
+      { id: 'flame', title: 'Flame', kind: 'debuff' },
+      { id: 'missing', title: 'Missing', kind: 'buff' },
+    ],
+    false,
+  ],
+])('it checks the titles of the effects %j', (effects, expected) => {
+  const content = buildContent();
+  const stats = [...content.stats, { name: 'flame/power', title: 'flame', unit: 'points' }];
+  const schema = buildContentSchema(['flame/power'], []);
+
+  expect(schema.safeParse({ ...content, stats, effects }).success).toBe(expected);
 });
 
 test('it keeps the slot of a class whose last base is gone', () => {

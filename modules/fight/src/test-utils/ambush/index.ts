@@ -35,6 +35,7 @@ export function createAmbush() {
     },
     formatProgress: (definition, state) =>
       state === 'sprung' ? 'Ambushed' : `An ambush waits for ${definition.afterMs} ms`,
+    formatWin: () => 'The ambush failed',
   });
 }
 

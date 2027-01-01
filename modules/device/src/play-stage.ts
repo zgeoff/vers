@@ -156,6 +156,7 @@ export async function playStage(
       avatarID: id,
       openEntryID: open.entryID,
       stageID: stage.id,
+      activityID: stage.activityID,
       closeID: null,
       fight,
       moments,

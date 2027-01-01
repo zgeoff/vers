@@ -16,6 +16,12 @@ export function buildMockFightingAvatar(overrides: Partial<ShownAvatar['play']> 
           goodForMs: 1000,
         },
       },
+      core: {
+        shape: 2,
+        xp: 0,
+        playedMs: 0,
+        openStage: { id: '0_0:0:0', activityID: 'map-fight' },
+      },
       plan: {
         number: 1,
         afterDefeat: 'stop',

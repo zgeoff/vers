@@ -12,13 +12,15 @@ export function buildMockFrame(overrides: FrameOverrides = {}): FrameItem {
   return {
     kind: 'frame',
     stageID: '0_0:0:0',
+    activityID: 'map-fight',
     end: 'running',
+    cause: item.end === 'defeated' ? 'death' : null,
     closeID: null,
     hits: [],
     ...item,
     frame: {
       atMs: 1000,
-      encounter: { progress: '0 of 2 waves cleared' },
+      encounter: { progress: '0 of 2 waves cleared', enemiesLeft: 4, win: null },
       fighters: [
         buildMockFighter(),
         buildMockFighter({

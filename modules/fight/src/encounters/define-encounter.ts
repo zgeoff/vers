@@ -62,6 +62,7 @@ export function defineEncounter<
           };
         },
         formatProgress: (now) => encounter.formatProgress(definition, state, now),
+        formatWin: () => encounter.formatWin(definition),
       };
     },
   };

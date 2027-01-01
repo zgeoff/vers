@@ -21,7 +21,7 @@ export function pickContentLines(path: string, source: string, names: ReadonlyAr
 // `bleeding/chance`, then what refers by name to an entry that went.
 export function dropContent(value: unknown, names: ReadonlyArray<string>): unknown {
   let gone: Array<string> = [];
-  let kept = value;
+  let kept = dropTitledEffects(value, names);
 
   do {
     const sought = gone;
@@ -31,6 +31,24 @@ export function dropContent(value: unknown, names: ReadonlyArray<string>): unkno
   } while (gone.length > 0);
 
   return kept;
+}
+
+// An effect's title goes with it. Only this list holds an effect's own name, so a skill or an enemy
+// that happens to share the name stays.
+function dropTitledEffects(value: unknown, names: ReadonlyArray<string>): unknown {
+  if (!isRecord(value) || !Array.isArray(value['effects'])) {
+    return value;
+  }
+
+  const effects: Array<unknown> = value['effects'];
+
+  return {
+    ...value,
+    effects: effects.filter(
+      (effect) =>
+        !(isRecord(effect) && typeof effect['id'] === 'string' && names.includes(effect['id'])),
+    ),
+  };
 }
 
 type IsGone = (text: string) => boolean;

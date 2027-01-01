@@ -7,10 +7,14 @@ import type { ShownContent } from './types';
 export function buildShownContent(content: ContentDocument, next: ContentDocument): ShownContent {
   const titles = buildTitles(content);
   const stats = content.stats;
+  const effects = content.effects;
 
   return {
     contentVersion: content.contentVersion,
-    activityIDs: next.activities.map((activity) => activity.id),
+    activities: next.activities.map((activity) => ({
+      activityID: activity.id,
+      title: activity.title,
+    })),
     titles: [
       ...titles,
       ...buildTitles(next).filter(
@@ -21,6 +25,10 @@ export function buildShownContent(content: ContentDocument, next: ContentDocumen
       ...stats,
       ...next.stats.filter((added) => !stats.some((known) => known.name === added.name)),
     ].map((stat) => ({ stat: stat.name, title: stat.title, unit: stat.unit })),
+    effects: [
+      ...effects,
+      ...next.effects.filter((added) => !effects.some((known) => known.id === added.id)),
+    ].map((effect) => ({ effectID: effect.id, title: effect.title, kind: effect.kind })),
     skills: content.gear.skills.map((skill) => ({
       skillID: skill.id,
       title: skill.title,

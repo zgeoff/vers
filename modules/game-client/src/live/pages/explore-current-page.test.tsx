@@ -19,7 +19,7 @@ test('it starts a run on the node and takes the player to the fight, with no ste
   const stub = createStubDevice(buildMockAvatar(), { startStage });
   const game = openGame({ device: stub.device, path: '/explore' });
 
-  const start = await game.findByRole('link', { name: 'Click to start' });
+  const start = await game.findByRole('link', { name: 'Clear the waves' });
 
   await userEvent.click(start);
 
@@ -46,7 +46,7 @@ test('it tells of each node that the player opens, and of one whose run goes on 
   const stub = createStubDevice(buildMockFightingAvatar());
   const game = openGame({ device: stub.device, path: '/explore' });
 
-  const start = await game.findByRole('link', { name: 'Click to start' });
+  const start = await game.findByRole('link', { name: 'Clear the waves' });
 
   await userEvent.click(start);
 
@@ -68,7 +68,7 @@ test('it tells of an opened node once, and of no fight, when the device refuses 
   const stub = createStubDevice(buildMockAvatar(), { startStage });
   const game = openGame({ device: stub.device, path: '/explore' });
 
-  const start = await game.findByRole('link', { name: 'Click to start' });
+  const start = await game.findByRole('link', { name: 'Clear the waves' });
 
   await userEvent.click(start);
 
@@ -100,7 +100,7 @@ test('it starts a run again on the node that the player just left', async () => 
 
   stub.writeSave(buildMockAvatar());
 
-  const start = await game.findByRole('link', { name: 'Click to start' });
+  const start = await game.findByRole('link', { name: 'Clear the waves' });
 
   await userEvent.click(start);
 
@@ -117,11 +117,11 @@ test('it starts nothing on a step back to where the player asked for a fight', a
   const stub = createStubDevice(buildMockAvatar(), { startStage });
   const game = openGame({ device: stub.device, path: '/explore' });
 
-  const start = await game.findByRole('link', { name: 'Click to start' });
+  const start = await game.findByRole('link', { name: 'Clear the waves' });
 
   await userEvent.click(start);
   await userEvent.click(game.getByRole('link', { name: 'Explore' }));
-  await game.findByRole('link', { name: 'Click to start' });
+  await game.findByRole('link', { name: 'Clear the waves' });
 
   startStage.mockClear();
   game.goBack();
@@ -141,7 +141,7 @@ test('it starts the fight that was asked for during a catch-up once play has cau
   const stub = createStubDevice(buildMockAvatar(), { startStage });
   const game = openGame({ device: stub.device, path: '/explore' });
 
-  const start = await game.findByRole('link', { name: 'Click to start' });
+  const start = await game.findByRole('link', { name: 'Clear the waves' });
 
   stub.send({
     kind: 'status',
@@ -187,7 +187,7 @@ test('it starts nothing on another node that the player picks while a start wait
   const stub = createStubDevice(buildMockAvatar(), { startStage });
   const game = openGame({ device: stub.device, path: '/explore' });
 
-  const start = await game.findByRole('link', { name: 'Click to start' });
+  const start = await game.findByRole('link', { name: 'Clear the waves' });
 
   stub.send({
     kind: 'status',
@@ -233,7 +233,7 @@ test('it starts nothing on a step back after the player left a start that waited
   const stub = createStubDevice(buildMockAvatar(), { startStage });
   const game = openGame({ device: stub.device, path: '/explore' });
 
-  const start = await game.findByRole('link', { name: 'Click to start' });
+  const start = await game.findByRole('link', { name: 'Clear the waves' });
 
   stub.send({
     kind: 'status',
@@ -249,7 +249,7 @@ test('it starts nothing on a step back after the player left a start that waited
   await game.findByText(/^Catching up/u);
   await userEvent.click(start);
   await userEvent.click(game.getByRole('link', { name: 'Explore' }));
-  await game.findByRole('link', { name: 'Click to start' });
+  await game.findByRole('link', { name: 'Clear the waves' });
 
   stub.send({
     kind: 'status',
@@ -279,7 +279,7 @@ test('it starts nothing while the screen that the player left still shows', asyn
   const stub = createStubDevice(buildMockAvatar(), { startStage });
   const game = openGame({ device: stub.device, path: '/explore' });
 
-  const start = await game.findByRole('link', { name: 'Click to start' });
+  const start = await game.findByRole('link', { name: 'Clear the waves' });
 
   stub.send({
     kind: 'status',
@@ -332,7 +332,7 @@ test('it never takes a player who has gone to another screen to the fight', asyn
   const stub = createStubDevice(buildMockFightingAvatar());
   const game = openGame({ device: stub.device, path: '/explore' });
 
-  const start = await game.findByRole('link', { name: 'Click to start' });
+  const start = await game.findByRole('link', { name: 'Clear the waves' });
 
   stub.send({
     kind: 'status',
@@ -402,7 +402,7 @@ test('it shows the run to a player who comes back to its node, and keeps their c
   await game.findByRole('heading', { name: 'Engagement' });
   await userEvent.click(game.getByRole('link', { name: 'Explore' }));
 
-  const start = await game.findByRole('link', { name: 'Click to start' });
+  const start = await game.findByRole('link', { name: 'Clear the waves' });
 
   await userEvent.click(start);
 
@@ -415,41 +415,49 @@ test('it shows the run to a player who comes back to its node, and keeps their c
   expect(setAfterDefeat.mock.calls).toStrictEqual([[{ afterDefeat: 'retry' }]]);
 });
 
-test('it gets the content that a start lacks, and starts the run', async () => {
-  const content = {
-    contentVersion: '1',
-    activityIDs: ['map-fight'],
-    titles: [],
-    skills: [],
-    stats: [],
-    slots: [],
-  };
-
-  const readContent = mock<DeviceLink['readContent']>(() => Promise.resolve(null));
-
+test('it starts the kind that the player picks over the other kind on the same node', async () => {
   const startStage = mock((_: DeviceInputs['startStage']) =>
     Promise.resolve({ kind: 'written' } as const),
   );
 
-  const stub = createStubDevice(buildMockAvatar(), {
-    readContent,
-    startStage,
-    askForNews: () => {
-      readContent.mockImplementation(() => Promise.resolve(content));
+  const stub = createStubDevice(buildMockFightingAvatar(), { startStage });
+  const game = openGame({ device: stub.device, path: '/explore/current' });
 
-      return Promise.resolve();
-    },
-  });
+  await game.findByRole('heading', { name: 'Engagement' });
+  await userEvent.click(game.getByRole('link', { name: 'Explore' }));
 
-  const game = openGame({ device: stub.device, path: '/explore' });
-
-  const start = await game.findByRole('link', { name: 'Click to start' });
+  const start = await game.findByRole('link', { name: 'Hold out' });
 
   await userEvent.click(start);
 
   await waitFor(() => {
-    expect(startStage).toHaveBeenCalledTimes(1);
+    expect(startStage.mock.calls).toStrictEqual([
+      [
+        {
+          avatarID: 'sage',
+          run: { kind: 'start', activityID: 'map-holdout', nodeID: '0_0' },
+          leavesStageID: '0_0:0:0',
+        },
+      ],
+    ]);
   });
+
+  stub.writeSave(
+    buildMockFightingAvatar({
+      core: {
+        shape: 2,
+        xp: 0,
+        playedMs: 0,
+        openStage: { id: '0_0:1:0', activityID: 'map-holdout' },
+      },
+    }),
+  );
+
+  await waitFor(() => {
+    expect(game.readPath()).toBe('/activity');
+  });
+
+  expect(startStage).toHaveBeenCalledTimes(1);
 });
 
 test('it starts the run on a retry once the rules that were missing can be fetched', async () => {
@@ -462,7 +470,7 @@ test('it starts the run on a retry once the rules that were missing can be fetch
   const stub = createStubDevice(buildMockAvatar(), { askForNews, startStage });
   const game = openGame({ device: stub.device, path: '/explore' });
 
-  const start = await game.findByRole('link', { name: 'Click to start' });
+  const start = await game.findByRole('link', { name: 'Clear the waves' });
 
   await userEvent.click(start);
 
@@ -494,7 +502,7 @@ test('it starts nothing once the player has left a start that waited for the new
   const stub = createStubDevice(buildMockAvatar(), { askForNews, startStage });
   const game = openGame({ device: stub.device, path: '/explore' });
 
-  const start = await game.findByRole('link', { name: 'Click to start' });
+  const start = await game.findByRole('link', { name: 'Clear the waves' });
 
   await userEvent.click(start);
 
@@ -515,50 +523,6 @@ test('it starts nothing once the player has left a start that waited for the new
   expect(startStage).toHaveBeenCalledTimes(1);
 });
 
-test('it starts nothing once the player has left a start that was reading the content', async () => {
-  const content = Promise.withResolvers<Awaited<ReturnType<DeviceLink['readContent']>>>();
-  const readContent = mock<DeviceLink['readContent']>(() => Promise.resolve(null));
-
-  const startStage = mock((_: DeviceInputs['startStage']) =>
-    Promise.resolve({ kind: 'written' } as const),
-  );
-
-  const askForNews = mock(() => {
-    readContent.mockImplementation(() => content.promise);
-
-    return Promise.resolve();
-  });
-
-  const stub = createStubDevice(buildMockAvatar(), { askForNews, readContent, startStage });
-  const game = openGame({ device: stub.device, path: '/explore' });
-
-  const start = await game.findByRole('link', { name: 'Click to start' });
-
-  await userEvent.click(start);
-
-  await waitFor(() => {
-    expect(askForNews).toHaveBeenCalledTimes(1);
-  });
-
-  await userEvent.click(game.getByRole('link', { name: 'Codex' }));
-  await game.findByRole('heading', { name: 'Codex' });
-
-  await act(async () => {
-    content.resolve({
-      contentVersion: '1',
-      activityIDs: ['map-fight'],
-      titles: [],
-      skills: [],
-      stats: [],
-      slots: [],
-    });
-
-    await content.promise;
-  });
-
-  expect(startStage).not.toHaveBeenCalled();
-});
-
 test('it says why a run cannot start, and tries again', async () => {
   const startStage = mock(() =>
     Promise.resolve({ kind: 'refused', reason: 'no-time-left' } as const),
@@ -567,7 +531,7 @@ test('it says why a run cannot start, and tries again', async () => {
   const stub = createStubDevice(buildMockAvatar(), { startStage });
   const game = openGame({ device: stub.device, path: '/explore' });
 
-  const start = await game.findByRole('link', { name: 'Click to start' });
+  const start = await game.findByRole('link', { name: 'Clear the waves' });
 
   await userEvent.click(start);
 
@@ -589,7 +553,7 @@ test('it says that a game too old for the newest rules has to update', async () 
 
   const game = openGame({ device: stub.device, path: '/explore' });
 
-  const start = await game.findByRole('link', { name: 'Click to start' });
+  const start = await game.findByRole('link', { name: 'Clear the waves' });
 
   await userEvent.click(start);
 
@@ -621,7 +585,7 @@ test('it shows how the run ended while the player looked at its node', async () 
   await game.findByRole('heading', { name: 'Engagement' });
   await userEvent.click(game.getByRole('link', { name: 'Explore' }));
 
-  const start = await game.findByRole('link', { name: 'Click to start' });
+  const start = await game.findByRole('link', { name: 'Clear the waves' });
 
   await userEvent.click(start);
   await game.findByLabelText('Auto-retry on failure');
@@ -651,14 +615,14 @@ test('it starts over a fight that came from the server, which only the core name
           goodForMs: 1000,
         },
       },
-      core: { shape: 2, xp: 0, playedMs: 0, openStage: { id: '1_0:0:0' } },
+      core: { shape: 2, xp: 0, playedMs: 0, openStage: { id: '1_0:0:0', activityID: 'map-fight' } },
     },
   });
 
   const stub = createStubDevice(avatar, { startStage });
   const game = openGame({ device: stub.device, path: '/explore' });
 
-  const start = await game.findByRole('link', { name: 'Click to start' });
+  const start = await game.findByRole('link', { name: 'Clear the waves' });
 
   await userEvent.click(start);
 

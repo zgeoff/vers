@@ -15,7 +15,12 @@ interface LiveEngagementProps {
 }
 
 export function LiveEngagement(props: Readonly<LiveEngagementProps>) {
-  const titles = useContent().data?.titles ?? [];
+  const content = useContent().data;
+
+  const name =
+    content?.activities.find((activity) => activity.activityID === props.run.activityID)?.title ??
+    '';
+
   const watched = usePlayStore((state) => state.watched);
   const swings = usePlayStore((state) => state.swings);
   const hits = usePlayStore((state) => state.hits);
@@ -29,7 +34,9 @@ export function LiveEngagement(props: Readonly<LiveEngagementProps>) {
     ? buildFightUnits({
         fighters: shown.frame.fighters,
         avatarName: props.avatarName,
-        titles,
+        titles: content?.titles ?? [],
+        skills: content?.skills ?? [],
+        effects: content?.effects ?? [],
         swings,
         hits,
       })
@@ -39,11 +46,7 @@ export function LiveEngagement(props: Readonly<LiveEngagementProps>) {
     return (
       <>
         {isCatchingUp && (
-          <MissionHeader
-            name="World Map Encounter"
-            onEndRun={props.onEndRun}
-            progress="Catching up"
-          />
+          <MissionHeader name={name} onEndRun={props.onEndRun} progress="Catching up" />
         )}
         <EngagementView fight={null} />
       </>
@@ -58,7 +61,7 @@ export function LiveEngagement(props: Readonly<LiveEngagementProps>) {
   return (
     <EngagementView
       fight={{
-        name: 'World Map Encounter',
+        name,
         progress: formatProgress(shown, isNextStarting),
         xp: shown.frame.total.xp,
         elapsed: shown.frame.atMs,

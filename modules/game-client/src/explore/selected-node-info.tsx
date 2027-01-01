@@ -1,5 +1,6 @@
 import { Text } from '@vers/design-system';
 import { css } from '@vers/styled-system/css';
+import type { ReactNode } from 'react';
 import { GameLink } from '../address/game-link';
 import { useSelectedNode } from '../map';
 
@@ -17,7 +18,7 @@ const panel = css({
 });
 
 interface SelectedNodeInfoProps {
-  readonly onStart?: ((nodeID: string) => void) | undefined;
+  readonly children?: ReactNode;
 }
 
 export function SelectedNodeInfo(props: Readonly<SelectedNodeInfoProps>) {
@@ -31,9 +32,11 @@ export function SelectedNodeInfo(props: Readonly<SelectedNodeInfoProps>) {
     <div className={panel}>
       <Text data-testid="selected-node-id">World Map Node ({node.id})</Text>
       <Text data-testid="selected-node-difficulty">Difficulty {node.difficulty}</Text>
-      <GameLink look="button" onOpen={() => props.onStart?.(node.id)} to="/explore/current">
-        Click to start
-      </GameLink>
+      {props.children ?? (
+        <GameLink look="button" to="/explore/current">
+          Click to start
+        </GameLink>
+      )}
     </div>
   );
 }

@@ -12,14 +12,20 @@ const id = z.string().min(1);
 const avatarID = id;
 const stageID = id;
 const avatarSchema = z.strictObject({ avatarID });
-const hitSchema = z.strictObject({ by: id, to: id, lostMilli: z.int() });
+
+// effect names what took the life, and is null for the hit of a skill
+const hitSchema = z.strictObject({ by: id, to: id, effect: id.nullable(), lostMilli: z.int() });
 
 // it names its stage, so a page can drop the frame of one that it doesn't show
 const watchedFrameSchema = z.strictObject({
   kind: z.literal('frame'),
   stageID,
+  activityID: id,
   frame: frameSchema,
   end: z.enum(['defeated', 'running', 'won']),
+
+  // of a defeat. Either limit means that the fight ran too long and was stopped
+  cause: z.enum(['death', 'event-limit', 'time-limit']).nullable(),
 
   // the entry that closed the fight, null while it goes on
   closeID: id.nullable(),
@@ -65,14 +71,27 @@ const skillSchema = z.strictObject({
   attackMs: z.int().positive(),
 });
 
+const activitySchema = z.strictObject({ activityID: id, title: id });
+
+const effectSchema = z.strictObject({
+  effectID: id,
+  title: id,
+
+  // whether it helps its fighter or harms it
+  kind: z.enum(['buff', 'debuff']),
+});
+
 // takes lists the classes of item that fit
 const slotSchema = z.strictObject({ slot: id, title: id, takes: toListSchema(z.array(id)) });
 
 const contentSchema = z.strictObject({
   contentVersion: id,
-  activityIDs: toListSchema(z.array(id)),
+
+  // what the avatar can start next, in the order to offer
+  activities: toListSchema(z.array(activitySchema)),
   titles: toListSchema(z.array(titleSchema)),
   stats: toListSchema(z.array(statSchema)),
+  effects: toListSchema(z.array(effectSchema)),
 
   // what the avatar can choose now. The first is the skill of one that never chose
   skills: toListSchema(z.array(skillSchema)),

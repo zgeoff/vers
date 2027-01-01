@@ -22,6 +22,7 @@ function setupTest() {
       skills: [{ id: 'weapon', title: 'Swing', leastMilli: 1, mostMilli: 1, attackMs: 1 }],
     },
     stats: [],
+    effects: [],
     activities: [],
     encounter: {
       contentVersion: '1',
@@ -75,6 +76,7 @@ test('it keeps the live rules and content when a checkout with other rules opens
     activities: [
       {
         id: 'fight',
+        title: 'Fight',
         startCostMs: 1,
         maximumMs: 1,
         encounter: { kind: 'arrivals', everyMs: 1, lastsMs: 1 },

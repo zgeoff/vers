@@ -78,6 +78,12 @@ export interface StageSnapshot {
 export interface EncounterView {
   // in the words of the kind, such as "1 of 4 waves cleared"
   readonly progress: string;
+
+  // those of the whole fight that still live or have yet to come
+  readonly enemiesLeft: number;
+
+  // in the words of the kind, how the avatar won, such as "Every wave is down". Null until it does
+  readonly win: string | null;
 }
 
 export interface FighterSnapshot {

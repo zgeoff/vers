@@ -9,6 +9,7 @@ test('it lists each reward with its affixes', () => {
       onBackToMap={() => {}}
       outcome={{
         kind: 'cleared',
+        ending: 'Every wave is down',
         rewards: {
           items: [{ id: 'sword', name: 'rare sword', lines: [{ id: 'life', text: 'life +12' }] }],
           kind: 'read',
@@ -45,9 +46,27 @@ test('it shows the XP that a defeat cost', () => {
   const rendered = render(
     <RunOutcomePanel
       onBackToMap={() => {}}
-      outcome={{ kind: 'fell', rewards: { kind: 'unsent' }, xp: -12 }}
+      outcome={{ kind: 'fell', ending: null, rewards: { kind: 'unsent' }, xp: -12 }}
     />,
   );
 
   expect(rendered.getByText('-12 XP')).toBeVisible();
+});
+
+test.each([
+  ['cleared', 'Encounter cleared', 'You held out for 60 s. The node is clear.'],
+  ['fell', 'Your avatar fell', '12 s left. The run ended before the node was clear.'],
+  ['stopped', 'The fight ran too long', '12 s left. It was stopped before the node was clear.'],
+] as const)('it says how a fight that %s ended, in its own words', (kind, heading, text) => {
+  const ending = kind === 'cleared' ? 'You held out for 60 s' : '12 s left';
+
+  const rendered = render(
+    <RunOutcomePanel
+      onBackToMap={() => {}}
+      outcome={{ kind, ending, rewards: { kind: 'unsent' }, xp: null }}
+    />,
+  );
+
+  expect(rendered.getByRole('heading', { level: 2 })).toHaveTextContent(heading);
+  expect(rendered.getByText(text)).toBeVisible();
 });

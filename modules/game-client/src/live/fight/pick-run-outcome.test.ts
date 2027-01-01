@@ -30,7 +30,9 @@ test('it shows a defeat that ended the run, with how far its pay has come', () =
 
   expect(outcome).toStrictEqual({
     kind: 'fell',
+    ending: '0 of 2 waves cleared',
     nodeID: '3_1',
+    activityID: 'map-fight',
     xp: 30,
     entryID: 'close',
     state: 'unsent',
@@ -44,7 +46,9 @@ test('it takes a fight that the save no longer lists as paid', () => {
 
   expect(outcome).toStrictEqual({
     kind: 'cleared',
+    ending: '0 of 2 waves cleared',
     nodeID: '0_0',
+    activityID: 'map-fight',
     xp: null,
     entryID: 'close',
     state: 'paid',

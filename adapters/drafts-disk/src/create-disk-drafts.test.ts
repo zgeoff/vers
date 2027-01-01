@@ -20,6 +20,7 @@ function setupTest() {
     contentVersion: '1',
     gear: { slots: [], skills: [skill] as const },
     stats: [],
+    effects: [],
     activities: [],
     encounter: {
       contentVersion: '1',

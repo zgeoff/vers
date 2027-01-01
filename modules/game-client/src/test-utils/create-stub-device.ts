@@ -34,7 +34,10 @@ export function createStubDevice(avatar: ShownAvatar, options: StubDeviceOptions
     readContent: () =>
       Promise.resolve({
         contentVersion: '1',
-        activityIDs: ['map-fight'],
+        activities: [
+          { activityID: 'map-fight', title: 'Clear the waves' },
+          { activityID: 'map-holdout', title: 'Hold out' },
+        ],
         titles: [
           { kind: 'enemy', name: 'wolf', title: 'Grey wolf' },
           { kind: 'rarity', name: 'common', title: 'Common' },
@@ -43,6 +46,7 @@ export function createStubDevice(avatar: ShownAvatar, options: StubDeviceOptions
           { kind: 'counted', name: 'wolf-claw', title: 'wolf claw' },
         ],
         stats: [{ stat: 'fight/damage', title: 'damage', unit: 'points' }],
+        effects: [{ effectID: 'burning', title: 'Burning', kind: 'debuff' }],
         skills: [
           {
             skillID: 'weapon',

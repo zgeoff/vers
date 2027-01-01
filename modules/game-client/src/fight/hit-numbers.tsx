@@ -1,4 +1,4 @@
-import { css } from '@vers/styled-system/css';
+import { css, cx } from '@vers/styled-system/css';
 import type { FightHit } from './types';
 
 const layer = css({
@@ -15,12 +15,13 @@ const number = css({
   animationName: '[floatUp]',
   animationTimingFunction: 'out',
   fontFamily: 'mono',
-  fontSize: 'lg',
   fontWeight: 'bold',
   position: 'absolute',
   top: '[35%]',
 });
 
+const normal = css({ fontSize: 'lg' });
+const small = css({ fontSize: '2xs' });
 const taken = css({ color: 'accent.enemy' });
 const dealt = css({ color: 'text.heading' });
 
@@ -39,7 +40,7 @@ export function HitNumbers(props: Readonly<HitNumbersProps>) {
     <div aria-hidden="true" className={layer}>
       {props.hits.map((hit) => (
         <span
-          className={`${number} ${color}`}
+          className={cx(number, !hit.isSmall && normal, hit.isSmall && small, color)}
           key={hit.id}
           style={{ left: LANES[hit.lane % LANES.length] }}
         >

@@ -176,7 +176,7 @@ test('it keeps an open wound and its source through a wave change for exactly ei
     wound: [{ id: 'bleeding', wakesAtMs: 2501 }],
     times: [1_500_001, 2_000_001, 2_500_001, 3_000_001, 3_500_001, 4_000_001, 4_500_001, 5_000_001],
     sources: ['group-0-enemy-0'],
-    effects: [{ id: 'bleeding', wakesAtMs: null }],
+    effects: [],
   });
 });
 

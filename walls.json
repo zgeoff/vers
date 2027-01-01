@@ -254,6 +254,7 @@
       "CloseStageBody",
       "ContentDocument",
       "Drop",
+      "EffectContent",
       "EncounterInput",
       "EncounterPool",
       "EnemyDrop",

@@ -3,7 +3,7 @@ import { AddressContext } from '../address';
 import { useAccountID } from '../device/reads/use-account-id';
 import { useAvatarList } from '../device/reads/use-avatar-list';
 import { setActiveAvatar } from '../device/state/set-active-avatar';
-import { setStartNode } from '../device/state/set-start-node';
+import { setAskedRun } from '../device/state/set-asked-run';
 import { usePlayStore } from '../device/state/use-play-store';
 import { useDeviceSync } from '../device/sync/use-device-sync';
 import { useGameParts } from '../device/use-game-parts';
@@ -80,7 +80,7 @@ export function Game() {
     () =>
       parts.address.subscribe(() => {
         if (parts.address.read() !== '/explore/current') {
-          setStartNode(null);
+          setAskedRun(null);
         }
       }),
     [parts],

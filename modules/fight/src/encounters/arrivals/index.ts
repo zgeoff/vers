@@ -60,6 +60,7 @@ export function createArrivals() {
 
       return `${Math.ceil(leftUs / 1_000_000)} s left`;
     },
+    formatWin: (definition) => `You held out for ${Math.ceil(definition.lastsMs / 1000)} s`,
   });
 }
 

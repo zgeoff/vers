@@ -20,6 +20,7 @@ function setupTest() {
         avatarID: 'avatar-1',
         openEntryID,
         stageID: '0_0:0:0',
+        activityID: 'map-fight',
         closeID: null,
         fight: {
           readSnapshot: () => buildMockSnapshot({ atMs }),
@@ -34,6 +35,7 @@ function setupTest() {
       });
     },
     readHits: () => shown.map((stage) => stage.hits.map((hit) => hit.lostMilli)),
+    shown,
   };
 }
 
@@ -78,10 +80,11 @@ test('it starts again with the next fight', () => {
   expect(ctx.readHits()).toStrictEqual([[], [4]]);
 });
 
-test('it shows no number for a loss of life that is no hit', () => {
+test('it shows what an effect took beside the hits, with the name of the effect', () => {
   const ctx = setupTest();
 
   ctx.publish('entry-1', 200, [
+    buildMockHit(50, 1),
     {
       atUs: 100_000,
       kind: 'hurt',
@@ -92,5 +95,8 @@ test('it shows no number for a loss of life that is no hit', () => {
     },
   ]);
 
-  expect(ctx.readHits()).toStrictEqual([[]]);
+  expect(ctx.shown.at(-1)?.hits).toStrictEqual([
+    { by: expect.any(String), to: expect.any(String), effect: null, lostMilli: 1 },
+    { by: 'avatar-0', to: 'enemy-0', effect: 'bleeding', lostMilli: 5 },
+  ]);
 });

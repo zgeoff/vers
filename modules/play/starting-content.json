@@ -3,6 +3,7 @@
   "activities": [
     {
       "id": "map-fight",
+      "title": "Clear the waves",
       "startCostMs": 1000,
       "maximumMs": 1800000,
       "encounter": {
@@ -15,6 +16,7 @@
     },
     {
       "id": "map-holdout",
+      "title": "Hold out",
       "startCostMs": 1000,
       "maximumMs": 60000,
       "encounter": {
@@ -93,6 +95,13 @@
       "name": "bleeding/damage",
       "title": "bleeding damage",
       "unit": "points"
+    }
+  ],
+  "effects": [
+    {
+      "id": "bleeding",
+      "title": "Bleeding",
+      "kind": "debuff"
     }
   ],
   "items": {

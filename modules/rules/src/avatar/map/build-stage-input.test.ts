@@ -11,6 +11,7 @@ function setupTest() {
     activities: [
       {
         id: 'map-fight',
+        title: 'Clear the waves',
         startCostMs: 5000,
         maximumMs: 1_800_000,
         encounter: {
@@ -23,6 +24,7 @@ function setupTest() {
       },
       {
         id: 'map-holdout',
+        title: 'Hold out',
         startCostMs: 5000,
         maximumMs: 60_000,
         encounter: { kind: 'arrivals', everyMs: 4000, lastsMs: 9000 },

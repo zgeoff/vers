@@ -13,6 +13,16 @@ test('it renders the enemy identity, life rounded up, and swing timer', () => {
   expect(rendered.getByText('ATTACK')).toBeInTheDocument();
 });
 
+test('it shows the effects at work on the enemy', () => {
+  const enemy = buildMockFightUnit({
+    effects: [{ id: 'burning', title: 'Burning', kind: 'debuff' }],
+  });
+
+  const rendered = render(<EnemyUnitPlate elapsed={0} enemy={enemy} />);
+
+  expect(rendered.getByTitle('Burning')).toBeInTheDocument();
+});
+
 test('it marks a defeated enemy', () => {
   const enemy = buildMockFightUnit({ isAlive: false, life: 0 });
   const rendered = render(<EnemyUnitPlate elapsed={0} enemy={enemy} />);

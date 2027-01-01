@@ -6,8 +6,8 @@ import { useAddress } from '../../address/use-address';
 import { pickCurrentRun } from '../../device/pick-current-run';
 import { useContent } from '../../device/reads/use-content';
 import { useSavedAvatar } from '../../device/reads/use-saved-avatar';
+import { setAskedRun } from '../../device/state/set-asked-run';
 import { setEngagedNode } from '../../device/state/set-engaged-node';
-import { setStartNode } from '../../device/state/set-start-node';
 import { usePlayStore } from '../../device/state/use-play-store';
 import { useGameParts } from '../../device/use-game-parts';
 import { useSelectedNode } from '../../map';
@@ -50,8 +50,8 @@ interface NodeVisitProps {
   readonly node: WorldMapNode;
 }
 
-// A player who asks for a fight on the node gets a run on it, over any other, and is taken to the
-// fight once. Coming back shows what the run has given so far, and starts nothing.
+// A player who asks for a kind of fight on the node gets a run of it, over any other, and is taken to
+// the fight once. Coming back shows what the run has given so far, and starts nothing.
 function NodeVisit(props: Readonly<NodeVisitProps>) {
   const avatar = props.avatar;
   const node = props.node;
@@ -61,8 +61,13 @@ function NodeVisit(props: Readonly<NodeVisitProps>) {
   const recordEvent = parts.recordEvent;
   const watched = usePlayStore((state) => state.watched);
   const engagedNodeID = usePlayStore((state) => state.engagedNodeID);
-  const isLive = pickCurrentRun(avatar)?.nodeID === node.id;
-  const isAsked = usePlayStore((state) => state.startNodeID === node.id);
+  const lastAsked = usePlayStore((state) => state.askedRun);
+  const asked = lastAsked?.nodeID === node.id ? lastAsked : null;
+  const isAsked = asked !== null;
+  const run = pickCurrentRun(avatar);
+
+  // a run of the other kind on this node gives way to the one that was asked for
+  const isLive = run?.nodeID === node.id && (asked === null || asked.activityID === run.activityID);
   const [hasBeenLive, setHasBeenLive] = useState(isLive);
   const hasSentStart = useRef(false);
   const hasTold = useRef(false);
@@ -86,14 +91,14 @@ function NodeVisit(props: Readonly<NodeVisitProps>) {
   }, [isAsked, node.id, recordEvent]);
 
   useEffect(() => {
-    if (isAsked && hasBegun) {
-      setStartNode(null);
-    } else if (isAsked && !hasSentStart.current) {
+    if (asked && hasBegun) {
+      setAskedRun(null);
+    } else if (asked && !hasSentStart.current) {
       hasSentStart.current = true;
 
-      startRun.start(node.id);
+      startRun.start(asked);
     }
-  }, [hasBegun, isAsked, node.id, startRun]);
+  }, [asked, hasBegun, startRun]);
 
   useEffect(() => {
     // this screen still shows for a moment after the player has gone to another one
@@ -113,18 +118,20 @@ function NodeVisit(props: Readonly<NodeVisitProps>) {
     }
   }, [address, engagedNodeID, isLive, isStarting, node.id, source]);
 
-  if (startRun.failure) {
+  const failure = startRun.failure;
+
+  if (failure) {
     return (
       <StartFailure
         onRetry={() => {
-          startRun.start(node.id);
+          startRun.start(failure.run);
         }}
-        text={startRun.failure.text}
+        text={failure.text}
       />
     );
   }
 
-  if (isLive) {
+  if (isLive && !isStarting) {
     return <LiveNodePanel avatar={avatar} node={node} />;
   }
 
@@ -140,7 +147,7 @@ function NodeVisit(props: Readonly<NodeVisitProps>) {
         address.replace('/explore');
       }}
       onRetry={() => {
-        startRun.start(node.id);
+        startRun.start(outcome);
       }}
       outcome={outcome}
     />

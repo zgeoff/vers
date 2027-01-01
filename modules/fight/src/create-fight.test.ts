@@ -72,6 +72,36 @@ test('it hashes the win in one step and cannot play the end twice', () => {
   );
 });
 
+test('it counts the enemies left over the whole run, and says how a won run ended', () => {
+  const ctx = setupTest();
+  const waves = { ...ctx.input.encounter, groups: [[ctx.wolf], [ctx.wolf, ctx.wolf]] };
+
+  const strong = {
+    ...ctx.avatar.build,
+    skills: [{ id: 'strike', leastMilli: 100_000, mostMilli: 100_000, attackMs: 1000 }],
+  } as const;
+
+  const stage = createStage([], {
+    ...ctx.input,
+    avatars: [{ ...ctx.avatar, build: strong }],
+    encounter: waves,
+  });
+
+  const start = stage.readSnapshot().encounter;
+
+  stage.advance(1500);
+
+  const second = stage.readSnapshot().encounter;
+
+  stage.advance(20_000);
+
+  expect([start, second, stage.readSnapshot().encounter]).toStrictEqual([
+    { progress: '0 of 2 waves cleared', enemiesLeft: 3, win: null },
+    { progress: '1 of 2 waves cleared', enemiesLeft: 2, win: null },
+    { progress: '2 of 2 waves cleared', enemiesLeft: 0, win: 'Every wave is down' },
+  ]);
+});
+
 test('it shows partial progress, starting life and additive damage without rewinding', () => {
   const ctx = setupTest();
 
@@ -105,7 +135,7 @@ test('it shows partial progress, starting life and additive damage without rewin
   }).toStrictEqual({
     snapshot: {
       atMs: 400,
-      encounter: { progress: '0 of 1 waves cleared' },
+      encounter: { progress: '0 of 1 waves cleared', enemiesLeft: 1, win: null },
       total: { xp: 0, drops: [], figures: [] },
       fighters: [
         {
