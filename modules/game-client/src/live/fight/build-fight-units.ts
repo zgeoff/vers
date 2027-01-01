@@ -48,10 +48,8 @@ function buildUnit(
     id: fighter.id,
     name,
     level: fighter.level,
-
-    // rounded up, so a fighter that still lives never shows 0
-    life: Math.ceil(fighter.lifeMilli / 1000),
-    maxLife: Math.ceil(fighter.maxLifeMilli / 1000),
+    life: fighter.lifeMilli / 1000,
+    maxLife: fighter.maxLifeMilli / 1000,
     isAlive: fighter.lifeMilli > 0,
 
     // no swing runs for a fighter that is held or down, and its bar stays empty

@@ -249,7 +249,7 @@ test('it reads the titles of the content, and what the avatar can start', async 
   });
 });
 
-test("it reads an open fight's titles and skills, and what the newest version can start", async () => {
+test("it reads an open fight's titles and skills, and what the newest version starts next", async () => {
   const ctx = setupTest();
 
   await ctx.seed();
@@ -296,14 +296,25 @@ test("it reads an open fight's titles and skills, and what the newest version ca
   const calls = createOneGameHost({ ...ctx.ports, store }).openPage().calls;
 
   const content = await calls.readContent({ avatarID: 'a' });
+  const avatar = await calls.readAvatar({ avatarID: 'a' });
 
-  expect(content).toStrictEqual({
-    contentVersion: '0',
-    activityIDs: ['map-fight'],
-    titles: [{ kind: 'counted', name: 'old-claw', title: 'Old claw' }],
-    stats: [],
-    skills: [{ skillID: 'old-swing', title: 'Old swing', damageMilli: 1, attackMs: 1 }],
-    slots: [],
+  expect({ content, build: avatar?.build }).toStrictEqual({
+    content: {
+      contentVersion: '0',
+      activityIDs: ['map-fight'],
+      titles: [{ kind: 'counted', name: 'old-claw', title: 'Old claw' }],
+      stats: [],
+      skills: [{ skillID: 'old-swing', title: 'Old swing', damageMilli: 1, attackMs: 1 }],
+      slots: [],
+    },
+    build: {
+      level: 1,
+      lines: [
+        { stat: 'fight/life', amount: 200_000 },
+        { stat: 'fight/damage', amount: 1000 },
+      ],
+      skills: [{ id: 'weapon', damageMilli: 14_000, attackMs: 1250 }],
+    },
   });
 });
 

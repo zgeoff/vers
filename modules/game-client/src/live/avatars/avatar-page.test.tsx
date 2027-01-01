@@ -1,7 +1,8 @@
 import { expect, mock, test } from 'bun:test';
-import { waitFor, within } from '@testing-library/react';
+import { act, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { DeviceInputs, DeviceLink, ShownAvatar } from '@vers/device-contract';
+import invariant from 'tiny-invariant';
 import { buildMockAvatar } from '../../test-utils/build-mock-avatar';
 import { buildMockItem } from '../../test-utils/build-mock-item';
 import { createStubDevice } from '../../test-utils/create-stub-device';
@@ -74,6 +75,42 @@ test('it puts on an item that the player picks, and shows it in its slot', async
   ]);
 });
 
+test('it keeps a slot open that the player opened while an item went on in another', async () => {
+  const ctx = setupTest();
+  const answer = Promise.withResolvers<{ kind: 'written' }>();
+
+  const stub = ctx.createOwner(buildMockAvatar(), {
+    writeChoice: () => answer.promise,
+    readContent: async () => {
+      const content = await createStubDevice(buildMockAvatar()).device.readContent({
+        avatarID: 'sage',
+      });
+
+      invariant(content && 'slots' in content);
+
+      return {
+        ...content,
+        slots: [...content.slots, { slot: 'vest', title: 'Vest', takes: ['vest'] }],
+      };
+    },
+  });
+
+  const game = openGame({ device: stub.device, path: '/avatar' });
+
+  await ctx.press(game, 'Choose weapon');
+  await ctx.press(game, 'Wear');
+  await ctx.press(game, 'Close');
+  await ctx.press(game, 'Choose vest');
+
+  await act(async () => {
+    answer.resolve({ kind: 'written' });
+
+    await answer.promise;
+  });
+
+  expect(game.getByRole('dialog', { name: 'Vest' })).toBeVisible();
+});
+
 test('it takes an item off', async () => {
   const ctx = setupTest();
 
@@ -90,6 +127,26 @@ test('it takes an item off', async () => {
   await waitFor(() => {
     expect(writeChoice.mock.calls).toStrictEqual([
       [{ avatarID: 'sage', kind: 'wear', body: { slot: 'weapon', itemID: null } }],
+    ]);
+  });
+});
+
+test('it takes an item off from a slot that the game no longer has', async () => {
+  const ctx = setupTest();
+
+  const writeChoice = mock((_: DeviceInputs['writeChoice']) =>
+    Promise.resolve({ kind: 'written' } as const),
+  );
+
+  const worn = { worn: { helmet: 'sword' } };
+  const stub = ctx.createOwner(buildMockAvatar({ gear: worn }), { writeChoice });
+  const game = openGame({ device: stub.device, path: '/avatar' });
+
+  await ctx.press(game, 'Take off');
+
+  await waitFor(() => {
+    expect(writeChoice.mock.calls).toStrictEqual([
+      [{ avatarID: 'sage', kind: 'wear', body: { slot: 'helmet', itemID: null } }],
     ]);
   });
 });

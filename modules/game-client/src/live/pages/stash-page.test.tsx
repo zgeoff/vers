@@ -77,14 +77,46 @@ test('it reads every page of a stash of thousands, and shows them a hundred at a
   expect(list.getAllByRole('listitem')).toHaveLength(200);
 });
 
-test('it lists what the device keeps ready when the game gives no answer', async () => {
+test('it reads the stash again from the start when a fight is paid between two pages', async () => {
+  const before = Array.from({ length: 501 }, (_, index) => ({
+    kind: 'free' as const,
+    item: buildMockItem({ id: `item-${String(index).padStart(4, '0')}` }),
+  }));
+
+  const after = [{ kind: 'free' as const, item: buildMockItem({ id: 'a-new-one' }) }, ...before];
+
+  const readGoods = mock((call: DeviceInputs['server']['readGoods']) => {
+    const gear = readGoods.mock.calls.length === 1 ? before : after;
+    const start = gear.findIndex((row) => row.item.id === call.input.afterID) + 1;
+
+    return Promise.resolve({
+      kind: 'answered' as const,
+      value: {
+        account: { economy: 'trade', counts: [], changeNumber: gear.length },
+        gear: gear.slice(start, start + 500),
+      },
+    });
+  });
+
+  const stub = createStubDevice(buildMockAvatar(), { server: { readGoods } });
+  const game = openGame({ device: stub.device, path: '/stash' });
+
+  const all = await game.findByRole('tab', { name: /^All/u });
+
+  expect(all).toHaveTextContent('All (502)');
+});
+
+test.each([
+  { title: 'gives no answer', readGoods: () => Promise.resolve({ kind: 'no-answer' } as const) },
+  { title: 'cannot be asked', readGoods: () => Promise.reject(new Error('The link broke')) },
+])('it lists what the device keeps ready when the game $title', async (testCase) => {
   const avatar = buildMockAvatar({
     gear: {
       ready: [{ itemID: 'sword', class: 'sword', lines: [{ stat: 'fight/damage', amount: 2000 }] }],
     },
   });
 
-  const stub = createStubDevice(avatar);
+  const stub = createStubDevice(avatar, { server: { readGoods: testCase.readGoods } });
   const game = openGame({ device: stub.device, path: '/stash' });
 
   const item = await game.findByRole('listitem');

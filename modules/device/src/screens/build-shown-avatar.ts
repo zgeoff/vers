@@ -5,7 +5,9 @@ import type { SavedGear, ShownAvatar, ShownLevelUps } from './types';
 
 interface ShownParts {
   readonly gear: SavedGear;
-  readonly saved: SavedRules | null;
+
+  // what the next fight starts on
+  readonly next: SavedRules | null;
   readonly levelUps: ReadonlyArray<ShownLevelUps>;
 }
 
@@ -17,7 +19,7 @@ export function buildShownAvatar(avatar: SavedAvatar, parts: ShownParts): ShownA
     summary: { ...avatar.summary, levelUps: parts.levelUps },
     sent,
     gear: parts.gear.shown,
-    build: parts.saved && pickBuild(avatar, parts.gear, parts.saved),
+    build: parts.next && pickBuild(avatar, parts.gear, parts.next),
   };
 }
 

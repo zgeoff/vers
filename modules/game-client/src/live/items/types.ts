@@ -14,8 +14,8 @@ export type OwnedRow = Goods['gear'][number];
 
 export type ItemLine = OwnedRow['item']['baseLines'][number];
 
-// Worn is on this avatar, ready can go on it with no connection, and in use is kept by another avatar,
-// another device or a feature.
+// Worn is on this avatar, ready can go on it with no connection, and in use is held by a feature
+// that could take it, such as one where the player offers it.
 type OwnedState = 'free' | 'in-use' | 'ready' | 'worn';
 
 export interface OwnedItem extends ItemWords {

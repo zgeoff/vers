@@ -20,6 +20,14 @@ export function Equipment(props: Readonly<EquipmentProps>) {
   const avatarID = props.avatar.identity.avatarID;
   const gear = props.avatar.gear;
   const slots = props.content.slots;
+
+  const known = new Set(slots.map((slot) => slot.slot));
+
+  // what the avatar wears in a slot that the game no longer has can still come off
+  const goneSlots = Object.keys(gear.worn)
+    .filter((slot) => !known.has(slot))
+    .map((slot) => ({ slot, title: slot, takes: [] }));
+
   const read = useGoods(props.avatar);
   const choice = useChoice();
   const [openSlot, setOpenSlot] = useState<string | null>(null);
@@ -35,7 +43,7 @@ export function Equipment(props: Readonly<EquipmentProps>) {
 
   return (
     <>
-      {slots.map((slot) => {
+      {[...slots, ...goneSlots].map((slot) => {
         const worn = items.find((item) => item.id === gear.worn[slot.slot]);
 
         return (
@@ -64,17 +72,19 @@ export function Equipment(props: Readonly<EquipmentProps>) {
             ) : (
               <Text>Nothing worn</Text>
             )}
-            <Button
-              onClick={() => {
-                choice.clear();
+            {known.has(slot.slot) && (
+              <Button
+                onClick={() => {
+                  choice.clear();
 
-                setOpenSlot(slot.slot);
-              }}
-              size="sm"
-              type="button"
-            >
-              {`Choose ${slot.title.toLowerCase()}`}
-            </Button>
+                  setOpenSlot(slot.slot);
+                }}
+                size="sm"
+                type="button"
+              >
+                {`Choose ${slot.title.toLowerCase()}`}
+              </Button>
+            )}
           </section>
         );
       })}
@@ -88,6 +98,10 @@ export function Equipment(props: Readonly<EquipmentProps>) {
             choice.clear();
 
             setOpenSlot(null);
+          }}
+          onWorn={() => {
+            // the player can have opened another slot while the item went on
+            setOpenSlot((current) => (current === opened.slot ? null : current));
           }}
           read={read}
           slot={opened}

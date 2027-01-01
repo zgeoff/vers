@@ -1,4 +1,5 @@
 import type { DeviceOutputs, ShownAvatar } from '@vers/device-contract';
+import { match } from 'ts-pattern';
 import { buildItemWords } from './build-item-words';
 import { formatLine } from './format-line';
 import type { ContentWords, OwnedItem, OwnedRow } from './types';
@@ -11,46 +12,26 @@ interface OwnedInput {
   readonly slots: NonNullable<DeviceOutputs['readContent']>['slots'];
 }
 
-// Everything that the player owns, as this avatar can use it: what it wears first, then the rarest.
-// With no list from the game, it gives what the device keeps for the avatar, by the slot it fits.
+// Everything that the avatar owns: what it wears first, then the rarest. An item that the device
+// keeps and the game hasn't listed yet has the name of the slot it fits.
 export function collectOwnedItems(input: OwnedInput): ReadonlyArray<OwnedItem> {
-  const worn = new Set(Object.values(input.gear.worn));
-  const ready = new Set(input.gear.ready.map((item) => item.itemID));
+  const rows = input.rows ?? [];
 
-  if (!input.rows) {
-    return input.gear.ready
-      .map((item) => ({
-        id: item.itemID,
-        name: input.slots.find((slot) => slot.takes.includes(item.class))?.title ?? item.class,
-        lines: item.lines.map((line) => ({
-          id: line.stat,
-          text: formatLine(line, input.words.stats),
-        })),
-        class: item.class,
-        state: worn.has(item.itemID) ? ('worn' as const) : ('ready' as const),
-      }))
-      .toSorted((left, right) => calculateRank(left) - calculateRank(right));
-  }
+  const listed = new Set(rows.map((row) => row.item.id));
 
   const rarities = input.words.titles
     .filter((title) => title.kind === 'rarity')
     .map((title) => title.name);
 
-  return input.rows
-    .map((row) => {
-      const words = buildItemWords(row.item, input.words);
-
-      return {
-        rarity: rarities.indexOf(row.item.rarity),
-        shown: {
-          id: words.id,
-          name: words.name,
-          lines: words.lines,
-          class: row.item.class,
-          state: pickState(row, worn, ready),
-        },
-      };
-    })
+  return [
+    ...rows.map((row) => ({
+      rarity: rarities.indexOf(row.item.rarity),
+      shown: buildListedItem(row, input),
+    })),
+    ...input.gear.ready
+      .filter((kept) => !listed.has(kept.itemID))
+      .map((kept) => ({ rarity: -1, shown: buildKeptItem(kept, input) })),
+  ]
     .toSorted(
       (left, right) =>
         calculateRank(left.shown) - calculateRank(right.shown) ||
@@ -60,22 +41,51 @@ export function collectOwnedItems(input: OwnedInput): ReadonlyArray<OwnedItem> {
     .map((item) => item.shown);
 }
 
-function calculateRank(item: Pick<OwnedItem, 'state'>) {
-  return item.state === 'worn' ? 0 : 1;
+function buildListedItem(row: OwnedRow, input: OwnedInput): OwnedItem {
+  const words = buildItemWords(row.item, input.words);
+
+  return {
+    id: words.id,
+    name: words.name,
+    lines: words.lines,
+    class: row.item.class,
+    state: pickState(row, input.gear),
+  };
 }
 
-function pickState(
-  row: OwnedRow,
-  worn: ReadonlySet<string>,
-  ready: ReadonlySet<string>,
-): OwnedItem['state'] {
-  if (worn.has(row.item.id)) {
+function pickState(row: OwnedRow, gear: ShownAvatar['gear']): OwnedItem['state'] {
+  const itemID = row.item.id;
+
+  if (Object.values(gear.worn).includes(itemID)) {
     return 'worn';
   }
 
-  if (ready.has(row.item.id)) {
+  if (gear.ready.some((kept) => kept.itemID === itemID)) {
     return 'ready';
   }
 
-  return row.kind === 'held' ? 'in-use' : 'free';
+  return match(row)
+    .with({ kind: 'held' }, () => 'in-use' as const)
+    .with({ kind: 'free' }, () => 'free' as const)
+    .exhaustive();
+}
+
+function buildKeptItem(
+  kept: ShownAvatar['gear']['ready'][number],
+  input: Pick<OwnedInput, 'gear' | 'slots' | 'words'>,
+): OwnedItem {
+  return {
+    id: kept.itemID,
+    name: input.slots.find((slot) => slot.takes.includes(kept.class))?.title ?? kept.class,
+    lines: kept.lines.map((line) => ({
+      id: line.stat,
+      text: formatLine(line, input.words.stats),
+    })),
+    class: kept.class,
+    state: Object.values(input.gear.worn).includes(kept.itemID) ? 'worn' : 'ready',
+  };
+}
+
+function calculateRank(item: Pick<OwnedItem, 'state'>) {
+  return item.state === 'worn' ? 0 : 1;
 }

@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { DeviceLink, ShownAvatar } from '@vers/device-contract';
 import { ignoreRejection } from '@zgeoff/std';
 import { useEffect } from 'react';
+import { match } from 'ts-pattern';
 import { SERVER_KEY } from '../../device/constants';
 import { useGameParts } from '../../device/use-game-parts';
 import { collectUnsettledCloses } from '../rewards/collect-unsettled-closes';
@@ -44,7 +45,11 @@ export function useGoods(avatar: ShownAvatar): GoodsRead | undefined {
 
       return { goods: goods ?? before, hasFailed: goods === null, save };
     },
-    refetchInterval: (asked) => (asked.state.data?.hasFailed === true ? ASK_AGAIN_MS : false),
+
+    // the interval asks again, and the page shows what the device keeps meanwhile
+    retry: false,
+    refetchInterval: (asked) =>
+      asked.state.status === 'error' || asked.state.data?.hasFailed === true ? ASK_AGAIN_MS : false,
   });
 
   const readSave = query.data?.save ?? save;
@@ -58,8 +63,10 @@ export function useGoods(avatar: ShownAvatar): GoodsRead | undefined {
     }
   }, [queryClient, avatarID, readSave, save]);
 
-  return query.data;
+  return query.isError ? { goods: query.data?.goods ?? null, hasFailed: true, save } : query.data;
 }
+
+type GoodsAnswer = Awaited<ReturnType<DeviceLink['server']['readGoods']>>;
 
 // the most items that the game gives in one answer
 const PAGE = 500;
@@ -69,26 +76,45 @@ async function readGoods(
   accountID: string,
   avatarID: string,
 ): Promise<Goods | null> {
-  const gear: Array<OwnedRow> = [];
+  let gear: ReadonlyArray<OwnedRow> = [];
   let afterID: string | null = null;
+  let changeNumber: number | null = null;
 
   for (;;) {
-    const answer: Awaited<ReturnType<DeviceLink['server']['readGoods']>> =
-      await device.server.readGoods({ accountID, input: { avatarID, afterID } });
+    const answer: GoodsAnswer = await device.server.readGoods({
+      accountID,
+      input: { avatarID, afterID },
+    });
 
-    if (answer.kind !== 'answered') {
+    const page = pickAnswered(answer);
+
+    if (!page) {
       return null;
     }
 
-    const page = answer.value;
+    // a fight was paid between two pages, so an item can be on neither
+    if (changeNumber !== null && page.account.changeNumber !== changeNumber) {
+      gear = [];
+      afterID = null;
+      changeNumber = null;
+      continue;
+    }
+
     const last = page.gear.at(-1);
 
-    gear.push(...page.gear);
+    gear = [...gear, ...page.gear];
 
     if (!last || page.gear.length < PAGE) {
       return { account: page.account, gear };
     }
 
     afterID = last.item.id;
+    changeNumber = page.account.changeNumber;
   }
+}
+
+function pickAnswered(answer: GoodsAnswer): Goods | null {
+  return match(answer)
+    .with({ kind: 'answered' }, (answered) => answered.value)
+    .otherwise(() => null);
 }

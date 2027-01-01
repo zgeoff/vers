@@ -3,8 +3,8 @@ import { render } from '@testing-library/react';
 import { buildMockFightUnit } from '../test-utils/build-mock-fight-unit';
 import { EnemyUnitPlate } from './enemy-unit-plate';
 
-test('it renders the enemy identity, life, and swing timer', () => {
-  const enemy = buildMockFightUnit({ level: 3, life: 12, maxLife: 30, name: 'Rift Shade' });
+test('it renders the enemy identity, life rounded up, and swing timer', () => {
+  const enemy = buildMockFightUnit({ level: 3, life: 11.2, maxLife: 30, name: 'Rift Shade' });
   const rendered = render(<EnemyUnitPlate elapsed={0} enemy={enemy} />);
 
   expect(rendered.getByText('Rift Shade')).toBeInTheDocument();

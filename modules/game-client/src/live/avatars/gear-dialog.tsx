@@ -22,6 +22,7 @@ interface GearDialogProps {
   // everything that the player owns and the slot takes
   readonly items: ReadonlyArray<OwnedItem>;
   readonly onClose: () => void;
+  readonly onWorn: () => void;
   readonly read: ReturnType<typeof useGoods>;
   readonly slot: { readonly slot: string; readonly title: string };
 }
@@ -35,7 +36,7 @@ export function GearDialog(props: Readonly<GearDialogProps>) {
   const handleWear = (itemID: string) => {
     choice.submitChange({
       call: (device) => device.writeChoice({ avatarID, kind: 'wear', body: { slot, itemID } }),
-      onDone: onClose,
+      onDone: props.onWorn,
     });
   };
 

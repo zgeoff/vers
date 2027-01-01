@@ -10,7 +10,8 @@ interface Props {
 }
 
 export function LifeReadout(props: Readonly<Props>) {
-  const amount = `${props.life} / ${props.maxLife}`;
+  // rounded up, so a fighter that still lives never shows 0
+  const amount = `${Math.ceil(props.life)} / ${Math.ceil(props.maxLife)}`;
 
   return (
     <ResourceBar

@@ -42,9 +42,12 @@ test('it lists what the avatar wears first and then the rarest, and says where e
   ]);
 });
 
-test('it lists what the device keeps, by its slot, when the game gave no list', () => {
+test.each([
+  { title: 'the game gave no list', rows: undefined },
+  { title: "the game's list is older than the item", rows: [] },
+])('it lists what the device keeps, by its slot, when $title', (testCase) => {
   const items = collectOwnedItems({
-    rows: undefined,
+    rows: testCase.rows,
     gear: {
       worn: {},
       skillID: null,

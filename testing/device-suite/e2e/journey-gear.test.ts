@@ -54,19 +54,22 @@ test('it wears a sword that it won during a fight, hits harder in the next, and 
   const before = await ctx.readDamage('next');
 
   await ctx.page.getByRole('button', { name: 'Choose weapon' }).click();
+
+  // a fight that has just started is still on once the sword is
+  const running = ctx.page.locator('tr', { hasText: 'Damage' }).locator('td').first();
+
+  await running.filter({ hasText: '–' }).waitFor({ timeout: 30_000 });
+  await running.filter({ hasText: String(before) }).waitFor({ timeout: 30_000 });
   await ctx.page.getByRole('button', { name: 'Wear' }).first().click();
   await ctx.page.getByRole('button', { name: 'Take off' }).waitFor();
 
-  await waitFor(
-    async () => {
-      const running = await ctx.readDamage('running');
-
-      expect(running).toBeGreaterThan(before);
-    },
-    { timeoutMs: 30_000 },
-  );
-
+  const during = await ctx.readDamage('running');
   const worn = await ctx.readDamage('next');
+
+  expect(during).toBe(before);
+  expect(worn).toBeGreaterThan(before);
+
+  await running.filter({ hasText: String(worn) }).waitFor({ timeout: 30_000 });
 
   const browser = ctx.page.context();
 

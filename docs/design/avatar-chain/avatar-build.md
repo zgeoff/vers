@@ -123,8 +123,8 @@ damage and attack times. Gear never changes the choice.
 **Choosing:**
 
 - The avatar screen lists the avatar's own gear through
-  [`readGoods`](./delivery.md#what-the-device-reads). It offers Wear only for free items, and marks
-  a held one.
+  [`readGoods`](./delivery.md#what-the-device-reads). It offers Wear only for an item that is free
+  or that the device keeps ready, and marks a held one.
 - Keep the only list of slots in the content, in order, with at most ten.
 - When a slot is gone from the content, or no longer takes the item's class, the next start still
   names the item, adds none of its lines and removes it from the build record. A `wear` choice

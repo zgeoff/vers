@@ -26,15 +26,22 @@ export function buildStatRows(
   );
 
   return [
-    buildRow('Life', formatLife),
-    buildRow('Damage', formatDamage),
+    buildRow(pickLabel(stats, LIFE, 'life'), formatLife),
+    buildRow(pickLabel(stats, DAMAGE, 'damage'), formatDamage),
     buildRow('Attack time', (build) => `${(build.skills[0]?.attackMs ?? 0) / 1000} s`),
     ...others.map((stat) =>
-      buildRow(`${stat.title.slice(0, 1).toUpperCase()}${stat.title.slice(1)}`, (build) =>
+      buildRow(pickLabel(stats, stat.stat, stat.stat), (build) =>
         formatTotal(calculateTotal(build, stat.stat), stat.unit),
       ),
     ),
   ];
+}
+
+// content titles a stat only when an item or an empty slot gives it, and every fighter has life
+function pickLabel(stats: ContentWords['stats'], name: string, untitled: string) {
+  const title = stats.find((stat) => stat.stat === name)?.title ?? untitled;
+
+  return `${title.slice(0, 1).toUpperCase()}${title.slice(1)}`;
 }
 
 // the fight never starts an avatar with less

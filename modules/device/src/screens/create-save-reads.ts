@@ -38,10 +38,11 @@ export function createSaveReads(ports: SavePorts): SaveReads {
       }
 
       const saved = await readSavedRules(ports, avatar);
+      const next = await readNextRules(ports, avatar);
       const gear = await readSavedGear(ports.store, input.avatarID);
       const levelUps = await readLevelUps(ports.store, avatar, saved);
 
-      return buildShownAvatar(avatar, { gear, saved, levelUps });
+      return buildShownAvatar(avatar, { gear, next: next ?? saved, levelUps });
     },
     readContent: async (input) => {
       const avatar = await readOwned(ports, input.avatarID);
@@ -56,10 +57,7 @@ export function createSaveReads(ports: SavePorts): SaveReads {
         return null;
       }
 
-      const next = await readSavedRules(ports, {
-        ...avatar,
-        play: { ...avatar.play, openStage: null },
-      });
+      const next = await readNextRules(ports, avatar);
 
       return buildShownContent(saved.content, next?.content ?? saved.content);
     },
@@ -122,4 +120,9 @@ async function readListed(ports: SavePorts, avatar: SavedAvatar): Promise<Listed
   const opened = core === null ? rules.createCore() : rules.readCore(core);
 
   return { ...listed, level: rules.pickLevel(opened) };
+}
+
+// the next fight starts on the newest rules, whatever an open fight runs on
+function readNextRules(ports: SavePorts, avatar: SavedAvatar) {
+  return readSavedRules(ports, { ...avatar, play: { ...avatar.play, openStage: null } });
 }

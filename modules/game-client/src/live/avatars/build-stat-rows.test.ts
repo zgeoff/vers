@@ -21,13 +21,13 @@ test('it sets the next fight beside the running one, and rounds life up', () => 
     },
     [
       { stat: 'fight/damage', title: 'damage', unit: 'points' },
-      { stat: 'fight/life', title: 'life', unit: 'points' },
+      { stat: 'fight/life', title: 'health', unit: 'points' },
       { stat: 'bleed', title: 'chance to bleed', unit: 'chance' },
     ],
   );
 
   expect(rows).toStrictEqual([
-    { label: 'Life', next: '202', running: '200' },
+    { label: 'Health', next: '202', running: '200' },
     { label: 'Damage', next: '16', running: '31' },
     { label: 'Attack time', next: '1.25 s', running: '2.5 s' },
     { label: 'Chance to bleed', next: '5%', running: '0%' },
