@@ -71,7 +71,7 @@ export async function runWalls(
 
     for (const name of gone) {
       console.error(
-        `Counted ${name} as removed, so the next release clears its rows. If it comes back, restore ${removalsPath} first.`,
+        `Counted ${name} as removed, so the next release clears its rows. If it comes back, undo its count in ${removalsPath}.`,
       );
     }
   }

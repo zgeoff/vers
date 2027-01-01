@@ -143,7 +143,7 @@ test('it lets a new feature take the name of a removed one, and counts the remov
 
   expect(first).toStrictEqual({
     code: 0,
-    errors: `Counted stall as removed, so the next release clears its rows. If it comes back, restore ${removals} first.\n`,
+    errors: `Counted stall as removed, so the next release clears its rows. If it comes back, undo its count in ${removals}.\n`,
   });
 
   expect(second).toStrictEqual({ code: 0, errors: '' });
