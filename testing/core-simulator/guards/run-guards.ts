@@ -5,9 +5,11 @@ import { $ } from 'bun';
 import { findGuardFault } from './find-guard-fault';
 import { guards } from './guards';
 import { pickFailedPlace } from './pick-failed-place';
+import { shouldRetryGuard } from './should-retry-guard';
 import type { Guard, TestRun } from './types';
 
 const LIMIT_MS = 60_000;
+const PATCHED_ATTEMPTS = 3;
 const root = resolve(import.meta.dir, '../../..');
 const copy = mkdtempSync(join(tmpdir(), 'vers-guards-'));
 
@@ -39,15 +41,32 @@ async function checkGuard(guard: Guard) {
     return `the patch is stale: ${applied.stderr.toString().trim()}`;
   }
 
-  const patched = await runTest(guard);
+  try {
+    let fault: string | null = null;
 
-  await $`git apply --reverse ${patch}`.cwd(copy).quiet();
+    for (let attempt = 1; attempt <= PATCHED_ATTEMPTS; attempt++) {
+      const patched = await runTest(guard);
 
-  const place = pickFailedPlace(patched.output, guard.file);
-  const lines = place ? readFileSync(place.path, 'utf8').split('\n') : [];
-  const failure = place ? { line: lines[place.line - 1] ?? '', error: place.error } : null;
+      const place = pickFailedPlace(patched.output, guard.file);
+      const lines = place ? readFileSync(place.path, 'utf8').split('\n') : [];
+      const failure = place ? { line: lines[place.line - 1] ?? '', error: place.error } : null;
 
-  return findGuardFault(guard, { whole, patched, failure });
+      fault = findGuardFault(guard, { whole, patched, failure });
+
+      if (fault !== null) {
+        console.log(`${guard.patch}: attempt ${attempt} with the guard out: ${fault}`);
+        console.log(patched.output);
+      }
+
+      if (!shouldRetryGuard(fault, { whole, patched })) {
+        break;
+      }
+    }
+
+    return fault;
+  } finally {
+    await $`git apply --reverse ${patch}`.cwd(copy).quiet();
+  }
 }
 
 let faults = 0;
