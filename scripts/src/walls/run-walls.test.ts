@@ -120,8 +120,8 @@ test('it lets a new feature take the name of a removed one, and counts the remov
     'export const faucets = { stall: [] } as const;\n',
   );
 
-  await ctx.run();
-  await ctx.run();
+  const first = await ctx.run();
+  const second = await ctx.run();
 
   const removed = read();
 
@@ -141,6 +141,12 @@ test('it lets a new feature take the name of a removed one, and counts the remov
 
   const manifest = readFileSync(join(ctx.root, 'services/features/package.json'), 'utf8');
 
+  expect(first).toStrictEqual({
+    code: 0,
+    errors: `Counted stall as removed, so the next release clears its rows. If it comes back, restore ${removals} first.\n`,
+  });
+
+  expect(second).toStrictEqual({ code: 0, errors: '' });
   expect(removed).toBe('export const removals = { stall: 1 } as const;\n');
   expect(read()).toBe(removed);
   expect(manifest).toBe('{"name":"@vers/features","dependencies":{"@vers/stall":"workspace:*"}}');

@@ -4,7 +4,7 @@ import { createStage } from '@vers/fight';
 import type { FileShape } from '@vers/sqlite';
 import { z } from 'zod';
 import { applyRemoval } from './apply-removal';
-import { readFormattedList } from './build-lists';
+import { readFormattedList, removalsPath } from './build-lists';
 import { checkEffectExamples } from './check-effect-examples';
 import { checkWalls } from './check-walls';
 import { countRemovals } from './count-removals';
@@ -67,6 +67,12 @@ export async function runWalls(
   if (writing) {
     for (const [path, source] of Object.entries(expected)) {
       writeFileSync(path, source);
+    }
+
+    for (const name of gone) {
+      console.error(
+        `Counted ${name} as removed, so the next release clears its rows. If it comes back, restore ${removalsPath} first.`,
+      );
     }
   }
 
