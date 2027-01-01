@@ -68,7 +68,7 @@ test('it keeps the single healthy started group when no release is complete', ()
   });
 });
 
-test('it reports ambiguous with no recorded release and no started machine', () => {
+test('it reports ambiguous with no complete release and no started machine', () => {
   const machines = [
     { checks: [], gitSHA: 'shaA', id: 'm1', image: 'img-a', state: 'suspended' },
     { checks: [], gitSHA: 'shaB', id: 'm2', image: 'img-b', state: 'suspended' },
