@@ -4,7 +4,7 @@ import { createAmbush } from '../test-utils/ambush/index';
 test('it opens a fight of a kind with its own saved field, and keeps its state between arrivals', () => {
   const ambush = createAmbush();
   const wolf = { kind: 'wolf', level: 1, xp: 1, lines: [], skills: [] };
-  const policy = ambush.policy.parse({ kind: 'ambush', afterMs: 3000, size: 2 });
+  const policy = ambush.buildPolicy().parse({ kind: 'ambush', afterMs: 3000, size: 2 });
 
   const definition = ambush.roll(policy, {
     rollRange: (least) => least,

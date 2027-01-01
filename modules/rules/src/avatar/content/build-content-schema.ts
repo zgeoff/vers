@@ -133,7 +133,7 @@ export function buildContentSchema(
     id,
     startCostMs: buildRange(0),
     maximumMs: buildRange(1, 7_200_000),
-    encounter: z.union(buildEncounterKinds().map((kind) => kind.policy)),
+    encounter: z.union(buildEncounterKinds().map((kind) => kind.buildPolicy())),
   });
 
   const thing = z.strictObject({ name, title, trades: z.boolean(), most: count });
