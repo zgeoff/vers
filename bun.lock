@@ -270,6 +270,7 @@
     "adapters/service-http": {
       "name": "@vers/service-http",
       "dependencies": {
+        "@logtape/logtape": "catalog:",
         "@opentelemetry/api": "catalog:",
         "@orpc/server": "catalog:",
         "@vers/caller": "workspace:*",
@@ -283,6 +284,7 @@
         "@opentelemetry/sdk-metrics": "catalog:",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
+        "@vers/test-utils": "workspace:*",
         "@zgeoff/bun-test-extended": "catalog:",
         "@zgeoff/testing": "catalog:",
         "typescript": "catalog:",
@@ -1438,6 +1440,7 @@
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
         "@vers/sqlite-bun": "workspace:*",
+        "@vers/test-utils": "workspace:*",
         "@zgeoff/bun-test-extended": "catalog:",
         "@zgeoff/testing": "catalog:",
         "typescript": "catalog:",
@@ -1573,6 +1576,7 @@
     "modules/play": {
       "name": "@vers/play",
       "dependencies": {
+        "@logtape/logtape": "catalog:",
         "@opentelemetry/api": "catalog:",
         "@vers/caller": "workspace:*",
         "@vers/canonical-json": "workspace:*",
@@ -1595,6 +1599,7 @@
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
         "@vers/sqlite-bun": "workspace:*",
+        "@vers/test-utils": "workspace:*",
         "@zgeoff/bun-test-extended": "catalog:",
         "@zgeoff/testing": "catalog:",
         "typescript": "catalog:",
@@ -1892,6 +1897,7 @@
     "services/game": {
       "name": "@vers/game",
       "dependencies": {
+        "@logtape/logtape": "catalog:",
         "@orpc/server": "catalog:",
         "@vers/accounts-http": "workspace:*",
         "@vers/file-copies-litestream": "workspace:*",
@@ -1911,6 +1917,7 @@
         "@types/node": "catalog:",
         "@vers/caller": "workspace:*",
         "@vers/test-signer": "workspace:*",
+        "@vers/test-utils": "workspace:*",
         "typescript": "catalog:",
       },
     },

@@ -1,3 +1,5 @@
+import { getLogger } from '@logtape/logtape';
+
 // a wait this long means that a loop has failed many times in a row
 const REPORT_DELAY_MS = 60_000;
 
@@ -16,7 +18,7 @@ export function startLoop(loop: Loop) {
   let active: Promise<void> | undefined;
 
   const report = (error: unknown) => {
-    console.error('Report reader failed', error);
+    getLogger(['vers', 'features']).error('Report reader failed', { loop: loop.name, error });
 
     if (!reported) {
       loop.reportError(error);

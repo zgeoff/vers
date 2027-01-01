@@ -3,6 +3,7 @@ import { unbuilt } from '@vers/caller';
 import { buildChains, buildContent } from '@vers/rules/fixtures';
 import { openFile } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
+import { createInMemoryLogs } from '@vers/test-utils/bun';
 import { waitFor } from '@zgeoff/testing';
 import invariant from 'tiny-invariant';
 import { startGame } from './start-game';
@@ -79,8 +80,10 @@ test.each([
     message: 'A new rules version differs on win',
   },
   { name: 'fails', later: [], message: 'the connection broke' },
-] as const)('it tells an agent when the retry of a new version $name', async (row) => {
+] as const)('it logs and reports when the retry of a new version $name', async (row) => {
   const ctx = await setupTest();
+
+  const logs = createInMemoryLogs({ lowestLevel: 'error' });
 
   ctx.replies.push({ kind: 'unknown' }, ...row.later);
 
@@ -96,4 +99,8 @@ test.each([
     first: { kind: 'not-checked' },
     faults: [new Error(row.message)],
   });
+
+  expect(logs.records.map((record) => record.properties)).toStrictEqual([
+    { error: new Error(row.message) },
+  ]);
 });

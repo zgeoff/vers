@@ -1,3 +1,4 @@
+import { getLogger } from '@logtape/logtape';
 import { openLink } from '@vers/caller';
 import type { AvatarID } from '@vers/ledger-contract';
 import { PLAY_FORMAT } from '@vers/rules/contract';
@@ -112,7 +113,8 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
   const tasks = new Map<Promise<unknown>, Promise<void>>();
 
   const reportError = (label: string, error: unknown) => {
-    console.error(label, error);
+    getLogger(['vers', 'game']).error(label, { error });
+
     parts.reportError(error);
   };
 

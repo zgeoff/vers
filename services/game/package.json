@@ -10,6 +10,7 @@
     "test": "bun test --randomize"
   },
   "dependencies": {
+    "@logtape/logtape": "catalog:",
     "@orpc/server": "catalog:",
     "@vers/accounts-http": "workspace:*",
     "@vers/file-copies-litestream": "workspace:*",
@@ -29,6 +30,7 @@
     "@types/node": "catalog:",
     "@vers/caller": "workspace:*",
     "@vers/test-signer": "workspace:*",
+    "@vers/test-utils": "workspace:*",
     "typescript": "catalog:"
   }
 }

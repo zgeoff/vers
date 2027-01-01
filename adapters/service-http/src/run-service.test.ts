@@ -80,3 +80,82 @@ test('it exits soon after its stop, though work that it gave up on still waits',
 
   await expect(child.exited).resolves.toBe(0);
 });
+
+test('it logs the port that it listens on, and a part that fails to stop', async () => {
+  const child = Bun.spawn(
+    [process.execPath, resolve(import.meta.dir, 'test-utils/run-logged-service.ts')],
+    {
+      env: {
+        PORT: '8888',
+        PUBLIC_KEYS: JSON.stringify({
+          players: [],
+          yeses: [],
+          services: { game: [], features: [], web: [], release: [], operator: [] },
+        }),
+      },
+      stdout: 'pipe',
+    },
+  );
+
+  onTestFinished(() => {
+    child.kill('SIGKILL');
+  });
+
+  const reader = child.stdout.getReader();
+
+  const first = await reader.read();
+
+  child.kill('SIGTERM');
+
+  const second = await reader.read();
+
+  const lines = [first, second].map((chunk): unknown =>
+    JSON.parse(new TextDecoder().decode(chunk.value)),
+  );
+
+  expect({ lines, code: await child.exited }).toMatchObject({
+    lines: [
+      { level: 'INFO', message: 'replay listening on port 8888', logger: 'vers.replay' },
+      {
+        level: 'ERROR',
+        message: 'A part failed to stop',
+        properties: { error: { message: 'no stop' } },
+      },
+    ],
+    code: 1,
+  });
+});
+
+test('it logs the step that a start failed in', async () => {
+  const child = Bun.spawn(
+    [process.execPath, resolve(import.meta.dir, 'test-utils/run-logged-service.ts'), 'start-fails'],
+    {
+      env: {
+        PORT: '8888',
+        PUBLIC_KEYS: JSON.stringify({
+          players: [],
+          yeses: [],
+          services: { game: [], features: [], web: [], release: [], operator: [] },
+        }),
+      },
+      stdout: 'pipe',
+    },
+  );
+
+  onTestFinished(() => {
+    child.kill('SIGKILL');
+  });
+
+  const output = await new Response(child.stdout).text();
+
+  const line: unknown = JSON.parse(output);
+
+  expect({ line, code: await child.exited }).toMatchObject({
+    line: {
+      level: 'ERROR',
+      message: 'The service failed',
+      properties: { step: 'start', error: { message: 'no start' } },
+    },
+    code: 1,
+  });
+});

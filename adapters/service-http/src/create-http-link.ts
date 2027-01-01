@@ -1,3 +1,4 @@
+import { getLogger } from '@logtape/logtape';
 import { verifyCaller } from '@vers/caller';
 import type { Link } from '@vers/caller';
 import { ReplacedError } from '@vers/sqlite';
@@ -77,7 +78,11 @@ export function createHTTPLink(boot: Boot) {
         const reportError = (error: unknown) => {
           isReported = true;
 
-          console.error(service, new URL(request.url).pathname, error);
+          getLogger(['vers', service]).error('A call failed', {
+            path: new URL(request.url).pathname,
+            error,
+          });
+
           boot.reportError?.(error);
         };
 

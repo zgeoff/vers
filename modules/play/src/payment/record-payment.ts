@@ -1,3 +1,4 @@
+import { getLogger } from '@logtape/logtape';
 import { metrics } from '@opentelemetry/api';
 import type { BatchObservableResult } from '@opentelemetry/api';
 import { play } from '../storage/play';
@@ -75,7 +76,7 @@ export function startPaymentMetrics(
         result.observe(held, row.held ?? 0);
       }
     } catch (error) {
-      console.error('Failed to observe payment backlog', error);
+      getLogger(['vers', 'game']).error('Failed to observe payment backlog', { error });
     }
   };
 

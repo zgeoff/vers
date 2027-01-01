@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { createInMemoryLogs } from '@vers/test-utils/bun';
 import { waitFor } from '@zgeoff/testing';
 import { startLoop } from './start-loop';
 
@@ -39,7 +40,8 @@ test('it reports nothing while the waits are short', async () => {
   expect(reports).toStrictEqual([]);
 });
 
-test('it reports the first of a run of failures', async () => {
+test('it reports the first of a run of failures, and logs each one', async () => {
+  const logs = createInMemoryLogs({ lowestLevel: 'error' });
   const reports: Array<unknown> = [];
   let passes = 0;
 
@@ -64,4 +66,9 @@ test('it reports the first of a run of failures', async () => {
   await stop();
 
   expect(reports).toStrictEqual([new Error('pass 1')]);
+
+  expect(logs.records.map((record) => record.properties)).toStrictEqual([
+    { loop: 'play', error: new Error('pass 1') },
+    { loop: 'play', error: new Error('pass 2') },
+  ]);
 });

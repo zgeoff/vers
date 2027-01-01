@@ -25,6 +25,7 @@
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "@vers/sqlite-bun": "workspace:*",
+    "@vers/test-utils": "workspace:*",
     "@zgeoff/bun-test-extended": "catalog:",
     "@zgeoff/testing": "catalog:",
     "typescript": "catalog:"
