@@ -38,7 +38,14 @@ function setupTest() {
     },
   });
 
-  return { client, content, buildWolf, releaseRules: memory.releaseRules, loads };
+  return {
+    client,
+    content,
+    buildWolf,
+    store: memory.store,
+    releaseRules: memory.releaseRules,
+    loads,
+  };
 }
 
 test('it opens the draft that was saved, and lists the newest first', async () => {
@@ -261,7 +268,7 @@ test('it fails content that changes whether a live thing trades', async () => {
 test('it fails content that brings back a removed thing with a different trade rule', async () => {
   const ctx = setupTest();
 
-  await ctx.client.content.publish({ content: { ...ctx.content, counted: [], drops: [] } });
+  await ctx.store.publishContent({ ...ctx.content, counted: [], drops: [] }, 1);
 
   const counted = ctx.content.counted.map((thing) => ({ ...thing, trades: !thing.trades }));
   const content = { ...ctx.content, contentVersion: '2', counted, drops: [] };
@@ -287,7 +294,7 @@ test('it publishes content on the rules that players have, then pulls it', async
 test('it pulls an older version that a publish accepts', async () => {
   const ctx = setupTest();
 
-  await ctx.client.content.publish({ content: ctx.buildWolf({ baseLife: 16 }) });
+  await ctx.store.publishContent(ctx.buildWolf({ baseLife: 16 }), 1);
 
   const older = await ctx.client.content.pull({ contentVersion: '1' });
   const published = await ctx.client.content.publish({ content: older });
@@ -308,7 +315,7 @@ test('it refuses to pull a version that was never published', async () => {
 test('it refuses to publish over content that went live after the pull', async () => {
   const ctx = setupTest();
 
-  await ctx.client.content.publish({ content: ctx.buildWolf({ baseLife: 16 }) });
+  await ctx.store.publishContent(ctx.buildWolf({ baseLife: 16 }), 1);
 
   await expect(ctx.client.content.publish({ content: ctx.content })).rejects.toMatchObject({
     code: 'CONTENT_STALE',
