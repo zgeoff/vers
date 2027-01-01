@@ -5,14 +5,11 @@ type AmbushState = 'hidden' | 'sprung';
 
 // A kind of fight that only tests have. Every enemy arrives at once, some time after the start.
 export function createAmbush() {
-  const kind = z.literal('ambush');
-  const afterMs = z.int().check(z.minimum(1), z.maximum(60_000));
-  const size = z.int().check(z.minimum(1), z.maximum(9));
-
   return defineEncounter({
     kind: 'ambush',
-    buildPolicySchema: () => z.strictObject({ kind, afterMs, size }),
-    buildSchema: (groups) => z.strictObject({ kind, groups, afterMs }),
+    buildPolicySchema: () =>
+      z.strictObject({ ...buildShape(), size: z.int().check(z.minimum(1), z.maximum(9)) }),
+    buildSchema: (groups) => z.strictObject({ ...buildShape(), groups }),
     measure: (policy) => ({ mostGroups: 1, mostEnemies: policy.size, lastsMs: null }),
     roll: (policy, rolls) => ({
       kind: policy.kind,
@@ -34,4 +31,10 @@ export function createAmbush() {
     formatProgress: (definition, state) =>
       state === 'sprung' ? 'Ambushed' : `An ambush waits for ${definition.afterMs} ms`,
   });
+}
+
+function buildShape() {
+  const afterMs = z.int().check(z.minimum(1), z.maximum(60_000));
+
+  return { kind: z.literal('ambush'), afterMs };
 }
