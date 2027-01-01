@@ -47,9 +47,17 @@ async function setupTest() {
 
     await during?.();
 
-    await page.getByText('server has every finished fight').waitFor();
+    // The stash lists only what the game paid, once the fight ends and passes replay, and the save
+    // line says the server has every finished fight before any has ended. Replay also checks the
+    // rules released meanwhile on a host that three browsers share: Chromium on CI took over 30 s.
     await page.getByRole('link', { name: 'Stash' }).click();
-    await page.getByRole('listitem').filter({ hasText: 'sword' }).first().waitFor();
+
+    await page
+      .getByRole('listitem')
+      .filter({ hasText: 'sword' })
+      .first()
+      .waitFor({ timeout: 90_000 });
+
     await page.getByRole('link', { name: 'Avatar', exact: true }).click();
   };
 
