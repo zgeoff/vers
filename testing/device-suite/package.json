@@ -18,6 +18,7 @@
     "@vers/device-http": "workspace:*",
     "@vers/ledger-contract": "workspace:*",
     "@vers/link-worker": "workspace:*",
+    "@vers/play": "workspace:*",
     "@vers/rules": "workspace:*",
     "@vers/sqlite": "workspace:*",
     "@vers/sqlite-bun": "workspace:*",

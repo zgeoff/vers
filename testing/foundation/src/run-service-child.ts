@@ -1,4 +1,3 @@
-import { buildGoldContent } from '@vers/rules/fixtures';
 import { readSettings } from '@vers/service-http';
 import type { Settings } from '@vers/service-http';
 import { createExampleClock } from './example-clock/create-example-clock';
@@ -55,7 +54,6 @@ function drawBytes(length: number) {
 }
 
 const random = service === 'game' ? drawBytes : undefined;
-const content = process.argv[4] === 'recorded' ? buildGoldContent() : undefined;
 
 const running = await entry.main(
   {
@@ -64,7 +62,6 @@ const running = await entry.main(
     settings: parsed.settings,
   },
   random,
-  content,
 );
 
 process.send(running.url.port);
