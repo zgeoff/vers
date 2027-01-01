@@ -1,6 +1,6 @@
 import { collectPlaces, playContent, playPlace } from '@vers/play/content-check';
 import type { Place, PublishedContent } from '@vers/play/content-check';
-import type { ContentDocument, Rules } from '@vers/rules';
+import type { ContentDocument, RulesFile } from '@vers/rules';
 import type { CheckAnswer, Estimate } from '@vers/workshop-contract';
 import { buildFigures } from '../fights/build-figures';
 import type { Sample } from '../types';
@@ -13,7 +13,7 @@ interface ContentReport extends Pick<CheckAnswer, 'failures' | 'places'> {
 type Samples = ReadonlyArray<Sample>;
 
 export function runContentCheck(
-  rules: Rules,
+  rules: RulesFile,
   published: PublishedContent,
   value: unknown,
 ): ContentReport {
@@ -77,7 +77,7 @@ function pickWonChange(both: ReturnType<typeof buildFigures>) {
   return both.changes.find((change) => change.figure === 'wonPercent')?.difference ?? null;
 }
 
-function playLive(rules: Rules, live: ContentDocument, where: Place): Samples | null {
+function playLive(rules: RulesFile, live: ContentDocument, where: Place): Samples | null {
   // live content passed every one on the rules it went live with, so a few show what new rules refuse
   const entries = playPlace(rules, live, where, 10);
 

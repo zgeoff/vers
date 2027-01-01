@@ -6,8 +6,4 @@ export { buildEntries } from './entries/build-entries';
 export { buildStageInput } from './map/build-stage-input';
 export { readCore } from './entries/read-core';
 export { readRecord } from './entries/read-record';
-export { buildHalfwayXP } from './build-progress';
-export { buildStartingAvatar } from './entries/build-starting-avatar';
 export { buildEncounter } from './map/build-encounter';
-export { buildEnemy } from './map/build-enemy';
-export { pickStageXP } from './entries/pick-stage-xp';

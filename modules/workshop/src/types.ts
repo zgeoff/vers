@@ -11,6 +11,26 @@ export interface DamageDone<Points> {
   readonly points: Points;
 }
 
+export interface PlayedFight {
+  readonly kind: 'played';
+  readonly outcome: StageOutcome;
+  readonly lifeMilli: number;
+  readonly maxLifeMilli: number;
+  readonly chargedMs: number;
+  readonly xpChange: number;
+  readonly damage: ReadonlyArray<{
+    readonly by: string;
+    readonly from: string;
+    readonly lostMilli: number;
+  }>;
+  readonly drops: ReadonlyArray<{
+    readonly rolls: number;
+    readonly chanceMillionths: number;
+    readonly least: number;
+    readonly most: number;
+  }>;
+}
+
 export interface Sample {
   readonly end: End;
   readonly seconds: number;

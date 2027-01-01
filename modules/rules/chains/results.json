@@ -2,7 +2,7 @@
   "playFormat": 6,
   "results": {
     "shape": 3,
-    "lowestAppNumber": 4,
+    "lowestAppNumber": 5,
     "chains": [
       {
         "input": {
@@ -11150,9 +11150,53 @@
       }
     ]
   },
-  "samples": [
+  "encounters": [
     {
-      "kind": "played",
+      "encounter": {
+        "kind": "waves",
+        "waves": [
+          [
+            {
+              "kind": "wolf",
+              "level": 1,
+              "xp": 10,
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 15000
+                }
+              ],
+              "skills": [
+                {
+                  "id": "weapon",
+                  "attackMs": 1000,
+                  "damageMilli": 10000
+                }
+              ]
+            }
+          ],
+          [
+            {
+              "kind": "wolf",
+              "level": 1,
+              "xp": 10,
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 15000
+                }
+              ],
+              "skills": [
+                {
+                  "id": "weapon",
+                  "attackMs": 1000,
+                  "damageMilli": 10000
+                }
+              ]
+            }
+          ]
+        ]
+      },
       "outcome": {
         "end": "won",
         "cause": null,
@@ -11173,76 +11217,205 @@
             }
           ]
         }
-      },
-      "lifeMilli": 180000,
-      "maxLifeMilli": 200000,
-      "chargedMs": 7501,
-      "xpChange": 45,
-      "damage": [
-        {
-          "by": "wolf",
-          "from": "weapon",
-          "lostMilli": 20000
-        },
-        {
-          "by": "avatar",
-          "from": "weapon",
-          "lostMilli": 30000
-        }
-      ],
-      "drops": [
-        {
-          "rolls": 2,
-          "chanceMillionths": 500000,
-          "least": 1,
-          "most": 2
-        },
-        {
-          "rolls": 2,
-          "chanceMillionths": 100000,
-          "least": 1,
-          "most": 1
-        },
-        {
-          "rolls": 2,
-          "chanceMillionths": 100000,
-          "least": 1,
-          "most": 1
-        }
-      ]
+      }
     },
     {
-      "kind": "played",
+      "encounter": {
+        "kind": "waves",
+        "waves": [
+          [
+            {
+              "kind": "wolf",
+              "level": 1,
+              "xp": 1000,
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 1500000
+                }
+              ],
+              "skills": [
+                {
+                  "id": "weapon",
+                  "attackMs": 1000,
+                  "damageMilli": 1000000
+                }
+              ]
+            }
+          ],
+          [
+            {
+              "kind": "wolf",
+              "level": 1,
+              "xp": 1000,
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 1500000
+                }
+              ],
+              "skills": [
+                {
+                  "id": "weapon",
+                  "attackMs": 1000,
+                  "damageMilli": 1000000
+                }
+              ]
+            }
+          ]
+        ]
+      },
       "outcome": {
         "end": "defeated",
         "cause": "death",
-        "atMs": 3001,
+        "atMs": 1001,
         "total": {
           "xp": 0,
           "drops": [],
           "figures": []
         }
-      },
-      "lifeMilli": 0,
-      "maxLifeMilli": 2180000,
-      "chargedMs": 8001,
-      "xpChange": -995,
-      "damage": [
-        {
-          "by": "wolf",
-          "from": "weapon",
-          "lostMilli": 2180000
-        },
-        {
-          "by": "avatar",
-          "from": "weapon",
-          "lostMilli": 30000
-        }
-      ],
-      "drops": []
+      }
     },
     {
-      "kind": "played",
+      "encounter": {
+        "kind": "waves",
+        "waves": [
+          [
+            {
+              "kind": "bear",
+              "level": 1,
+              "xp": 12,
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 30000
+                }
+              ],
+              "skills": [
+                {
+                  "id": "weapon",
+                  "attackMs": 1000,
+                  "damageMilli": 10000
+                }
+              ]
+            }
+          ],
+          [
+            {
+              "kind": "bear",
+              "level": 1,
+              "xp": 12,
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 30000
+                }
+              ],
+              "skills": [
+                {
+                  "id": "weapon",
+                  "attackMs": 1000,
+                  "damageMilli": 10000
+                }
+              ]
+            }
+          ],
+          [
+            {
+              "kind": "bear",
+              "level": 1,
+              "xp": 12,
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 30000
+                }
+              ],
+              "skills": [
+                {
+                  "id": "weapon",
+                  "attackMs": 1000,
+                  "damageMilli": 10000
+                }
+              ]
+            },
+            {
+              "kind": "bear",
+              "level": 1,
+              "xp": 12,
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 30000
+                }
+              ],
+              "skills": [
+                {
+                  "id": "weapon",
+                  "attackMs": 1000,
+                  "damageMilli": 10000
+                }
+              ]
+            },
+            {
+              "kind": "wolf",
+              "level": 1,
+              "xp": 10,
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 15000
+                }
+              ],
+              "skills": [
+                {
+                  "id": "weapon",
+                  "attackMs": 1000,
+                  "damageMilli": 10000
+                }
+              ]
+            }
+          ],
+          [
+            {
+              "kind": "wolf",
+              "level": 1,
+              "xp": 10,
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 15000
+                }
+              ],
+              "skills": [
+                {
+                  "id": "weapon",
+                  "attackMs": 1000,
+                  "damageMilli": 10000
+                }
+              ]
+            },
+            {
+              "kind": "bear",
+              "level": 1,
+              "xp": 12,
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 30000
+                }
+              ],
+              "skills": [
+                {
+                  "id": "weapon",
+                  "attackMs": 1000,
+                  "damageMilli": 10000
+                }
+              ]
+            }
+          ]
+        ]
+      },
       "outcome": {
         "end": "defeated",
         "cause": "death",
@@ -11272,51 +11445,204 @@
             }
           ]
         }
-      },
-      "lifeMilli": 0,
-      "maxLifeMilli": 200000,
-      "chargedMs": 19251,
-      "xpChange": 66,
-      "damage": [
-        {
-          "by": "bear",
-          "from": "weapon",
-          "lostMilli": 130000
-        },
-        {
-          "by": "avatar",
-          "from": "weapon",
-          "lostMilli": 165000
-        },
-        {
-          "by": "wolf",
-          "from": "weapon",
-          "lostMilli": 70000
-        }
-      ],
-      "drops": [
-        {
-          "rolls": 2,
-          "chanceMillionths": 500000,
-          "least": 1,
-          "most": 2
-        },
-        {
-          "rolls": 2,
-          "chanceMillionths": 100000,
-          "least": 1,
-          "most": 1
-        },
-        {
-          "rolls": 2,
-          "chanceMillionths": 100000,
-          "least": 1,
-          "most": 1
-        }
-      ]
+      }
     },
     {
-      "kind": "played",
+      "encounter": {
+        "kind": "waves",
+        "waves": [
+          [
+            {
+              "kind": "bear",
+              "level": 1,
+              "xp": 12,
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 30000
+                },
+                {
+                  "stat": "bleeding/chance",
+                  "amount": 1000000
+                },
+                {
+                  "stat": "bleeding/damage",
+                  "amount": 1400
+                }
+              ],
+              "skills": [
+                {
+                  "id": "weapon",
+                  "attackMs": 1000,
+                  "damageMilli": 10000
+                }
+              ]
+            }
+          ],
+          [
+            {
+              "kind": "bear",
+              "level": 1,
+              "xp": 12,
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 30000
+                },
+                {
+                  "stat": "bleeding/chance",
+                  "amount": 1000000
+                },
+                {
+                  "stat": "bleeding/damage",
+                  "amount": 1400
+                }
+              ],
+              "skills": [
+                {
+                  "id": "weapon",
+                  "attackMs": 1000,
+                  "damageMilli": 10000
+                }
+              ]
+            }
+          ],
+          [
+            {
+              "kind": "bear",
+              "level": 1,
+              "xp": 12,
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 30000
+                },
+                {
+                  "stat": "bleeding/chance",
+                  "amount": 1000000
+                },
+                {
+                  "stat": "bleeding/damage",
+                  "amount": 1400
+                }
+              ],
+              "skills": [
+                {
+                  "id": "weapon",
+                  "attackMs": 1000,
+                  "damageMilli": 10000
+                }
+              ]
+            },
+            {
+              "kind": "bear",
+              "level": 1,
+              "xp": 12,
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 30000
+                },
+                {
+                  "stat": "bleeding/chance",
+                  "amount": 1000000
+                },
+                {
+                  "stat": "bleeding/damage",
+                  "amount": 1400
+                }
+              ],
+              "skills": [
+                {
+                  "id": "weapon",
+                  "attackMs": 1000,
+                  "damageMilli": 10000
+                }
+              ]
+            },
+            {
+              "kind": "wolf",
+              "level": 1,
+              "xp": 10,
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 15000
+                },
+                {
+                  "stat": "bleeding/chance",
+                  "amount": 1000000
+                },
+                {
+                  "stat": "bleeding/damage",
+                  "amount": 1400
+                }
+              ],
+              "skills": [
+                {
+                  "id": "weapon",
+                  "attackMs": 1000,
+                  "damageMilli": 10000
+                }
+              ]
+            }
+          ],
+          [
+            {
+              "kind": "wolf",
+              "level": 1,
+              "xp": 10,
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 15000
+                },
+                {
+                  "stat": "bleeding/chance",
+                  "amount": 1000000
+                },
+                {
+                  "stat": "bleeding/damage",
+                  "amount": 1400
+                }
+              ],
+              "skills": [
+                {
+                  "id": "weapon",
+                  "attackMs": 1000,
+                  "damageMilli": 10000
+                }
+              ]
+            },
+            {
+              "kind": "bear",
+              "level": 1,
+              "xp": 12,
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 30000
+                },
+                {
+                  "stat": "bleeding/chance",
+                  "amount": 1000000
+                },
+                {
+                  "stat": "bleeding/damage",
+                  "amount": 1400
+                }
+              ],
+              "skills": [
+                {
+                  "id": "weapon",
+                  "attackMs": 1000,
+                  "damageMilli": 10000
+                }
+              ]
+            }
+          ]
+        ]
+      },
       "outcome": {
         "end": "defeated",
         "cause": "death",
@@ -11346,62 +11672,7 @@
             }
           ]
         }
-      },
-      "lifeMilli": 0,
-      "maxLifeMilli": 200000,
-      "chargedMs": 17251,
-      "xpChange": 57,
-      "damage": [
-        {
-          "by": "bear",
-          "from": "weapon",
-          "lostMilli": 100000
-        },
-        {
-          "by": "avatar",
-          "from": "weapon",
-          "lostMilli": 135000
-        },
-        {
-          "by": "bear",
-          "from": "bleeding",
-          "lostMilli": 14000
-        },
-        {
-          "by": "wolf",
-          "from": "weapon",
-          "lostMilli": 69200
-        },
-        {
-          "by": "wolf",
-          "from": "bleeding",
-          "lostMilli": 16800
-        }
-      ],
-      "drops": [
-        {
-          "rolls": 1,
-          "chanceMillionths": 500000,
-          "least": 1,
-          "most": 2
-        },
-        {
-          "rolls": 1,
-          "chanceMillionths": 100000,
-          "least": 1,
-          "most": 1
-        },
-        {
-          "rolls": 1,
-          "chanceMillionths": 100000,
-          "least": 1,
-          "most": 1
-        }
-      ]
-    },
-    {
-      "kind": "refused",
-      "reason": "malformed"
+      }
     }
   ],
   "effectSteps": [

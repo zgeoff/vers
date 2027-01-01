@@ -1,11 +1,12 @@
 import type { Json } from '@vers/canonical-json';
 import type { Entry, Stated } from '@vers/chain';
-import type { Stage, StageInput, StageOptions, StageOutcome } from '@vers/fight';
+import type { EncounterDefinition, Stage, StageInput, StageOptions } from '@vers/fight';
 import type { Item } from '@vers/item';
 import type { Count, Mark } from '@vers/ledger-contract';
 import type {
   AvatarCore,
   ContentDocument,
+  EncounterInput,
   Fact,
   FactKey,
   OpenStageBody,
@@ -27,31 +28,7 @@ export type Drop = {
   | { readonly kind: 'count'; readonly count: Count }
 );
 
-export interface FightSampleInput {
-  readonly content: ContentDocument;
-  readonly activity: string;
-  readonly pool: string;
-  readonly difficulty: 1 | 100;
-  readonly fightSeed: string;
-}
-
-export type FightSample =
-  | { readonly kind: 'refused'; readonly reason: RefusalReason }
-  | {
-      readonly kind: 'played';
-      readonly outcome: StageOutcome;
-      readonly lifeMilli: number;
-      readonly maxLifeMilli: number;
-      readonly chargedMs: number;
-      readonly xpChange: number;
-      readonly damage: ReadonlyArray<Readonly<{ by: string; from: string; lostMilli: number }>>;
-      readonly drops: ReadonlyArray<
-        Readonly<{ rolls: number; chanceMillionths: number; least: number; most: number }>
-      >;
-    };
-
 export interface Rules {
-  readonly buildFightSample: (input: FightSampleInput) => FightSample;
   readonly createCore: () => AvatarCore;
   readonly readCore: (stored: Json) => AvatarCore;
   readonly readRecord: (key: RecordKey, stored: Json) => Json;
@@ -72,6 +49,11 @@ export interface Rules {
     place: StagePlace,
     body: OpenStageBody,
   ) => StageInput;
+}
+
+// what the file exports. The game calls buildEncounter only inside it, and a tool calls it outside
+export interface RulesFile extends Rules {
+  readonly buildEncounter: (input: EncounterInput) => EncounterDefinition;
 }
 
 export interface ApplyInput extends Omit<RuleContext, 'playStage'> {

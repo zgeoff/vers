@@ -6,7 +6,7 @@ export async function readWorkingCopy() {
   const root = resolve(import.meta.dir, '../../..');
 
   const build = await Bun.build({
-    entrypoints: [resolve(root, 'modules/rules/src/workshop/index.ts')],
+    entrypoints: [resolve(root, 'modules/rules/src/index.ts')],
     target: 'browser',
     format: 'esm',
     minify: true,

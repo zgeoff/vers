@@ -13,6 +13,7 @@ import { readEffectRegistration } from './read-effect-registration';
 import { readFeatureExamples, readFeatures, readPreviousFaucets } from './read-features';
 import { readPublicNames } from './read-public-names';
 import { readTableFaults } from './read-table-faults';
+import { readWorkshopNames } from './read-workshop-names';
 import { runFeatureExamples } from './run-feature-examples';
 import { runRemoval } from './run-removal';
 import type { Fault } from './types';
@@ -90,9 +91,10 @@ export async function runWalls(
     (path) => path !== 'modules/workshop' && existsSync(`${path}/src/index.ts`),
   );
 
-  const [names, inputs] = await Promise.all([
+  const [names, inputs, workshopNames] = await Promise.all([
     readPublicNames(process.cwd()),
     readCallFaults(typed, folders, process.cwd()),
+    readWorkshopNames(process.cwd()),
   ]);
 
   if (writing) {
@@ -122,6 +124,7 @@ export async function runWalls(
       names,
       inputs,
       tables: shapes.flatMap((shape) => readTableFaults(shape)),
+      workshopNames,
     }),
     ...checkEffectExamples(metadata.effects, createStage),
   );

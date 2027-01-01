@@ -18,11 +18,6 @@ test.each([
   ['worldmap/src/consts.ts', '2.9', '2.8'],
   ['rules/src/avatar/map/build-encounter.ts', 'waveCountMin', 'waveCountMax'],
   ['fight/src/encounters/arrivals/index.ts', 'arrived + 1', 'arrived + 2'],
-  [
-    'rules/src/run-fight-sample.ts',
-    'chanceMillionths: line.chance',
-    'chanceMillionths: line.chance + 1',
-  ],
   ['rules/src/roll-drops.ts', '999_999', '999_998'],
 ])('it hashes a change in %s to %s', async (file, original, replacement) => {
   const originalFile = await runRulesBuild();

@@ -1,7 +1,7 @@
 import { hashCanonical } from '@vers/canonical-json';
 import { buildStep, hashFact, hashStageState, isEntryIntact } from '@vers/chain';
 import { buildChain } from '@vers/chain/fixtures';
-import type { Rules } from '@vers/rules';
+import type { ContentDocument, RulesFile } from '@vers/rules';
 import {
   PLAY_FORMAT,
   buildChains,
@@ -12,7 +12,7 @@ import {
   runReplay,
 } from '@vers/rules/fixtures';
 
-export function runFixtures(rules: Rules) {
+export function runFixtures(rules: RulesFile) {
   const fixture = buildChain();
 
   if (
@@ -100,15 +100,6 @@ export function runFixtures(rules: Rules) {
   }
 
   const stage = open.openStage;
-
-  const sample = {
-    content,
-    activity: 'map-fight',
-    pool: 'woods',
-    difficulty: 1,
-    fightSeed: stage.input.seed,
-  } as const;
-
   const varied = results.chains.find((chain) => chain.input.name === 'weighted');
 
   if (!varied) {
@@ -121,34 +112,39 @@ export function runFixtures(rules: Rules) {
   ] as const;
 
   const encounter = varied.input.content.encounter;
+  const archetypes: Array<(typeof encounter.archetypes)[number]> = [];
+
+  for (const enemy of encounter.archetypes) {
+    archetypes.push({ ...enemy, lines: [...enemy.lines, ...bleeding] });
+  }
 
   const bleedingContent = {
     ...varied.input.content,
-    encounter: {
-      ...encounter,
-      archetypes: encounter.archetypes.map((enemy) => ({
-        ...enemy,
-        lines: [...enemy.lines, ...bleeding],
-      })),
-    },
+    encounter: { ...encounter, archetypes },
   };
 
-  const [pool] = encounter.pools;
+  const playEncounter = (document: ContentDocument, difficulty: number) => {
+    const activity = document.activities.find((entry) => entry.id === 'map-fight');
+    const [pool] = document.encounter.pools;
+    const seed = stage.input.seed;
 
-  const multiplePools = {
-    ...varied.input.content,
-    encounter: {
-      ...encounter,
-      pools: [{ id: 'first', entries: [pool.entries[0]] }, pool] as const,
-    },
+    if (!activity) {
+      throw new Error('Missing activity');
+    }
+
+    const built = rules.buildEncounter({ content: document, activity, pool, difficulty, seed });
+    const fight = rules.createStage({ ...stage.input, encounter: built });
+
+    fight.advance(stage.input.maximumMs);
+
+    return { encounter: built, outcome: fight.readOutcome() };
   };
 
-  const samples = [
-    rules.buildFightSample(sample),
-    rules.buildFightSample({ ...sample, difficulty: 100 }),
-    rules.buildFightSample({ ...sample, content: buildContent(multiplePools) }),
-    rules.buildFightSample({ ...sample, content: buildContent(bleedingContent) }),
-    rules.buildFightSample({ ...sample, fightSeed: 'invalid' }),
+  const encounters = [
+    playEncounter(content, 1),
+    playEncounter(content, 100),
+    playEncounter(varied.input.content, 1),
+    playEncounter(bleedingContent, 1),
   ];
 
   if (stage.input.encounter.kind !== 'waves') {
@@ -223,7 +219,7 @@ export function runFixtures(rules: Rules) {
     wolves,
     starter,
     weighted,
-    samples,
+    encounters,
     effectSteps,
     effectOutcome: effect.readOutcome(),
     dropHash: hashCanonical('drops', drops),

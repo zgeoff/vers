@@ -23,6 +23,7 @@ export interface Inventory {
   names: PublicNames;
   inputs: Array<string>;
   tables: Array<string>;
+  workshopNames: Array<string>;
 }
 
 export interface Fault {

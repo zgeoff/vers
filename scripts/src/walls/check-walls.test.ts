@@ -11,6 +11,7 @@ test('it refuses planted violations of each inventory check', () => {
     names: { '@vers/play': ['Player', 'readGuild'] },
     inputs: ['deliver.bad'],
     tables: ['x'],
+    workshopNames: ['modules/rules/package.json'],
   });
 
   expect(faults).toStrictEqual([
@@ -28,6 +29,11 @@ test('it refuses planted violations of each inventory check', () => {
     },
     { check: 3, message: 'deliver.bad takes state. Send choices and IDs only.' },
     { check: 4, message: 'Prefix x with its owner.' },
+    {
+      check: 9,
+      message:
+        'modules/rules/package.json names the workshop. Move what only the workshop needs into modules/workshop.',
+    },
   ]);
 });
 
@@ -39,6 +45,7 @@ test('it refuses a feature with the name of a removed one', () => {
     names: {},
     inputs: [],
     tables: [],
+    workshopNames: [],
   });
 
   expect(faults).toStrictEqual([

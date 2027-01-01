@@ -33,6 +33,13 @@ export function checkWalls(data: Inventory): Array<Fault> {
     faults.push({ check: 4, message: `Prefix ${table} with its owner.` });
   }
 
+  for (const path of data.workshopNames) {
+    faults.push({
+      check: 9,
+      message: `${path} names the workshop. Move what only the workshop needs into modules/workshop.`,
+    });
+  }
+
   return faults;
 }
 

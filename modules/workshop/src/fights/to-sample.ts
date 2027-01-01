@@ -1,8 +1,7 @@
-import type { FightSample } from '@vers/rules';
 import invariant from 'tiny-invariant';
-import type { Sample } from '../types';
+import type { PlayedFight, Sample } from '../types';
 
-export function toSample(result: Extract<FightSample, { kind: 'played' }>): Sample {
+export function toSample(result: PlayedFight): Sample {
   const outcome = result.outcome;
   const end = outcome.end === 'won' ? 'won' : outcome.cause;
 

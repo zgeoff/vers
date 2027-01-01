@@ -1,4 +1,5 @@
 import { createChainPlayer, readReplayRules } from '@vers/replay/core';
+import { isRulesFile } from '@vers/rules/tools';
 import { readRules, readRulesSource } from '../read-rules';
 import { runFixtures } from '../run-fixtures';
 
@@ -11,6 +12,10 @@ if (file === undefined || hash === undefined || recorded === undefined) {
 const input = { source: await readRulesSource(file), hash };
 
 const rules = await readReplayRules(input, readRules);
+
+if (!isRulesFile(rules)) {
+  throw new Error('Invalid rules exports');
+}
 
 const results = runFixtures(rules);
 
