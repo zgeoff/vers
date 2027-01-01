@@ -14,6 +14,7 @@ import { statNames } from '@vers/stats/names';
 import { startTestSigner } from '@vers/test-signer';
 import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
 import { observeLedger } from './observe-ledger';
+import { readThroughRestart } from './src/calls/read-through-restart';
 import type { createClock } from './src/create-clock';
 import { createNetwork } from './src/create-network';
 import { limitCall } from './src/limit-call';
@@ -494,7 +495,14 @@ export async function startServices(
   // the running game's own calls, or an operator's when the game is a process
   const readContentStore = () => {
     if (home) {
-      return openTools('operator', operatorKey).content;
+      const store = openTools('operator', operatorKey).content;
+
+      return {
+        ...store,
+        readLive: () => readThroughRestart(store.readLive, recover),
+        readContent: (version: string | null) =>
+          readThroughRestart(() => store.readContent(version), recover),
+      };
     }
 
     assert.ok(game && isRunningGame(game));

@@ -126,7 +126,6 @@ export async function launchService(setup: Setup) {
           method: request.method,
           headers: request.headers,
           body,
-          keepalive: false,
           redirect: 'error',
         });
 
