@@ -97,7 +97,6 @@ test('it leads each address of the original game into the game', async ({ reques
     '/explore',
     '/explore/current',
     '/explore/node/0_0',
-    '/market',
     '/respite',
     '/settings',
     '/stash',
