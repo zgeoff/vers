@@ -5,8 +5,8 @@ Fights can drop items. A craft burns one item to make another. Each slot on the 
 one affix, and the drop's **rarity** sets the range for its affix count. See [drops](./drops.md) for
 what each enemy can drop and [the ledger](./ledger.md) for item ownership.
 
-Define the weapon and body armour slots in test content. Replace either slot without changing the
-fight engine.
+The live content also lists [the slots that an avatar wears gear in](./avatar-build.md#constraints),
+such as weapon and body armour. Add, rename or remove one without a code change.
 
 ## Shape
 

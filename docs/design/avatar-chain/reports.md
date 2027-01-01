@@ -157,8 +157,11 @@ CREATE TABLE feature_cursors (reader TEXT PRIMARY KEY, position INTEGER NOT NULL
   and choose a compatible pair of copies. Never restore `features.db` ahead of `game.db`.
 - A wipe empties these tables on both sides in one release.
 
+Reports are apart from the product events that analytics reads. In a product event, `activityID` is
+the ID of the entry that opened the stage.
+
 **Metrics and alerts:** gauge how many reports each feature is behind and the age of the oldest one.
-Count each throw by feature. Alert an agent when a feature is more than 10 minutes behind.
+Count each throw by feature.
 
 ## Tests
 

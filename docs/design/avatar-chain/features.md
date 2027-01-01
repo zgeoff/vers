@@ -37,9 +37,13 @@ export const contract = {
   listOffers: oc
     .input(z.object({ afterID: z.string().nullable() }))
     .output(z.object({ offers: z.array(offerSchema), nextID: z.string().nullable() })),
-  sell: oc
-    .input(z.object({ itemID: z.string(), yes: consentSchema.nullable() }))
-    .output(z.union([payAnswerSchema, z.object({ kind: z.literal('not-wanted') })])),
+  sell: oc.input(z.object({ itemID: z.string(), yes: consentSchema.nullable() })).output(
+    z.union([
+      ledgerAnswerSchema,
+      z.object({ kind: z.literal('needs-yes'), ask: saleSchema }), // the item burnt, and the gold
+      z.object({ kind: z.literal('not-wanted') }),
+    ]),
+  ),
 };
 ```
 
@@ -73,6 +77,9 @@ export const createShop = ({ ledger }: FeatureDeps): Feature<'shop', ShopRow, ty
     listOffers: async (player, { afterID }) =>
       buildOffers(await player.goods.listGear(afterID), prices, player.rows),
     sell: async (player, { itemID, yes }) => {
+      const completion = await player.readCompletion(itemID); // was this item sold already?
+      if (completion.kind === 'completed') return completion.receipt;
+      if (completion.kind !== 'absent') return completion; // no reply. Price nothing
       const previous = player.rows.read(itemID);
       if (yes === null && previous !== null) {
         const ask = buildSale(player.avatarID, itemID, previous.price);
@@ -135,7 +142,7 @@ and the page reads the player's goods again.
 
 ```ts
 // modules/game-client/src/shop
-export const screen: FeatureScreen = { title: 'Shop', Page: ShopPage };
+export const screen: FeatureScreen = { title: 'Shop', Icon: ShopIcon, Page: ShopPage };
 
 // in ShopPage. `shop` calls the feature for the avatar that is open
 const shop = useFeature('shop', contract);
@@ -181,6 +188,8 @@ interface Feature<ID extends string, Row, Contract extends FeatureContract> {
 // an avatar of the player who called. A call's input never names the caller
 interface CallingAvatar<Row> {
   readonly avatarID: AvatarID;
+  // the answer that a finished batch got, by its key
+  readonly readCompletion: (key: string) => Promise<Completion>;
   readonly rows: AvatarRows<Row>;
   readonly goods: AvatarLedger; // the ledger design's: what this avatar has, and nobody else
 }
@@ -200,8 +209,11 @@ A feature tagged `online` gets `shared: AvatarRows<Row>` in its calls, its repor
 Shared rows belong to one feature across all avatars, apart from each avatar's own. The kit saves a
 handler's changes to them together with its place in the reports.
 
-- A market lists its open listings from its holds, and keeps each one's economy with it.
-- A guild checks that the player may act and changes the members in one `update`.
+- A market lists its open listings from its holds, and keeps each one's economy with it. When a
+  listing sells or runs out, the seller reads what happened the next time they open the market.
+- An avatar is in one guild. An invitation waits on its Guild screen, and each member sees the list
+  of members and who leads. A guild checks that the player may act and changes the members in one
+  `update`.
 
 ### Work at a set time
 
@@ -310,8 +322,9 @@ declare function useFeature<Contract extends FeatureContract>(
   contract: Contract,
 ): FeatureClient<Contract>;
 interface FeatureScreen {
-  readonly title: string;
-  readonly Page: () => unknown; // a React component
+  readonly title: string; // its button in the menu reads this, beside the icon
+  readonly Icon: () => unknown; // a React component, as Page is
+  readonly Page: () => unknown;
 }
 ```
 
@@ -370,17 +383,21 @@ interface FeatureScreen {
 
 ## Remove a feature
 
-1. Delete the feature's module, contract, screen, tests and content. Remove any module that joins it
-   to another.
-2. Remove the deleted packages from the manifests that register them. Refresh the lockfile with
-   `bun install`.
-3. Run `bun run walls --write`. Check that the feature and its screens disappear from the active
-   lists. The name moves to `retired` beside `faucets`.
+1. Run `bun run walls --delete <name>` on your working copy. It deletes the feature's module,
+   contract, screen and tests, and any module that joins it to another. It takes the packages out of
+   the manifests, refreshes the lockfile and writes the generated lists again. The name moves to
+   `retired` beside `faucets`.
+2. Edit the content lines that the command lists.
+
+An effect comes out in the same way.
 
 At startup and hourly, the kit opens each retired name's ledger to list and release its holds. Use a
 stable cleanup key per hold. On failure, resume from the open holds next pass. After the last
 release, delete that feature's rows and cursor together. Keep reports until all remaining readers
-pass them. Never reuse retired names.
+pass them.
+
+A replacement can keep the name of the feature that it replaces. Clear the old feature's rows in the
+same change, so that the new one inherits none.
 
 The kit releases a deleted owner's holds every hour. When the ledger returns `hold-ended`, remove
 the feature's row. A feature that holds items also releases each hold whose terms

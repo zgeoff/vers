@@ -56,6 +56,10 @@ as the device's session. With no answer, the game opens as the account that is s
 nobody is signed in to the site, the game asks for a sign-in, and the play stays saved for its
 account.
 
+The account page, `/account`, holds the email, password, two-factor and log-out, and leads back to
+the game. `openAccount` opens it. Logging out on the site or in the game logs out both, so the game
+asks for a sign-in even with no connection.
+
 Choosing an avatar of the other kind saves the choice and reloads the page, so the parts are picked
 once. Nothing past `start-play.ts` asks how the avatar plays.
 

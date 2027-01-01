@@ -1,13 +1,12 @@
 # The design of vers
 
 Start with [how vers fits together](./architecture.md) for the design of the finished game, and
-follow that page wherever the designs disagree. Use
-[the build plan](https://github.com/zgeoff/vers/issues/1921) to find which step builds each part and
-in what order.
+follow that page wherever the designs disagree. For the work that is left, see
+[the build plan](https://github.com/zgeoff/vers/issues/1921).
 
 | Doc                                                    | Read it to build                                                        |
 | ------------------------------------------------------ | ----------------------------------------------------------------------- |
-| [How vers fits together](./architecture.md)            | Anything. It has the layers, the folders and who decides what           |
+| [How vers fits together](./architecture.md)            | Anything. It has the layers, the folders and the toys                   |
 | [Refuse a change that breaks a boundary](./walls.md)   | An import rule, a check, or a change to the core                        |
 | **What a player opens**                                |                                                                         |
 | [The game in the browser](./web-app.md)                | The game's page, its screens, the worker, updates and time away         |
@@ -42,7 +41,7 @@ in what order.
 | [Try content in the workshop](./workshop.md)           | The workshop's core, its CLI and page, or a content publish             |
 | [Break the core](./verify.md)                          | An attack on the core, and the test it leaves behind                    |
 | [What each test proves](./tests.md)                    | Core tests, the old play situations and test time limits                |
-| [Move the live game over](./switch.md)                 | The switch, and each wipe of avatars                                    |
+| [Wipe saved avatars](./switch.md)                      | A change to what stored play means                                      |
 
-If you find a design error while building, correct it in the same pull request. Ask
-[the technical lead](./architecture.md#who-decides) to decide on a contract change.
+If you find a design error while building, correct it in the same pull request. Ask the technical
+lead to decide on a contract change.

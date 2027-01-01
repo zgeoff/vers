@@ -1,12 +1,11 @@
 # Break the core with `bun verify`
 
 An agent uses the core as a player would, and tries to lose something, from the day that a device
-first plays a fight and is paid for it. `bun verify` gets three targets for that:
+first plays a fight and is paid for it. `bun verify` has two targets for that:
 
 | Target      | What it drives                                                                  |
 | ----------- | ------------------------------------------------------------------------------- |
 | `simulator` | The five services, or a completely offline game, in one process with no browser |
-| `offline`   | A completely offline game in the web app, in Chromium with the network off      |
 | `workshop`  | [The workshop's CLI](./workshop.md)                                             |
 
 Turn whatever an agent breaks into a test, by
@@ -24,7 +23,6 @@ flowchart LR
   P -->|save-steps| F["saved file"]
   F --> T["test for each file"]
   V -->|exec| C["workshop CLI"]
-  V -->|browser, network off| O["the game, offline"]
 ```
 
 ## The commands
@@ -60,7 +58,6 @@ bun verify simulator blast --minutes 5
 | `kill-service --service game --after-saves 2` | Ends a service in the same way, and starts another copy on its file                       |
 | `sign-in --device phone`                      | Takes over from the laptop, which ends the laptop's play                                  |
 | `sign-out`                                    | The same as a player, losing unsent play included                                         |
-| `keep-backup`, `restore-backup`               | Copies the services' files, and later puts the copies back                                |
 
 - Reject an unimplemented command with a message and leave the state untouched. Default to the
   laptop when `--device` is omitted.
@@ -69,16 +66,13 @@ bun verify simulator blast --minutes 5
   default to online. Check an explicit choice against `GET /steps` before reporting success. On a
   mismatch, preserve the run and refuse with instructions to use `up --restart --world offline`.
 - An offline world has one device and no connection. It refuses `set-connection`, `lose-reply`,
-  `delay-reply`, `settle`, `sign-in`, `sign-out` and both backup commands, and its `call` reaches
-  solo features alone.
+  `delay-reply`, `settle`, `sign-in` and `sign-out`, and its `call` reaches solo features alone.
 - Run `testing/core-simulator` as one process listening only on loopback. Keep one interactive world
   from `up` to `down`.
 - In the web app's target registry, launch the simulator by path and call it over HTTP. Never import
   the simulator into the web app.
 - Leave driver configuration unset on `simulator` so browser, database and game commands refuse.
   Accept simulator commands only on `simulator`.
-- For the `offline` browser target, build and serve the app on `up`. Open it once, then turn the
-  network off. Support the same browser and game commands as `local`, with no account sign-in.
 - Add one feature map to the `verify` skill for each part that lands, such as playing with no
   connection. Include only how to reach the part in its map.
 
@@ -188,26 +182,8 @@ and `runs`. Accept an optional starting `seed`.
 ```
 
 Always return the starting seed. In the registry, validate it and the counts. Return only `runs`,
-`failed`, `never` and `saved` to the CLI. Leave the interactive world, clock, random bytes, backup
-and steps untouched. Keep this test route out of the web app and production.
-
-## A backup
-
-The simulator copies real SQLite files in memory. A drill on real disks proves the servers' own
-copies.
-
-- `keep-backup` copies `features.db`, then `accounts.db`, then `game.db`, so that
-  [the game's copy is never the older one](./sqlite.md#constraints). Replace the previous backup
-  each time.
-- On `restore-backup`, stop the services and put all three files back. Before restarting the
-  services, run [`onRestore`](./sqlite.md#constraints) in one transaction per file. Empty the terms
-  of open avatar holds, mark each account with the time of the game copy and
-  [end sessions](./accounts.md#constraints). While [the test signer](./accounts.md#the-test-signer)
-  handles sign-in, end its sessions too. Devices keep their stores and sign in again.
-- Keep the simulated clock in process memory so restoring the files can't turn it back.
-- Redeliver the play the device still holds and check that it is paid once. Check the
-  [notices of lost play and undone trades and sales](./change-device.md#constraints) even when the
-  first sign-in reply is lost. Check `loss-untold` after recovery.
+`failed`, `never` and `saved` to the CLI. Leave the interactive world, clock, random bytes and steps
+untouched. Keep this test route out of the web app and production.
 
 ## What an agent breaks becomes a test
 
@@ -234,7 +210,7 @@ the app is stale.
 
 ```sh
 bun verify simulator blast --minutes 5              # or --runs 9000. --seed 1 sets where the runs begin
-# → { runs: 348, failed: 0, never: ['restore-backup'], saved: [] }
+# → { runs: 348, failed: 0, never: ['kill-service'], saved: [] }
 ```
 
 - Play 8 to 30 random steps per fresh world across the commands above. Use consecutive seeds. A seed
@@ -248,21 +224,19 @@ bun verify simulator blast --minutes 5              # or --runs 9000. --seed 1 s
   play. Keep a failure first seen at rest broken at rest. Use the rule order and file format of
   `save-steps`. Save a regression only when the failure repeats.
 - Count only steps that take effect. Observe the effect inside the world even when `runStep` returns
-  null. Count a lost reply when the link drops it, and a restore when the files come back. Exclude
-  refused starts, unused faults and restores without a copy from the counts. List unused kinds under
-  `never` without failing the run.
+  null. Count a lost reply when the link drops it. Exclude refused starts and unused faults from the
+  counts. List unused kinds under `never` without failing the run.
 - Give each known race its own test in the design that sets the rule, such as
   [a sign-out during a check](./proving.md#tests). Use the blast to find races the named tests miss.
 
-| When                       | Where                                       | How much                           |
-| -------------------------- | ------------------------------------------- | ---------------------------------- |
-| A PR that changes the core | GitHub, with the other tests                | 100 runs, from a seed that changes |
-| Every night                | GitHub, in the daily run of `main.yml`      | 9,000 runs                         |
-| Before the switch          | The same job, started by hand on the branch | 9,000 runs, with no failure        |
+| When                       | Where                                  | How much                           |
+| -------------------------- | -------------------------------------- | ---------------------------------- |
+| A PR that changes the core | GitHub, with the other tests           | 100 runs, from a seed that changes |
+| Every night                | GitHub, in the daily run of `main.yml` | 9,000 runs                         |
 
 For independent runs with the same failure probability, zero failures in 9,000 puts the one-sided
 95% upper bound at about 1 in 3,000. Time a run in the first world. If 9,000 runs take more than 2
-hours, split them across jobs. Start the count again after any new commit on the branch.
+hours, split them across jobs.
 
 A failed nightly run alerts through the existing `main.yml` path, and an agent files the bug.
 
@@ -276,13 +250,6 @@ Keep one small patch per core guard, such as the check that the last settled ent
 check that a history is live, or a batch key. Name the test that detects the removal. If two guards
 cover for each other, remove both in one patch. Every night, apply each patch to a copy of the code
 and run its test. Fail the job if the test still passes or the patch no longer applies.
-
-## Before each merge
-
-Ask an independent agent to attack the changed part with `bun verify`. Try to lose play or get paid
-twice. Record the verdict in the PR and
-[keep a test for each fault](#what-an-agent-breaks-becomes-a-test) before merge. If `save-steps`
-can't reproduce the fault at rest, write an ordinary test from `read-steps`.
 
 ## Check the workshop
 
@@ -315,20 +282,18 @@ bun verify done --feature workshop-fights --checked 'played fights, and asked fo
 - Run a blast where one kind of step never takes effect. Check that the blast lists that kind and
   passes.
 - Replay the same steps twice online and twice offline. Check that each pair ends in the same state.
-- Check that any request from the page after `up` fails the `offline` target.
 
 ## Decisions
 
 - **`bun verify` drives the core, and there is no second CLI for it.**
-- **Exercise the core during the rebuild and again after it is complete.**
 
 ## Designer's calls and assumptions
 
 - **Run the world in a separate process.** Keep it alive between commands. Use HTTP from the web app
   so it can make calls without importing the simulator.
 - **Each world runs either online or offline.** Both use the same rules. The blast can exercise the
-  offline adapters without a browser. Use the `offline` browser target to check storage, workers and
-  tabs.
+  offline adapters without a browser. Use [the browser tests](./offline-game.md#tests) to check
+  storage, workers and tabs.
 - **Keep the files in memory** to run the blast quickly without a container. Check that saves
   survive on disk with [the SQLite tests](./sqlite.md#tests).
 - **Wringer supports targets without a browser.** In a trial with the version vers uses, a

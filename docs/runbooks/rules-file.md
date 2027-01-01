@@ -88,10 +88,11 @@ effect deals no damage. Expect drop chances only for lines from cleared waves th
 
 ## Check a pull request
 
-For [step 6](../design/avatar-chain/rules-versions.md#what-the-shared-chains-prove), run the checks
-in every runtime on the final commit. Require matching SHA-256 hashes for both builds and check the
-gzip size against the limit. Compare the chains, drop and map hashes and workshop samples with the
-recording. Run the contract tests for the [disk adapter and fake](#load-a-version-from-disk).
+To prove a rules change, run
+[the shared chains](../design/avatar-chain/rules-versions.md#what-the-shared-chains-prove) in every
+runtime on the final commit. Require matching SHA-256 hashes for both builds and check the gzip size
+against the limit. Compare the chains, drop and map hashes and workshop samples with the recording.
+Run the contract tests for the [disk adapter and fake](#load-a-version-from-disk).
 
 1. Check the shared CI scripts for `rules:portable`. In `checks-web`, check the Bun, compiled replay
    and bare engine results against the recording. Both pull requests and main use
@@ -103,6 +104,5 @@ recording. Run the contract tests for the [disk adapter and fake](#load-a-versio
 3. Record the cold build time separately from replay. Keep the two-minute test budget. If a runtime
    is unavailable or the checks exceed the budget, report the missing proof and hold the merge.
 
-From step 8 onward, check that CI starts the compiled replay service at its normal entry point on
-every pull request and release. Verify the
-[chain, mismatch and retry cases](../design/avatar-chain/proving.md#tests).
+Check that CI starts the compiled replay service at its normal entry point on every pull request and
+release. Verify the [chain, mismatch and retry cases](../design/avatar-chain/proving.md#tests).

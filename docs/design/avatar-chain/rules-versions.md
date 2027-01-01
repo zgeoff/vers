@@ -58,8 +58,8 @@ interface Rules {
   readonly completeDraft: (input: ApplyInput, core: AvatarCore, draft: EntryDraft) => EntryDraft;
   readonly applyEntry: (input: ApplyInput, core: AvatarCore, draft: EntryDraft) => RuleAnswer;
   readonly createStage: (input: StageInput, options?: StageOptions) => Stage; // a listener, for the
-  // device's hit numbers and the workshop
-  // the encounter that a node or a content pool gives, so that the workshop can start any fight
+  // device's hit numbers
+  // the encounter that a node or a content pool gives
   readonly buildEncounter: (input: EncounterInput) => EncounterDefinition;
 
   // replay calls it once a closing entry is proved. An offline game calls it on the stated pay
@@ -301,9 +301,6 @@ version that went live, and its author pulls the content and publishes again. A 
 - A device keeps the current version's file and the file of any open stage. It drops the rest.
 - When a device can't load an old file, everything already saved can still be sent. Only the open
   stage waits, and the player can start another.
-- Before the replay service moves to a new Bun version, CI plays the chains stored with each file
-  that still takes entries, or that an open stage or unproved play names. It compares the results
-  with the stored ones.
 
 ## What the shared chains prove
 

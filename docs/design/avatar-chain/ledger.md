@@ -361,8 +361,7 @@ runs one statement that empties the terms of every open hold that an avatar owns
 withdrawn a listing in the time that was lost, and nobody can know. The feature releases each hold
 with empty terms. A listing then needs a new yes.
 
-**Metrics:** count each answer by feature and refusal, and what each faucet makes, by name. Alert on
-every `over-daily-limit`, because it means that a limit is too low or a feature pays too much.
+**Metrics:** count each answer by feature and refusal, and what each faucet makes, by name.
 
 ## Tests
 
@@ -421,10 +420,10 @@ the run or a named test fails each time.
 - **A held item can't be worn by its owner.** Every listed item can then be bought at once.
 - **One hold has one item.** No feature sells a bundle yet.
 - **A shop's purchase is a burn and a payment from its faucet,** because a shop owns nothing.
-- **Keep every completed batch in `game.db` for the trial.** A mint and a feature batch each take
-  one row, however many moves they contain. Refusals and repeats add none.
+- **Keep every completed batch in `game.db`.** A mint and a feature batch each take one row, however
+  many moves they contain. Refusals and repeats add none.
 
-### A year of batches
+### The space that batches take
 
 A trial used Bun SQLite's `dbstat` to measure the space used by 1,000 mints of each kind. The
 averages include the pages for `ledger_batches` and its key index. They exclude the separate item
@@ -435,12 +434,8 @@ and balance rows.
 | One gold                            | 373             | 0.20                                |
 | One gold and a sword with one affix | 733             | 0.39                                |
 
-Measure the mix of mints and signed feature batches across the whole file on Fly. For each kind,
-multiply the average bytes per batch by the average daily count from observed play and by 365. Add
-the results.
-
-If the total exceeds 10 GB per year, archive old batch rows in a separate file. Keep their keys in
-`game.db` permanently so a retry can never pay twice.
+If batches ever take more than 10 GB per year, archive old batch rows in a separate file. Keep their
+keys in `game.db` permanently so a retry can never pay twice.
 
 ## Accepted risks
 
