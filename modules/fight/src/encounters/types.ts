@@ -54,12 +54,12 @@ export interface EncounterRolls {
   readonly rollEnemies: (count: number) => ReadonlyArray<EnemySetup>;
 }
 
-export interface EncounterClock {
+interface EncounterClock {
   readonly atUs: number;
   readonly enemiesLiving: number;
 }
 
-export interface EncounterAnswer<State> {
+interface EncounterAnswer<State> {
   readonly state: State;
   readonly arrivals: ReadonlyArray<EnemySetup>;
   readonly askAgainAtUs: number | null;

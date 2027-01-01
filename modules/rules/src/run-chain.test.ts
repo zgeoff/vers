@@ -309,11 +309,15 @@ test('it checks the encounter against the opening entry size before making a sta
   const replay = runReplay(rules, { ...chain, content: small.data });
   const encounter = rules.readCore(replay.opening.stated.core).openStage?.input.encounter;
 
-  expect({
-    kind: encounter?.kind,
-    groups: encounter?.groups.map((group) => group.map((enemy) => enemy.kind)),
-  }).toStrictEqual({ kind: 'waves', groups: [['wolf', 'wolf', 'wolf']] });
+  const wolf = {
+    kind: 'wolf',
+    level: 1,
+    xp: 10,
+    lines: [{ stat: 'fight/life' as const, amount: 30_000 }],
+    skills: [{ id: 'weapon', attackMs: 1000, leastMilli: 10_000, mostMilli: 10_000 }],
+  };
 
+  expect(encounter).toStrictEqual({ kind: 'waves', groups: [[wolf, wolf, wolf]] });
   expect(parse(1000).success).toBe(false);
 });
 

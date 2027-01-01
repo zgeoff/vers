@@ -79,7 +79,7 @@ export function buildFighter(
     hears: true,
     copies: [],
     skill: 0,
-    readyAtUs: 0,
+    readyAtUs: null,
     use: null,
   };
 }

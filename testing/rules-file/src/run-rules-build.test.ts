@@ -58,12 +58,18 @@ test('it plays a kind of fight that one more line in the list adds, from before 
   stage.advance(60_000);
 
   expect({
-    waiting: [waiting.encounter.progress, waiting.fighters.map((fighter) => fighter.id)],
+    waiting: [
+      waiting.encounter.progress,
+      waiting.fighters.map((fighter) => [fighter.id, fighter.next]),
+    ],
     arrivals,
     end: stage.readOutcome().end,
     progress: stage.readSnapshot().encounter.progress,
   }).toStrictEqual({
-    waiting: ['An ambush waits for 3000 ms', ['avatar-0']],
+    waiting: [
+      'An ambush waits for 3000 ms',
+      [['avatar-0', { skillID: 'weapon', progressPerMille: 0, readyAtMs: null }]],
+    ],
     arrivals: [3_000_000],
     end: 'won',
     progress: 'Ambushed',
