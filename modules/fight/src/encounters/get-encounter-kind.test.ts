@@ -5,15 +5,21 @@ import { getEncounterKind } from './get-encounter-kind';
 function setupTest() {
   const strictObject = spyOn(zod.z, 'strictObject');
 
-  onTestFinished(() => strictObject.mockRestore());
+  onTestFinished(() => {
+    strictObject.mockRestore();
+  });
 
   const int = spyOn(zod.z, 'int');
 
-  onTestFinished(() => int.mockRestore());
+  onTestFinished(() => {
+    int.mockRestore();
+  });
 
   const literal = spyOn(zod.z, 'literal');
 
-  onTestFinished(() => literal.mockRestore());
+  onTestFinished(() => {
+    literal.mockRestore();
+  });
 
   return {
     countSchemas: () => [
