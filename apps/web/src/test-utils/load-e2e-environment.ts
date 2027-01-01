@@ -50,7 +50,7 @@ export function loadE2EEnvironment(options: Readonly<LoadE2EEnvironmentOptions>)
   const baseURL = process.env['BASE_URL'] ?? 'http://localhost:3000';
 
   // the mock services check no signature
-  const signingEnv = { SIGNING_KEY: readThrowawayKey(projectRoot) };
+  const signingEnv = { SIGNING_KEY: readThrowawayKey() };
 
   return {
     baseURL,
@@ -78,8 +78,10 @@ export function loadE2EEnvironment(options: Readonly<LoadE2EEnvironmentOptions>)
   };
 }
 
-function readThrowawayKey(appWebRoot: string): string {
-  const stackEnv = parseEnv(readFileSync(path.join(appWebRoot, 'stack.env'), 'utf8'));
+function readThrowawayKey(): string {
+  const stackEnvURL = new URL('../../stack.env', import.meta.url);
+
+  const stackEnv = parseEnv(readFileSync(stackEnvURL, 'utf8'));
   const key = stackEnv['SIGNING_KEY'];
 
   invariant(key !== undefined, 'stack.env sets a SIGNING_KEY');
