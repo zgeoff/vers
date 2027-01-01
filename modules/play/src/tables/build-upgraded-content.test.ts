@@ -61,7 +61,8 @@ test('it keeps each fight as it was, with the one hit as both ends of its range'
 test('it titles the life of the avatar when the content gives life nowhere else', () => {
   const ctx = setupTest();
 
-  expect(buildUpgradedContent({ ...ctx.published, stats: [] })).toMatchObject({
+  expect(buildUpgradedContent({ ...ctx.published, stats: [] })).toStrictEqual({
+    ...buildUpgradedContent(ctx.published),
     stats: [{ name: 'fight/life', title: 'life', unit: 'points' }],
   });
 });
