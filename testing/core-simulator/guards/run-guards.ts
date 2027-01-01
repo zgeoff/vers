@@ -2,31 +2,44 @@ import { mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { $ } from 'bun';
-import { findGuardFault } from './find-guard-fault';
+import { checkPatchedRuns } from './check-patched-runs';
 import { guards } from './guards';
 import { pickFailedPlace } from './pick-failed-place';
-import type { Guard, TestRun } from './types';
+import type { Guard, PatchedRun } from './types';
 
 const LIMIT_MS = 60_000;
 const root = resolve(import.meta.dir, '../../..');
 const copy = mkdtempSync(join(tmpdir(), 'vers-guards-'));
 
-async function runTest(guard: Guard): Promise<TestRun> {
+async function runTest(guard: Guard) {
   const title = `^${guard.test.replaceAll(/[$()*+.?[\\\]^{|}]/gu, String.raw`\$&`)}$`;
 
   const child = Bun.spawn(['bun', 'test', `./${guard.file}`, '-t', title], {
     cwd: join(copy, 'testing/core-simulator'),
     env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0' },
-    stdout: 'ignore',
+    stdout: 'pipe',
     stderr: 'pipe',
     timeout: LIMIT_MS,
   });
 
-  const output = await new Response(child.stderr).text();
+  const [stdout, output] = await Promise.all([
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
+  ]);
 
   await child.exited;
 
-  return { exitCode: child.exitCode, output };
+  return { run: { exitCode: child.exitCode, output }, stdout };
+}
+
+async function runPatched(guard: Guard): Promise<PatchedRun> {
+  const tested = await runTest(guard);
+
+  const place = pickFailedPlace(tested.run.output, guard.file);
+  const lines = place ? readFileSync(place.path, 'utf8').split('\n') : [];
+  const failure = place ? { line: lines[place.line - 1] ?? '', error: place.error } : null;
+
+  return { ...tested, failure };
 }
 
 async function checkGuard(guard: Guard) {
@@ -39,15 +52,14 @@ async function checkGuard(guard: Guard) {
     return `the patch is stale: ${applied.stderr.toString().trim()}`;
   }
 
-  const patched = await runTest(guard);
-
-  await $`git apply --reverse ${patch}`.cwd(copy).quiet();
-
-  const place = pickFailedPlace(patched.output, guard.file);
-  const lines = place ? readFileSync(place.path, 'utf8').split('\n') : [];
-  const failure = place ? { line: lines[place.line - 1] ?? '', error: place.error } : null;
-
-  return findGuardFault(guard, { whole, patched, failure });
+  try {
+    return await checkPatchedRuns(guard, whole.run, {
+      runPatched: () => runPatched(guard),
+      writeLog: console.log,
+    });
+  } finally {
+    await $`git apply --reverse ${patch}`.cwd(copy).quiet();
+  }
 }
 
 let faults = 0;

@@ -7,6 +7,11 @@ export function pickFailedPlace(output: string, file: string) {
     const frame = /^\s+at .*?(?<path>[^\s()]+):(?<line>\d+):\d+\)?$/u.exec(line);
     const path = frame?.groups?.['path'];
 
+    // in some runs Bun lists the failed matcher itself above the code that called it
+    if (/^\s+at to[A-Z]\w* \(unknown:1:1\)$/u.test(line)) {
+      continue;
+    }
+
     if (error !== null && path?.endsWith(`/${file}`) === true) {
       return { path, line: Number(frame?.groups?.['line']), error };
     }
