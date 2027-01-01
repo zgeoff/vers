@@ -14,6 +14,7 @@
     "./run-row-types": "./src/sqlite/run-row-types.ts",
     "./run-rules-build": "./src/rules/run-rules-build.ts",
     "./run-walls": "./src/walls/run-walls.ts",
+    "./start-game-proxy": "./src/live-game/start-game-proxy.ts",
     "./test-utils/start-stub-s3": "./src/test-utils/start-stub-s3.ts",
     "./update-parked-activities": "./src/engine-versions/update-parked-activities.ts"
   },
