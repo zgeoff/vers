@@ -1,6 +1,6 @@
 # Follow a fight from the tap to the pay
 
-A fight runs on the player's device, and pays once the game has checked it. The player can watch it,
+A fight runs on the player's device, and pays once the game has settled it. The player can watch it,
 look away, close the game, lose the connection, change device or update the app in the middle. Read
 here what happens to the fight and its pay in each case, and
 [every way that play can be lost](#every-way-that-play-is-lost). The docs that this one links to
@@ -12,7 +12,8 @@ These words have one meaning here:
   that it reached, and how it ended.
 - **Stored** means that the game has it in its own file. For an account's avatar, the game is a
   service. Completely offline, it's a worker in the same app.
-- **Settled** means checked and paid, in one save: the XP, the loot and the record of the node.
+- **Settled** means paid, in one save: the XP, the loot and the record of the node. The game checks
+  an account avatar's fight first. Completely offline, it pays without that check.
 - **Unsent** play is what the device has saved and the game hasn't stored.
 - **The plan** is what the player chose to come next: which fight to repeat, if any, and whether to
   go on after a defeat.
@@ -56,7 +57,7 @@ saved last, and a fight that is sent or settled twice pays once.
 | Has no connection                  | Plays as it would with one                                                           | Once the connection is back         |
 | Opens the avatar on another device | [Goes on there](#the-player-changes-device), from the last step that the game stored | Once, to the device that it went to |
 | Updates the app                    | [Ends under the rules that it began with](#the-app-updates)                          | As in the other rows                |
-| Plays completely offline           | [Plays the same](#completely-offline)                                                | A moment after the end, always      |
+| Plays completely offline           | [Plays the same](#completely-offline)                                                | The same, with no connection needed |
 
 ### The lid closes in the middle of a fight
 
@@ -74,7 +75,9 @@ their pay waits for one. The screen then sums up
 [what the time away brought](./web-app.md#coming-back-after-time-away).
 
 The fight pays what it would have paid when watched, because its loot is rolled from the fight and
-not from the time. Only these can differ:
+not from the time. A defeat pays the drops and the XP of every kill, then
+[takes some XP back](./avatar-rules.md#what-a-close-pays). Only these can differ from a watched
+fight:
 
 - **The fights after it** start under the newest rules that the device has. A closed game gets new
   rules later than an open one.
@@ -114,9 +117,12 @@ be done without one:
 One device plays an account at a time. Suppose that a laptop plays, and the player opens the game on
 a phone:
 
-1. The phone signs in and takes the account over. The game keeps all that the laptop sent.
+1. The phone signs in and takes the account over. The game keeps all that the laptop sent, and the
+   phone gets the plan too.
 2. The open fight goes on, on the phone, from the last step that the game stored. The time since
-   then counts as time away. The fight ends and pays once.
+   then counts as time away. The fight ends and pays once. When the game never got the fight's
+   start, the phone opens the avatar as the game last had it, and the fight is lost with the
+   laptop's other unsent play.
 3. The laptop plays on until it hears of the takeover. It then drops its unsent play, and says how
    much that was.
 
@@ -151,20 +157,21 @@ The same code runs inside the app: the device, the game and the features. These 
 
 ## Every way that play is lost
 
-These are all of them. An open fight counts as unsent when its close is.
+These are all of them. Losing the unsent play also loses an open fight, unless the row says
+otherwise.
 
 ### For an account's avatar
 
-| What happens                                                                     | What is lost                                                      | What the player is told                           |
-| -------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------- |
-| Another device takes over                                                        | The unsent play on the replaced one                               | How many fights, and how long they were           |
-| The player signs out                                                             | The unsent play here, and a fight that was sent and got no answer | The same, before they agree                       |
-| The player deletes the avatar                                                    | Everything, settled or not                                        | The form says so first                            |
-| A fight's start reaches the game over three days after its rules were replaced   | That fight, and all the unsent play after it                      | How many fights, and how long they were           |
-| The game refuses play for good for another reason, which only a bug causes       | The same                                                          | The same                                          |
-| The game goes back to a backup, and the device no longer has the play in between | The unsent play. A device keeps what it sent for three days       | The same                                          |
-| The browser or the player clears the site's data                                 | The unsent play                                                   | Nothing. The avatar is where the game last had it |
-| The player starts a fight over one that [can't go on](./device.md#constraints)   | The pay of the old fight                                          | The screen says that the old one can't go on      |
+| What happens                                                                     | What is lost                                                                              | What the player is told                           |
+| -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Another device takes over                                                        | The unsent play on the replaced one. An open fight that the game has the start of goes on | How many fights, and how long they were           |
+| The player signs out                                                             | The unsent play here, and a fight that was sent and got no answer                         | The same, before they agree                       |
+| The player deletes the avatar                                                    | Everything, settled or not                                                                | The form says so first                            |
+| A fight's start reaches the game over three days after its rules were replaced   | That fight, and all the unsent play after it                                              | How many fights, and how long they were           |
+| The game refuses play for good for another reason, which only a bug causes       | The same                                                                                  | The same                                          |
+| The game goes back to a backup, and the device no longer has the play in between | The unsent play. A device keeps what it sent for three days                               | The same                                          |
+| The browser or the player clears the site's data                                 | The unsent play                                                                           | Nothing. The avatar is where the game last had it |
+| The player starts a fight over one that [can't go on](./device.md#constraints)   | The pay of the old fight                                                                  | The screen says that the old one can't go on      |
 
 ### For a completely offline avatar
 
@@ -183,9 +190,13 @@ or not. It comes only with an update that changes what saved play means. The pla
 
 ### What never loses play
 
+None of these loses play by itself. While play waits to be sent, a row above can still apply, such
+as another device that takes over, or rules that were replaced over three days ago.
+
 - **No answer from the game.** The device asks again after a growing wait, for as long as it takes.
 - **An expired session.** The play waits on the device, and goes out after the next sign-in.
-- **An app that is too old.** It keeps its play, and sends it once it's updated.
+- **An app that is too old.** It starts no new fight once its rules' three days are up, and still
+  sends what it has.
 - **A check that disagrees with the device.** The game holds the avatar's pay, and tells an agent
   that there's a bug. Play goes on. Once the bug is fixed, [a retry](./proving.md#held-avatars) pays
   for all of it.
