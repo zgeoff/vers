@@ -69,7 +69,8 @@ listing.
 
 **Renaming:**
 
-- A new name shows on the player's other devices the next time that they open the avatar. Everything
+- The device that sent the new name saves it once the game answers `renamed`, before the page gets
+  the answer. The player's other devices show it the next time that they open the avatar. Everything
   that belongs to an avatar names it by its ID.
 
 **Deleting:**
@@ -84,9 +85,9 @@ listing.
   the avatar opened before deletion.
 - Keep the rows so the owner can reverse a deletion by hand. Free the name immediately.
 - Its goods stay with it in the ledger, out of play.
-- A repeat of `deleteAvatar` returns `deleted`. The device learns why play stopped when `deliver`
-  returns `history-ended`. A feature ends the avatar's holds when `readAccountID` returns
-  `not-found`. Other calls for that avatar return `NOT_FOUND`.
+- A repeat of `deleteAvatar` returns `deleted`. The device that sent it asks for news at once. Each
+  device learns why play stopped when `deliver` returns `history-ended`. A feature ends the avatar's
+  holds when `readAccountID` returns `not-found`. Other calls for that avatar return `NOT_FOUND`.
 
 **Completely offline:**
 

@@ -12,7 +12,10 @@ import type { LinkPort } from './types';
 
 type DeviceCalls = {
   readonly [Name in CallName]: (...args: CallArgs<Name>) => Promise<DeviceOutputs[Name]>;
-} & { readonly watch: WatchCall };
+} & {
+  readonly watch: WatchCall;
+  readonly writeName: (avatarID: string, name: string) => Promise<unknown>;
+};
 
 export interface ServedPage {
   readonly calls: DeviceCalls;
@@ -25,6 +28,28 @@ export function serveDevice(port: LinkPort, page: ServedPage): void {
   const os = implement(contract);
   const calls = page.calls;
   const server = page.server;
+
+  // the save has the name too, and shows it with no connection
+  const renameAvatar: ServerCalls['renameAvatar'] = async (sent) => {
+    const answer = await server.renameAvatar(sent);
+
+    if (answer.kind === 'answered' && answer.value.kind === 'renamed') {
+      await calls.writeName(sent.input.avatarID, sent.input.name);
+    }
+
+    return answer;
+  };
+
+  // the device drops a deleted avatar once it asks the game about it
+  const deleteAvatar: ServerCalls['deleteAvatar'] = async (sent) => {
+    const answer = await server.deleteAvatar(sent);
+
+    if (answer.kind === 'answered' && answer.value.kind === 'deleted') {
+      await calls.askForNews();
+    }
+
+    return answer;
+  };
 
   const router = os.router({
     watch: os.watch.handler((call) => calls.watch(call.input, call.signal)),
@@ -51,8 +76,8 @@ export function serveDevice(port: LinkPort, page: ServedPage): void {
     server: {
       listAvatars: os.server.listAvatars.handler((call) => server.listAvatars(call.input)),
       createAvatar: os.server.createAvatar.handler((call) => server.createAvatar(call.input)),
-      renameAvatar: os.server.renameAvatar.handler((call) => server.renameAvatar(call.input)),
-      deleteAvatar: os.server.deleteAvatar.handler((call) => server.deleteAvatar(call.input)),
+      renameAvatar: os.server.renameAvatar.handler((call) => renameAvatar(call.input)),
+      deleteAvatar: os.server.deleteAvatar.handler((call) => deleteAvatar(call.input)),
       readRewards: os.server.readRewards.handler((call) => server.readRewards(call.input)),
       readGoods: os.server.readGoods.handler((call) => server.readGoods(call.input)),
       callFeature: os.server.callFeature.handler((call) => server.callFeature(call.input)),

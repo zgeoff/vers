@@ -54,6 +54,11 @@ interface PlayStore {
   readonly readRecords: (avatarID: string, keys: ReadonlyArray<RecordKey>) => Promise<RecordReader>;
   readonly readFacts: (avatarID: string, keys: ReadonlyArray<FactKey>) => Promise<FactReader>;
   readonly readContent: (contentVersion: string) => Promise<ContentDocument | undefined>;
+  // the entries at these positions of the history, and none for one that isn't saved here
+  readonly readEntries: (
+    avatarID: string,
+    positions: ReadonlyArray<number>,
+  ) => Promise<ReadonlyArray<Entry>>;
   // the open stage's steps in order, sent ones and those from openAvatar included
   readonly readSteps: (avatarID: string, openEntryID: string) => Promise<ReadonlyArray<Step>>;
   readonly hasStored: (target: SavedAvatar) => Promise<boolean>;
@@ -70,6 +75,7 @@ interface PlayStore {
 
   // one link or more, with the state after the last
   readonly writeLinks: (from: PlayPoint, write: LinksWrite) => Promise<StoreAnswer>;
+  readonly writeName: (avatarID: string, name: string) => Promise<StoreAnswer>; // the game has taken it
   // these two check the history alone, because play goes on while a request is out
   readonly writePlan: (avatarID: string, historyID: string, plan: Plan) => Promise<StoreAnswer>;
   // moves lastStoredID on, or back for a 'resend'. Sets endedBy when play is lost, or when the link after the new lastStoredID is no longer here

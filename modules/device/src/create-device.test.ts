@@ -84,7 +84,7 @@ function setupTest() {
     return { done };
   };
 
-  const seed = async (goodForMs = 1_000_000, selected = true) => {
+  const seed = async (goodForMs = 1_000_000, selected = true, timeLeftMs: number | null = null) => {
     const version = {
       number: 7,
       contentVersion: 'one',
@@ -107,7 +107,7 @@ function setupTest() {
       accountID: 'owner',
       signInNumber: 1,
       nowMs: time,
-      timeLeftMs: null,
+      timeLeftMs,
       bases: [
         {
           identity,
@@ -382,6 +382,8 @@ test('it refuses a start once all advertised versions have expired, and the serv
     expect(ctx.device.readStatus()).toStrictEqual({
       mustSignIn: false,
       mustUpdate: false,
+      isOffline: true,
+      playsUntilMs: null,
       doing: { kind: 'stopped', reason: 'update-needed' },
     });
   } finally {
@@ -1488,6 +1490,91 @@ test.each(['retry', 'stop'] as const)(
     expect(reopened).toStrictEqual(watched);
   },
 );
+
+test('it says when play with no connection ends, and its last fight starts by then', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed(200_000_000, true, 86_400_000);
+
+  const content = buildContent();
+
+  // nobody is hurt, so each fight lasts the 30 minutes that it can
+  await ctx.store.writeContent(
+    'one',
+    buildContent({
+      ...content,
+      encounter: {
+        ...content.encounter,
+        archetypes: content.encounter.archetypes.map((enemy) =>
+          Object.assign(structuredClone(enemy), {
+            baseLife: 1_000_000,
+            skills: [{ id: 'weapon', damageMilli: 0, attackMs: 1_800_000 }],
+          }),
+        ),
+      },
+    }),
+  );
+
+  const running = await ctx.start();
+
+  onTestFinished(async () => {
+    ctx.controller.abort();
+
+    await running.done;
+  });
+
+  await ctx.device.setAfterDefeat('retry');
+  await ctx.device.startStage(ctx.tap);
+
+  ctx.elapse(7_200_000);
+
+  await ctx.device.sendAll();
+
+  const told = ctx.device.readStatus().playsUntilMs ?? 0;
+
+  // an open game plays as the time passes, and one opened a day later plays the latest day
+  for (let hours = 2; hours < 25; hours++) {
+    ctx.elapse(3_600_000);
+
+    await ctx.device.sendAll();
+  }
+
+  const saved = await ctx.store.readAvatar('a');
+
+  const endMs = saved?.play.playedUntilMs ?? 0;
+
+  expect(ctx.device.readStatus().doing).toStrictEqual({ kind: 'stopped', reason: 'no-time-left' });
+
+  // a start costs 5 seconds, so the last fight began that and 30 minutes before the end
+  expect(told).toBeWithin(endMs - 1_805_000, endMs + 5001);
+});
+
+test('it says why an open fight stands still when its rules are not on this device', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const running = await ctx.start();
+
+  onTestFinished(async () => {
+    ctx.controller.abort();
+
+    await running.done;
+  });
+
+  await ctx.device.startStage(ctx.tap);
+
+  spyOn(ctx.ports.rulesFiles, 'load').mockResolvedValue({ kind: 'not-here' });
+
+  ctx.elapse(6000);
+
+  await ctx.device.sendAll();
+
+  expect(ctx.device.readStatus().doing).toStrictEqual({
+    kind: 'stopped',
+    reason: 'needs-connection',
+  });
+});
 
 test('it refuses both stage taps without a selection', async () => {
   const ctx = setupTest();

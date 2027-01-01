@@ -28,6 +28,9 @@ interface Turn {
   readonly nowMs: number;
   readonly action: PlayTap | null;
   readonly current: () => boolean;
+
+  // the longest that the open fight can last
+  readonly onStage: (maximumMs: number) => void;
 }
 
 export async function playStage(
@@ -126,6 +129,8 @@ export async function playStage(
     ) {
       return refused('another-fight-is-open');
     }
+
+    turn.onStage(stage.input.maximumMs);
 
     const elapsed = Math.max(0, nowMs - saved.playedUntilMs);
 

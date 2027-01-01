@@ -1,4 +1,5 @@
 import { expect, onTestFinished, test } from 'bun:test';
+import { waitFor } from '@zgeoff/testing';
 import invariant from 'tiny-invariant';
 import { createHostScenario } from '../test-utils/create-host-scenario';
 import { createOneGameHost } from '../test-utils/create-one-game-host';
@@ -44,7 +45,13 @@ test('it tells a page nothing until it knows whether anyone is signed in', async
 
   expect(item.value).toStrictEqual({
     kind: 'status',
-    status: { mustSignIn: false, mustUpdate: false, doing: { kind: 'idle' } },
+    status: {
+      mustSignIn: false,
+      mustUpdate: false,
+      isOffline: false,
+      playsUntilMs: null,
+      doing: { kind: 'idle' },
+    },
   });
 });
 
@@ -289,6 +296,70 @@ test('it lists an avatar with no level while no rules file is saved', async () =
   expect({ listed, map }).toStrictEqual({
     listed: [{ avatarID: 'a', name: 'Sage', way: 'trade', level: null }],
     map: [],
+  });
+});
+
+test('it counts the levels that each time away gained, until the player has seen it', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const host = createOneGameHost(ctx.ports);
+  const calls = host.openPage().calls;
+
+  ctx.run(host);
+
+  await waitForDoing(calls.watch({ avatarID: 'a' }), 'idle');
+
+  await calls.startStage(ctx.start);
+  await calls.setVisible({ visible: true });
+  await calls.setVisible({ visible: false });
+
+  // it begins at level 1, and ten wins at 45 XP each make level 3
+  ctx.advance(150_000);
+
+  await waitFor(async () => {
+    const played = await calls.readAvatar({ avatarID: 'a' });
+
+    expect(played?.summary.closes.length).toBeGreaterThan(9);
+  });
+
+  const away = await calls.readAvatar({ avatarID: 'a' });
+
+  invariant(away?.summary.absence);
+
+  await calls.acknowledgeCloses({
+    avatarID: 'a',
+    historyID: 'h',
+    displayedIDs: away.summary.closes.map((close) => close.entryID),
+  });
+
+  const seen = await calls.readAvatar({ avatarID: 'a' });
+
+  expect({ away: away.summary.levelUps, seen: seen?.summary.levelUps }).toStrictEqual({
+    away: [{ absenceID: away.summary.absence.id, count: 2 }],
+    seen: [],
+  });
+});
+
+test('it shows the new name that the game took for an avatar', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const host = createOneGameHost(ctx.ports);
+  const calls = host.openPage().calls;
+
+  ctx.run(host);
+
+  await waitForDoing(calls.watch({ avatarID: 'a' }), 'idle');
+
+  const answer = await calls.writeName('a', 'Rowan');
+  const listed = await calls.listAvatars();
+
+  expect({ answer, names: listed.map((avatar) => avatar.name) }).toStrictEqual({
+    answer: { kind: 'saved' },
+    names: ['Rowan'],
   });
 });
 
@@ -559,6 +630,8 @@ test('it says that it cannot save while the disk is full, and plays once there i
       status: {
         mustSignIn: false,
         mustUpdate: false,
+        isOffline: false,
+        playsUntilMs: null,
         doing: { kind: 'stopped', reason: 'cannot-save' },
       },
     },

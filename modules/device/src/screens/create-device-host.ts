@@ -180,6 +180,7 @@ export function createDeviceHost(given: Omit<PlayPorts, 'screens'>): DeviceHost 
           return device.acknowledgeCloses(point, input.displayedIDs);
         }),
         dismissNotice: callAfterStart((input) => device.dismissNotice(input.noticeID)),
+        writeName: callAfterStart(device.writeName),
       },
       close: () => {
         if (!isOpen) {

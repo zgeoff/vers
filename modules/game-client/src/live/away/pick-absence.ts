@@ -8,7 +8,7 @@ export interface Absence {
 
 // The first time away that the player hasn't been told of, once it is over. A later one waits its
 // turn.
-export function pickAbsence(summary: ShownAvatar['summary']): Absence | null {
+export function pickAbsence(summary: Omit<ShownAvatar['summary'], 'levelUps'>): Absence | null {
   const last = summary.absence;
   const unseen = summary.closes.filter((close) => !close.seen && close.absenceID !== null);
 

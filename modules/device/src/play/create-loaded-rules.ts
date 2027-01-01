@@ -1,4 +1,4 @@
-import type { LoadedRules, RulesFiles } from '../types';
+import type { LoadedRules, RulesFiles } from './types';
 
 // Play loads its rules at every turn, and a load reads the whole file, hashes it and runs it. A
 // version's file never changes, so one load lasts. Each delivery prepares its version too, which costs

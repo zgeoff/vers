@@ -43,6 +43,8 @@ test('it tells an old device what it lost to a takeover, and sends none of its l
       doing: { kind: 'signed-out' },
       mustSignIn: false,
       mustUpdate: false,
+      isOffline: false,
+      playsUntilMs: null,
     });
 
     expect(again).toStrictEqual({ kind: 'refused', reason: 'signed-out' });

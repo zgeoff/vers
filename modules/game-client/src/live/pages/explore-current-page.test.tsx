@@ -102,6 +102,8 @@ test('it starts the fight that was asked for during a catch-up once play has cau
     status: {
       mustSignIn: false,
       mustUpdate: false,
+      isOffline: false,
+      playsUntilMs: null,
       doing: { kind: 'catching-up', fromMs: 1, atMs: 1, toMs: 10_800_000 },
     },
   });
@@ -115,7 +117,13 @@ test('it starts the fight that was asked for during a catch-up once play has cau
 
   stub.send({
     kind: 'status',
-    status: { mustSignIn: false, mustUpdate: false, doing: { kind: 'idle' } },
+    status: {
+      mustSignIn: false,
+      mustUpdate: false,
+      isOffline: false,
+      playsUntilMs: null,
+      doing: { kind: 'idle' },
+    },
   });
 
   await waitFor(() => {
@@ -142,6 +150,8 @@ test('it starts nothing on another node that the player picks while a start wait
     status: {
       mustSignIn: false,
       mustUpdate: false,
+      isOffline: false,
+      playsUntilMs: null,
       doing: { kind: 'catching-up', fromMs: 1, atMs: 1, toMs: 10_800_000 },
     },
   });
@@ -157,7 +167,13 @@ test('it starts nothing on another node that the player picks while a start wait
 
   stub.send({
     kind: 'status',
-    status: { mustSignIn: false, mustUpdate: false, doing: { kind: 'idle' } },
+    status: {
+      mustSignIn: false,
+      mustUpdate: false,
+      isOffline: false,
+      playsUntilMs: null,
+      doing: { kind: 'idle' },
+    },
   });
 
   await waitFor(() => {
@@ -182,6 +198,8 @@ test('it starts nothing on a step back after the player left a start that waited
     status: {
       mustSignIn: false,
       mustUpdate: false,
+      isOffline: false,
+      playsUntilMs: null,
       doing: { kind: 'catching-up', fromMs: 1, atMs: 1, toMs: 10_800_000 },
     },
   });
@@ -195,7 +213,13 @@ test('it starts nothing on a step back after the player left a start that waited
 
   stub.send({
     kind: 'status',
-    status: { mustSignIn: false, mustUpdate: false, doing: { kind: 'idle' } },
+    status: {
+      mustSignIn: false,
+      mustUpdate: false,
+      isOffline: false,
+      playsUntilMs: null,
+      doing: { kind: 'idle' },
+    },
   });
 
   game.goBack();
@@ -222,6 +246,8 @@ test('it starts nothing while the screen that the player left still shows', asyn
     status: {
       mustSignIn: false,
       mustUpdate: false,
+      isOffline: false,
+      playsUntilMs: null,
       doing: { kind: 'catching-up', fromMs: 1, atMs: 1, toMs: 10_800_000 },
     },
   });
@@ -247,7 +273,13 @@ test('it starts nothing while the screen that the player left still shows', asyn
 
   stub.send({
     kind: 'status',
-    status: { mustSignIn: false, mustUpdate: false, doing: { kind: 'idle' } },
+    status: {
+      mustSignIn: false,
+      mustUpdate: false,
+      isOffline: false,
+      playsUntilMs: null,
+      doing: { kind: 'idle' },
+    },
   });
 
   await waitFor(() => {
@@ -269,6 +301,8 @@ test('it never takes a player who has gone to another screen to the fight', asyn
     status: {
       mustSignIn: false,
       mustUpdate: false,
+      isOffline: false,
+      playsUntilMs: null,
       doing: { kind: 'catching-up', fromMs: 1, atMs: 1, toMs: 10_800_000 },
     },
   });
@@ -294,7 +328,13 @@ test('it never takes a player who has gone to another screen to the fight', asyn
 
   stub.send({
     kind: 'status',
-    status: { mustSignIn: false, mustUpdate: false, doing: { kind: 'playing' } },
+    status: {
+      mustSignIn: false,
+      mustUpdate: false,
+      isOffline: false,
+      playsUntilMs: null,
+      doing: { kind: 'playing' },
+    },
   });
 
   // the old screen draws the run that goes on

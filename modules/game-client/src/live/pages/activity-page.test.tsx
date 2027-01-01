@@ -129,6 +129,8 @@ test('it holds back another try of a lost fight while play catches up', async ()
     status: {
       mustSignIn: false,
       mustUpdate: false,
+      isOffline: false,
+      playsUntilMs: null,
       doing: { kind: 'catching-up', fromMs: 1, atMs: 1, toMs: 10_800_000 },
     },
   });

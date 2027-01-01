@@ -24,8 +24,16 @@ export interface ListedAvatar extends Pick<SavedIdentity, 'avatarID' | 'name' | 
   readonly level: number | null;
 }
 
-export interface ShownAvatar extends Omit<SavedAvatar, 'sent'> {
+export interface ShownLevelUps {
+  readonly absenceID: string;
+  readonly count: number;
+}
+
+export interface ShownAvatar extends Omit<SavedAvatar, 'sent' | 'summary'> {
   readonly sent: Omit<SavedAvatar['sent'], 'news'>;
+
+  // levelUps has each time away that the player hasn't been told of, unless it can't be worked out
+  readonly summary: SavedAvatar['summary'] & { readonly levelUps: ReadonlyArray<ShownLevelUps> };
   readonly gear: ShownGear;
 
   // null until a rules file and its content are saved here
@@ -119,6 +127,9 @@ export interface PageCalls {
   readonly askForNews: Device['askForNews'];
   readonly acknowledgeCloses: (input: SeenCloses) => Promise<StoreAnswer>;
   readonly dismissNotice: (input: NoticeInput) => Promise<StoreAnswer>;
+
+  // not a page's own call. A rename that the game has answered ends in it
+  readonly writeName: Device['writeName'];
 }
 
 export interface Page {

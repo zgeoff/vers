@@ -23,6 +23,7 @@ import type {
 import type { createDeviceWriter } from './create-device-writer';
 import type { GearCalls, RightChange, RightUses, SavedRight } from './gear/types';
 import type { FrameFeed } from './play/create-frame-feed';
+import type { RulesFiles } from './play/types';
 
 type Stage = ReturnType<Rules['createStage']>;
 
@@ -56,6 +57,12 @@ export type DeviceRefusal =
 export interface DeviceStatus {
   readonly mustSignIn: boolean;
   readonly mustUpdate: boolean;
+
+  // the last call to the game got no answer
+  readonly isOffline: boolean;
+
+  // when the last fight starts unless a delivery comes first. Null when idle or with no limit
+  readonly playsUntilMs: number | null;
   readonly doing:
     | { readonly kind: 'idle' | 'other-tab-plays' | 'playing' | 'signed-out' }
     | { readonly kind: 'fight-starts'; readonly atMs: number }
@@ -187,6 +194,7 @@ export interface Device extends GearCalls {
   readonly leaveStage: (tap: LeaveTap) => Promise<TapAnswer>;
   readonly setAfterDefeat: (afterDefeat: Plan['afterDefeat']) => Promise<StoreAnswer>;
   readonly dismissNotice: (noticeID: string) => Promise<StoreAnswer>;
+  readonly writeName: (avatarID: string, name: string) => Promise<StoreAnswer>;
   readonly askForNews: () => Promise<void>;
   readonly sendAll: () => Promise<{ readonly kind: 'sent' | 'no-answer' }>;
   readonly readStatus: () => DeviceStatus;
@@ -194,7 +202,9 @@ export interface Device extends GearCalls {
 
 type Step = Extract<ChainLink, { kind: 'step' }>['step'];
 
-type Stated = Extract<ChainLink, { kind: 'entry' }>['entry']['stated'];
+type SavedEntry = Extract<ChainLink, { kind: 'entry' }>['entry'];
+
+type Stated = SavedEntry['stated'];
 
 export interface LostPlay {
   readonly fights: number;
@@ -237,6 +247,12 @@ export interface PlayStore {
   // the rights that can go back to the game now
   readonly readDueRights: (avatarID: string) => Promise<ReadonlyArray<SavedRight>>;
 
+  // the entries at these positions of the history, and none for one that isn't kept here
+  readonly readEntries: (
+    avatarID: string,
+    positions: ReadonlyArray<number>,
+  ) => Promise<ReadonlyArray<SavedEntry>>;
+
   readonly readSteps: (avatarID: string, openEntryID: string) => Promise<ReadonlyArray<Step>>;
   readonly hasStored: (target: SavedAvatar) => Promise<boolean>;
 
@@ -251,6 +267,8 @@ export interface PlayStore {
     from: PlayPoint & { readonly signInNumber?: number },
     write: LinksWrite,
   ) => Promise<StoreAnswer>;
+
+  readonly writeName: (avatarID: string, name: string) => Promise<StoreAnswer>;
 
   readonly writePlan: (avatarID: string, historyID: string, plan: Plan) => Promise<StoreAnswer>;
 
@@ -446,17 +464,6 @@ export interface SavedSent {
   readonly endedBy: string | null;
 }
 
-export interface RulesFiles {
-  readonly prepare: (
-    version: RulesVersion,
-  ) => Promise<{ readonly kind: 'not-available' | 'ready' }>;
-  readonly load: (versionNumber: number) => Promise<LoadedRules>;
-}
-
-export type LoadedRules =
-  | { readonly kind: 'loaded'; readonly rules: Rules }
-  | { readonly kind: 'not-here' };
-
 export interface Place {
   readonly position: number;
   readonly playedMs: number;
@@ -576,6 +583,8 @@ export interface Run {
   isSessionOver: boolean;
   readonly askToSignIn: () => void;
   readonly askToUpdate: () => void;
+  readonly setOffline: (isOffline: boolean) => void;
+  playsUntilMs: number | null;
   readonly stop: () => void;
   wake: () => void;
   notify: () => void;

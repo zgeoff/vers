@@ -33,6 +33,7 @@ type AvatarWrites = Pick<
   | 'writeAbsence'
   | 'writeFacts'
   | 'writeLinks'
+  | 'writeName'
   | 'writePaid'
   | 'writePlan'
   | 'writePlaying'
@@ -271,6 +272,17 @@ export function createAvatarWrites(commit: Commit, writer: StoreWriter): AvatarW
             ),
             account: { ...saved.account, timeLeftMs: news.timeLeftMs, repliedAtMs: nowMs },
           };
+        },
+      ),
+    writeName: (id, newName) =>
+      mutate(
+        newName,
+        () => ({ avatarID: id }),
+        (_draft, saved, name) => {
+          const avatar = saved.row.avatar;
+          const identity = { ...avatar.identity, name };
+
+          return { row: { ...saved.row, avatar: { ...avatar, identity } } };
         },
       ),
     writePlan: (id, historyID, plan) =>

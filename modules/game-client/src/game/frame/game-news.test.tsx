@@ -127,6 +127,8 @@ test('it shows how far a catch-up has come and how much is left', async () => {
     status: {
       mustSignIn: false,
       mustUpdate: false,
+      isOffline: false,
+      playsUntilMs: null,
       doing: { kind: 'catching-up', fromMs: 0, atMs: 3_600_000, toMs: 10_800_000 },
     },
   });
@@ -148,6 +150,8 @@ test('it keeps the news of a catch-up closed while play goes on', async () => {
     status: {
       mustSignIn: false,
       mustUpdate: false,
+      isOffline: false,
+      playsUntilMs: null,
       doing: { kind: 'catching-up', fromMs: 1, atMs: 1, toMs: 10_800_000 },
     },
   });
@@ -161,6 +165,8 @@ test('it keeps the news of a catch-up closed while play goes on', async () => {
     status: {
       mustSignIn: false,
       mustUpdate: false,
+      isOffline: false,
+      playsUntilMs: null,
       doing: { kind: 'catching-up', fromMs: 1, atMs: 3_600_000, toMs: 10_800_000 },
     },
   });
@@ -182,6 +188,8 @@ test('it tells of the next catch-up after the player closed the news of one', as
     status: {
       mustSignIn: false,
       mustUpdate: false,
+      isOffline: false,
+      playsUntilMs: null,
       doing: { kind: 'catching-up', fromMs: 1, atMs: 1, toMs: 10_800_000 },
     },
   });
@@ -199,6 +207,8 @@ test('it tells of the next catch-up after the player closed the news of one', as
     status: {
       mustSignIn: false,
       mustUpdate: false,
+      isOffline: false,
+      playsUntilMs: null,
       doing: { kind: 'catching-up', fromMs: 2, atMs: 3_600_000, toMs: 10_800_000 },
     },
   });
@@ -216,12 +226,24 @@ test('it tells of no time away once the avatar has left this device', async () =
 
   stub.send({
     kind: 'status',
-    status: { mustSignIn: false, mustUpdate: false, doing: { kind: 'idle' } },
+    status: {
+      mustSignIn: false,
+      mustUpdate: false,
+      isOffline: false,
+      playsUntilMs: null,
+      doing: { kind: 'idle' },
+    },
   });
 
   stub.send({
     kind: 'status',
-    status: { mustSignIn: false, mustUpdate: false, doing: { kind: 'signed-out' } },
+    status: {
+      mustSignIn: false,
+      mustUpdate: false,
+      isOffline: false,
+      playsUntilMs: null,
+      doing: { kind: 'signed-out' },
+    },
   });
 
   stub.writeSave(buildMockAvatar({ summary: { closes: [buildMockClose()] } }));

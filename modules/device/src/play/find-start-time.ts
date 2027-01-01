@@ -1,3 +1,5 @@
+import { DAY_MS } from './constants';
+
 interface Covered {
   readonly timeLeftMs: number;
   readonly repliedAtMs: number;
@@ -25,8 +27,6 @@ export function findStartTime(covered: Covered, start: Start): number | null {
 
   return isCovered ? fromMs : null;
 }
-
-const DAY_MS = 86_400_000;
 
 function countCovered(covered: Covered, atMs: number) {
   return Math.min(DAY_MS, covered.timeLeftMs + atMs - covered.repliedAtMs);

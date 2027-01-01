@@ -4,7 +4,14 @@ import type { DeviceStatus } from '../types';
 import { createWatch } from './create-watch';
 
 function setupTest() {
-  const idle: DeviceStatus = { mustSignIn: false, mustUpdate: false, doing: { kind: 'idle' } };
+  const idle: DeviceStatus = {
+    mustSignIn: false,
+    mustUpdate: false,
+    isOffline: false,
+    playsUntilMs: null,
+    doing: { kind: 'idle' },
+  };
+
   const watch = createWatch(idle);
 
   return { idle, watch, items: watch.read() };
@@ -87,7 +94,14 @@ test('it says nothing of a status that came and went before the page read it', a
 
   await ctx.items.next();
 
-  ctx.watch.publishStatus({ mustSignIn: false, mustUpdate: false, doing: { kind: 'playing' } });
+  ctx.watch.publishStatus({
+    mustSignIn: false,
+    mustUpdate: false,
+    isOffline: false,
+    playsUntilMs: null,
+    doing: { kind: 'playing' },
+  });
+
   ctx.watch.publishStatus(ctx.idle);
   ctx.watch.publishChange();
 
@@ -101,14 +115,33 @@ test('it repeats no status that says the same', async () => {
 
   await ctx.items.next();
 
-  ctx.watch.publishStatus({ mustSignIn: false, mustUpdate: false, doing: { kind: 'idle' } });
-  ctx.watch.publishStatus({ mustSignIn: true, mustUpdate: false, doing: { kind: 'idle' } });
+  ctx.watch.publishStatus({
+    mustSignIn: false,
+    mustUpdate: false,
+    isOffline: false,
+    playsUntilMs: null,
+    doing: { kind: 'idle' },
+  });
+
+  ctx.watch.publishStatus({
+    mustSignIn: true,
+    mustUpdate: false,
+    isOffline: false,
+    playsUntilMs: null,
+    doing: { kind: 'idle' },
+  });
 
   const next = await ctx.items.next();
 
   expect(next.value).toStrictEqual({
     kind: 'status',
-    status: { mustSignIn: true, mustUpdate: false, doing: { kind: 'idle' } },
+    status: {
+      mustSignIn: true,
+      mustUpdate: false,
+      isOffline: false,
+      playsUntilMs: null,
+      doing: { kind: 'idle' },
+    },
   });
 });
 

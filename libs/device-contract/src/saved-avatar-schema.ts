@@ -23,7 +23,11 @@ const absenceSchema = z.strictObject({
   skippedMs: z.int().nonnegative(),
 });
 
+const levelUpsSchema = z.strictObject({ absenceID: id, count: z.int().nonnegative() });
+
 const summarySchema = z.strictObject({
+  // each time away that the player hasn't been told of, unless it can't be worked out
+  levelUps: toListSchema(z.array(levelUpsSchema)),
   absence: absenceSchema.nullable(),
   generation: z.int().nonnegative(),
   closes: toListSchema(z.array(closeSchema)),

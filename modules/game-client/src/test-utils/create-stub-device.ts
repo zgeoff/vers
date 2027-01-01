@@ -73,7 +73,13 @@ export function createStubDevice(avatar: ShownAvatar, options: StubDeviceOptions
       const queue: Array<ShownItem> = [
         {
           kind: 'status',
-          status: { mustSignIn: false, mustUpdate: false, doing: { kind: 'idle' } },
+          status: {
+            mustSignIn: false,
+            mustUpdate: false,
+            isOffline: false,
+            playsUntilMs: null,
+            doing: { kind: 'idle' },
+          },
         },
       ];
 
