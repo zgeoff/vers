@@ -38,6 +38,22 @@ test('it names the avatar that is still out on an activity', async () => {
   expect(message).toHaveTextContent('Sage is out on an activity — finish or stop it to switch');
 });
 
+test('it says that the game plays in another tab, where the player can switch', async () => {
+  const stub = createStubDevice(buildMockAvatar(), {
+    chooseAvatar: () => Promise.resolve({ kind: 'refused', reason: 'other-tab-plays' }),
+  });
+
+  const game = openGame({ device: stub.device, path: '/avatars', avatarID: null });
+
+  const card = await game.findByRole('button', { name: /Sage/u });
+
+  await userEvent.click(card);
+
+  const message = await game.findByRole('alert');
+
+  expect(message).toHaveTextContent('The game plays in another tab. Switch your avatar there.');
+});
+
 test('it says that an avatar never opened here needs a connection', async () => {
   const stub = createStubDevice(buildMockAvatar(), {
     chooseAvatar: () => Promise.resolve({ kind: 'refused', reason: 'needs-connection' }),

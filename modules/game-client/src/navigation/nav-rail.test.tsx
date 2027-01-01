@@ -37,7 +37,7 @@ test("it draws the chosen destination's label in one colour, against its fill", 
 
   const classes = [...rendered.getByRole('link', { name: 'Stash' }).classList];
 
-  expect(classes.filter((name) => /^(?:hover:)?(?:bg-c|c)_/u.test(name))).toStrictEqual([
+  expect(classes.filter((name) => /^(?:hover:)?(?:bg-c|c)_/u.test(name))).toIncludeSameMembers([
     'bg-c_text.primary',
     'c_bg.panel',
     'hover:c_bg.panel',

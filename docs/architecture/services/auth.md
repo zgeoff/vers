@@ -188,4 +188,4 @@ is signed. These checks keep a browser out of the QA procedures:
   path that the edge never forwards for a browser.
 
 In production, each web app machine gives each client IP 100 requests a minute to any path under
-`/api/qa`, whatever the method, in the same budget as loading a sign-in page.
+`/api/qa`, whatever the method. No other path shares that budget.

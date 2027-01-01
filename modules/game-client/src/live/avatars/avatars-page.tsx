@@ -31,7 +31,12 @@ export function AvatarsPage() {
   const avatars = list.avatars;
 
   if (list.hasFailed) {
-    return <Text>{AVATARS_FAILED}</Text>;
+    return (
+      <>
+        {news !== null && <output>{news}</output>}
+        <Text>{AVATARS_FAILED}</Text>
+      </>
+    );
   }
 
   if (avatars === undefined) {

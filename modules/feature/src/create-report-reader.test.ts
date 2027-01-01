@@ -1,4 +1,7 @@
 import { expect, onTestFinished, test } from 'bun:test';
+import { mkdtempSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { unbuilt, unbuiltGame } from '@vers/caller';
 import type { PlayReport } from '@vers/play/contract';
 import { sumFigures } from '@vers/report';
@@ -11,8 +14,8 @@ import { startFeatures } from './start-features';
 import { openTestFile } from './test-utils/open-test-file';
 import type { FeatureCalls } from './types';
 
-function setupTest() {
-  const opened = openTestFile();
+function setupTest(path = ':memory:') {
+  const opened = openTestFile(path);
   const file = opened.file;
 
   onTestFinished(file.close);
@@ -112,25 +115,42 @@ test('it rolls back a batch, isolates the third report and lets another reader f
   expect([delay, before, ctx.kills('slow'), ctx.kills('fast')]).toStrictEqual([1000, 4, 200, 200]);
 });
 
-test('it writes nothing while the game has no new report', async () => {
-  const ctx = setupTest();
-  const deliver = ctx.counter('wolves');
+test.each([{ readers: [] }, { readers: ['wolves'] }])(
+  'it writes nothing to its file while the game has no new report, with $readers.length readers',
+  async (row) => {
+    const folder = mkdtempSync(join(tmpdir(), 'reports-'));
 
-  ctx.reader.copy(0, { kind: 'reports', reports: [ctx.report(1)], last: 1 }, 10);
+    onTestFinished(() => {
+      rmSync(folder, { recursive: true });
+    });
 
-  deliver();
+    const path = join(folder, 'features.db');
+    const ctx = setupTest(path);
+    const readers = row.readers.map((id) => ctx.counter(id));
 
-  const before = ctx.engine.all('SELECT total_changes() AS count', []);
+    ctx.reader.copy(0, { kind: 'reports', reports: [ctx.report(1)], last: 1 }, 10);
 
-  await ctx.reader.poll(
-    () => Promise.resolve({ kind: 'reports', reports: [], last: 1 }),
-    () => 20,
-  );
+    for (const deliver of readers) {
+      deliver();
+    }
 
-  deliver();
+    ctx.reader.prune();
+    ctx.engine.all('PRAGMA wal_checkpoint(TRUNCATE)', []);
 
-  expect(ctx.engine.all('SELECT total_changes() AS count', [])).toStrictEqual(before);
-});
+    await ctx.reader.poll(
+      () => Promise.resolve({ kind: 'reports', reports: [], last: 1 }),
+      () => 20,
+    );
+
+    for (const deliver of readers) {
+      deliver();
+    }
+
+    ctx.reader.prune();
+
+    expect(statSync(`${path}-wal`).size).toBe(0);
+  },
+);
 
 test('it refuses a skipped number without advancing either cursor', () => {
   const ctx = setupTest();

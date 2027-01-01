@@ -72,7 +72,6 @@ export function AvatarCreatePage() {
 
         const made = answer.value.avatar;
 
-        // the avatar exists by now, so this form has nothing left to do
         choice.choose(made.avatarID, (message) => {
           setRosterNews(`${made.name} was made. ${message}`);
 

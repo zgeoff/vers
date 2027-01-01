@@ -162,8 +162,8 @@ Show the progress, the levels, the drops and the kills of the time away, once.
   that the player watched. A second time away is a second summary, even when the first still waits.
 - [The store](./device-store.md#constraints) saves which fights belong to each summary, in the write
   that closes the fight. It drops them once the player has seen them and they are paid or lost.
-- Take XP and kills from the fight's pay. Count them all from the start, say how much still waits
-  until the game has paid, and show no drop before then. Then read
+- Take XP and kills from each fight that the device saved. Count them all from the start, say how
+  much still waits until the game has paid, and show no drop before then. Then read
   [the rewards](./delivery.md#what-the-device-reads) and match them by entry ID.
 - After a restore, count the paid fights of each unseen summary again from the rewards. A fight that
   is no longer paid waits until it's paid again or lost. A summary that the player has seen never

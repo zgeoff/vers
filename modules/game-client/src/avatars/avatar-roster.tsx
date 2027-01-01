@@ -83,8 +83,6 @@ interface AvatarRosterProps {
   readonly isAtCap: boolean;
   readonly isPending: boolean;
   readonly message: null | string;
-
-  // what has just happened, when it is no failure
   readonly news?: null | string;
 
   // a roster with no change to offer shows no buttons for one

@@ -33,6 +33,10 @@ export function useChooseAvatar() {
         return 'This avatar was never opened on this device. Connect to the network to open it.';
       }
 
+      if (answer.reason === 'other-tab-plays') {
+        return 'The game plays in another tab. Switch your avatar there.';
+      }
+
       const playing =
         answer.reason === 'another-avatar-is-playing' ? await readPlayingAvatar(device) : null;
 
