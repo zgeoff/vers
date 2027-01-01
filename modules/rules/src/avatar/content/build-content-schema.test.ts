@@ -115,6 +115,26 @@ function setupTest() {
     { gear: { ...gear, skills: [] } },
     { gear: { ...gear, skills: [...gear.skills, ...gear.skills] } },
     { gear: { ...gear, skills: [{ ...gear.skills[0], attackMs: 0 }] } },
+    { gear: { ...gear, skills: [{ ...gear.skills[0], leastMilli: 2, mostMilli: 1 }] } },
+    {
+      encounter: {
+        ...encounter,
+        archetypes: encounter.archetypes.map((enemy) => ({
+          ...enemy,
+          skills: [{ id: 'weapon', leastMilli: 2, mostMilli: 1, attackMs: 1000 }],
+        })),
+      },
+    },
+    { encounter: { ...encounter, tuning: { ...encounter.tuning, growthPercent: -1 } } },
+    { avatar: { lines: [{ stat: 'missing', amount: 1, perLevel: 0 }] } },
+
+    // the lines fit at level 1, and not at the highest level
+    { avatar: { lines: [{ stat: 'fight/life', amount: 1, perLevel: 1_000_000_000 }] } },
+    {
+      avatar: {
+        lines: Array.from({ length: 11 }, () => ({ stat: 'fight/life', amount: 1, perLevel: 0 })),
+      },
+    },
     { counted: [...counted, ...counted] },
     { counted: [...counted, { ...counted[0], name: 'rusty-sword' }] },
     { drops: [...drops, ...drops] },

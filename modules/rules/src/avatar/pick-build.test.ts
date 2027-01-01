@@ -57,6 +57,26 @@ test('it takes the lines of the level, the weapon and the armour in order, with 
   });
 });
 
+test('it gives each line that the content has for an avatar, grown by each level after the first', () => {
+  const content = {
+    ...buildStarterContent(),
+    avatar: {
+      lines: [
+        { stat: 'fight/life', amount: 50_000, perLevel: 1000 },
+        { stat: 'fight/damage', amount: 500, perLevel: 0 },
+      ],
+    },
+  } as const;
+
+  // 400 XP is level 3
+  const build = pickBuild(content, 400, { lines: new Map([['weapon', []]]), skillID: null });
+
+  expect(build.lines).toStrictEqual([
+    { stat: 'fight/life', amount: 52_000 },
+    { stat: 'fight/damage', amount: 500 },
+  ]);
+});
+
 test('it keeps the starting weapon beside armour, and none beside a weapon with no lines', () => {
   const content = buildStarterContent();
 

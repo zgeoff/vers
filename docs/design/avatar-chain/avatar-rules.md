@@ -76,13 +76,14 @@ const build = pickBuild(content, core.xp);
 // → { level: 2, lines: [{ stat: 'fight/life', amount: 220_000 }, …], skills: […] }
 ```
 
-`pickBuild` combines the level's [stat lines](./engine-effects.md) with
-[what the avatar wears](./avatar-build.md) and its chosen skill. The starting weapon is
-[the empty weapon slot's lines](./avatar-build.md#the-slots) in the content, so it needs no ledger
-item. Core tests supply their own lines.
+`pickBuild` combines the avatar's own [stat lines](./engine-effects.md) at its level with
+[what the avatar wears](./avatar-build.md) and its chosen skill. The content lists the avatar's own
+lines, such as its life, each with an amount at level 1 and what every later level adds. An avatar
+with no weapon deals its skill's damage, plus what
+[the empty weapon slot's lines](./avatar-build.md#the-slots) add, so it needs no ledger item. Core
+tests supply their own lines.
 
-The placeholder starting weapon attacks every 1,250 ms, as in the live game. Each hit rolls 10 to 20
-damage, as in the live game.
+The first skill attacks every 1,250 ms, and each hit rolls 10 to 20 damage.
 
 ### One rule
 

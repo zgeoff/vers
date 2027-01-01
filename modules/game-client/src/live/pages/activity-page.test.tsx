@@ -66,7 +66,7 @@ test('it says between two fights that the next one starts, and what the last one
 
   const last = within(panel);
 
-  const wait = await game.findByText('The next fight is about to start');
+  const wait = await game.findByText(/The next fight is about to start/u);
 
   await last.findByText('+15 XP');
 

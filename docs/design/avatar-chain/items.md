@@ -75,6 +75,10 @@ declare function readItemLines(item: Item): ReadonlyArray<StatLine>;
 Find [the engine's stat line](./engine-effects.md#a-stat-line) in `modules/stats` and `Name`,
 `ItemID` and `ItemClass` in `libs/ledger-contract`.
 
+An affix adds to one stat. `jagged` gives a chance to bleed, and no damage. The damage of each tick
+is `bleeding/damage`, one of [the avatar's own lines](./avatar-rules.md#the-build) in the content.
+An avatar has it with any weapon, and with no chance to bleed it does nothing.
+
 ### What the content says
 
 ```ts

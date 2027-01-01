@@ -50,7 +50,6 @@ export function LiveEngagement(props: Readonly<LiveEngagementProps>) {
     );
   }
 
-  // the last frame of a fight stays up until the next one of the repeat begins
   const isNextStarting =
     doing === 'fight-starts' || (shown.end !== 'running' && doing === 'playing');
 
@@ -59,7 +58,7 @@ export function LiveEngagement(props: Readonly<LiveEngagementProps>) {
       <EngagementView
         fight={{
           name: 'World Map Encounter',
-          progress: isNextStarting ? 'The next fight is about to start' : formatProgress(shown),
+          progress: formatProgress(shown, isNextStarting),
           xp: shown.frame.total.xp,
           elapsed: shown.frame.atMs,
           avatar: units.avatar,
