@@ -21,7 +21,7 @@ depend on the contract, neither on each other.
 | `@vers/contract-<service>` | `contracts/<service>`          | that service, its callers, and any contract that reuses its schemas |
 | `@vers/accounts-contract`  | `libs/accounts-contract`       | the accounts service, its callers                                   |
 | `@vers/contract-base`      | `libs/contract-base`           | contract packages, the service runtime, and every client            |
-| `@vers/service-runtime`    | `libs/service/service-runtime` | the original game's services, the web app, and scripts              |
+| `@vers/service-runtime`    | `libs/service/service-runtime` | the original game's services, and scripts                           |
 
 A `@vers/contract-<service>` package holds one service's API declaration. `@vers/accounts-contract`
 holds the accounts service's declaration, grouped into `user`, `session`, `verification`, `email`
@@ -129,14 +129,16 @@ export const avatarClient: RouterContractClient<typeof avatarContract, ServiceLi
   createORPCClient(buildServiceLink('avatar', avatarContract));
 ```
 
-In app-web the client is isomorphic (`buildServiceLink` and `buildProxyServiceLink`). On the server
-the link mints a short-lived s2s token for the target service and attaches it
-([auth](./auth.md#service-to-service-tokens)). Every attempt the server link makes is bounded, and a
-GET or HEAD procedure is resent once. The accounts client signs
-[the callers' token](../../design/avatar-chain/service-calls.md#checking-the-caller) instead, and
-sends each call once. Services are not reachable outside the private mesh
-([overview](../overview.md)), so in the browser the link routes through the app's same-origin
-`/api/rpc/$service` proxy, and the session cookie rides along.
+In app-web, the clients of the original game's services are isomorphic (`buildServiceLink` and
+`buildProxyServiceLink`). On the server the link mints a short-lived s2s token for the target
+service and attaches it ([auth](./auth.md#service-to-service-tokens)). Every attempt the server link
+makes is bounded, and a GET or HEAD procedure is resent once. Services are not reachable outside the
+private mesh ([overview](../overview.md)), so in the browser the link routes through the app's
+same-origin `/api/rpc/$service` proxy, and the session cookie rides along.
+
+The accounts client runs on the web server alone. It signs
+[the callers' token](../../design/avatar-chain/service-calls.md#checking-the-caller), and sends each
+call once.
 
 The proxy mints its token for whichever browser calls it, and a service uses that token to
 authenticate the call. The proxy therefore forwards only the services that browser code calls, and

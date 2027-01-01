@@ -1,8 +1,9 @@
 import * as Sentry from '@sentry/node';
 import type { NodeOptions } from '@sentry/node';
-import { env } from './env';
+import { sentryHandle } from '../sentry-handle';
 
-interface StartSentryNodeOptions {
+interface StartNodeErrorReportingOptions {
+  readonly environment: string;
   readonly beforeSend?: NodeOptions['beforeSend'];
 
   // test-only: the SDK's default integrations install global uncaughtException and
@@ -10,11 +11,18 @@ interface StartSentryNodeOptions {
   readonly disableDefaultIntegrations?: boolean;
 }
 
+// for a server that runs on Node, whose entry can't wait for an import
+//
 // no `@sentry/profiling-node`: its native per-platform bindings cannot be bundled by the SSR build
-export function startSentryNode(dsn: string, options: Readonly<StartSentryNodeOptions> = {}): void {
+export function startNodeErrorReporting(
+  dsn: string,
+  options: Readonly<StartNodeErrorReportingOptions>,
+): void {
+  sentryHandle.current = Sentry;
+
   Sentry.init({
     dsn,
-    environment: env.NODE_ENV,
+    environment: options.environment,
 
     // on, the SDK gives a captured message a synthetic stack of the capture site, which splits its
     // issue group in the error backend

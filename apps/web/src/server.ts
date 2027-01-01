@@ -1,6 +1,5 @@
 import { fileURLToPath } from 'node:url';
 import { createStartHandler, defaultStreamHandler } from '@tanstack/react-start/server';
-import { startMetricsExport, startTraceExport } from '@vers/service-utils/otel';
 import { staticMiddleware } from 'srvx/static';
 import { makeAccountCalls } from './account-calls/make-account-calls';
 import {
@@ -14,6 +13,7 @@ import { getClientIPAddress } from './server/get-client-ip-address';
 import { logger } from './server/logger';
 import { makeRateLimiter } from './server/make-rate-limiter';
 import { makeRequestLogger } from './server/make-request-logger';
+import { makeRequestTrace } from './server/make-request-trace';
 import { makeSecureHeaders } from './server/make-secure-headers';
 import { makeUmamiProxy } from './server/make-umami-proxy';
 import { withMiddleware } from './server/middleware';
@@ -23,20 +23,12 @@ import { recoverFailedRequest } from './server/recover-failed-request';
 import { redirectToHTTPS } from './server/redirect-to-https';
 import { rejectNonHTMLAccept } from './server/reject-non-html-accept';
 import { removeTrailingSlash } from './server/remove-trailing-slash';
-import { startSentryNode } from './server/start-sentry-node';
-import { withRequestTrace } from './server/with-request-trace';
 import { startForwarding } from './start-forwarding';
+import { startServerTelemetry } from './start-server-telemetry';
 
 // static imports, never a top-level `await import()`: rolldown can fold a chunk into this entry that
 // imports it back, and Node exits 13 on the unsettled cycle.
-if (env.isProduction && env.SENTRY_DSN !== undefined) {
-  startSentryNode(env.SENTRY_DSN);
-}
-
-if (env.OTEL_EXPORTER_OTLP_ENDPOINT !== undefined) {
-  startTraceExport({ serviceName: 'app-web' });
-  startMetricsExport({ serviceName: 'app-web' });
-}
+const telemetry = startServerTelemetry(env);
 
 // the browser posts error envelopes to the host of the DSN baked into the client bundle, so the
 // CSP allows that origin — the same variable must be present at build and at runtime
@@ -62,7 +54,7 @@ const serverEntry = {
       recoverFailedRequest,
 
       // ahead of the request logger so its lines already run inside the trace scope
-      withRequestTrace,
+      makeRequestTrace(telemetry.traceScope),
       makeRequestLogger(logger),
       removeTrailingSlash,
       redirectToHTTPS,

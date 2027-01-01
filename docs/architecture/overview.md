@@ -20,7 +20,7 @@ flowchart LR
     S -->|Kysely| P[("Postgres<br>(Neon)")]
 ```
 
-The oRPC client is isomorphic and takes its type from the service's contract package alone
+Each oRPC client takes its type from the service's contract package alone
 ([service contracts](./services/service-contracts.md)).
 
 A user has at most one verified session at a time, so completing a sign-in evicts every other

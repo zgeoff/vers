@@ -1,31 +1,41 @@
 import { SpanKind, SpanStatusCode, context, propagation, trace } from '@opentelemetry/api';
-import { findSpanTraceContext, withTraceContext } from '@vers/service-utils';
 import { createTraceContext, parseTraceparent } from '@vers/trace';
+import type { TraceContext } from '@vers/trace';
+import type { Middleware } from './middleware';
+
+export interface TraceScope {
+  // the trace of the span that is open
+  readonly findSpanTrace: () => TraceContext | undefined;
+  readonly withTrace: <T>(trace: TraceContext, scope: () => T) => T;
+}
 
 const ASSET_PATH_PATTERN = /\.[a-z0-9]+$/iu;
 
-export function withRequestTrace(
+export function makeRequestTrace(scope: TraceScope): Middleware {
+  return (request, next) => {
+    const pathname = new URL(request.url).pathname;
+
+    if (pathname === '/health' || ASSET_PATH_PATTERN.test(pathname)) {
+      return runWithoutSpan(scope, request, next);
+    }
+
+    return runWithServerSpan(scope, request, pathname, next);
+  };
+}
+
+function runWithoutSpan(
+  scope: TraceScope,
   request: Request,
   next: () => Promise<Response>,
 ): Promise<Response> {
-  const pathname = new URL(request.url).pathname;
+  const traceContext = resolveTraceContext(scope, request);
 
-  if (pathname === '/health' || ASSET_PATH_PATTERN.test(pathname)) {
-    return runWithoutSpan(request, next);
-  }
-
-  return runWithServerSpan(request, pathname, next);
+  return scope.withTrace(traceContext, () => withTraceIDHeader(traceContext.traceID, next));
 }
 
-function runWithoutSpan(request: Request, next: () => Promise<Response>): Promise<Response> {
-  const traceContext = resolveTraceContext(request);
-
-  return withTraceContext(traceContext, () => withTraceIDHeader(traceContext.traceID, next));
-}
-
-function resolveTraceContext(request: Request) {
+function resolveTraceContext(scope: TraceScope, request: Request) {
   return (
-    findSpanTraceContext() ??
+    scope.findSpanTrace() ??
     createTraceContext(parseTraceparent(request.headers.get('traceparent')) ?? undefined)
   );
 }
@@ -47,6 +57,7 @@ async function withTraceIDHeader(
 }
 
 function runWithServerSpan(
+  scope: TraceScope,
   request: Request,
   pathname: string,
   next: () => Promise<Response>,
@@ -65,10 +76,10 @@ function runWithServerSpan(
     },
     parentContext,
     async (span) => {
-      const traceContext = resolveTraceContext(request);
+      const traceContext = resolveTraceContext(scope, request);
 
       try {
-        return await withTraceContext(traceContext, async () => {
+        return await scope.withTrace(traceContext, async () => {
           const response = await withTraceIDHeader(traceContext.traceID, next);
 
           span.setAttribute('http.status_code', response.status);

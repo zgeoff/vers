@@ -21,6 +21,7 @@ import appStyles from '../styled-system/styles.css?url';
 export interface RouterAppContext {
   readonly orpc: OrpcQueryUtils;
   readonly queryClient: QueryClient;
+  readonly reportFault: (cause: unknown) => void;
 }
 
 export const Route = createRootRouteWithContext<RouterAppContext>()({

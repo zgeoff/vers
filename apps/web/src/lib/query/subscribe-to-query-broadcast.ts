@@ -1,4 +1,3 @@
-import * as Sentry from '@sentry/react';
 import type { QueryClient, QueryKey, QueryState } from '@tanstack/react-query';
 import { LAST_KNOWN_QUERY_KEY_PREFIX } from '../offline/last-known-query-key-prefix';
 import { RSC_QUERY_KEY_PREFIX } from './rsc-query-key-prefix';
@@ -10,7 +9,10 @@ interface QueryCacheChange {
   readonly type: string;
 }
 
-export function subscribeToQueryBroadcast(queryClient: QueryClient): () => void {
+export function subscribeToQueryBroadcast(
+  queryClient: QueryClient,
+  reportFault: (cause: unknown) => void,
+): () => void {
   if (globalThis.window === undefined || typeof BroadcastChannel === 'undefined') {
     return () => {
       // no channel was opened, so nothing detaches
@@ -45,7 +47,7 @@ export function subscribeToQueryBroadcast(queryClient: QueryClient): () => void 
     } catch (error) {
       // reported, never rethrown: a throw here would abort the cache's whole notification round and
       // strand the observers queued behind this subscriber
-      Sentry.captureException(error);
+      reportFault(error);
     }
   });
 

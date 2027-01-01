@@ -1,16 +1,19 @@
 import { expect, onTestFinished, test } from 'bun:test';
-import * as Sentry from '@sentry/react';
-import type { Event } from '@sentry/react';
-import { updateEnv, waitFor } from '@zgeoff/testing';
+import * as Sentry from '@sentry/browser';
+import type { Event } from '@sentry/browser';
+import { waitFor } from '@zgeoff/testing';
 import invariant from 'tiny-invariant';
-import { startSentryReact } from './start-sentry-react';
+import { reportBrowserError } from './report-browser-error';
+import { startBrowserErrorReporting } from './start-browser-error-reporting';
 
 test('it gives an event captured from a non-Error value no synthetic stack', async () => {
   const recorded: Array<Event> = [];
 
-  updateEnv('VITE_SENTRY_DSN', 'https://testpublickey@o0.ingest.sentry.io/1');
-
-  const recordFault = startSentryReact({ disableDefaultIntegrations: true });
+  startBrowserErrorReporting('https://testpublickey@o0.ingest.sentry.io/1', {
+    environment: 'test',
+    isExpected: () => false,
+    disableDefaultIntegrations: true,
+  });
 
   onTestFinished(async () => {
     await Sentry.close();
@@ -24,7 +27,7 @@ test('it gives an event captured from a non-Error value no synthetic stack', asy
       return null;
     });
 
-    recordFault('the avatar list is unreachable');
+    reportBrowserError('the avatar list is unreachable');
   });
 
   await waitFor(() => {

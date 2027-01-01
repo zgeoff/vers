@@ -11,7 +11,7 @@ type RenderResult = ReturnType<typeof renderRTL> & {
 };
 
 export function render(ui: Readonly<ReactElement>): RenderResult {
-  const queryClient = buildQueryClient();
+  const queryClient = buildQueryClient(() => {});
   const rendered = renderRTL(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
 
   const refresh = () => {

@@ -8,7 +8,7 @@ type RenderHookResult<Result> = ReturnType<typeof renderHookRTL<Result, undefine
 };
 
 export function renderHook<Result>(useHook: () => Result): RenderHookResult<Result> {
-  const queryClient = buildQueryClient();
+  const queryClient = buildQueryClient(() => {});
 
   const hook = renderHookRTL(useHook, {
     wrapper: (props: Readonly<{ children: React.ReactNode }>) => (

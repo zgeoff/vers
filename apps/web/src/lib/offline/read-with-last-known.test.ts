@@ -9,7 +9,7 @@ import { readServerFnResponse } from './read-server-fn-response';
 import { readWithLastKnown } from './read-with-last-known';
 
 function setupTest() {
-  const queryClient = buildQueryClient();
+  const queryClient = buildQueryClient(() => {});
   const flagsURL = 'http://app.test/_serverFn/flags';
 
   const readFlags = async () => {
