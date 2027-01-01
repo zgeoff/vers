@@ -345,6 +345,7 @@ function isGearValid(content: ContentDocument) {
 // a player reads each line of an item, and of a slot while it is empty
 function areStatsTitled(content: ContentDocument) {
   const items = content.items;
+
   const titled = new Set(content.stats.map((stat) => stat.name));
 
   const shown = [

@@ -1,13 +1,6 @@
 import type { Migration } from '@vers/sqlite';
 import { wipePlay } from './wipe-play';
 
-// what a player reads for each stat that content of the formats before this one could give
-const statTitles = [
-  { name: 'fight/damage', title: 'damage', unit: 'points' },
-  { name: 'fight/life', title: 'life', unit: 'points' },
-  { name: 'bleeding/chance', title: 'chance to bleed', unit: 'chance' },
-];
-
 export const wipeForTitles: Migration = {
   number: 13,
   name: 'wipe-8',
@@ -48,29 +41,6 @@ export const wipeForTitles: Migration = {
   },
 };
 
-function buildTitledContent(document: UntitledContent): object {
-  const items = document.items;
-  const gear = document.gear;
-
-  const given = new Set([
-    ...items.bases.flatMap((base) => base.lines.map((line) => line.stat)),
-    ...items.affixes.map((affix) => affix.line.stat),
-    ...gear.slots.flatMap((slot) => slot.emptyLines.map((line) => line.stat)),
-  ]);
-
-  return {
-    ...document,
-    stats: statTitles.filter((stat) => given.has(stat.name)),
-    items: {
-      ...items,
-      affixes: items.affixes.map((affix) => ({
-        ...affix,
-        title: `${affix.name.charAt(0).toUpperCase()}${affix.name.slice(1)}`,
-      })),
-    },
-  };
-}
-
 interface Line {
   readonly stat: string;
 }
@@ -99,4 +69,32 @@ function isUntitled(document: unknown): document is UntitledContent {
     'affixes' in document.items &&
     'gear' in document
   );
+}
+
+// what a player reads for each stat that content of the formats before this one could give
+const statTitles = [
+  { name: 'fight/damage', title: 'damage', unit: 'points' },
+  { name: 'fight/life', title: 'life', unit: 'points' },
+  { name: 'bleeding/chance', title: 'chance to bleed', unit: 'chance' },
+];
+
+function buildTitledContent(document: UntitledContent): object {
+  const items = document.items;
+  const gear = document.gear;
+
+  const given = new Set([
+    ...items.bases.flatMap((base) => base.lines.map((line) => line.stat)),
+    ...items.affixes.map((affix) => affix.line.stat),
+    ...gear.slots.flatMap((slot) => slot.emptyLines.map((line) => line.stat)),
+  ]);
+
+  return {
+    ...document,
+    stats: statTitles.filter((stat) => given.has(stat.name)),
+    items: { ...items, affixes: items.affixes.map((affix) => buildTitledAffix(affix)) },
+  };
+}
+
+function buildTitledAffix(affix: UntitledAffix) {
+  return { ...affix, title: `${affix.name.charAt(0).toUpperCase()}${affix.name.slice(1)}` };
 }

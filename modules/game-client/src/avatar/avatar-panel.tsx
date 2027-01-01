@@ -5,10 +5,18 @@ import { ScreenPanel } from '../layout/screen-panel';
 import { useSatellite } from '../rendering';
 import { AvatarViewer } from './avatar-viewer';
 
-interface AvatarPanelProps {
+interface SheetProps {
+  readonly progression: ReactNode;
+
+  // the original game has none of these to show
+  readonly equipment?: ReactNode;
+  readonly skills?: ReactNode;
+  readonly stats?: ReactNode;
+}
+
+interface AvatarPanelProps extends SheetProps {
   readonly heading: ReactNode;
   readonly placeholder?: boolean;
-  readonly progression: ReactNode;
 }
 
 const container = css({
@@ -22,14 +30,16 @@ const container = css({
 });
 
 export function AvatarPanel(props: Readonly<AvatarPanelProps>) {
-  useSatellite('avatar-viewer', <AvatarViewer placeholder={props.placeholder ?? false} />);
+  const { heading, placeholder, ...sheet } = props;
+
+  useSatellite('avatar-viewer', <AvatarViewer placeholder={placeholder ?? false} />);
 
   return (
     <main className={container}>
-      {props.heading}
+      {heading}
       <Tabs
         items={[
-          { content: <SheetTab progression={props.progression} />, label: 'Sheet', value: 'sheet' },
+          { content: <SheetTab {...sheet} />, label: 'Sheet', value: 'sheet' },
           { content: <PassiveTreeTab />, label: 'Passive Tree', value: 'passive-tree' },
         ]}
       />
@@ -40,23 +50,26 @@ export function AvatarPanel(props: Readonly<AvatarPanelProps>) {
 const threeColumns = css({
   display: 'grid',
   gap: '4',
-  gridTemplateColumns: 'repeat(3, 1fr)',
+  gridTemplateColumns: { base: '1fr', lg: 'repeat(3, 1fr)' },
 });
 
-const column = css({ display: 'flex', flexDirection: 'column', gap: '4' });
+const column = css({ display: 'flex', flexDirection: 'column', gap: '4', minWidth: '0' });
 
-function SheetTab(props: Readonly<{ progression: ReactNode }>) {
+function SheetTab(props: Readonly<SheetProps>) {
   return (
     <div className={threeColumns}>
       <div className={column}>
-        <ScreenPanel label="Equipment — paperdoll & slots" />
-        <ScreenPanel label="Resources — life / barrier / aether" />
+        {props.equipment !== undefined && (
+          <ScreenPanel label="Equipment">{props.equipment}</ScreenPanel>
+        )}
         <ScreenPanel label="Experience">{props.progression}</ScreenPanel>
       </div>
-      <ScreenPanel label="Stats — offence / defence" />
       <div className={column}>
+        {props.stats !== undefined && <ScreenPanel label="Stats">{props.stats}</ScreenPanel>}
+      </div>
+      <div className={column}>
+        {props.skills !== undefined && <ScreenPanel label="Skills">{props.skills}</ScreenPanel>}
         <ScreenPanel label="Azimuth — melee↔ranged · light↔heavy · innate↔altered" />
-        <ScreenPanel label="Abilities — skills & support" />
       </div>
     </div>
   );

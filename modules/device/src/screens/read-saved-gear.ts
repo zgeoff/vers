@@ -11,7 +11,9 @@ export async function readSavedGear(store: PlayStore, avatarID: string): Promise
   const build = parseBuildRecord(records.read(key));
 
   const rights = await store.readRights(avatarID);
+
   const usable = rights.filter((right) => isUsableRight(right));
+
   const itemIDs = new Set([...collectWornIDs(build.worn), ...usable.map((right) => right.itemID)]);
 
   const facts = await store.readFacts(

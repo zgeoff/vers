@@ -3,6 +3,7 @@ import { useContent } from '../../device/reads/use-content';
 import { usePlayStore } from '../../device/state/use-play-store';
 import { NodeRewards } from '../../explore';
 import { collectRewardTotals } from '../away/collect-reward-totals';
+import { NO_WORDS } from '../items/constants';
 import { buildRewardItems } from './build-reward-items';
 import { collectRunRewards } from './collect-run-rewards';
 import { collectUnsettledCloses } from './collect-unsettled-closes';
@@ -16,7 +17,7 @@ interface LiveNodeRewardsProps {
 // What the run has given, and how many fights still wait for their pay. A fight that the player saw
 // end on another node is left out.
 export function LiveNodeRewards(props: Readonly<LiveNodeRewardsProps>) {
-  const titles = useContent().data?.titles ?? [];
+  const words = useContent().data ?? NO_WORDS;
   const closedAt = usePlayStore((state) => state.closedAt);
   const newest = useNewestRewards(props.avatar, null);
   const given = collectRunRewards(newest.rewards ?? [], closedAt, props.nodeID);
@@ -28,7 +29,7 @@ export function LiveNodeRewards(props: Readonly<LiveNodeRewardsProps>) {
   return (
     <NodeRewards
       hasFailed={newest.hasFailed}
-      items={buildRewardItems(collectRewardTotals(given), titles)}
+      items={buildRewardItems(collectRewardTotals(given), words)}
       pending={formatPending(unsettled.length)}
     />
   );

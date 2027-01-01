@@ -24,8 +24,7 @@
     "./respite": "./src/respite/index.ts",
     "./scene": "./src/scene/index.ts",
     "./screens": "./src/screens.generated.ts",
-    "./settings": "./src/settings/index.ts",
-    "./stash": "./src/stash/index.ts"
+    "./settings": "./src/settings/index.ts"
   },
   "scripts": {
     "test": "bun test --randomize"

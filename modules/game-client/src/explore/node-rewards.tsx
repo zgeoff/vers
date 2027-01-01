@@ -1,16 +1,14 @@
 import { Heading, Text } from '@vers/design-system';
 import { css } from '@vers/styled-system/css';
+import { ItemEntry } from '../items';
+import type { ItemWords } from '../items';
 
 interface NodeRewardsProps {
   readonly hasFailed: boolean;
 
   // what is still on its way, in words, or null for nothing
   readonly pending: string | null;
-  readonly items: ReadonlyArray<{
-    readonly id: string;
-    readonly name: string;
-    readonly affixes: ReadonlyArray<{ readonly id: string; readonly text: string }>;
-  }>;
+  readonly items: ReadonlyArray<ItemWords>;
 }
 
 const panelStyles = css({
@@ -29,11 +27,6 @@ const listStyles = css({
   gap: '2',
 });
 
-const itemStyles = css({
-  backgroundColor: 'bg.panelElevated',
-  padding: '2',
-});
-
 export function NodeRewards(props: NodeRewardsProps) {
   return (
     <section className={panelStyles} data-testid="activity-rewards-panel">
@@ -44,11 +37,8 @@ export function NodeRewards(props: NodeRewardsProps) {
       {props.hasFailed && <Text>Rewards could not be loaded.</Text>}
       <ul className={listStyles}>
         {props.items.map((item) => (
-          <li className={itemStyles} key={item.id}>
-            <Text>{item.name}</Text>
-            {item.affixes.map((affix) => (
-              <Text key={affix.id}>{affix.text}</Text>
-            ))}
+          <li key={item.id}>
+            <ItemEntry item={item} />
           </li>
         ))}
       </ul>

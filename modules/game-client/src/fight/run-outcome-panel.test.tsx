@@ -10,7 +10,7 @@ test('it lists each reward with its affixes', () => {
       outcome={{
         kind: 'cleared',
         rewards: {
-          items: [{ affixes: [{ id: 'life', text: 'life +12' }], id: 'sword', name: 'rare sword' }],
+          items: [{ id: 'sword', name: 'rare sword', lines: [{ id: 'life', text: 'life +12' }] }],
           kind: 'read',
         },
         xp: 240,

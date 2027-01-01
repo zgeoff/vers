@@ -1,6 +1,8 @@
 import { Button, Heading, Text } from '@vers/design-system';
 import { css } from '@vers/styled-system/css';
 import { match } from 'ts-pattern';
+import { ItemEntry } from '../items';
+import type { ItemWords } from '../items';
 
 const panel = css({
   backgroundColor: 'bg.panel',
@@ -14,17 +16,11 @@ const panel = css({
   padding: '4',
 });
 
-interface Reward {
-  readonly id: string;
-  readonly name: string;
-  readonly affixes: ReadonlyArray<{ readonly id: string; readonly text: string }>;
-}
-
 type RunRewards =
   | { readonly kind: 'reading' }
   | { readonly kind: 'failed' }
   | { readonly kind: 'lost' | 'stored' | 'unsent' }
-  | { readonly kind: 'read'; readonly items: ReadonlyArray<Reward> };
+  | { readonly kind: 'read'; readonly items: ReadonlyArray<ItemWords> };
 
 interface RunOutcomePanelProps {
   readonly isRetryPending?: boolean;
@@ -105,11 +101,6 @@ const rewardList = css({
   gap: '2',
 });
 
-const rewardItem = css({
-  backgroundColor: 'bg.panelElevated',
-  padding: '2',
-});
-
 function renderRewards(rewards: RunRewards) {
   return match(rewards)
     .with({ kind: 'reading' }, () => <Text>Reading rewards…</Text>)
@@ -127,11 +118,8 @@ function renderRewards(rewards: RunRewards) {
       ) : (
         <ul className={rewardList}>
           {read.items.map((item) => (
-            <li className={rewardItem} key={item.id}>
-              <Text>{item.name}</Text>
-              {item.affixes.map((affix) => (
-                <Text key={affix.id}>{affix.text}</Text>
-              ))}
+            <li key={item.id}>
+              <ItemEntry item={item} />
             </li>
           ))}
         </ul>

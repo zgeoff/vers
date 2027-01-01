@@ -9,7 +9,7 @@ import { ActivityPage } from '../live/pages/activity-page';
 import { ExploreCurrentPage } from '../live/pages/explore-current-page';
 import { RespitePage } from '../live/pages/respite-page';
 import { SettingsPage } from '../live/pages/settings-page';
-import { StashPanel } from '../stash';
+import { StashPage } from '../live/pages/stash-page';
 import type { GameRoute } from './routes/pick-route';
 
 export function RouteScreen(props: Readonly<{ route: GameRoute }>) {
@@ -30,6 +30,6 @@ export function RouteScreen(props: Readonly<{ route: GameRoute }>) {
     .with('explore-current', () => <ExploreCurrentPage />)
     .with('respite', () => <RespitePage />)
     .with('settings', () => <SettingsPage />)
-    .with('stash', () => <StashPanel />)
+    .with('stash', () => <StashPage />)
     .exhaustive();
 }

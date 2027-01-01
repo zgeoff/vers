@@ -25,13 +25,7 @@ export function buildUpgradedContent(document: object): object {
   return {
     ...document,
     stats: statTitles.filter((stat) => given.has(stat.name)),
-    items: {
-      ...items,
-      affixes: items.affixes.map((affix) => ({
-        ...affix,
-        title: `${affix.name.charAt(0).toUpperCase()}${affix.name.slice(1)}`,
-      })),
-    },
+    items: { ...items, affixes: items.affixes.map((affix) => buildTitledAffix(affix)) },
   };
 }
 
@@ -63,4 +57,8 @@ function isUntitled(document: unknown): document is UntitledContent {
     'affixes' in document.items &&
     'gear' in document
   );
+}
+
+function buildTitledAffix(affix: UntitledAffix) {
+  return { ...affix, title: `${affix.name.charAt(0).toUpperCase()}${affix.name.slice(1)}` };
 }

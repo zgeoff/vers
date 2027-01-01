@@ -1,0 +1,97 @@
+import { expect, mock, test } from 'bun:test';
+import { within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { DeviceInputs } from '@vers/device-contract';
+import invariant from 'tiny-invariant';
+import { buildMockAvatar } from '../../test-utils/build-mock-avatar';
+import { buildMockItem } from '../../test-utils/build-mock-item';
+import { createStubDevice } from '../../test-utils/create-stub-device';
+import { openGame } from '../../test-utils/open-game';
+
+test('it lists what the player owns in plain words, and marks what is worn or in use', async () => {
+  const avatar = buildMockAvatar({
+    gear: { worn: { weapon: 'worn' }, ready: [{ itemID: 'worn', class: 'sword', lines: [] }] },
+  });
+
+  const stub = createStubDevice(avatar, {
+    server: {
+      readGoods: () =>
+        Promise.resolve({
+          kind: 'answered',
+          value: {
+            account: {
+              economy: 'trade',
+              counts: [{ name: 'gold', amount: 1234, grantID: 'grant' }],
+              changeNumber: 1,
+            },
+            gear: [
+              { kind: 'held', item: buildMockItem({ id: 'sold' }), feature: 'shop', holdID: 'a' },
+              { kind: 'held', item: buildMockItem({ id: 'worn' }), feature: 'play', holdID: 'b' },
+            ],
+          },
+        }),
+    },
+  });
+
+  const game = openGame({ device: stub.device, path: '/stash' });
+
+  const items = await game.findAllByRole('listitem');
+
+  expect(items.map((item) => item.textContent)).toStrictEqual([
+    'Common Rusty sword+2 damageWorn',
+    'Common Rusty sword+2 damageIn use',
+  ]);
+
+  expect(game.getByText('1,234')).toBeVisible();
+});
+
+test('it reads every page of a stash of thousands, and shows them a hundred at a time', async () => {
+  const gear = Array.from({ length: 1200 }, (_, index) => ({
+    kind: 'free' as const,
+    item: buildMockItem({ id: `item-${String(index).padStart(4, '0')}` }),
+  }));
+
+  const readGoods = mock((call: DeviceInputs['server']['readGoods']) => {
+    const start = gear.findIndex((row) => row.item.id === call.input.afterID) + 1;
+
+    return Promise.resolve({
+      kind: 'answered' as const,
+      value: {
+        account: { economy: 'trade', counts: [], changeNumber: 1 },
+        gear: gear.slice(start, start + 500),
+      },
+    });
+  });
+
+  const stub = createStubDevice(buildMockAvatar(), { server: { readGoods } });
+  const game = openGame({ device: stub.device, path: '/stash' });
+
+  const [more] = await game.findAllByRole('button', { name: 'Show more (1100 left)' });
+
+  invariant(more);
+
+  await userEvent.click(more);
+
+  const list = within(game.getByRole('tabpanel', { name: 'All (1200)' }));
+
+  expect(list.getAllByRole('listitem')).toHaveLength(200);
+});
+
+test('it lists what the device keeps ready when the game gives no answer', async () => {
+  const avatar = buildMockAvatar({
+    gear: {
+      ready: [{ itemID: 'sword', class: 'sword', lines: [{ stat: 'fight/damage', amount: 2000 }] }],
+    },
+  });
+
+  const stub = createStubDevice(avatar);
+  const game = openGame({ device: stub.device, path: '/stash' });
+
+  const item = await game.findByRole('listitem');
+
+  expect(item).toHaveTextContent('Weapon+2 damageReady offline');
+
+  expect(
+    game.getByText('The game could not be reached, so only what this device keeps ready is here.'),
+  ).toBeVisible();
+});

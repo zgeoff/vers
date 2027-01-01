@@ -1,13 +1,13 @@
-import type { DeviceOutputs, ShownFrame } from '@vers/device-contract';
+import type { ShownFrame } from '@vers/device-contract';
 import type { ShownHit, Swing } from '../../device/types';
 import type { FightUnit } from '../../fight';
-
-type Titles = NonNullable<DeviceOutputs['readContent']>['titles'];
+import { pickTitle } from '../items/pick-title';
+import type { ContentWords } from '../items/types';
 
 interface FightUnitsInput {
   readonly fighters: ShownFrame['fighters'];
   readonly avatarName: string;
-  readonly titles: Titles;
+  readonly titles: ContentWords['titles'];
   readonly swings: ReadonlyMap<string, Swing>;
   readonly hits: ReadonlyArray<ShownHit>;
 }
@@ -25,7 +25,7 @@ export function buildFightUnits(input: FightUnitsInput): FightUnits {
   return {
     avatar: avatar ? buildUnit(avatar, input.avatarName, input) : null,
     enemies: enemies.map((enemy) =>
-      buildUnit(enemy, pickEnemyTitle(input.titles, enemy.kind), input),
+      buildUnit(enemy, pickTitle(input.titles, 'enemy', enemy.kind), input),
     ),
   };
 }
@@ -48,8 +48,10 @@ function buildUnit(
     id: fighter.id,
     name,
     level: fighter.level,
-    life: fighter.lifeMilli / 1000,
-    maxLife: fighter.maxLifeMilli / 1000,
+
+    // rounded up, so a fighter that still lives never shows 0
+    life: Math.ceil(fighter.lifeMilli / 1000),
+    maxLife: Math.ceil(fighter.maxLifeMilli / 1000),
     isAlive: fighter.lifeMilli > 0,
 
     // no swing runs for a fighter that is held or down, and its bar stays empty
@@ -58,8 +60,4 @@ function buildUnit(
 
     hits: hits.map((hit) => ({ id: hit.id, amount: hit.lostMilli / 1000, lane: hit.lane })),
   };
-}
-
-function pickEnemyTitle(titles: Titles, name: string) {
-  return titles.find((title) => title.kind === 'enemy' && title.name === name)?.title ?? name;
 }

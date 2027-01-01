@@ -375,6 +375,7 @@ test('it gets the content that a start lacks, and starts the run', async () => {
     activityIDs: ['map-fight'],
     titles: [],
     skills: [],
+    stats: [],
     slots: [],
   };
 
@@ -502,6 +503,7 @@ test('it starts nothing once the player has left a start that was reading the co
       activityIDs: ['map-fight'],
       titles: [],
       skills: [],
+      stats: [],
       slots: [],
     });
 

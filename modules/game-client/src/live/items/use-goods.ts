@@ -1,0 +1,94 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { DeviceLink, ShownAvatar } from '@vers/device-contract';
+import { ignoreRejection } from '@zgeoff/std';
+import { useEffect } from 'react';
+import { SERVER_KEY } from '../../device/constants';
+import { useGameParts } from '../../device/use-game-parts';
+import { collectUnsettledCloses } from '../rewards/collect-unsettled-closes';
+import type { Goods, OwnedRow } from './types';
+
+interface GoodsRead {
+  // the last whole list that the game gave, or null before the first
+  readonly goods: Goods | null;
+
+  // the game gave no list the last time that it was asked, and is asked again
+  readonly hasFailed: boolean;
+
+  // what the save held when the game was asked
+  readonly save: string;
+}
+
+const ASK_AGAIN_MS = 10_000;
+
+// Everything that the player owns where this avatar plays, and undefined until the game was asked. It
+// asks again after each fight that closes or is paid, and each time the device keeps another item or
+// gives one back.
+export function useGoods(avatar: ShownAvatar): GoodsRead | undefined {
+  const device = useGameParts().device;
+  const queryClient = useQueryClient();
+  const accountID = avatar.identity.accountID;
+  const avatarID = avatar.identity.avatarID;
+  const queryKey = [SERVER_KEY, 'readGoods', avatarID];
+  const closes = collectUnsettledCloses(avatar).map((close) => close.entryID);
+  const kept = avatar.gear.ready.map((item) => item.itemID).toSorted();
+  const save = JSON.stringify([closes, kept]);
+
+  const query = useQuery({
+    queryKey,
+    networkMode: 'always',
+    queryFn: async (): Promise<GoodsRead> => {
+      const goods = await readGoods(device, accountID, avatarID);
+
+      // the list that the game gave before stays on the page
+      const before = queryClient.getQueryData<GoodsRead>(queryKey)?.goods ?? null;
+
+      return { goods: goods ?? before, hasFailed: goods === null, save };
+    },
+    refetchInterval: (asked) => (asked.state.data?.hasFailed === true ? ASK_AGAIN_MS : false),
+  });
+
+  const readSave = query.data?.save ?? save;
+
+  useEffect(() => {
+    if (readSave !== save) {
+      ignoreRejection(
+        queryClient.invalidateQueries({ queryKey: [SERVER_KEY, 'readGoods', avatarID] }),
+        'the query reports its own failure',
+      );
+    }
+  }, [queryClient, avatarID, readSave, save]);
+
+  return query.data;
+}
+
+// the most items that the game gives in one answer
+const PAGE = 500;
+
+async function readGoods(
+  device: DeviceLink,
+  accountID: string,
+  avatarID: string,
+): Promise<Goods | null> {
+  const gear: Array<OwnedRow> = [];
+  let afterID: string | null = null;
+
+  for (;;) {
+    const answer: Awaited<ReturnType<DeviceLink['server']['readGoods']>> =
+      await device.server.readGoods({ accountID, input: { avatarID, afterID } });
+
+    if (answer.kind !== 'answered') {
+      return null;
+    }
+
+    const page = answer.value;
+    const last = page.gear.at(-1);
+
+    gear.push(...page.gear);
+
+    if (!last || page.gear.length < PAGE) {
+      return { account: page.account, gear };
+    }
+
+    afterID = last.item.id;
+  }
+}

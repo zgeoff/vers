@@ -111,7 +111,7 @@ function setupTest() {
     { stats: content.stats.filter((stat) => stat.name !== 'fight/life') },
     { stats: [...content.stats, ...content.stats] },
     { stats: [...content.stats, { name: 'missing', title: 'missing', unit: 'points' }] },
-    { stats: content.stats.map((stat) => ({ ...stat, unit: 'shares' })) },
+    { stats: [...content.stats.slice(1), { ...content.stats[0], unit: 'shares' }] },
     { gear: { ...gear, skills: [] } },
     { gear: { ...gear, skills: [...gear.skills, ...gear.skills] } },
     { gear: { ...gear, skills: [{ ...gear.skills[0], attackMs: 0 }] } },

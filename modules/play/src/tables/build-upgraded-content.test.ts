@@ -9,7 +9,12 @@ import { gameShape } from './index';
 function setupTest() {
   const content = buildContent();
   const { stats: _, ...untitled } = content;
-  const affixes = content.items.affixes.map(({ title: _title, ...affix }) => affix);
+
+  const affixes = content.items.affixes.map((titled) => {
+    const { title: _title, ...affix } = titled;
+
+    return affix;
+  });
 
   return { content, published: { ...untitled, items: { ...content.items, affixes } } };
 }

@@ -205,9 +205,7 @@ test('it reads what each item adds that can go on with no connection, and not on
   expect(avatar?.gear).toStrictEqual({
     worn: {},
     skillID: null,
-    ready: [
-      { itemID: 'sword', class: 'sword', lines: [{ stat: 'fight/damage', amount: 2000 }] },
-    ],
+    ready: [{ itemID: 'sword', class: 'sword', lines: [{ stat: 'fight/damage', amount: 2000 }] }],
   });
 });
 
