@@ -273,8 +273,7 @@ type FightEvent =
   the avatar played.
 - **An effect acts through one move,** `hurt`, and reads stats of its own.
 - **The first engine has one kind of damage, one pool of life and stats that add up.** Defer the
-  [full damage model](./engine-effects.md#where-later-mechanics-fit). Damage over time does not
-  count as a hit.
+  [full damage model](./engine-effects.md#where-later-mechanics-fit).
 
 ## What the toys prove
 

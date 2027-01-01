@@ -174,16 +174,17 @@ await accounts.swapAppCode({ code, redirectAddress, verifier }); // passed on fo
    signed in.
 3. The browser returns to the local address with the `state` and a code. The code lasts one minute,
    and is tied to the browser's session, that exact address and the challenge.
-4. The program checks `state`, then swaps the code with its secret. In one write transaction, the
-   accounts service checks that the browser's session is live, and puts a new app session in place
-   of any older one. A takeover or a password reset therefore ends the code.
+4. The program takes the callback only at that exact address, checks `state`, then swaps the code
+   with its secret. In one write transaction, the accounts service checks that the browser's session
+   is live, and puts a new app session in place of any older one. A takeover or a password reset
+   therefore ends the code.
 5. When the reply is lost, the same program can repeat the swap within that minute, and gets the
    same app session. Once either session has ended, the repeat is refused.
 
 The program keeps the session in the system's keychain, and sends it in a header to the two routes
 above at a fixed address. Those routes skip the `Origin` check for a request with that header and no
-cookie. To sign out in the app, the device leaves first, and the program then ends its own session
-alone. The web view gets no session and no token.
+cookie. To sign out in the app, the device leaves first. The program then sends the same header to a
+sign-out route, which ends that session alone. The web view gets no session and no token.
 
 ### The test signer
 
@@ -275,7 +276,9 @@ Move every test of the original four services with its code. Add these:
 | An email moves to another account during a sign-in                         | The account whose password was checked is signed in          |
 | Deleting the session fails during a sign-out                               | The player is told, and is still signed in                   |
 | The desktop's code is used twice by the app                                | The same app session within a minute, and then refused       |
-| The desktop's code comes with another secret, or after a session ended     | Refused                                                      |
+| The desktop's code comes with another secret                               | Refused                                                      |
+| The desktop's code is repeated after either session ended                  | Refused                                                      |
+| Two desktop programs swap their codes at once                              | One app session is left                                      |
 | The app signs in, and then the account signs in on another browser         | The app's session stays, and the older browser's ends        |
 | A password is reset between the desktop's code and its swap                | Refused                                                      |
 | The service is killed after it writes a code, before it sends the email    | The email goes once the service is back                      |

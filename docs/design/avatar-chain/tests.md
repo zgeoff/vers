@@ -136,6 +136,7 @@ Use real time only for the cost of a test and for real processes.
 | A device's request                            | 15 seconds                                                                                         |
 | [A call between services](./service-calls.md) | 2 seconds for keys, 5 for the game and 35 for replay                                               |
 | [The longest stage](./proving.md#constraints) | Proved in 15 seconds, and twice in 30                                                              |
+| Random runs                                   | [As many as the blast sets](./verify.md#the-blast)                                                 |
 
 ## Tests
 

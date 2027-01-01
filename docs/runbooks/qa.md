@@ -2,7 +2,7 @@
 
 Run a manual pass to reproduce a player flow in a browser or investigate a bug that occurs only in
 production. For a production pass, use a QA account on `https://versidle.com`. Seed, reset or delete
-one without asking. Leave an account alone while another pass uses it.
+one without asking. Leave an account alone when another pass uses it or an agent keeps its save.
 
 ## Run a pass
 
