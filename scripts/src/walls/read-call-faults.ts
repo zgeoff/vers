@@ -42,10 +42,14 @@ export async function readCallFaults(
     }
 
     const named = features.filter((path) => pickEffectName(path) === null);
-    const json = resolve(root, 'libs/canonical-json/src/index.ts');
 
-    if (existsSync(json)) {
-      all.push(...(await readExports(project, json, 'canonical-json')));
+    for (const shared of [
+      { owner: 'canonical-json', file: resolve(root, 'libs/canonical-json/src/index.ts') },
+      { owner: 'feature', file: resolve(root, 'libs/feature-contract/src/types.ts') },
+    ]) {
+      if (existsSync(shared.file)) {
+        all.push(...(await readExports(project, shared.file, shared.owner)));
+      }
     }
 
     for (const name of [

@@ -1,5 +1,6 @@
-import type { Clock, Link, Unknown } from '@vers/caller';
+import type { Clock, Link } from '@vers/caller';
 import type { Json } from '@vers/canonical-json';
+import type { FeatureAnswer, FeatureCall } from '@vers/feature-contract';
 import type { Ask, AvatarID, Completion, Count, LedgerAnswer } from '@vers/ledger-contract';
 import type { AvatarLedger, CallsToGame, FeatureLedger, Player } from '@vers/play/contract';
 import type { OwnFigure, Report } from '@vers/report';
@@ -41,20 +42,8 @@ export interface ReportedAvatar<Row, ID extends string> {
 }
 
 export interface FeatureCalls {
-  readonly call: (player: Player, sent: FeatureCall) => Promise<FeatureCallAnswer>;
+  readonly call: (player: Player, sent: FeatureCall) => Promise<FeatureAnswer>;
 }
-
-export interface FeatureCall {
-  readonly feature: string;
-  readonly name: string;
-  readonly avatarID: AvatarID;
-  readonly input: Json;
-}
-
-export type FeatureCallAnswer =
-  | Unknown
-  | { readonly kind: 'answered'; readonly answer: Json }
-  | { readonly kind: 'bad-input' | 'no-such-avatar' | 'no-such-call' };
 
 export interface AvatarRows<Row> {
   readonly read: (id: string) => Row | null;
@@ -121,6 +110,6 @@ export interface ListedFeature {
       sent: FeatureCall,
       goods: AvatarLedger,
       readCompletion: CallingAvatar<unknown>['readCompletion'],
-    ) => Promise<FeatureCallAnswer>;
+    ) => Promise<FeatureAnswer>;
   };
 }

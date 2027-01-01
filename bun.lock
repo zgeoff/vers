@@ -1432,6 +1432,7 @@
         "@opentelemetry/api": "catalog:",
         "@vers/caller": "workspace:*",
         "@vers/canonical-json": "workspace:*",
+        "@vers/feature-contract": "workspace:*",
         "@vers/ledger-contract": "workspace:*",
         "@vers/play": "workspace:*",
         "@vers/report": "workspace:*",
