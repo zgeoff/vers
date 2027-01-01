@@ -1,0 +1,126 @@
+import { expect, test } from 'bun:test';
+import type { Move } from '@vers/ledger-contract';
+import { buildMockItem } from '../../test-utils/build-mock-item';
+import { describeAsk } from './describe-ask';
+
+test.each<{
+  title: string;
+  move: Move;
+  leaves?: Array<string>;
+  comes?: Array<string>;
+  others?: Array<string>;
+}>([
+  {
+    title: 'an item that is destroyed',
+    move: {
+      kind: 'burn',
+      from: { kind: 'avatar', avatarID: 'sage' },
+      goods: { items: ['sword'], counts: [] },
+    },
+    leaves: ['Rare Rusty sword'],
+  },
+  {
+    title: 'gold that the game makes',
+    move: {
+      kind: 'give',
+      from: { kind: 'faucet', reason: 'a reason' },
+      to: { kind: 'avatar', avatarID: 'sage' },
+      goods: { items: [], counts: [{ name: 'gold', amount: 1200 }] },
+    },
+    comes: ['1,200 gold'],
+  },
+  {
+    title: 'a gift to another player',
+    move: {
+      kind: 'give',
+      from: { kind: 'avatar', avatarID: 'sage' },
+      to: { kind: 'avatar', avatarID: 'rowan' },
+      goods: { items: ['sword'], counts: [{ name: 'gold', amount: 5 }] },
+    },
+    leaves: ['Rare Rusty sword', '5 gold'],
+  },
+  {
+    title: 'a purchase of an item that the avatar lacks',
+    move: {
+      kind: 'sell',
+      holdID: 'a',
+      itemID: 'axe',
+      to: 'sage',
+      price: { name: 'gold', amount: 5 },
+    },
+    leaves: ['5 gold'],
+    comes: ['An item with no name here (axe)'],
+  },
+  {
+    title: 'an item that is put up for sale',
+    move: {
+      kind: 'hold',
+      holdID: 'a',
+      owner: { kind: 'avatar', avatarID: 'sage' },
+      itemID: 'sword',
+      terms: [{ kind: 'sell', to: 'anyone', for: { name: 'gold', amount: 5 } }],
+    },
+    others: ['Rare Rusty sword is set aside, for sale at 5 gold.'],
+  },
+  {
+    title: 'an item of theirs that another player buys',
+    move: {
+      kind: 'sell',
+      holdID: 'b',
+      itemID: 'held-sword',
+      to: 'rowan',
+      price: { name: 'gold', amount: 5 },
+    },
+    leaves: ['Rare Rusty sword'],
+    comes: ['5 gold'],
+  },
+  {
+    title: 'an item that is no longer set aside',
+    move: { kind: 'release', holdID: 'b' },
+    others: ['Rare Rusty sword is free again.'],
+  },
+  {
+    title: 'goods that go between two others',
+    move: {
+      kind: 'give',
+      from: { kind: 'avatar', avatarID: 'rowan' },
+      to: { kind: 'avatar', avatarID: 'ash' },
+      goods: { items: [], counts: [{ name: 'gold', amount: 5 }] },
+    },
+    others: ['Another player gets 5 gold.'],
+  },
+])('it says by name what the player agrees to for $title', (row) => {
+  const described = describeAsk({
+    moves: [row.move],
+    avatarID: 'sage',
+    feature: 'market',
+    owned: [
+      { kind: 'free', item: buildMockItem({ rarity: 'rare' }) },
+      { kind: 'held', item: buildMockItem({ id: 'lent' }), feature: 'guild', holdID: 'b' },
+      {
+        kind: 'held',
+        item: buildMockItem({ id: 'held-sword', rarity: 'rare' }),
+        feature: 'market',
+        holdID: 'b',
+      },
+    ],
+    words: {
+      titles: [
+        { kind: 'rarity', name: 'rare', title: 'Rare' },
+        { kind: 'base', name: 'rusty-sword', title: 'Rusty sword' },
+        { kind: 'counted', name: 'gold', title: 'gold' },
+      ],
+      stats: [],
+    },
+  });
+
+  expect({
+    leaves: described.leaves.map((thing) => thing.name),
+    comes: described.comes.map((thing) => thing.name),
+    others: [...described.others],
+  }).toStrictEqual({
+    leaves: row.leaves ?? [],
+    comes: row.comes ?? [],
+    others: row.others ?? [],
+  });
+});

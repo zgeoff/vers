@@ -3,7 +3,6 @@ import type { GamePath } from '../../address';
 import { CodexPanel } from '../../codex';
 import { FeatureHost } from '../../feature-host/feature-host';
 import { listFeatures } from '../../feature-host/list-features';
-import type { FeatureScreen } from '../../feature-host/types';
 import { ScreenLayout } from '../../layout';
 import { AvatarCreatePage } from '../../live/avatars/avatar-create-page';
 import { AvatarPage } from '../../live/avatars/avatar-page';
@@ -104,7 +103,7 @@ const ROUTES: ReadonlyArray<GameRoute> = [
     needsAvatar: true,
     Page: StashPage,
   },
-  ...listFeatures().map((feature) => buildFeatureRoute(feature.path, feature.screen)),
+  ...listFeatures().map((feature) => buildFeatureRoute(feature)),
 ];
 
 // the route that a path of the game shows, or null for a path with none
@@ -114,15 +113,17 @@ export function pickRoute(path: string): GameRoute | null {
     : EXPLORE;
 }
 
-function buildFeatureRoute(path: GamePath, screen: FeatureScreen): GameRoute {
+function buildFeatureRoute(feature: ReturnType<typeof listFeatures>[number]): GameRoute {
+  const screen = feature.screen;
+
   return {
-    path,
+    path: feature.path,
     title: `vers | ${screen.title}`,
     presentation: 'ambient',
     needsAvatar: true,
     Page: () => (
       <ScreenLayout title={screen.title}>
-        <FeatureHost>
+        <FeatureHost feature={{ name: feature.name, title: screen.title }}>
           <screen.Page />
         </FeatureHost>
       </ScreenLayout>
