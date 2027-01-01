@@ -43,8 +43,20 @@ export function createStubDevice(avatar: ShownAvatar, options: StubDeviceOptions
         ],
         stats: [{ stat: 'fight/damage', title: 'damage', unit: 'points' }],
         skills: [
-          { skillID: 'weapon', title: 'Swing', damageMilli: 14_000, attackMs: 1250 },
-          { skillID: 'heavy', title: 'Heavy swing', damageMilli: 30_000, attackMs: 2500 },
+          {
+            skillID: 'weapon',
+            title: 'Swing',
+            leastMilli: 10_000,
+            mostMilli: 20_000,
+            attackMs: 1250,
+          },
+          {
+            skillID: 'heavy',
+            title: 'Heavy swing',
+            leastMilli: 28_000,
+            mostMilli: 48_000,
+            attackMs: 2500,
+          },
         ],
         slots: [{ slot: 'weapon', title: 'Weapon', takes: ['sword'] }],
       }),

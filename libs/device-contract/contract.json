@@ -848,7 +848,12 @@
                             "properties": {
                               "skillID": { "type": "string", "minLength": 1 },
                               "title": { "type": "string", "minLength": 1 },
-                              "damageMilli": {
+                              "leastMilli": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "mostMilli": {
                                 "type": "integer",
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
@@ -859,7 +864,7 @@
                                 "maximum": 9007199254740991
                               }
                             },
-                            "required": ["skillID", "title", "damageMilli", "attackMs"],
+                            "required": ["skillID", "title", "leastMilli", "mostMilli", "attackMs"],
                             "additionalProperties": false
                           }
                         },

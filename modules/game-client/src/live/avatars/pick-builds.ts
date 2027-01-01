@@ -4,7 +4,13 @@ import type { Build } from './types';
 
 const lineSchema = z.object({ stat: z.string(), amount: z.int() });
 const attackMsSchema = z.int().positive();
-const skillSchema = z.object({ damageMilli: z.int(), attackMs: attackMsSchema });
+
+const skillSchema = z.object({
+  leastMilli: z.int(),
+  mostMilli: z.int(),
+  attackMs: attackMsSchema,
+});
+
 const skillsSchema = z.array(skillSchema).min(1);
 const buildSchema = z.object({ lines: z.array(lineSchema), skills: skillsSchema });
 const fighterSchema = z.object({ build: buildSchema });

@@ -56,7 +56,8 @@ interface ShownStat extends Pick<StatContent, 'title' | 'unit'> {
 interface ShownSkill {
   readonly skillID: string;
   readonly title: string;
-  readonly damageMilli: number;
+  readonly leastMilli: number;
+  readonly mostMilli: number;
   readonly attackMs: number;
 }
 

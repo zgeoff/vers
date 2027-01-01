@@ -58,6 +58,28 @@ export function buildChains(): ReadonlyArray<SharedChain> {
     ],
   };
 
+  // odd ranges, so that an engine that rounds another way rolls another hit
+  const ranged: ContentDocument = {
+    ...content,
+    encounter: {
+      ...encounter,
+      archetypes: [
+        {
+          ...wolf,
+          baseLife: 41,
+          skills: [{ id: 'weapon', attackMs: 1000, leastMilli: 2001, mostMilli: 4447 }],
+        },
+      ],
+      tuning: { ...encounter.tuning, waveSizeMax: 3, growthPercent: 37 },
+    },
+    gear: {
+      ...content.gear,
+      skills: [
+        { id: 'weapon', title: 'Swing', leastMilli: 10_003, mostMilli: 20_011, attackMs: 1250 },
+      ],
+    },
+  };
+
   const start = {
     kind: opening.kind,
     body: { ...opening.body, worn: {} },
@@ -172,6 +194,7 @@ export function buildChains(): ReadonlyArray<SharedChain> {
   return [
     chain('win', [start, close]),
     chain('weighted', [start, close], { content: varied }),
+    chain('ranged-hits', [start, close], { content: ranged }),
     chain('defeat-at-cap', [start, close], {
       from: buildFrom(999_999_999_995),
       content: {
@@ -360,11 +383,11 @@ export function buildChains(): ReadonlyArray<SharedChain> {
 }
 
 function buildFrom(xp: number) {
-  return { core: { shape: 4, xp, playedMs: 0, openStage: null }, puts: [], pay: null };
+  return { core: { shape: 5, xp, playedMs: 0, openStage: null }, puts: [], pay: null };
 }
 
 function buildWorn(worn: Readonly<Record<string, string>>) {
-  return { key: { kind: 'build', id: 'build' }, value: { shape: 4, worn, skillID: null } };
+  return { key: { kind: 'build', id: 'build' }, value: { shape: 5, worn, skillID: null } };
 }
 
 // a stage that version 7 opened
@@ -372,7 +395,7 @@ function buildFromStage(avatarID: string) {
   return {
     ...buildFrom(0),
     core: {
-      shape: 4,
+      shape: 5,
       xp: 0,
       playedMs: 5000,
       openStage: {

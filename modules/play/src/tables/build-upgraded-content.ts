@@ -1,65 +1,75 @@
-// The published content as the wipe-8 migration leaves it. A migration never imports today's code, so
+// The published content as the wipe-9 migration leaves it. A migration never imports today's code, so
 // this copies what it changes. The release checks the live content through it before the deploy,
 // because the game migrates its content only once the new image starts.
 export function buildUpgradedContent(document: object): object {
-  if (!isUntitled(document)) {
+  if (!hasFixedHits(document)) {
     return document;
   }
 
-  const items = document.items;
-  const gear = document.gear;
-
-  const given = new Set([
-    ...items.bases.flatMap((base) => base.lines.map((line) => line.stat)),
-    ...items.affixes.map((affix) => affix.line.stat),
-    ...gear.slots.flatMap((slot) => slot.emptyLines.map((line) => line.stat)),
-  ]);
+  const encounter = document.encounter;
+  const { difficultyScalingFactor: factor, ...tuning } = encounter.tuning;
+  const isLifeTitled = document.stats.some((stat) => stat.name === 'fight/life');
 
   return {
     ...document,
-    stats: [...given].map((name) => buildTitledStat(name)),
-    items: { ...items, affixes: items.affixes.map((affix) => buildTitledAffix(affix)) },
+    avatar: { lines: [{ stat: 'fight/life', amount: 200_000, perLevel: 20_000 }] },
+    stats: [
+      ...document.stats,
+      ...(isLifeTitled ? [] : [{ name: 'fight/life', title: 'life', unit: 'points' }]),
+    ],
+    encounter: {
+      ...encounter,
+      archetypes: encounter.archetypes.map((enemy) => buildRangedEnemy(enemy, factor)),
+      tuning: { ...tuning, growthPercent: 100 },
+    },
+    gear: {
+      ...document.gear,
+      skills: document.gear.skills.map((skill) => buildRangedSkill(skill, 1)),
+    },
   };
 }
 
-interface Line {
-  readonly stat: string;
+interface FixedSkill {
+  readonly damageMilli: number;
 }
 
-interface UntitledAffix {
-  readonly name: string;
-  readonly line: Line;
+interface FixedEnemy {
+  readonly baseLife: number;
+  readonly baseXP: number;
+  readonly skills: ReadonlyArray<FixedSkill>;
 }
 
-interface UntitledContent {
-  readonly items: {
-    readonly affixes: ReadonlyArray<UntitledAffix>;
-    readonly bases: ReadonlyArray<{ readonly lines: ReadonlyArray<Line> }>;
+interface FixedContent {
+  readonly stats: ReadonlyArray<{ readonly name: string }>;
+  readonly encounter: {
+    readonly archetypes: ReadonlyArray<FixedEnemy>;
+    readonly tuning: { readonly difficultyScalingFactor: number };
   };
-  readonly gear: { readonly slots: ReadonlyArray<{ readonly emptyLines: ReadonlyArray<Line> }> };
+  readonly gear: { readonly skills: ReadonlyArray<FixedSkill> };
 }
 
-function isUntitled(document: unknown): document is UntitledContent {
+function hasFixedHits(document: unknown): document is FixedContent {
   return (
     typeof document === 'object' &&
     document !== null &&
-    !('stats' in document) &&
-    'items' in document &&
-    typeof document.items === 'object' &&
-    document.items !== null &&
-    'affixes' in document.items &&
-    'gear' in document
+    !('avatar' in document) &&
+    'stats' in document &&
+    'gear' in document &&
+    'encounter' in document
   );
 }
 
-function buildTitledStat(name: string) {
+function buildRangedEnemy(enemy: FixedEnemy, factor: number) {
   return {
-    name,
-    title: name.replace(/^fight\//u, '').replaceAll('/', ' '),
-    unit: name.endsWith('/chance') ? 'chance' : 'points',
+    ...enemy,
+    baseLife: enemy.baseLife * factor,
+    baseXP: enemy.baseXP * factor,
+    skills: enemy.skills.map((skill) => buildRangedSkill(skill, factor)),
   };
 }
 
-function buildTitledAffix(affix: UntitledAffix) {
-  return { ...affix, title: `${affix.name.charAt(0).toUpperCase()}${affix.name.slice(1)}` };
+function buildRangedSkill(skill: FixedSkill, factor: number) {
+  const { damageMilli, ...rest } = skill;
+
+  return { ...rest, leastMilli: damageMilli * factor, mostMilli: damageMilli * factor };
 }

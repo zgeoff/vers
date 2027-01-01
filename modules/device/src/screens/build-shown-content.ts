@@ -24,7 +24,8 @@ export function buildShownContent(content: ContentDocument, next: ContentDocumen
     skills: content.gear.skills.map((skill) => ({
       skillID: skill.id,
       title: skill.title,
-      damageMilli: skill.damageMilli,
+      leastMilli: skill.leastMilli,
+      mostMilli: skill.mostMilli,
       attackMs: skill.attackMs,
     })),
     slots: content.gear.slots.map((slot) => ({

@@ -5,53 +5,80 @@ import { openBunEngine } from '@vers/sqlite-bun';
 import { buildUpgradedContent } from './build-upgraded-content';
 import { gameShape } from './index';
 
-// the content as the format before this one published it
+// the content as the format before this one published it, with a factor that doubles each enemy
 function setupTest() {
   const content = buildContent();
-  const { stats: _, ...untitled } = content;
+  const { avatar: _, ...rest } = content;
+  const { growthPercent: _growth, ...tuning } = content.encounter.tuning;
 
-  const affixes = content.items.affixes.map((titled) => {
-    const { title: _title, ...affix } = titled;
+  const published = {
+    ...rest,
+    encounter: {
+      ...content.encounter,
+      archetypes: content.encounter.archetypes.map((enemy) => ({
+        ...enemy,
+        baseLife: 30,
+        baseXP: 10,
+        skills: [{ id: 'weapon', damageMilli: 15_000, attackMs: 1000 }],
+      })),
+      tuning: { ...tuning, difficultyScalingFactor: 2 },
+    },
+    gear: {
+      ...content.gear,
+      skills: [{ id: 'weapon', title: 'Swing', damageMilli: 15_000, attackMs: 1250 }],
+    },
+  };
 
-    return affix;
-  });
-
-  return { content, published: { ...untitled, items: { ...content.items, affixes } } };
+  return { content, published };
 }
 
-test('it gives each affix a title, and each stat that the content gives', () => {
+test('it keeps each fight as it was, with the one hit as both ends of its range', () => {
   const ctx = setupTest();
+  const content = ctx.content;
 
-  expect(buildUpgradedContent(ctx.published)).toStrictEqual(ctx.content);
-});
-
-test('it titles no stat that the content never gives', () => {
-  const ctx = setupTest();
-  const published = ctx.published;
-  const gear = { ...published.gear, slots: [] };
-  const items = { ...published.items, affixes: [], bases: published.items.bases.slice(0, 1) };
-
-  expect(buildUpgradedContent({ ...published, gear, items })).toStrictEqual({
-    ...published,
-    gear,
-    items,
-    stats: [{ name: 'fight/damage', title: 'damage', unit: 'points' }],
+  expect(buildUpgradedContent(ctx.published)).toStrictEqual({
+    ...ctx.published,
+    avatar: { lines: [{ stat: 'fight/life', amount: 200_000, perLevel: 20_000 }] },
+    encounter: {
+      ...content.encounter,
+      archetypes: content.encounter.archetypes.map((enemy) => ({
+        ...enemy,
+        baseLife: 60,
+        baseXP: 20,
+        skills: [{ id: 'weapon', leastMilli: 30_000, mostMilli: 30_000, attackMs: 1000 }],
+      })),
+      tuning: { ...content.encounter.tuning, growthPercent: 100 },
+    },
+    gear: {
+      ...content.gear,
+      skills: [
+        { id: 'weapon', title: 'Swing', leastMilli: 15_000, mostMilli: 15_000, attackMs: 1250 },
+      ],
+    },
   });
 });
 
-test('it keeps content that titles its stats', () => {
+test('it titles the life of the avatar when the content gives life nowhere else', () => {
   const ctx = setupTest();
-  const stats = ctx.content.stats.map((stat) => ({ ...stat, title: 'other' }));
 
-  expect(buildUpgradedContent({ ...ctx.content, stats })).toStrictEqual({ ...ctx.content, stats });
+  expect(buildUpgradedContent({ ...ctx.published, stats: [] })).toMatchObject({
+    stats: [{ name: 'fight/life', title: 'life', unit: 'points' }],
+  });
 });
 
-test('it gives the content that the wipe-8 migration writes', () => {
+test('it keeps content that gives its avatar lines', () => {
+  const ctx = setupTest();
+  const content = { ...ctx.content, avatar: { lines: [] } };
+
+  expect(buildUpgradedContent(content)).toStrictEqual(content);
+});
+
+test('it gives the content that the wipe-9 migration writes', () => {
   const ctx = setupTest();
   const engine = openBunEngine(':memory:');
 
   onTestFinished(engine.close);
-  openFile(engine, { ...gameShape, migrations: gameShape.migrations.slice(0, 12) });
+  openFile(engine, { ...gameShape, migrations: gameShape.migrations.slice(0, 13) });
 
   engine.all("INSERT INTO play_rules_files VALUES ('hash', 'source')", []);
   engine.all("INSERT INTO play_contents VALUES ('1', ?)", [JSON.stringify(ctx.published)]);

@@ -1,3 +1,19 @@
+import type { ItemWords } from '../items';
+
+export type RunRewards =
+  | { readonly kind: 'reading' }
+  | { readonly kind: 'failed' }
+  | { readonly kind: 'lost' | 'stored' | 'unsent' }
+  | { readonly kind: 'read'; readonly items: ReadonlyArray<ItemWords> };
+
+export interface FightOutcome {
+  readonly kind: 'cleared' | 'fell';
+
+  // null until it is known
+  readonly xp: number | null;
+  readonly rewards: RunRewards;
+}
+
 export interface FightHit {
   readonly id: string;
   readonly amount: number;

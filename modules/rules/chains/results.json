@@ -1,8 +1,8 @@
 {
-  "playFormat": 8,
+  "playFormat": 9,
   "results": {
-    "shape": 4,
-    "lowestAppNumber": 7,
+    "shape": 5,
+    "lowestAppNumber": 8,
     "chains": [
       {
         "input": {
@@ -48,7 +48,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 10000,
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
                       "attackMs": 1000
                     }
                   ]
@@ -70,8 +71,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 1,
                 "waveSizeMax": 1,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -96,7 +106,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -213,13 +223,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -263,7 +275,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -288,10 +300,10 @@
         },
         "result": [
           {
-            "result": "71350bf33082b8eb7ab7fb29c1700e440edc35bf95e699c26d1b92283217b9bd"
+            "result": "5f4354944a314773c36019e285db868ea92b9e2bbbd429abd847badc6a542cb2"
           },
           {
-            "result": "98166d59b1e171cb99ad32c13b975336571f7781b07fa77cd5bb401cda099dbc"
+            "result": "b4f262eeecb05b5a44c45ae0b0989be60b6cf3cfdc188849f24dfd89cdf97775"
           }
         ]
       },
@@ -339,7 +351,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 10000,
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
                       "attackMs": 1000
                     }
                   ]
@@ -354,7 +367,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 10000,
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
                       "attackMs": 1000
                     }
                   ]
@@ -380,8 +394,17 @@
                 "waveCountMax": 4,
                 "waveSizeMin": 1,
                 "waveSizeMax": 3,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -406,7 +429,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -523,13 +546,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -573,7 +598,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -598,16 +623,16 @@
         },
         "result": [
           {
-            "result": "281ba6c54198d09c60452a1c7fb95d0c421cbfaa18e03a7a64094f7874f3d869"
+            "result": "e5977b5d26bf5bdbc9566313d4ec6268d2f1c3ad97154daf94e22ef4480b1496"
           },
           {
-            "result": "15e08c14044d142ac549883f2eac62177f71d3ab691a191b8ddc0159afaa6b92"
+            "result": "0bd48053445e9ed9ad2209ade6bb41eb92b9b778241e5fa4f772608ed4359e19"
           }
         ]
       },
       {
         "input": {
-          "name": "defeat-at-cap",
+          "name": "ranged-hits",
           "drafts": [
             {
               "kind": "open-stage",
@@ -643,14 +668,15 @@
                   "id": "wolf",
                   "name": "Wolf",
                   "baseLevel": 1,
-                  "baseLife": 15,
+                  "baseLife": 41,
                   "baseXP": 10,
                   "lines": [],
                   "skills": [
                     {
                       "id": "weapon",
                       "attackMs": 1000,
-                      "damageMilli": 700000000
+                      "leastMilli": 2001,
+                      "mostMilli": 4447
                     }
                   ]
                 }
@@ -669,302 +695,20 @@
               "tuning": {
                 "waveCountMin": 2,
                 "waveCountMax": 2,
-                "waveSizeMin": 2,
-                "waveSizeMax": 2,
-                "difficultyScalingFactor": 1
+                "waveSizeMin": 1,
+                "waveSizeMax": 3,
+                "growthPercent": 37
               }
             },
-            "activities": [
-              {
-                "id": "map-fight",
-                "startCostMs": 5000,
-                "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves"
-                }
-              }
-            ],
-            "stats": [
-              {
-                "name": "fight/damage",
-                "title": "damage",
-                "unit": "points"
-              },
-              {
-                "name": "fight/life",
-                "title": "life",
-                "unit": "points"
-              },
-              {
-                "name": "bleeding/chance",
-                "title": "bleeding chance",
-                "unit": "chance"
-              }
-            ],
-            "items": {
-              "rarities": [
+            "avatar": {
+              "lines": [
                 {
-                  "name": "common",
-                  "title": "Common",
-                  "weight": 70,
-                  "least": 0,
-                  "most": 0
-                },
-                {
-                  "name": "magic",
-                  "title": "Magic",
-                  "weight": 25,
-                  "least": 1,
-                  "most": 2
-                },
-                {
-                  "name": "rare",
-                  "title": "Rare",
-                  "weight": 5,
-                  "least": 2,
-                  "most": 2
-                }
-              ],
-              "bases": [
-                {
-                  "name": "rusty-sword",
-                  "title": "Rusty sword",
-                  "class": "sword",
-                  "slots": 2,
-                  "lines": [
-                    {
-                      "stat": "fight/damage",
-                      "amount": 2000
-                    }
-                  ]
-                },
-                {
-                  "name": "leather-vest",
-                  "title": "Leather vest",
-                  "class": "body-armour",
-                  "slots": 2,
-                  "lines": [
-                    {
-                      "stat": "fight/life",
-                      "amount": 5000
-                    }
-                  ]
-                }
-              ],
-              "affixes": [
-                {
-                  "name": "jagged",
-                  "title": "Jagged",
-                  "group": "bleeding",
-                  "weight": 1,
-                  "fits": ["sword"],
-                  "line": {
-                    "stat": "bleeding/chance",
-                    "least": 50000,
-                    "most": 100000
-                  }
-                },
-                {
-                  "name": "keen",
-                  "title": "Keen",
-                  "group": "damage",
-                  "weight": 1,
-                  "fits": ["sword"],
-                  "line": {
-                    "stat": "fight/damage",
-                    "least": 500,
-                    "most": 1000
-                  }
-                },
-                {
-                  "name": "sturdy",
-                  "title": "Sturdy",
-                  "group": "life",
-                  "weight": 1,
-                  "fits": ["sword", "body-armour"],
-                  "line": {
-                    "stat": "fight/life",
-                    "least": 1000,
-                    "most": 10000
-                  }
-                }
-              ],
-              "crafts": []
-            },
-            "gear": {
-              "slots": [
-                {
-                  "id": "weapon",
-                  "title": "Weapon",
-                  "takes": ["sword"],
-                  "emptyLines": [
-                    {
-                      "stat": "fight/damage",
-                      "amount": 1000
-                    }
-                  ]
-                },
-                {
-                  "id": "body-armour",
-                  "title": "Body armour",
-                  "takes": ["body-armour"],
-                  "emptyLines": []
-                }
-              ],
-              "skills": [
-                {
-                  "id": "weapon",
-                  "damageMilli": 14000,
-                  "attackMs": 1250,
-                  "title": "Swing"
-                },
-                {
-                  "id": "heavy-swing",
-                  "damageMilli": 30000,
-                  "attackMs": 2500,
-                  "title": "Heavy swing"
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
                 }
               ]
             },
-            "counted": [
-              {
-                "name": "wolf-claw",
-                "title": "Wolf claw",
-                "trades": true,
-                "most": 1000000
-              }
-            ],
-            "drops": [
-              {
-                "enemy": "wolf",
-                "gives": [
-                  {
-                    "name": "wolf-claw",
-                    "chance": 500000,
-                    "needs": null,
-                    "kind": "count",
-                    "least": 1,
-                    "most": 2
-                  },
-                  {
-                    "name": "rusty-sword",
-                    "chance": 100000,
-                    "needs": null,
-                    "kind": "item"
-                  },
-                  {
-                    "name": "leather-vest",
-                    "chance": 100000,
-                    "needs": null,
-                    "kind": "item"
-                  }
-                ]
-              }
-            ]
-          },
-          "from": {
-            "core": {
-              "shape": 4,
-              "xp": 999999999995,
-              "playedMs": 0,
-              "openStage": null
-            },
-            "puts": [],
-            "pay": null
-          },
-          "facts": [
-            {
-              "kind": "revealed-node",
-              "id": "0_0",
-              "contentsRoll": 7,
-              "seed": "000102030405060708090a0b0c0d0e0f"
-            },
-            {
-              "kind": "revealed-node",
-              "id": "1_0",
-              "contentsRoll": 7,
-              "seed": "000102030405060708090a0b0c0d0e0f"
-            }
-          ]
-        },
-        "result": [
-          {
-            "result": "03ded5038931a6d4283525e0f366b573d64f37aa1df43f04fb604c90714c5c1b"
-          },
-          {
-            "result": "a6229d6af29f5e3f25b2438d521223c80174b59145b31a68d78df9be269b7e9f"
-          }
-        ]
-      },
-      {
-        "input": {
-          "name": "starter",
-          "drafts": [
-            {
-              "kind": "open-stage",
-              "body": {
-                "run": {
-                  "kind": "start",
-                  "nodeID": "0_0",
-                  "activityID": "map-fight"
-                },
-                "marks": [],
-                "worn": {}
-              }
-            },
-            {
-              "kind": "close-stage",
-              "body": {
-                "stageID": "0_0:0:0",
-                "lastStepID": null,
-                "end": "ended",
-                "atMs": 7200000
-              }
-            }
-          ],
-          "avatarID": "avatar1",
-          "version": 7,
-          "mapSeed": 0,
-          "content": {
-            "contentVersion": "1",
-            "encounter": {
-              "contentVersion": "1",
-              "archetypes": [
-                {
-                  "id": "wolf",
-                  "name": "Wolf",
-                  "baseLevel": 1,
-                  "baseLife": 30,
-                  "baseXP": 10,
-                  "lines": [],
-                  "skills": [
-                    {
-                      "id": "weapon",
-                      "damageMilli": 10000,
-                      "attackMs": 1000
-                    }
-                  ]
-                }
-              ],
-              "pools": [
-                {
-                  "id": "woods",
-                  "entries": [
-                    {
-                      "archetypeID": "wolf",
-                      "weight": 1
-                    }
-                  ]
-                }
-              ],
-              "tuning": {
-                "waveCountMin": 1,
-                "waveCountMax": 1,
-                "waveSizeMin": 1,
-                "waveSizeMax": 1,
-                "difficultyScalingFactor": 1
-              }
-            },
             "activities": [
               {
                 "id": "map-fight",
@@ -988,7 +732,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -1106,27 +850,43 @@
                 {
                   "id": "weapon",
                   "title": "Swing",
-                  "damageMilli": 14000,
+                  "leastMilli": 10003,
+                  "mostMilli": 20011,
                   "attackMs": 1250
-                },
-                {
-                  "id": "heavy-swing",
-                  "title": "Heavy swing",
-                  "damageMilli": 30000,
-                  "attackMs": 2500
                 }
               ]
             },
-            "counted": [],
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
             "drops": [
               {
                 "enemy": "wolf",
                 "gives": [
                   {
-                    "kind": "item",
-                    "name": "rusty-sword",
+                    "name": "wolf-claw",
+                    "chance": 500000,
                     "needs": null,
-                    "chance": 1000000
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
                   }
                 ]
               }
@@ -1134,7 +894,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -1159,10 +919,595 @@
         },
         "result": [
           {
-            "result": "587f55ff42e9890a7a6e7fd1167557282a508bf44c22eadc2bd1e331f949e550"
+            "result": "1161cefc6e08c7e9a4fab460aaf181914e2e98e8b26eaa103bdbcd0b8ab34d47"
           },
           {
-            "result": "896c026606176c05fd37f2373a1601af2b6e777f0fe9b0368a96b303b2081724"
+            "result": "f01e0f89b955d4d7c33b6a45f65884038f5016a6018d722652a97bcda1183e4a"
+          }
+        ]
+      },
+      {
+        "input": {
+          "name": "defeat-at-cap",
+          "drafts": [
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "start",
+                  "nodeID": "0_0",
+                  "activityID": "map-fight"
+                },
+                "marks": [],
+                "worn": {}
+              }
+            },
+            {
+              "kind": "close-stage",
+              "body": {
+                "stageID": "0_0:0:0",
+                "lastStepID": null,
+                "end": "ended",
+                "atMs": 7200000
+              }
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 15,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "attackMs": 1000,
+                      "leastMilli": 700000000,
+                      "mostMilli": 700000000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "waveCountMin": 2,
+                "waveCountMax": 2,
+                "waveSizeMin": 2,
+                "waveSizeMax": 2,
+                "growthPercent": 100
+              }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "startCostMs": 5000,
+                "maximumMs": 1800000,
+                "encounter": {
+                  "kind": "waves"
+                }
+              }
+            ],
+            "stats": [
+              {
+                "name": "fight/damage",
+                "title": "damage",
+                "unit": "points"
+              },
+              {
+                "name": "fight/life",
+                "title": "life",
+                "unit": "points"
+              },
+              {
+                "name": "bleeding/chance",
+                "title": "chance to bleed",
+                "unit": "chance"
+              }
+            ],
+            "items": {
+              "rarities": [
+                {
+                  "name": "common",
+                  "title": "Common",
+                  "weight": 70,
+                  "least": 0,
+                  "most": 0
+                },
+                {
+                  "name": "magic",
+                  "title": "Magic",
+                  "weight": 25,
+                  "least": 1,
+                  "most": 2
+                },
+                {
+                  "name": "rare",
+                  "title": "Rare",
+                  "weight": 5,
+                  "least": 2,
+                  "most": 2
+                }
+              ],
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "title": "Jagged",
+                  "group": "bleeding",
+                  "weight": 1,
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "title": "Keen",
+                  "group": "damage",
+                  "weight": 1,
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "title": "Sturdy",
+                  "group": "life",
+                  "weight": 1,
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "gear": {
+              "slots": [
+                {
+                  "id": "weapon",
+                  "title": "Weapon",
+                  "takes": ["sword"],
+                  "emptyLines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 1000
+                    }
+                  ]
+                },
+                {
+                  "id": "body-armour",
+                  "title": "Body armour",
+                  "takes": ["body-armour"],
+                  "emptyLines": []
+                }
+              ],
+              "skills": [
+                {
+                  "id": "weapon",
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
+                  "attackMs": 1250,
+                  "title": "Swing"
+                },
+                {
+                  "id": "heavy-swing",
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
+                  "attackMs": 2500,
+                  "title": "Heavy swing"
+                }
+              ]
+            },
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "name": "wolf-claw",
+                    "chance": 500000,
+                    "needs": null,
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 5,
+              "xp": 999999999995,
+              "playedMs": 0,
+              "openStage": null
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "revealed-node",
+              "id": "0_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            },
+            {
+              "kind": "revealed-node",
+              "id": "1_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            }
+          ]
+        },
+        "result": [
+          {
+            "result": "b0a1f7a4c6f286a6c04abe1ccbb4a6dc49c66635495001bc9daaa59d94f132a7"
+          },
+          {
+            "result": "45900432aceb399bf957a584f827f3d522ba1335edeaa9567de9f6f323179757"
+          }
+        ]
+      },
+      {
+        "input": {
+          "name": "starter",
+          "drafts": [
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "start",
+                  "nodeID": "0_0",
+                  "activityID": "map-fight"
+                },
+                "marks": [],
+                "worn": {}
+              }
+            },
+            {
+              "kind": "close-stage",
+              "body": {
+                "stageID": "0_0:0:0",
+                "lastStepID": null,
+                "end": "ended",
+                "atMs": 7200000
+              }
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 30,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
+                      "attackMs": 1000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "waveCountMin": 1,
+                "waveCountMax": 1,
+                "waveSizeMin": 1,
+                "waveSizeMax": 1,
+                "growthPercent": 100
+              }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "startCostMs": 5000,
+                "maximumMs": 1800000,
+                "encounter": {
+                  "kind": "waves"
+                }
+              }
+            ],
+            "stats": [
+              {
+                "name": "fight/damage",
+                "title": "damage",
+                "unit": "points"
+              },
+              {
+                "name": "fight/life",
+                "title": "life",
+                "unit": "points"
+              },
+              {
+                "name": "bleeding/chance",
+                "title": "chance to bleed",
+                "unit": "chance"
+              }
+            ],
+            "items": {
+              "rarities": [
+                {
+                  "name": "common",
+                  "title": "Common",
+                  "weight": 70,
+                  "least": 0,
+                  "most": 0
+                },
+                {
+                  "name": "magic",
+                  "title": "Magic",
+                  "weight": 25,
+                  "least": 1,
+                  "most": 2
+                },
+                {
+                  "name": "rare",
+                  "title": "Rare",
+                  "weight": 5,
+                  "least": 2,
+                  "most": 2
+                }
+              ],
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "title": "Jagged",
+                  "group": "bleeding",
+                  "weight": 1,
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "title": "Keen",
+                  "group": "damage",
+                  "weight": 1,
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "title": "Sturdy",
+                  "group": "life",
+                  "weight": 1,
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "gear": {
+              "slots": [
+                {
+                  "id": "weapon",
+                  "title": "Weapon",
+                  "takes": ["sword"],
+                  "emptyLines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 1000
+                    }
+                  ]
+                },
+                {
+                  "id": "body-armour",
+                  "title": "Body armour",
+                  "takes": ["body-armour"],
+                  "emptyLines": []
+                }
+              ],
+              "skills": [
+                {
+                  "id": "weapon",
+                  "title": "Swing",
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
+                  "attackMs": 1250
+                },
+                {
+                  "id": "heavy-swing",
+                  "title": "Heavy swing",
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
+                  "attackMs": 2500
+                }
+              ]
+            },
+            "counted": [],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "kind": "item",
+                    "name": "rusty-sword",
+                    "needs": null,
+                    "chance": 1000000
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 5,
+              "xp": 0,
+              "playedMs": 0,
+              "openStage": null
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "revealed-node",
+              "id": "0_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            },
+            {
+              "kind": "revealed-node",
+              "id": "1_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            }
+          ]
+        },
+        "result": [
+          {
+            "result": "c34082028f293a750ad799d6f9db5d72c62c050f7c2c89ad18f90b3b255eff0e"
+          },
+          {
+            "result": "1675c499931673b16f9b071a92686dd62cb8890226abe04f69305f78b5b143a8"
           }
         ]
       },
@@ -1211,7 +1556,8 @@
                     {
                       "id": "weapon",
                       "attackMs": 1000,
-                      "damageMilli": 70000
+                      "leastMilli": 70000,
+                      "mostMilli": 70000
                     }
                   ]
                 }
@@ -1232,8 +1578,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 2,
                 "waveSizeMax": 2,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -1258,7 +1613,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -1375,13 +1730,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -1425,7 +1782,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 98,
               "playedMs": 0,
               "openStage": null
@@ -1450,10 +1807,10 @@
         },
         "result": [
           {
-            "result": "d96da534819606c24b1fa536ffcafc143b508b6d9499ed5c88130dec7b746bae"
+            "result": "91d0610ca341f7cee1d8a1c88388fc167b0cfcf2ddaf1119e77cf1e11c6fcaad"
           },
           {
-            "result": "24aaa9e43a1c6388b918f609b5f5d93a0604c5b199bbb5c92b46bed5f1f431a2"
+            "result": "dff86d187589fcd8bb84b4b01cbeb74f8275be4a8278ac4d1a1db4c1491dfa22"
           }
         ]
       },
@@ -1502,7 +1859,8 @@
                     {
                       "id": "weapon",
                       "attackMs": 1000,
-                      "damageMilli": 70000
+                      "leastMilli": 70000,
+                      "mostMilli": 70000
                     }
                   ]
                 }
@@ -1523,8 +1881,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 2,
                 "waveSizeMax": 2,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -1549,7 +1916,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -1666,13 +2033,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -1716,7 +2085,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 50,
               "playedMs": 0,
               "openStage": null
@@ -1741,10 +2110,10 @@
         },
         "result": [
           {
-            "result": "073183f55db280eb8cdb39daa84f3ceff6112c67e7199b8e6d151d7f1133e233"
+            "result": "e61f32e18f9b15e2bc4df78ca0f8b60629c4f5f6f620f0d12fad12ce30534c40"
           },
           {
-            "result": "8f909848c7a0a6ca840b972d8b50a38e07f57f258974996d453c4fa8fea75b05"
+            "result": "118d9d5afc7830e11dc356e2c0668e09cfffe92f1fc2162acd1a1309a504986e"
           }
         ]
       },
@@ -1792,7 +2161,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 10000,
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
                       "attackMs": 1000
                     }
                   ]
@@ -1814,8 +2184,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 1,
                 "waveSizeMax": 1,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -1840,7 +2219,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -1957,13 +2336,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -2007,7 +2388,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -2032,10 +2413,10 @@
         },
         "result": [
           {
-            "result": "71350bf33082b8eb7ab7fb29c1700e440edc35bf95e699c26d1b92283217b9bd"
+            "result": "5f4354944a314773c36019e285db868ea92b9e2bbbd429abd847badc6a542cb2"
           },
           {
-            "result": "23ef31b38b0f0130c3d2bd2778bace60ba289a958d9fff0d3cc36e9164b59b43"
+            "result": "6a47aaf4f04d0a79557057b2a62b89e8f9723a199008ab4e28458eb825f7dad2"
           }
         ]
       },
@@ -2083,7 +2464,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 10000,
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
                       "attackMs": 1000
                     }
                   ]
@@ -2105,8 +2487,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 1,
                 "waveSizeMax": 1,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -2131,7 +2522,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -2248,13 +2639,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -2298,7 +2691,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -2323,10 +2716,10 @@
         },
         "result": [
           {
-            "result": "71350bf33082b8eb7ab7fb29c1700e440edc35bf95e699c26d1b92283217b9bd"
+            "result": "5f4354944a314773c36019e285db868ea92b9e2bbbd429abd847badc6a542cb2"
           },
           {
-            "result": "af0426b44fb5f5e803005d6475976c53cba07d3847f43dd4eaf0718f31476f0a"
+            "result": "53a3f71d9beb6fda8b28170ab16694a9b167ad553ad50899e459e41b32443732"
           }
         ]
       },
@@ -2374,7 +2767,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 10000,
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
                       "attackMs": 1000
                     }
                   ]
@@ -2396,8 +2790,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 2,
                 "waveSizeMax": 2,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -2422,7 +2825,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -2539,13 +2942,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -2589,7 +2994,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -2614,10 +3019,10 @@
         },
         "result": [
           {
-            "result": "a1c705d896e1eaa1d0ac1609eb4b826b4378257f99d8ec7c9bd95037c7f92924"
+            "result": "c719f8aa51986ba45ab4f079d8ff25583f4f2215a73ef688c660b7189afe722f"
           },
           {
-            "result": "af0426b44fb5f5e803005d6475976c53cba07d3847f43dd4eaf0718f31476f0a"
+            "result": "53a3f71d9beb6fda8b28170ab16694a9b167ad553ad50899e459e41b32443732"
           }
         ]
       },
@@ -2665,7 +3070,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 10000,
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
                       "attackMs": 1000
                     }
                   ]
@@ -2687,8 +3093,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 1,
                 "waveSizeMax": 1,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -2715,7 +3130,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -2832,13 +3247,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -2882,7 +3299,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -2907,10 +3324,10 @@
         },
         "result": [
           {
-            "result": "376450a95c3e54ab8fb47c37ba8506e3394a275ab214550d5e99568ecab19136"
+            "result": "77ce1f2bfd52cec1c59ec86165b19ce5bd51d265008cebdb4a258ec148f1c8b7"
           },
           {
-            "result": "5bc5698fdcce3ee5211e6926fe202892075fe0cba2223f727131cd9ff285cdae"
+            "result": "3a2221da84b2ec78a183fb58673592711d860fa90b6879b3036513f0dd7763f7"
           }
         ]
       },
@@ -2958,7 +3375,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 10000,
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
                       "attackMs": 1000
                     }
                   ]
@@ -2980,8 +3398,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 1,
                 "waveSizeMax": 1,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -3008,7 +3435,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -3125,13 +3552,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -3175,7 +3604,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -3200,10 +3629,10 @@
         },
         "result": [
           {
-            "result": "376450a95c3e54ab8fb47c37ba8506e3394a275ab214550d5e99568ecab19136"
+            "result": "77ce1f2bfd52cec1c59ec86165b19ce5bd51d265008cebdb4a258ec148f1c8b7"
           },
           {
-            "result": "20203ba7902170fe32cb21214797d2d3fa1866df04b73affd21947861f0edbbc"
+            "result": "42238231e6c1d94debc33062b692b539ebf9d845da39c962d6405371dc4b35be"
           }
         ]
       },
@@ -3252,7 +3681,8 @@
                     {
                       "id": "weapon",
                       "attackMs": 1000,
-                      "damageMilli": 70000
+                      "leastMilli": 70000,
+                      "mostMilli": 70000
                     }
                   ]
                 }
@@ -3273,8 +3703,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 1,
                 "waveSizeMax": 1,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -3301,7 +3740,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -3418,13 +3857,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -3468,7 +3909,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 50,
               "playedMs": 0,
               "openStage": null
@@ -3493,10 +3934,10 @@
         },
         "result": [
           {
-            "result": "9dc3c486100b3cc07f750731d9fe13cceb957e888cda3906834a76ea4576b146"
+            "result": "c256c19ac979985a320c1fd6abf5b0e97beac1a9bbed707f174b208a992be0e9"
           },
           {
-            "result": "447854c47d2bf65b54d38e7ee199c37bc81d92f12ec12a3bd2b7d575116a6006"
+            "result": "823cb944c184d138d5345696f64cc0f3513ce167121795e78934eb8cfefe039a"
           }
         ]
       },
@@ -3556,7 +3997,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 10000,
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
                       "attackMs": 1000
                     }
                   ]
@@ -3578,8 +4020,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 1,
                 "waveSizeMax": 1,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -3604,7 +4055,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -3721,13 +4172,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -3771,7 +4224,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -3796,13 +4249,13 @@
         },
         "result": [
           {
-            "result": "71350bf33082b8eb7ab7fb29c1700e440edc35bf95e699c26d1b92283217b9bd"
+            "result": "5f4354944a314773c36019e285db868ea92b9e2bbbd429abd847badc6a542cb2"
           },
           {
-            "result": "6947bf69b0e2a7053cebee7de995eb3d1d72e7f0b47f6feb8431ec45a7139027"
+            "result": "1b174369e92cda89cf0b9dfaf5e1a0d532743af416d2cb2854c853c19c6927fc"
           },
           {
-            "result": "eb9e62a096238385239397eda19458fbf7a3f99dff751fa4b95de6d1e704dc79"
+            "result": "2e8ec435a6ed48c817f10a105339a7b7a9e3a66da86d0e19cc594b64274fcc12"
           }
         ]
       },
@@ -3850,7 +4303,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 10000,
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
                       "attackMs": 1000
                     }
                   ]
@@ -3872,8 +4326,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 1,
                 "waveSizeMax": 1,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -3898,7 +4361,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -4015,13 +4478,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -4065,7 +4530,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 80,
               "playedMs": 0,
               "openStage": null
@@ -4090,10 +4555,10 @@
         },
         "result": [
           {
-            "result": "761ae4f4216ec4a7bb7d8d1db26ec84745e2d2fe327ff37b6a993778916dc5f5"
+            "result": "9838bde89f89ca499ad0549581dbc5ac06b324be5e008be9bda0b104bc1171fa"
           },
           {
-            "result": "8d68244680f1222bd793c70572209211a5328d16bfb62d898ecce44f98a7d896"
+            "result": "e2da2c075a18345f595012199759bb1fd72bbdb41d86ab56600d5ee83582a11d"
           }
         ]
       },
@@ -4153,7 +4618,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 10000,
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
                       "attackMs": 1000
                     }
                   ]
@@ -4175,8 +4641,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 1,
                 "waveSizeMax": 1,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -4201,7 +4676,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -4318,13 +4793,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -4368,7 +4845,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -4393,13 +4870,13 @@
         },
         "result": [
           {
-            "result": "71350bf33082b8eb7ab7fb29c1700e440edc35bf95e699c26d1b92283217b9bd"
+            "result": "5f4354944a314773c36019e285db868ea92b9e2bbbd429abd847badc6a542cb2"
           },
           {
-            "result": "98166d59b1e171cb99ad32c13b975336571f7781b07fa77cd5bb401cda099dbc"
+            "result": "b4f262eeecb05b5a44c45ae0b0989be60b6cf3cfdc188849f24dfd89cdf97775"
           },
           {
-            "result": "33bd575c4af6c7994ad50db93fcd9a5586552970e60ade1be92f3a76b047d382"
+            "result": "7325164578b68a61ba0a82fbe5960a03c58a40c3ec2ac6846cdf961617cfcad5"
           }
         ]
       },
@@ -4464,7 +4941,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 10000,
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
                       "attackMs": 1000
                     }
                   ]
@@ -4486,8 +4964,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 1,
                 "waveSizeMax": 1,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -4512,7 +4999,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -4629,13 +5116,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -4679,7 +5168,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -4726,16 +5215,16 @@
         },
         "result": [
           {
-            "result": "21199aa914c476764e1777d42018876fdf6bff3f3bce7b37f5d77f3c396f8897"
+            "result": "84c1debdeefcda30da0ad6361266a8c3b464be928f93367087a0772401185474"
           },
           {
-            "result": "e797cb1129fa949cd4cb580a92fdbd8ce6a7b510f8505db74072c5d5dcc583fc"
+            "result": "2606d6c621705d3734fe788e4e050b54ec43795f70b961acebbabbf04a7a7d39"
           },
           {
-            "result": "7a81394a3e0f42de34fe996cb29a12b6e38520aec5104d2c42d30032241bd9be"
+            "result": "b86a34c8aed30e1557f28f9f63c019eee9e93755672400811a719866ff6df657"
           },
           {
-            "result": "145fc5d02c0248c529061374152af63418ee3c29c3b30b6993f66ffe79eeec9e"
+            "result": "e349a0a64ab7d45c5b7e7357f5238e9409ccfa42a5e26c4ee0f94f2514f0a696"
           }
         ]
       },
@@ -4827,7 +5316,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 10000,
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
                       "attackMs": 1000
                     }
                   ]
@@ -4849,8 +5339,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 1,
                 "waveSizeMax": 1,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -4875,7 +5374,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -4992,13 +5491,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -5042,7 +5543,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -5089,25 +5590,25 @@
         },
         "result": [
           {
-            "result": "a585ab2bffd4b70ae28bb03617e76554229077084893e490b06dcb7096737813"
+            "result": "c59bec5d89edc6d4ca218bd18690a33ceff5572ed8a3e67702698b3e4324f8d1"
           },
           {
-            "result": "866fd2216c318594e1a54f9d1d74a56081eb1f552baec22d3d1c70736dc8964d"
+            "result": "fe00c7dcb69c65088868e9e2f44f0a4a30dc819bf552a90b9006013458b76bdd"
           },
           {
-            "result": "a1ea321cb34d9b937cb0e351ad89b0cd220a350d1f886a095e872a430a636f70"
+            "result": "94b910e203d637afb328540d8a5d55b851ae338d04a3f00382b43bb1706f6c42"
           },
           {
-            "result": "8b620b4eb52f06915935aff3d4ced0310986210fd96ffe18d59880da638e6bfa"
+            "result": "a6c60f9a3dbf2d4ca1de5ca19f8d5af70770089722a1d518e6318b8508495db3"
           },
           {
-            "result": "90826482c07aa2aacd8e3105c5e463cb28d3f697ab4906edb122de6351b39043"
+            "result": "2f8b329b9745778495eaa861ea4860f17a3713bdd2ca7832f65affb94c31db59"
           },
           {
-            "result": "416a903e407006344c190cdb6b6b8e761f355dbf371718d7384babff4f1ec4c4"
+            "result": "069319c9a4d4a47337dab88c3a1644689fe19ef41c159829dd9c013c0f9a3590"
           },
           {
-            "result": "1fff1abee3d692fedc5704e0731d41f566f14ecbf034d5844b48961a8a8fcb52"
+            "result": "6f98b1bfdec6fe3169834e22c304b26d8ff60ac532726fdf73c0651c62f25f0d"
           }
         ]
       },
@@ -5175,7 +5676,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 10000,
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
                       "attackMs": 1000
                     }
                   ]
@@ -5197,8 +5699,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 1,
                 "waveSizeMax": 1,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -5223,7 +5734,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -5340,13 +5851,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -5390,7 +5903,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -5425,19 +5938,19 @@
         },
         "result": [
           {
-            "result": "21199aa914c476764e1777d42018876fdf6bff3f3bce7b37f5d77f3c396f8897"
+            "result": "84c1debdeefcda30da0ad6361266a8c3b464be928f93367087a0772401185474"
           },
           {
-            "result": "967da7170ba1558ff3ec615b05c42379fe0771553d62fe85d743e35ac2ffaaaf"
+            "result": "6f9e8b161ce739543df744e8814ed08b6b1b434ec72712059954699005099426"
           },
           {
-            "result": "8a7bc22f4602b47e86aff378261e5124e1d8cc63c02f16f2f23f8958335ee347"
+            "result": "7c668a20346b68365931ad4635e24961bab37e933d4022e69cd68510d40a708e"
           },
           {
-            "result": "5bb416d3eda52b2173d4e16cff3efa86ffdff45083d950170aed319df1b5207f"
+            "result": "917d4ee1a2bea5360dbfa5c87752d35fd6f241cdbd61981185ef86e81628f242"
           },
           {
-            "result": "265c65e1358ad93a5377b90cb87e848925afcface480706297159fd6dd4c365b"
+            "result": "8f4214da53c24a645c11cbd362fdb1a9b744123223d52569f256e755f206e6e7"
           }
         ]
       },
@@ -5471,7 +5984,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 10000,
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
                       "attackMs": 1000
                     }
                   ]
@@ -5493,8 +6007,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 1,
                 "waveSizeMax": 1,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -5519,7 +6042,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -5636,13 +6159,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -5686,7 +6211,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -5745,7 +6270,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 10000,
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
                       "attackMs": 1000
                     }
                   ]
@@ -5767,8 +6293,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 1,
                 "waveSizeMax": 1,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -5793,7 +6328,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -5910,13 +6445,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -5960,7 +6497,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -6022,7 +6559,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 10000,
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
                       "attackMs": 1000
                     }
                   ]
@@ -6044,8 +6582,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 1,
                 "waveSizeMax": 1,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -6070,7 +6617,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -6187,13 +6734,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -6237,7 +6786,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -6308,7 +6857,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 10000,
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
                       "attackMs": 1000
                     }
                   ]
@@ -6330,8 +6880,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 1,
                 "waveSizeMax": 1,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -6356,7 +6915,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -6473,13 +7032,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -6523,7 +7084,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -6558,7 +7119,7 @@
         },
         "result": [
           {
-            "result": "21199aa914c476764e1777d42018876fdf6bff3f3bce7b37f5d77f3c396f8897"
+            "result": "84c1debdeefcda30da0ad6361266a8c3b464be928f93367087a0772401185474"
           },
           {
             "refused": "build-differs"
@@ -6603,7 +7164,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 10000,
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
                       "attackMs": 1000
                     }
                   ]
@@ -6625,8 +7187,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 1,
                 "waveSizeMax": 1,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -6651,7 +7222,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -6768,13 +7339,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -6818,7 +7391,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -6874,7 +7447,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 10000,
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
                       "attackMs": 1000
                     }
                   ]
@@ -6896,8 +7470,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 1,
                 "waveSizeMax": 1,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -6922,7 +7505,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -7039,13 +7622,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -7089,7 +7674,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -7153,7 +7738,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 10000,
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
                       "attackMs": 1000
                     }
                   ]
@@ -7175,8 +7761,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 1,
                 "waveSizeMax": 1,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -7201,7 +7796,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -7318,13 +7913,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -7368,7 +7965,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -7432,7 +8029,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 10000,
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
                       "attackMs": 1000
                     }
                   ]
@@ -7454,8 +8052,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 1,
                 "waveSizeMax": 1,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -7480,7 +8087,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -7597,13 +8204,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -7647,7 +8256,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -7698,7 +8307,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 10000,
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
                       "attackMs": 1000
                     }
                   ]
@@ -7720,8 +8330,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 1,
                 "waveSizeMax": 1,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -7746,7 +8365,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -7863,13 +8482,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -7913,7 +8534,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -7961,7 +8582,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 14000,
+                      "leastMilli": 14000,
+                      "mostMilli": 14000,
                       "attackMs": 1250
                     }
                   ],
@@ -8000,7 +8622,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 10000,
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
                       "attackMs": 1000
                     }
                   ]
@@ -8022,8 +8645,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 1,
                 "waveSizeMax": 1,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -8048,7 +8680,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -8165,13 +8797,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -8215,7 +8849,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -8276,7 +8910,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 10000,
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
                       "attackMs": 1000
                     }
                   ]
@@ -8298,8 +8933,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 1,
                 "waveSizeMax": 1,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -8324,7 +8968,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -8441,13 +9085,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -8491,7 +9137,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -8564,7 +9210,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 10000,
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
                       "attackMs": 1000
                     }
                   ]
@@ -8586,8 +9233,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 1,
                 "waveSizeMax": 1,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -8612,7 +9268,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -8729,13 +9385,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -8779,7 +9437,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -8804,7 +9462,7 @@
         },
         "result": [
           {
-            "result": "71350bf33082b8eb7ab7fb29c1700e440edc35bf95e699c26d1b92283217b9bd"
+            "result": "5f4354944a314773c36019e285db868ea92b9e2bbbd429abd847badc6a542cb2"
           },
           {
             "refused": "stage-not-over"
@@ -8843,7 +9501,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 10000,
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
                       "attackMs": 1000
                     }
                   ]
@@ -8865,8 +9524,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 1,
                 "waveSizeMax": 1,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -8891,7 +9559,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -9008,13 +9676,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -9058,7 +9728,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 0,
               "playedMs": 5000,
               "openStage": {
@@ -9091,7 +9761,8 @@
                         "skills": [
                           {
                             "id": "weapon",
-                            "damageMilli": 14000,
+                            "leastMilli": 14000,
+                            "mostMilli": 14000,
                             "attackMs": 1250
                           }
                         ]
@@ -9120,7 +9791,8 @@
                           "skills": [
                             {
                               "id": "weapon",
-                              "damageMilli": 10000,
+                              "leastMilli": 10000,
+                              "mostMilli": 10000,
                               "attackMs": 1000
                             }
                           ]
@@ -9191,7 +9863,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 10000,
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
                       "attackMs": 1000
                     }
                   ]
@@ -9213,8 +9886,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 1,
                 "waveSizeMax": 1,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -9239,7 +9921,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -9356,13 +10038,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -9406,7 +10090,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 0,
               "playedMs": 5000,
               "openStage": {
@@ -9439,7 +10123,8 @@
                         "skills": [
                           {
                             "id": "weapon",
-                            "damageMilli": 14000,
+                            "leastMilli": 14000,
+                            "mostMilli": 14000,
                             "attackMs": 1250
                           }
                         ]
@@ -9468,7 +10153,8 @@
                           "skills": [
                             {
                               "id": "weapon",
-                              "damageMilli": 10000,
+                              "leastMilli": 10000,
+                              "mostMilli": 10000,
                               "attackMs": 1000
                             }
                           ]
@@ -9554,7 +10240,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 10000,
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
                       "attackMs": 1000
                     }
                   ]
@@ -9576,8 +10263,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 1,
                 "waveSizeMax": 1,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -9602,7 +10298,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -9719,13 +10415,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -9769,7 +10467,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -9781,7 +10479,7 @@
                   "id": "build"
                 },
                 "value": {
-                  "shape": 4,
+                  "shape": 5,
                   "worn": {
                     "weapon": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:7:rusty-sword"
                   },
@@ -9818,10 +10516,10 @@
         },
         "result": [
           {
-            "result": "aa7361bfd4587750f9af09e0684ee44ed85db75d48a502a7bb1f50a57b6d982c"
+            "result": "92a73f4e59c342e25a114f0fc842d438d6da76cc9d91da14d0d8c6abded545a0"
           },
           {
-            "result": "fb99cb8c6ba4546790bb6c3ddada15eca8d752566cfa489bbee12723b26b4fa1"
+            "result": "175f1823279f13d47729cdbb48198d3bdb4c23da639b965fe14a678917598ead"
           }
         ]
       },
@@ -9894,7 +10592,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 10000,
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
                       "attackMs": 1000
                     }
                   ]
@@ -9916,8 +10615,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 1,
                 "waveSizeMax": 1,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -9942,7 +10650,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -10077,13 +10785,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -10127,7 +10837,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -10182,19 +10892,19 @@
         },
         "result": [
           {
-            "result": "3787c6a7b99e2a2ca6364d020fa549fa0ea8227db042950dc1c701af7be1d45b"
+            "result": "8ea381aea7cbf98145beb10a0bb57370e22959b9a996d9c86abb530d6b31ecd3"
           },
           {
-            "result": "41f323ac1f835846207a0f857895e708fd7a3f57d46317f85f5bd6e20d9262f4"
+            "result": "f04270afd820c57ce7eae17efecf21cf23cf7a66a7506c8b123460d656c58912"
           },
           {
-            "result": "dc04cf6e1f06567ab51c2cd81b1b46b338cec62481884000251204b6b032b455"
+            "result": "4eb70e21bafdc6d9151dd4ec27466a88cfe5c65cabb3f5fb4da9d1a00de3d175"
           },
           {
-            "result": "66afcb5b9dbb2f773d104b565845fa01fc6e506b79856f8ada49b80140be0553"
+            "result": "f5f57cb805f62ff8792c8f955658e6acb769f0204d2485e5616428521b4b83d8"
           },
           {
-            "result": "145fc5d02c0248c529061374152af63418ee3c29c3b30b6993f66ffe79eeec9e"
+            "result": "e349a0a64ab7d45c5b7e7357f5238e9409ccfa42a5e26c4ee0f94f2514f0a696"
           }
         ]
       },
@@ -10246,7 +10956,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 10000,
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
                       "attackMs": 1000
                     }
                   ]
@@ -10268,8 +10979,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 1,
                 "waveSizeMax": 1,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -10294,7 +11014,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -10423,13 +11143,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -10473,7 +11195,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -10485,7 +11207,7 @@
                   "id": "build"
                 },
                 "value": {
-                  "shape": 4,
+                  "shape": 5,
                   "worn": {
                     "helmet": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:5:cap",
                     "ring-1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:6:band",
@@ -10544,10 +11266,10 @@
         },
         "result": [
           {
-            "result": "3a0adeb29e17f0b890e0d3b4cf71c5b5339b64d1b888fb5eb883db78799c4cb1"
+            "result": "e160201a341ab482772e298a798483564fa9ceaacbc38f11a281627d3c232a65"
           },
           {
-            "result": "90826482c07aa2aacd8e3105c5e463cb28d3f697ab4906edb122de6351b39043"
+            "result": "2f8b329b9745778495eaa861ea4860f17a3713bdd2ca7832f65affb94c31db59"
           }
         ]
       },
@@ -10581,7 +11303,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 10000,
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
                       "attackMs": 1000
                     }
                   ]
@@ -10603,8 +11326,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 1,
                 "waveSizeMax": 1,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -10629,7 +11361,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -10746,13 +11478,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -10796,7 +11530,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -10808,7 +11542,7 @@
                   "id": "build"
                 },
                 "value": {
-                  "shape": 4,
+                  "shape": 5,
                   "worn": {
                     "helmet": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:5:cap",
                     "ring-1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:6:band",
@@ -10877,7 +11611,7 @@
         },
         "result": [
           {
-            "result": "21199aa914c476764e1777d42018876fdf6bff3f3bce7b37f5d77f3c396f8897"
+            "result": "84c1debdeefcda30da0ad6361266a8c3b464be928f93367087a0772401185474"
           }
         ]
       },
@@ -10918,7 +11652,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 10000,
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
                       "attackMs": 1000
                     }
                   ]
@@ -10940,8 +11675,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 1,
                 "waveSizeMax": 1,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -10966,7 +11710,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -11083,13 +11827,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -11133,7 +11879,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -11145,7 +11891,7 @@
                   "id": "build"
                 },
                 "value": {
-                  "shape": 4,
+                  "shape": 5,
                   "worn": {
                     "helmet": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:5:cap",
                     "ring-1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:6:band",
@@ -11174,7 +11920,7 @@
         },
         "result": [
           {
-            "result": "7408a57a2acf1023a7f04bc61a8356ef751f10dbcd5523fcf984a75e96a52aa0"
+            "result": "26eb92efdac214f11f4bcf5bd9e2c3313204031f647d4a746cf095f159cd88aa"
           },
           {
             "refused": "malformed"
@@ -11211,7 +11957,8 @@
                   "skills": [
                     {
                       "id": "weapon",
-                      "damageMilli": 10000,
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
                       "attackMs": 1000
                     }
                   ]
@@ -11233,8 +11980,17 @@
                 "waveCountMax": 2,
                 "waveSizeMin": 1,
                 "waveSizeMax": 1,
-                "difficultyScalingFactor": 1
+                "growthPercent": 100
               }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
             },
             "activities": [
               {
@@ -11259,7 +12015,7 @@
               },
               {
                 "name": "bleeding/chance",
-                "title": "bleeding chance",
+                "title": "chance to bleed",
                 "unit": "chance"
               }
             ],
@@ -11376,13 +12132,15 @@
               "skills": [
                 {
                   "id": "weapon",
-                  "damageMilli": 14000,
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
                   "attackMs": 1250,
                   "title": "Swing"
                 },
                 {
                   "id": "heavy-swing",
-                  "damageMilli": 30000,
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
                   "attackMs": 2500,
                   "title": "Heavy swing"
                 }
@@ -11426,7 +12184,7 @@
           },
           "from": {
             "core": {
-              "shape": 4,
+              "shape": 5,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -11438,7 +12196,7 @@
                   "id": "build"
                 },
                 "value": {
-                  "shape": 4,
+                  "shape": 5,
                   "worn": {
                     "helmet": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:5:cap",
                     "ring-1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:6:band",
@@ -11475,7 +12233,7 @@
     "lastStates": {
       "win": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 45,
           "playedMs": 7501,
           "openStage": null
@@ -11503,7 +12261,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "starts": 1,
               "isCleared": true
             }
@@ -11512,7 +12270,7 @@
       },
       "weighted": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 61,
           "playedMs": 19251,
           "openStage": null
@@ -11549,16 +12307,53 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "starts": 1,
               "isCleared": false
             }
           }
         ]
       },
+      "ranged-hits": {
+        "core": {
+          "shape": 5,
+          "xp": 65,
+          "playedMs": 22501,
+          "openStage": null
+        },
+        "pay": {
+          "drops": [
+            {
+              "enemy": "wolf",
+              "count": 4
+            }
+          ],
+          "marks": [],
+          "figures": [
+            {
+              "name": "fight/kills",
+              "subject": "wolf",
+              "amount": 4
+            }
+          ]
+        },
+        "puts": [
+          {
+            "key": {
+              "kind": "node",
+              "id": "0_0"
+            },
+            "value": {
+              "shape": 5,
+              "starts": 1,
+              "isCleared": true
+            }
+          }
+        ]
+      },
       "defeat-at-cap": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 1000000000000,
           "playedMs": 7001,
           "openStage": null
@@ -11586,7 +12381,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "starts": 1,
               "isCleared": false
             }
@@ -11595,7 +12390,7 @@
       },
       "starter": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 35,
           "playedMs": 7501,
           "openStage": null
@@ -11623,7 +12418,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "starts": 1,
               "isCleared": true
             }
@@ -11632,7 +12427,7 @@
       },
       "lost-progress": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 89,
           "playedMs": 7001,
           "openStage": null
@@ -11660,7 +12455,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "starts": 1,
               "isCleared": false
             }
@@ -11669,7 +12464,7 @@
       },
       "defeat": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 54,
           "playedMs": 7001,
           "openStage": null
@@ -11697,7 +12492,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "starts": 1,
               "isCleared": false
             }
@@ -11706,7 +12501,7 @@
       },
       "left-before-a-wave": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 0,
           "playedMs": 5001,
           "openStage": null
@@ -11723,7 +12518,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "starts": 1,
               "isCleared": false
             }
@@ -11732,7 +12527,7 @@
       },
       "left-after-a-wave": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 10,
           "playedMs": 6500,
           "openStage": null
@@ -11760,7 +12555,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "starts": 1,
               "isCleared": false
             }
@@ -11769,7 +12564,7 @@
       },
       "left-within-a-wave": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 10,
           "playedMs": 6500,
           "openStage": null
@@ -11797,7 +12592,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "starts": 1,
               "isCleared": false
             }
@@ -11806,7 +12601,7 @@
       },
       "arrivals": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 65,
           "playedMs": 14000,
           "openStage": null
@@ -11834,7 +12629,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "starts": 1,
               "isCleared": true
             }
@@ -11843,7 +12638,7 @@
       },
       "arrivals-left": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 20,
           "playedMs": 9500,
           "openStage": null
@@ -11871,7 +12666,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "starts": 1,
               "isCleared": false
             }
@@ -11880,7 +12675,7 @@
       },
       "arrivals-defeat": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 63,
           "playedMs": 10001,
           "openStage": null
@@ -11908,7 +12703,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "starts": 1,
               "isCleared": false
             }
@@ -11917,7 +12712,7 @@
       },
       "start-over": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 45,
           "playedMs": 12501,
           "openStage": null
@@ -11945,7 +12740,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "starts": 2,
               "isCleared": true
             }
@@ -11954,7 +12749,7 @@
       },
       "level-gained": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 125,
           "playedMs": 7501,
           "openStage": null
@@ -11982,7 +12777,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "starts": 1,
               "isCleared": true
             }
@@ -11991,7 +12786,7 @@
       },
       "first-clear": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 45,
           "playedMs": 12501,
           "openStage": {
@@ -12022,7 +12817,8 @@
                     "skills": [
                       {
                         "id": "weapon",
-                        "damageMilli": 14000,
+                        "leastMilli": 14000,
+                        "mostMilli": 14000,
                         "attackMs": 1250
                       }
                     ]
@@ -12050,7 +12846,8 @@
                         {
                           "id": "weapon",
                           "attackMs": 1000,
-                          "damageMilli": 10000
+                          "leastMilli": 10000,
+                          "mostMilli": 10000
                         }
                       ]
                     }
@@ -12070,7 +12867,8 @@
                         {
                           "id": "weapon",
                           "attackMs": 1000,
-                          "damageMilli": 10000
+                          "leastMilli": 10000,
+                          "mostMilli": 10000
                         }
                       ]
                     }
@@ -12092,7 +12890,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "starts": 1,
               "isCleared": true
             }
@@ -12103,7 +12901,7 @@
               "id": "1_0"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "starts": 1,
               "isCleared": false
             }
@@ -12112,7 +12910,7 @@
       },
       "gear": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 45,
           "playedMs": 10001,
           "openStage": null
@@ -12140,7 +12938,7 @@
               "id": "build"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "worn": {
                 "weapon": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:7:rusty-sword",
                 "body-armour": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:4:leather-vest"
@@ -12154,7 +12952,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "starts": 1,
               "isCleared": true
             }
@@ -12163,7 +12961,7 @@
       },
       "gear-during-a-fight": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 90,
           "playedMs": 22502,
           "openStage": null
@@ -12191,7 +12989,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "starts": 2,
               "isCleared": true
             }
@@ -12202,7 +13000,7 @@
               "id": "build"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "worn": {
                 "weapon": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:7:rusty-sword",
                 "body-armour": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:4:leather-vest"
@@ -12214,7 +13012,7 @@
       },
       "gear-taken-off": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 45,
           "playedMs": 15001,
           "openStage": null
@@ -12242,7 +13040,7 @@
               "id": "build"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "worn": {},
               "skillID": "heavy-swing"
             }
@@ -12253,7 +13051,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "starts": 1,
               "isCleared": true
             }
@@ -12262,7 +13060,7 @@
       },
       "wear-not-revealed": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 0,
           "playedMs": 0,
           "openStage": null
@@ -12272,7 +13070,7 @@
       },
       "wear-wrong-slot": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 0,
           "playedMs": 0,
           "openStage": null
@@ -12282,7 +13080,7 @@
       },
       "unknown-skill": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 0,
           "playedMs": 0,
           "openStage": null
@@ -12292,7 +13090,7 @@
       },
       "gear-differs": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 0,
           "playedMs": 0,
           "openStage": null
@@ -12305,7 +13103,7 @@
               "id": "build"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "worn": {
                 "weapon": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:7:rusty-sword"
               },
@@ -12316,7 +13114,7 @@
       },
       "gear-not-revealed": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 0,
           "playedMs": 0,
           "openStage": null
@@ -12326,7 +13124,7 @@
       },
       "malformed": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 0,
           "playedMs": 0,
           "openStage": null
@@ -12336,7 +13134,7 @@
       },
       "unknown-activity": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 0,
           "playedMs": 0,
           "openStage": null
@@ -12346,7 +13144,7 @@
       },
       "not-revealed": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 0,
           "playedMs": 0,
           "openStage": null
@@ -12356,7 +13154,7 @@
       },
       "unreachable-node": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 0,
           "playedMs": 0,
           "openStage": null
@@ -12366,7 +13164,7 @@
       },
       "build-differs": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 0,
           "playedMs": 0,
           "openStage": null
@@ -12376,7 +13174,7 @@
       },
       "stage-not-open": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 0,
           "playedMs": 0,
           "openStage": null
@@ -12386,7 +13184,7 @@
       },
       "stage-not-over": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 0,
           "playedMs": 5000,
           "openStage": {
@@ -12417,7 +13215,8 @@
                     "skills": [
                       {
                         "id": "weapon",
-                        "damageMilli": 14000,
+                        "leastMilli": 14000,
+                        "mostMilli": 14000,
                         "attackMs": 1250
                       }
                     ]
@@ -12445,7 +13244,8 @@
                         {
                           "id": "weapon",
                           "attackMs": 1000,
-                          "damageMilli": 10000
+                          "leastMilli": 10000,
+                          "mostMilli": 10000
                         }
                       ]
                     }
@@ -12465,7 +13265,8 @@
                         {
                           "id": "weapon",
                           "attackMs": 1000,
-                          "damageMilli": 10000
+                          "leastMilli": 10000,
+                          "mostMilli": 10000
                         }
                       ]
                     }
@@ -12487,7 +13288,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "starts": 1,
               "isCleared": false
             }
@@ -12496,7 +13297,7 @@
       },
       "stage-version-differs": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 0,
           "playedMs": 5000,
           "openStage": {
@@ -12529,7 +13330,8 @@
                     "skills": [
                       {
                         "id": "weapon",
-                        "damageMilli": 14000,
+                        "leastMilli": 14000,
+                        "mostMilli": 14000,
                         "attackMs": 1250
                       }
                     ]
@@ -12558,7 +13360,8 @@
                       "skills": [
                         {
                           "id": "weapon",
-                          "damageMilli": 10000,
+                          "leastMilli": 10000,
+                          "mostMilli": 10000,
                           "attackMs": 1000
                         }
                       ]
@@ -12574,7 +13377,7 @@
       },
       "choice-version-differs": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 0,
           "playedMs": 5000,
           "openStage": {
@@ -12607,7 +13410,8 @@
                     "skills": [
                       {
                         "id": "weapon",
-                        "damageMilli": 14000,
+                        "leastMilli": 14000,
+                        "mostMilli": 14000,
                         "attackMs": 1250
                       }
                     ]
@@ -12636,7 +13440,8 @@
                       "skills": [
                         {
                           "id": "weapon",
-                          "damageMilli": 10000,
+                          "leastMilli": 10000,
+                          "mostMilli": 10000,
                           "attackMs": 1000
                         }
                       ]
@@ -12652,7 +13457,7 @@
       },
       "wear-moved-class": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 0,
           "playedMs": 5000,
           "openStage": {
@@ -12691,7 +13496,8 @@
                     "skills": [
                       {
                         "id": "weapon",
-                        "damageMilli": 14000,
+                        "leastMilli": 14000,
+                        "mostMilli": 14000,
                         "attackMs": 1250
                       }
                     ]
@@ -12719,7 +13525,8 @@
                         {
                           "id": "weapon",
                           "attackMs": 1000,
-                          "damageMilli": 10000
+                          "leastMilli": 10000,
+                          "mostMilli": 10000
                         }
                       ]
                     }
@@ -12739,7 +13546,8 @@
                         {
                           "id": "weapon",
                           "attackMs": 1000,
-                          "damageMilli": 10000
+                          "leastMilli": 10000,
+                          "mostMilli": 10000
                         }
                       ]
                     }
@@ -12766,7 +13574,7 @@
               "id": "build"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "worn": {
                 "body-armour": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:7:rusty-sword"
               },
@@ -12779,7 +13587,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "starts": 1,
               "isCleared": false
             }
@@ -12788,7 +13596,7 @@
       },
       "helmet-and-two-rings": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 45,
           "playedMs": 10001,
           "openStage": null
@@ -12816,7 +13624,7 @@
               "id": "build"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "worn": {
                 "helmet": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:5:cap",
                 "ring-1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:6:band",
@@ -12831,7 +13639,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "starts": 1,
               "isCleared": true
             }
@@ -12840,7 +13648,7 @@
       },
       "freed-by-a-start": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 45,
           "playedMs": 12501,
           "openStage": null
@@ -12868,7 +13676,7 @@
               "id": "build"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "worn": {
                 "ring-1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:6:band"
               },
@@ -12881,7 +13689,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "starts": 1,
               "isCleared": true
             }
@@ -12890,7 +13698,7 @@
       },
       "freed-by-a-choice": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 0,
           "playedMs": 0,
           "openStage": null
@@ -12903,7 +13711,7 @@
               "id": "build"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "worn": {
                 "weapon": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:7:rusty-sword"
               },
@@ -12914,7 +13722,7 @@
       },
       "taken-out-of-a-lost-slot": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 0,
           "playedMs": 0,
           "openStage": null
@@ -12927,7 +13735,7 @@
               "id": "build"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "worn": {},
               "skillID": null
             }
@@ -12936,7 +13744,7 @@
       },
       "wear-lost-slot": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 0,
           "playedMs": 0,
           "openStage": null
@@ -12948,7 +13756,7 @@
               "id": "build"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "worn": {
                 "helmet": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:5:cap",
                 "ring-1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:6:band",
@@ -13135,7 +13943,8 @@
           "skills": [
             {
               "id": "weapon",
-              "damageMilli": 14000,
+              "leastMilli": 14000,
+              "mostMilli": 14000,
               "attackMs": 1250
             }
           ]
@@ -13151,11 +13960,11 @@
         }
       ],
       "playedMs": 5000,
-      "result": "587f55ff42e9890a7a6e7fd1167557282a508bf44c22eadc2bd1e331f949e550",
-      "id": "084084d605ad0d9230f71cec62f956262770d6e3b957ec157827e49e0c14a2f8",
+      "result": "c34082028f293a750ad799d6f9db5d72c62c050f7c2c89ad18f90b3b255eff0e",
+      "id": "ecae4aaef93d90f7d6a55b9e731764242dd8ac09cafe2a336a244c15797a695e",
       "stated": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 0,
           "playedMs": 5000,
           "openStage": {
@@ -13186,7 +13995,8 @@
                     "skills": [
                       {
                         "id": "weapon",
-                        "damageMilli": 14000,
+                        "leastMilli": 14000,
+                        "mostMilli": 14000,
                         "attackMs": 1250
                       }
                     ]
@@ -13214,7 +14024,8 @@
                         {
                           "id": "weapon",
                           "attackMs": 1000,
-                          "damageMilli": 10000
+                          "leastMilli": 10000,
+                          "mostMilli": 10000
                         }
                       ]
                     }
@@ -13236,7 +14047,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "starts": 1,
               "isCleared": false
             }
@@ -13247,33 +14058,33 @@
     },
     "steps": [
       {
-        "openEntryID": "084084d605ad0d9230f71cec62f956262770d6e3b957ec157827e49e0c14a2f8",
-        "previousID": "084084d605ad0d9230f71cec62f956262770d6e3b957ec157827e49e0c14a2f8",
+        "openEntryID": "ecae4aaef93d90f7d6a55b9e731764242dd8ac09cafe2a336a244c15797a695e",
+        "previousID": "ecae4aaef93d90f7d6a55b9e731764242dd8ac09cafe2a336a244c15797a695e",
         "atMs": 2501,
-        "result": "1fd975039535bbdb27787fc7f4afea1d8b7d5aa901b2e5e440cf5115a3127b26",
-        "id": "028d4e378653dfa7ea7d6e7b8f3de9859edc7965ac9f77a966753b3c73236e1e"
+        "result": "67bceb27e1eff9d3993dd179af9a1a8726c6b98bda33869d93a3cc7bf160ed47",
+        "id": "819524534a5a7f02e32121a5bc13da1241d93c865eac3165f5705421f078b5c8"
       }
     ],
     "closing": {
       "avatarID": "avatar1",
       "historyID": "history1",
-      "previousID": "084084d605ad0d9230f71cec62f956262770d6e3b957ec157827e49e0c14a2f8",
+      "previousID": "ecae4aaef93d90f7d6a55b9e731764242dd8ac09cafe2a336a244c15797a695e",
       "version": 7,
       "kind": "close-stage",
       "role": "closes",
       "body": {
         "stageID": "0_0:0:0",
-        "lastStepID": "028d4e378653dfa7ea7d6e7b8f3de9859edc7965ac9f77a966753b3c73236e1e",
+        "lastStepID": "819524534a5a7f02e32121a5bc13da1241d93c865eac3165f5705421f078b5c8",
         "end": "ended",
         "atMs": 7200000
       },
       "facts": [],
       "playedMs": 2501,
-      "result": "896c026606176c05fd37f2373a1601af2b6e777f0fe9b0368a96b303b2081724",
-      "id": "241cefcd25cd73606d81e0229986e1749aeb35956ab0dc7ccc5b4e4c63695512",
+      "result": "1675c499931673b16f9b071a92686dd62cb8890226abe04f69305f78b5b143a8",
+      "id": "5cf6f927da4f09a18bdcbf9bd639591bba1d5ae7cf2053367d99af47db02602d",
       "stated": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 35,
           "playedMs": 7501,
           "openStage": null
@@ -13301,7 +14112,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "starts": 1,
               "isCleared": true
             }
@@ -13315,7 +14126,7 @@
         "kind": "item",
         "needs": null,
         "item": {
-          "id": "241cefcd25cd73606d81e0229986e1749aeb35956ab0dc7ccc5b4e4c63695512:0:rusty-sword",
+          "id": "5cf6f927da4f09a18bdcbf9bd639591bba1d5ae7cf2053367d99af47db02602d:0:rusty-sword",
           "base": "rusty-sword",
           "baseLines": [
             {
@@ -13363,7 +14174,8 @@
           "skills": [
             {
               "id": "weapon",
-              "damageMilli": 14000,
+              "leastMilli": 14000,
+              "mostMilli": 14000,
               "attackMs": 1250
             }
           ]
@@ -13379,11 +14191,11 @@
         }
       ],
       "playedMs": 5000,
-      "result": "281ba6c54198d09c60452a1c7fb95d0c421cbfaa18e03a7a64094f7874f3d869",
-      "id": "f2bebaaf2e83091dad6d2625121d44b801748c131857f53a3c670dc34558455b",
+      "result": "e5977b5d26bf5bdbc9566313d4ec6268d2f1c3ad97154daf94e22ef4480b1496",
+      "id": "88641b6e476da3297e4f0ab652b49251d808eeacc7c5466f41a45266dd75ee21",
       "stated": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 0,
           "playedMs": 5000,
           "openStage": {
@@ -13414,7 +14226,8 @@
                     "skills": [
                       {
                         "id": "weapon",
-                        "damageMilli": 14000,
+                        "leastMilli": 14000,
+                        "mostMilli": 14000,
                         "attackMs": 1250
                       }
                     ]
@@ -13442,7 +14255,8 @@
                         {
                           "id": "weapon",
                           "attackMs": 1000,
-                          "damageMilli": 10000
+                          "leastMilli": 10000,
+                          "mostMilli": 10000
                         }
                       ]
                     }
@@ -13462,7 +14276,8 @@
                         {
                           "id": "weapon",
                           "attackMs": 1000,
-                          "damageMilli": 10000
+                          "leastMilli": 10000,
+                          "mostMilli": 10000
                         }
                       ]
                     }
@@ -13482,7 +14297,8 @@
                         {
                           "id": "weapon",
                           "attackMs": 1000,
-                          "damageMilli": 10000
+                          "leastMilli": 10000,
+                          "mostMilli": 10000
                         }
                       ]
                     },
@@ -13500,7 +14316,8 @@
                         {
                           "id": "weapon",
                           "attackMs": 1000,
-                          "damageMilli": 10000
+                          "leastMilli": 10000,
+                          "mostMilli": 10000
                         }
                       ]
                     },
@@ -13518,7 +14335,8 @@
                         {
                           "id": "weapon",
                           "attackMs": 1000,
-                          "damageMilli": 10000
+                          "leastMilli": 10000,
+                          "mostMilli": 10000
                         }
                       ]
                     }
@@ -13538,7 +14356,8 @@
                         {
                           "id": "weapon",
                           "attackMs": 1000,
-                          "damageMilli": 10000
+                          "leastMilli": 10000,
+                          "mostMilli": 10000
                         }
                       ]
                     },
@@ -13556,7 +14375,8 @@
                         {
                           "id": "weapon",
                           "attackMs": 1000,
-                          "damageMilli": 10000
+                          "leastMilli": 10000,
+                          "mostMilli": 10000
                         }
                       ]
                     }
@@ -13578,7 +14398,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 4,
+              "shape": 5,
               "starts": 1,
               "isCleared": false
             }
@@ -13589,54 +14409,54 @@
     },
     "steps": [
       {
-        "openEntryID": "f2bebaaf2e83091dad6d2625121d44b801748c131857f53a3c670dc34558455b",
-        "previousID": "f2bebaaf2e83091dad6d2625121d44b801748c131857f53a3c670dc34558455b",
+        "openEntryID": "88641b6e476da3297e4f0ab652b49251d808eeacc7c5466f41a45266dd75ee21",
+        "previousID": "88641b6e476da3297e4f0ab652b49251d808eeacc7c5466f41a45266dd75ee21",
         "atMs": 2501,
-        "result": "4a8cdbdfba1b8c41ede1e8e161b550bae9cb5aafed6c057f3dd938dc3eb6a20f",
-        "id": "d5c7cc0a545f1280f4c28c3f888f7d36a6ec8c1c7414d9c8e7b5a8a936ebf62b"
+        "result": "dd2e3241e73eb2bb7c692e93258cb89ae6facc26745238060800cb2d737864e8",
+        "id": "57107f36257dd3c5e9c9225e41935ad7d5cd4934a6cea738b8a59428a97eb304"
       },
       {
-        "openEntryID": "f2bebaaf2e83091dad6d2625121d44b801748c131857f53a3c670dc34558455b",
-        "previousID": "d5c7cc0a545f1280f4c28c3f888f7d36a6ec8c1c7414d9c8e7b5a8a936ebf62b",
+        "openEntryID": "88641b6e476da3297e4f0ab652b49251d808eeacc7c5466f41a45266dd75ee21",
+        "previousID": "57107f36257dd3c5e9c9225e41935ad7d5cd4934a6cea738b8a59428a97eb304",
         "atMs": 5001,
-        "result": "f181fca456d437dfe92a7b0169a16cbc60f86357340a0eb2b59e24cf007d5d02",
-        "id": "ff68ca1d72f3a318a6a6d1f67ee841c25048e75229aef34d02704760c3223e3a"
+        "result": "aaf70a687f388282080864b795bfe071772629a01fe489dd3e7fc73489205de6",
+        "id": "9cee0aaae7b168a181398e69ac1044677e3ce757d039f9a805b516c18be5fca9"
       },
       {
-        "openEntryID": "f2bebaaf2e83091dad6d2625121d44b801748c131857f53a3c670dc34558455b",
-        "previousID": "ff68ca1d72f3a318a6a6d1f67ee841c25048e75229aef34d02704760c3223e3a",
+        "openEntryID": "88641b6e476da3297e4f0ab652b49251d808eeacc7c5466f41a45266dd75ee21",
+        "previousID": "9cee0aaae7b168a181398e69ac1044677e3ce757d039f9a805b516c18be5fca9",
         "atMs": 11251,
-        "result": "213d93ec2c175e665e6eeeb26e9b70b03c3b2e55b84abcc8e964cad15b27c31c",
-        "id": "f3ec94865074e409a2d7186759c44af9685bae5370ac6d8eeca98d2b17cd5be8"
+        "result": "c8538eb1dacf43c38e0fa5e0f94366b94b12c332741e7846c727328c5d6c3ea1",
+        "id": "eff528f52920ac6b25274c7b8a4578b670373f843ec3e69feaffd7eba5a076d2"
       },
       {
-        "openEntryID": "f2bebaaf2e83091dad6d2625121d44b801748c131857f53a3c670dc34558455b",
-        "previousID": "f3ec94865074e409a2d7186759c44af9685bae5370ac6d8eeca98d2b17cd5be8",
+        "openEntryID": "88641b6e476da3297e4f0ab652b49251d808eeacc7c5466f41a45266dd75ee21",
+        "previousID": "eff528f52920ac6b25274c7b8a4578b670373f843ec3e69feaffd7eba5a076d2",
         "atMs": 14251,
-        "result": "9f960b9757cfd8ec082a4b78e5e4cea7bb558f144034f83459c1fa1a103c1c1a",
-        "id": "c10618c680916abf118fe4c6cb1726330b26a691e3d66240b9d317bec9e45f83"
+        "result": "1bdaf84d0c8d8100ebf0243aa3907b7eaf6d1f011c8dc18d60307d2e88caad91",
+        "id": "e238ae54b9a82432955d98c12940c1da685622fdee1d2b4ac79a8ec83c17108e"
       }
     ],
     "closing": {
       "avatarID": "avatar1",
       "historyID": "history1",
-      "previousID": "f2bebaaf2e83091dad6d2625121d44b801748c131857f53a3c670dc34558455b",
+      "previousID": "88641b6e476da3297e4f0ab652b49251d808eeacc7c5466f41a45266dd75ee21",
       "version": 7,
       "kind": "close-stage",
       "role": "closes",
       "body": {
         "stageID": "0_0:0:0",
-        "lastStepID": "c10618c680916abf118fe4c6cb1726330b26a691e3d66240b9d317bec9e45f83",
+        "lastStepID": "e238ae54b9a82432955d98c12940c1da685622fdee1d2b4ac79a8ec83c17108e",
         "end": "ended",
         "atMs": 7200000
       },
       "facts": [],
       "playedMs": 14251,
-      "result": "15e08c14044d142ac549883f2eac62177f71d3ab691a191b8ddc0159afaa6b92",
-      "id": "5c49036815c5f91b3b1361f75911bf2e6a832dd1e1138a5ab721074486402b4b",
+      "result": "0bd48053445e9ed9ad2209ade6bb41eb92b9b778241e5fa4f772608ed4359e19",
+      "id": "6684deadbfd340b7645f3f97f4a585c46572187ccb147439e1af4ae548cd0d18",
       "stated": {
         "core": {
-          "shape": 4,
+          "shape": 5,
           "xp": 61,
           "playedMs": 19251,
           "openStage": null
@@ -13678,6 +14498,14 @@
           "name": "wolf-claw",
           "amount": 1
         }
+      },
+      {
+        "kind": "count",
+        "needs": null,
+        "count": {
+          "name": "wolf-claw",
+          "amount": 2
+        }
       }
     ]
   },
@@ -13701,7 +14529,8 @@
                 {
                   "id": "weapon",
                   "attackMs": 1000,
-                  "damageMilli": 10000
+                  "leastMilli": 10000,
+                  "mostMilli": 10000
                 }
               ]
             }
@@ -13721,7 +14550,8 @@
                 {
                   "id": "weapon",
                   "attackMs": 1000,
-                  "damageMilli": 10000
+                  "leastMilli": 10000,
+                  "mostMilli": 10000
                 }
               ]
             }
@@ -13769,7 +14599,8 @@
                 {
                   "id": "weapon",
                   "attackMs": 1000,
-                  "damageMilli": 1000000
+                  "leastMilli": 1000000,
+                  "mostMilli": 1000000
                 }
               ]
             }
@@ -13789,7 +14620,8 @@
                 {
                   "id": "weapon",
                   "attackMs": 1000,
-                  "damageMilli": 1000000
+                  "leastMilli": 1000000,
+                  "mostMilli": 1000000
                 }
               ]
             }
@@ -13826,7 +14658,8 @@
                 {
                   "id": "weapon",
                   "attackMs": 1000,
-                  "damageMilli": 10000
+                  "leastMilli": 10000,
+                  "mostMilli": 10000
                 }
               ]
             }
@@ -13846,7 +14679,8 @@
                 {
                   "id": "weapon",
                   "attackMs": 1000,
-                  "damageMilli": 10000
+                  "leastMilli": 10000,
+                  "mostMilli": 10000
                 }
               ]
             }
@@ -13866,7 +14700,8 @@
                 {
                   "id": "weapon",
                   "attackMs": 1000,
-                  "damageMilli": 10000
+                  "leastMilli": 10000,
+                  "mostMilli": 10000
                 }
               ]
             },
@@ -13884,7 +14719,8 @@
                 {
                   "id": "weapon",
                   "attackMs": 1000,
-                  "damageMilli": 10000
+                  "leastMilli": 10000,
+                  "mostMilli": 10000
                 }
               ]
             },
@@ -13902,7 +14738,8 @@
                 {
                   "id": "weapon",
                   "attackMs": 1000,
-                  "damageMilli": 10000
+                  "leastMilli": 10000,
+                  "mostMilli": 10000
                 }
               ]
             }
@@ -13922,7 +14759,8 @@
                 {
                   "id": "weapon",
                   "attackMs": 1000,
-                  "damageMilli": 10000
+                  "leastMilli": 10000,
+                  "mostMilli": 10000
                 }
               ]
             },
@@ -13940,7 +14778,8 @@
                 {
                   "id": "weapon",
                   "attackMs": 1000,
-                  "damageMilli": 10000
+                  "leastMilli": 10000,
+                  "mostMilli": 10000
                 }
               ]
             }
@@ -14005,7 +14844,8 @@
                 {
                   "id": "weapon",
                   "attackMs": 1000,
-                  "damageMilli": 10000
+                  "leastMilli": 10000,
+                  "mostMilli": 10000
                 }
               ]
             }
@@ -14033,7 +14873,8 @@
                 {
                   "id": "weapon",
                   "attackMs": 1000,
-                  "damageMilli": 10000
+                  "leastMilli": 10000,
+                  "mostMilli": 10000
                 }
               ]
             }
@@ -14061,7 +14902,8 @@
                 {
                   "id": "weapon",
                   "attackMs": 1000,
-                  "damageMilli": 10000
+                  "leastMilli": 10000,
+                  "mostMilli": 10000
                 }
               ]
             },
@@ -14087,7 +14929,8 @@
                 {
                   "id": "weapon",
                   "attackMs": 1000,
-                  "damageMilli": 10000
+                  "leastMilli": 10000,
+                  "mostMilli": 10000
                 }
               ]
             },
@@ -14113,7 +14956,8 @@
                 {
                   "id": "weapon",
                   "attackMs": 1000,
-                  "damageMilli": 10000
+                  "leastMilli": 10000,
+                  "mostMilli": 10000
                 }
               ]
             }
@@ -14141,7 +14985,8 @@
                 {
                   "id": "weapon",
                   "attackMs": 1000,
-                  "damageMilli": 10000
+                  "leastMilli": 10000,
+                  "mostMilli": 10000
                 }
               ]
             },
@@ -14167,7 +15012,8 @@
                 {
                   "id": "weapon",
                   "attackMs": 1000,
-                  "damageMilli": 10000
+                  "leastMilli": 10000,
+                  "mostMilli": 10000
                 }
               ]
             }
@@ -14209,19 +15055,19 @@
   "effectSteps": [
     {
       "atMs": 2501,
-      "result": "ffd6df8853d6d7b2c82b60bcfd43e7864cc3fb69e11853768e512e7ee88f6eaa"
+      "result": "6599390185e0485f99fd71da1b12d0c7a0f9f1183c7367449da8db0c0f976455"
     },
     {
       "atMs": 5001,
-      "result": "ffa79fb2b46a8058e78e26a606f05b32ed5b2d8aef73714b99cb3064a6a0b12a"
+      "result": "8ae86d888101cea691c729890f0b297f41e1acb70a7b1745d46fbb2d7c55a63b"
     },
     {
       "atMs": 11251,
-      "result": "57f270732c6221a4decd11f363f6a64e23065f4641b4e732a4acf34d31db6af8"
+      "result": "d4e56ecdac1dae058e59ae612b10e9183a78e39990641f60f1a093d2b8aa4863"
     },
     {
       "atMs": 12251,
-      "result": "83cad18f701ec4bbb534becbf5cd4c98c5c1565fbfa5f999197db9b43bc9c7eb"
+      "result": "d962e97a6a97f33da3fe0ce3584513614357ac2e4583d2ec8ab437b91f2467dc"
     }
   ],
   "effectOutcome": {

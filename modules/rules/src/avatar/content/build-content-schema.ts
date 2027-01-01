@@ -98,6 +98,8 @@ export function buildContentSchema(
     perLevel: buildRange(-amount, amount),
   });
 
+  const avatarLines = z.array(avatarLine).check(z.maxLength(10));
+
   // the opening entry holds the lines of each worn item twice
   const gearLines = lines.check(z.maxLength(10));
 
@@ -168,7 +170,7 @@ export function buildContentSchema(
     .strictObject({
       contentVersion: title,
       encounter,
-      avatar: z.strictObject({ lines: z.array(avatarLine).check(z.maxLength(10)) }),
+      avatar: z.strictObject({ lines: avatarLines }),
       activities: z.array(activity),
       stats: z.array(titledStat),
       items: z.strictObject({
@@ -206,7 +208,9 @@ function buildRange(low: number, high = Number.MAX_SAFE_INTEGER) {
   return z.int().check(z.minimum(low), z.maximum(high));
 }
 
-function isDamageOrdered(skill: { readonly leastMilli: number; readonly mostMilli: number }) {
+function isDamageOrdered(
+  skill: Pick<ContentDocument['gear']['skills'][number], 'leastMilli' | 'mostMilli'>,
+) {
   return skill.leastMilli <= skill.mostMilli;
 }
 
@@ -372,13 +376,14 @@ function isGearValid(content: ContentDocument) {
   );
 }
 
-// a player reads each line of an item, and of a slot while it is empty
+// a player reads each line of the avatar, of an item, and of a slot while it is empty
 function areStatsTitled(content: ContentDocument) {
   const items = content.items;
 
   const titled = new Set(content.stats.map((stat) => stat.name));
 
   const shown = [
+    ...content.avatar.lines,
     ...items.bases.flatMap((base) => base.lines),
     ...items.affixes.map((affix) => affix.line),
     ...content.gear.slots.flatMap((slot) => slot.emptyLines),

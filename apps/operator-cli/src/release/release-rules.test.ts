@@ -73,15 +73,17 @@ test('it adds nothing when the live content fails on the rules', async () => {
   });
 });
 
-test('it checks content published before it titled the stats as the migration leaves it', async () => {
+test('it checks content published before a hit had a range as the migration leaves it', async () => {
   const ctx = setupTest();
   const checked: Array<object> = [];
 
   const live: object = {
     contentVersion: '2',
     counted: [],
-    items: { affixes: [], bases: [{ lines: [{ stat: 'fight/life', amount: 5000 }] }] },
-    gear: { slots: [], skills: [] },
+    stats: [{ name: 'fight/life', title: 'life', unit: 'points' }],
+    items: { affixes: [], bases: [] },
+    encounter: { archetypes: [], tuning: { difficultyScalingFactor: 1 } },
+    gear: { slots: [], skills: [{ id: 'weapon', damageMilli: 14_000 }] },
   };
 
   invariant(isContentDocument(live));
@@ -100,9 +102,11 @@ test('it checks content published before it titled the stats as the migration le
     {
       contentVersion: '2',
       counted: [],
+      avatar: { lines: [{ stat: 'fight/life', amount: 200_000, perLevel: 20_000 }] },
       stats: [{ name: 'fight/life', title: 'life', unit: 'points' }],
-      items: { affixes: [], bases: [{ lines: [{ stat: 'fight/life', amount: 5000 }] }] },
-      gear: { slots: [], skills: [] },
+      items: { affixes: [], bases: [] },
+      encounter: { archetypes: [], tuning: { growthPercent: 100 } },
+      gear: { slots: [], skills: [{ id: 'weapon', leastMilli: 14_000, mostMilli: 14_000 }] },
     },
   ]);
 });

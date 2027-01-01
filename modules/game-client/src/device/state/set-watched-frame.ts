@@ -8,6 +8,7 @@ export function setWatchedFrame(watched: FrameItem) {
 
   usePlayStore.setState((state) => ({
     watched,
+    ended: watched.closeID === null ? state.ended : watched,
     swings: updateSwings(state.swings, watched),
     closedAt:
       watched.closeID === null

@@ -194,7 +194,7 @@ test('it proves a recorded stage from settled records and rejects changed eviden
     entryID: null,
     openEntryID: null,
     records: [
-      { key: { kind: 'node', id: '1_0' }, value: { shape: 4, starts: 1, isCleared: true } },
+      { key: { kind: 'node', id: '1_0' }, value: { shape: 5, starts: 1, isCleared: true } },
     ],
     xp: 0,
     level: 1,

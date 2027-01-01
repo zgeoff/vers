@@ -21,6 +21,9 @@ interface PlayState {
   // the last frame that the device sent for the active avatar
   readonly watched: FrameItem | null;
 
+  // the last frame of the fight that ended most recently in front of the player
+  readonly ended: FrameItem | null;
+
   // the swing that each fighter of that frame is in
   readonly swings: Swings;
 
@@ -47,6 +50,7 @@ export const usePlayStore = create<PlayState>()(() => ({
   hasClosedStop: false,
   hasLeft: false,
   watched: null,
+  ended: null,
   swings: new Map(),
   closedAt: new Map(),
   hits: [],

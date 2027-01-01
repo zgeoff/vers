@@ -10,7 +10,9 @@ import { usePlayStore } from '../../device/state/use-play-store';
 import { useGameParts } from '../../device/use-game-parts';
 import { Engagement, EngagementView } from '../../fight';
 import { EndedRun } from '../fight/ended-run';
+import { LastFight } from '../fight/last-fight';
 import { LiveEngagement } from '../fight/live-engagement';
+import { pickFightOutcome } from '../fight/pick-fight-outcome';
 import { pickRunOutcome } from '../fight/pick-run-outcome';
 import { collectUnsettledCloses } from '../rewards/collect-unsettled-closes';
 import { EndRunDialog } from '../run/end-run-dialog';
@@ -45,6 +47,7 @@ function AvatarActivity(props: Readonly<{ avatar: ShownAvatar }>) {
   const address = useAddress();
   const device = useGameParts().device;
   const watched = usePlayStore((state) => state.watched);
+  const ended = usePlayStore((state) => state.ended);
   const doing = usePlayStore((state) => state.status?.doing);
   const catchUp = doing?.kind === 'catching-up' ? doing : null;
 
@@ -54,6 +57,7 @@ function AvatarActivity(props: Readonly<{ avatar: ShownAvatar }>) {
   const startRun = useStartRun(avatar);
   const run = pickCurrentRun(avatar);
   const outcome = pickRunOutcome(avatar, watched);
+  const lastFight = pickFightOutcome(avatar, ended);
   const hasNoRun = run === null && outcome === null;
 
   useEffect(() => {
@@ -86,6 +90,7 @@ function AvatarActivity(props: Readonly<{ avatar: ShownAvatar }>) {
           }}
           run={run}
         />
+        {lastFight && <LastFight avatar={avatar} outcome={lastFight} />}
         {catchUp && catchUp.fromMs === askedFromMs && (
           <EndRunDialog
             leftMs={catchUp.toMs - catchUp.atMs}

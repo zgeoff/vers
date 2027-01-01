@@ -1,2 +1,2 @@
-export const LOWEST_APP_NUMBER = 7;
-export const PLAY_FORMAT = 8;
+export const LOWEST_APP_NUMBER = 8;
+export const PLAY_FORMAT = 9;

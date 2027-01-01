@@ -239,8 +239,20 @@ test('it reads the titles of the content, and what the avatar can start', async 
       { stat: 'bleeding/chance', title: 'bleeding chance', unit: 'chance' },
     ],
     skills: [
-      { skillID: 'weapon', title: 'Swing', damageMilli: 14_000, attackMs: 1250 },
-      { skillID: 'heavy-swing', title: 'Heavy swing', damageMilli: 30_000, attackMs: 2500 },
+      {
+        skillID: 'weapon',
+        title: 'Swing',
+        leastMilli: 14_000,
+        mostMilli: 14_000,
+        attackMs: 1250,
+      },
+      {
+        skillID: 'heavy-swing',
+        title: 'Heavy swing',
+        leastMilli: 30_000,
+        mostMilli: 30_000,
+        attackMs: 2500,
+      },
     ],
     slots: [
       { slot: 'weapon', title: 'Weapon', takes: ['sword'] },
@@ -320,16 +332,18 @@ test("it reads an open fight's titles and skills, and what the newest version st
         { stat: 'fight/life', title: 'life', unit: 'points' },
         { stat: 'bleeding/chance', title: 'bleeding chance', unit: 'chance' },
       ],
-      skills: [{ skillID: 'old-swing', title: 'Old swing', damageMilli: 1, attackMs: 1 }],
+      skills: [
+        { skillID: 'old-swing', title: 'Old swing', leastMilli: 1, mostMilli: 1, attackMs: 1 },
+      ],
       slots: [],
     },
     build: {
       level: 1,
       lines: [
         { stat: 'fight/life', amount: 200_000 },
-        { stat: 'fight/damage', amount: 1000 },
+        { stat: 'bleeding/damage', amount: 2000 },
       ],
-      skills: [{ id: 'weapon', damageMilli: 14_000, attackMs: 1250 }],
+      skills: [{ id: 'weapon', leastMilli: 10_000, mostMilli: 20_000, attackMs: 1250 }],
     },
   });
 });

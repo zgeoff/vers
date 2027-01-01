@@ -88,6 +88,11 @@
       "name": "bleeding/chance",
       "title": "bleeding chance",
       "unit": "chance"
+    },
+    {
+      "name": "bleeding/damage",
+      "title": "bleeding damage",
+      "unit": "points"
     }
   ],
   "items": {
