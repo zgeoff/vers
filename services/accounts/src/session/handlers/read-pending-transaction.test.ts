@@ -1,7 +1,4 @@
 import { expect, test } from 'bun:test';
-import type { AccountsContract } from '@vers/accounts-contract';
-import { createAnonymousViewer } from '@vers/service-test-utils/bun';
-import { buildRPCTestClient } from '@vers/test-utils';
 import { createTestAccounts } from '../../test-utils/create-test-accounts';
 import { readStoredPendingTransaction } from '../../test-utils/read-stored-pending-transaction';
 import { seedPendingTransaction } from '../test-utils/seed-pending-transaction';
@@ -14,10 +11,7 @@ test('it returns an existing pending transaction by id', async () => {
   await using ctx = await setupTest();
 
   const transaction = seedPendingTransaction(ctx);
-
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   const found = await client.stepUp.getPendingTransaction({ id: transaction.id });
 
@@ -35,9 +29,7 @@ test('it returns an existing pending transaction by id', async () => {
 test('it returns null for an id that does not exist', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   const found = await client.stepUp.getPendingTransaction({ id: 'does-not-exist' });
 
@@ -51,9 +43,7 @@ test('it lazy-deletes and returns null for an expired transaction', async () => 
     expiresAt: new Date(Date.now() - 1000),
   });
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   const found = await client.stepUp.getPendingTransaction({ id: transaction.id });
 
@@ -65,10 +55,7 @@ test('it never increments attempts while reading', async () => {
   await using ctx = await setupTest();
 
   const transaction = seedPendingTransaction(ctx);
-
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   await client.stepUp.getPendingTransaction({ id: transaction.id });
   await client.stepUp.getPendingTransaction({ id: transaction.id });

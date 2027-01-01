@@ -1,7 +1,4 @@
 import { expect, test } from 'bun:test';
-import type { AccountsContract } from '@vers/accounts-contract';
-import { createAnonymousViewer } from '@vers/service-test-utils/bun';
-import { buildRPCTestClient } from '@vers/test-utils';
 import { createTestAccounts } from '../../test-utils/create-test-accounts';
 import { readStoredVerifications } from '../../test-utils/read-stored-verifications';
 
@@ -12,11 +9,7 @@ function setupTest() {
 test('it creates a verification code and stores a record of it', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, {
-    token: viewer.token,
-  }).verification;
+  const client = ctx.createClient().verification;
 
   const created = await client.createVerification({
     target: 'onboard@example.com',
@@ -39,11 +32,7 @@ test('it creates a verification code and stores a record of it', async () => {
 test('it uses a simple charset for 2fa verification codes', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, {
-    token: viewer.token,
-  }).verification;
+  const client = ctx.createClient().verification;
 
   const created = await client.createVerification({ target: '+15551234567', type: '2fa' });
 
@@ -54,11 +43,7 @@ test('it uses a simple charset for 2fa verification codes', async () => {
 test('it uses a simple charset for 2fa setup verification codes', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, {
-    token: viewer.token,
-  }).verification;
+  const client = ctx.createClient().verification;
 
   const created = await client.createVerification({ target: '+15551234567', type: '2fa-setup' });
 
@@ -68,11 +53,7 @@ test('it uses a simple charset for 2fa setup verification codes', async () => {
 test('it replaces an existing verification for the same target and type', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, {
-    token: viewer.token,
-  }).verification;
+  const client = ctx.createClient().verification;
 
   await client.createVerification({ target: 'replace@example.com', type: 'onboarding' });
 
@@ -92,11 +73,7 @@ test('it replaces an existing verification for the same target and type', async 
 test('it clears the replay guard when a verification is recreated', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, {
-    token: viewer.token,
-  }).verification;
+  const client = ctx.createClient().verification;
 
   const created = await client.createVerification({ target: '+15551234599', type: '2fa' });
 
@@ -122,11 +99,7 @@ test('it clears the replay guard when a verification is recreated', async () => 
 test('it creates a verification with an explicit expiry time', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, {
-    token: viewer.token,
-  }).verification;
+  const client = ctx.createClient().verification;
 
   const expiresAt = new Date(Date.now() + 60_000);
 
@@ -146,12 +119,7 @@ test.each(['onboarding', 'change-email'] as const)(
   async (type) => {
     await using ctx = await setupTest();
 
-    const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-    const client = buildRPCTestClient<AccountsContract>(ctx.app, {
-      token: viewer.token,
-    }).verification;
-
+    const client = ctx.createClient().verification;
     const before = Date.now();
 
     const created = await client.createVerification({ target: 'emailed@example.com', type });
@@ -168,11 +136,7 @@ test.each(['2fa', '2fa-setup'] as const)(
   async (type) => {
     await using ctx = await setupTest();
 
-    const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-    const client = buildRPCTestClient<AccountsContract>(ctx.app, {
-      token: viewer.token,
-    }).verification;
+    const client = ctx.createClient().verification;
 
     const created = await client.createVerification({ target: '+15551234567', type });
 
@@ -186,11 +150,7 @@ test.each(['2fa', '2fa-setup'] as const)(
 test('it keeps an explicit null expiry on an emailed code', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, {
-    token: viewer.token,
-  }).verification;
+  const client = ctx.createClient().verification;
 
   const created = await client.createVerification({
     expiresAt: null,

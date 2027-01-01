@@ -53,3 +53,30 @@ test('it stops cleanly while the replay service still has a call of its start', 
 
   expect({ output, code }).toStrictEqual({ output: 'no reply, stopped', code: 0 });
 });
+
+test('it exits soon after its stop, though work that it gave up on still waits', async () => {
+  const child = Bun.spawn(
+    [process.execPath, resolve(import.meta.dir, 'test-utils/run-held-service.ts')],
+    {
+      env: {
+        PORT: '8888',
+        PUBLIC_KEYS: JSON.stringify({
+          players: [],
+          yeses: [],
+          services: { game: [], features: [], web: [], release: [], operator: [] },
+        }),
+      },
+      stdout: 'pipe',
+    },
+  );
+
+  onTestFinished(() => {
+    child.kill('SIGKILL');
+  });
+
+  await child.stdout.getReader().read();
+
+  child.kill('SIGTERM');
+
+  await expect(child.exited).resolves.toBe(0);
+});

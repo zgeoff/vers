@@ -33,7 +33,7 @@ async function connectPlayer(
 ): Promise<ConnectedPlayer> {
   const jar = await createLoadSession(
     {
-      privateKey: stack.privateKey,
+      webSigningKey: stack.webSigningKey,
       sessionSecret: stack.sessionSecret,
       accountsServiceURL: stack.accountsServiceURL,
     },

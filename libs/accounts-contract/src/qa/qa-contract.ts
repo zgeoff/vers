@@ -8,11 +8,6 @@ import { QAUserDataSchema } from './qa-user-data-schema';
 
 const ConflictDataSchema = z.object({ field: z.enum(['email', 'username']) });
 
-const FORBIDDEN = {
-  data: z.object({}),
-  message: 'Only a service token with the QA seeding scope may touch a QA user',
-};
-
 export const qaContract = {
   createUser: publicRoute
     .meta(openapi({ method: 'POST', path: '/qa/users', summary: 'Create a QA user' }))
@@ -32,15 +27,13 @@ export const qaContract = {
           data: ConflictDataSchema,
           message: 'A user with that email or username already exists',
         },
-        FORBIDDEN,
       }),
     ),
 
   getUser: publicRoute
     .meta(openapi({ method: 'GET', path: '/qa/users', summary: 'Look up a QA user by email' }))
     .input(z.object({ email: QAEmailSchema }))
-    .output(z.object({ id: z.string() }).nullable())
-    .errors(defineErrors({ FORBIDDEN })),
+    .output(z.object({ id: z.string() }).nullable()),
 
   hasUser: publicRoute
     .meta(
@@ -51,8 +44,7 @@ export const qaContract = {
       }),
     )
     .input(z.object({ id: z.string() }))
-    .output(z.boolean())
-    .errors(defineErrors({ FORBIDDEN })),
+    .output(z.boolean()),
 
   removeUser: publicRoute
     .meta(
@@ -63,8 +55,7 @@ export const qaContract = {
       }),
     )
     .input(z.object({ email: QAEmailSchema }))
-    .output(z.object({ removed: z.boolean() }))
-    .errors(defineErrors({ FORBIDDEN })),
+    .output(z.object({ removed: z.boolean() })),
 };
 
 export type QAContract = typeof qaContract;

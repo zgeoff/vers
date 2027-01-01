@@ -467,22 +467,8 @@
           "services/activity/src/handlers/create-qa-account.ts",
           "services/activity/src/resolve-sim-version-stamp.ts",
           "services/activity/src/wake/make-replay-waker.ts",
-          "services/accounts/src/email/is-past-deadline.ts",
           "services/replay-old/src/dispatch/run-replay-segment.ts",
-          "services/replay-old/src/worker/apply-match.ts",
-          "services/accounts/src/session/create-session-router.ts",
-          "services/accounts/src/session/handlers/consume-grant.ts",
-          "services/accounts/src/session/handlers/consume-pending-transaction.ts",
-          "services/accounts/src/session/handlers/create-pending-transaction.ts",
-          "services/accounts/src/session/handlers/create-session.ts",
-          "services/accounts/src/session/handlers/read-pending-transaction.ts",
-          "services/accounts/src/session/handlers/record-failed-attempt.ts",
-          "services/accounts/src/session/handlers/verify-session.ts",
-          "services/accounts/src/user/handlers/create-password-reset-token.ts",
-          "services/accounts/src/user/handlers/reset-password.ts",
-          "services/accounts/src/verification/handlers/create-verification.ts",
-          "services/accounts/src/verification/handlers/read-verification.ts",
-          "services/accounts/src/verification/handlers/verify-code.ts"
+          "services/replay-old/src/worker/apply-match.ts"
         ]
       }
     ],

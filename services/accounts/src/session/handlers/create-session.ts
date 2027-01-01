@@ -1,6 +1,7 @@
 import { createId } from '@paralleldrive/cuid2';
 import type { SessionData } from '@vers/accounts-contract';
 import type { SQLiteFile } from '@vers/sqlite';
+import type { Clock } from '@zgeoff/std';
 import { queries } from '../../tables/queries';
 import { SESSION_DURATION_LONG, SESSION_DURATION_SHORT } from '../constants';
 import type { EmptyErrorPayload } from '../types';
@@ -19,8 +20,12 @@ interface CreateSessionOpts {
   };
 }
 
-export function createSession(file: SQLiteFile, opts: CreateSessionOpts): SessionData {
-  const nowMs = Date.now();
+export function createSession(
+  file: SQLiteFile,
+  clock: Clock,
+  opts: CreateSessionOpts,
+): SessionData {
+  const nowMs = clock.now();
 
   const sessionDuration =
     opts.input.rememberMe === true ? SESSION_DURATION_LONG : SESSION_DURATION_SHORT;

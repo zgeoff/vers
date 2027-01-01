@@ -1,20 +1,19 @@
 {
-  "optional": [
-    "JWT_SIGNING_RETIRED_PUBKEY",
-    "LOG_LEVEL",
+  "optional": ["FIGHTS_AT_ONCE", "GIT_SHA", "JWT_SIGNING_RETIRED_PUBKEY", "THREADS"],
+  "required": [
+    "API_IDENTIFIER",
+    "COPIES_URL",
+    "EMAIL_FROM",
+    "FILE",
+    "JWT_SIGNING_PRIVKEY",
+    "LITESTREAM_ACCESS_KEY_ID",
+    "LITESTREAM_SECRET_ACCESS_KEY",
     "OTEL_EXPORTER_OTLP_ENDPOINT",
     "PLAYER_TOKEN_SIGNING_KEY",
     "PORT",
     "PUBLIC_KEYS",
+    "RESEND_API_KEY",
     "SENTRY_DSN",
     "YES_SIGNING_KEY"
-  ],
-  "required": [
-    "API_IDENTIFIER",
-    "EMAIL_FROM",
-    "FILE",
-    "JWT_SIGNING_PRIVKEY",
-    "RESEND_API_KEY",
-    "SERVICE_AUTH_JWKS"
   ]
 }

@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { SQLiteFile } from '@vers/sqlite';
+import type { Clock } from '@zgeoff/std';
 import { queries } from '../../tables/queries';
 import type { EmptyErrorPayload } from '../types';
 
@@ -14,6 +15,7 @@ interface ResetPasswordOpts {
 
 export async function resetPassword(
   file: SQLiteFile,
+  clock: Clock,
   opts: ResetPasswordOpts,
 ): Promise<Record<string, never>> {
   const [user] = file.read(
@@ -35,7 +37,7 @@ export async function resetPassword(
 
   if (
     user.password_reset_token_expires_at_ms !== null &&
-    user.password_reset_token_expires_at_ms < Date.now()
+    user.password_reset_token_expires_at_ms < clock.now()
   ) {
     throw opts.errors.RESET_TOKEN_EXPIRED({ data: {} });
   }
@@ -64,7 +66,7 @@ export async function resetPassword(
           password_reset_token: null,
           password_reset_token_expires_at_ms: null,
           password_version: eb('password_version', '+', 1),
-          updated_at_ms: Date.now(),
+          updated_at_ms: clock.now(),
         }))
         .where('id', '=', opts.input.id)
         .where('password_reset_token', '=', storedToken)

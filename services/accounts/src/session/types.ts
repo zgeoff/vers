@@ -1,4 +1,12 @@
+import type { SigningKeySet } from '@vers/accounts-contract';
+import type { Clock } from '@zgeoff/std';
 import type { CryptoKey } from 'jose';
+
+export interface UserKeys {
+  readonly activeKeyID: string;
+  readonly keySet: SigningKeySet;
+  readonly signingKey: CryptoKey;
+}
 
 export interface MissingSessionPayload {
   readonly data: { readonly reason: 'missing-session' };
@@ -10,6 +18,7 @@ export interface EmptyErrorPayload {
 
 export interface SessionSigningDeps {
   readonly apiIdentifier: string;
+  readonly clock: Clock;
   readonly keyID: string;
   readonly signingKey: CryptoKey;
 }

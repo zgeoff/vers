@@ -1,7 +1,4 @@
 import { expect, onTestFinished, test } from 'bun:test';
-import type { AccountsContract } from '@vers/accounts-contract';
-import { createAnonymousViewer } from '@vers/service-test-utils/bun';
-import { buildRPCTestClient } from '@vers/test-utils';
 import { createInMemoryMetrics } from '@vers/test-utils/bun';
 import invariant from 'tiny-invariant';
 import { removeSession } from '../../session/handlers/remove-session';
@@ -18,9 +15,7 @@ async function setupTest() {
 
   onTestFinished(() => ctx.stop());
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const original = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token });
+  const signIn = ctx.createClient();
 
   const seeded = await seedUser(ctx, { resetToken: 'sent-by-email' });
 
@@ -44,7 +39,7 @@ async function setupTest() {
 
   const swap = { code: created.code, redirectAddress, verifier };
 
-  return { ...ctx, browser, original, swap, time, user: seeded.user };
+  return { ...ctx, browser, signIn, swap, time, user: seeded.user };
 }
 
 test("it ends the browser's session and signs in the app until the same time", async () => {
@@ -152,7 +147,7 @@ test('it refuses the code once the browser signs out', async () => {
 test('it refuses the code once the password is reset', async () => {
   const ctx = await setupTest();
 
-  await ctx.original.user.resetPassword({
+  await ctx.signIn.user.resetPassword({
     id: ctx.user.id,
     password: 'a-new-password-123',
     resetToken: 'sent-by-email',
@@ -181,7 +176,7 @@ test('it refuses the code once another browser takes over', async () => {
 
   const other = seedSession(ctx, { userID: ctx.user.id });
 
-  await ctx.original.session.verifySession({ id: other.id });
+  await ctx.signIn.session.verifySession({ id: other.id });
 
   const answer = await ctx.web.swapAppCode(ctx.swap);
 
@@ -196,7 +191,7 @@ test("it refuses to repeat a swap once the app's session has ended", async () =>
 
   const other = seedSession(ctx, { userID: ctx.user.id });
 
-  await ctx.original.session.verifySession({ id: other.id });
+  await ctx.signIn.session.verifySession({ id: other.id });
 
   const answer = await ctx.web.swapAppCode(ctx.swap);
 

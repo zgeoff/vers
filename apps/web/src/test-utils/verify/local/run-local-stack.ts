@@ -115,16 +115,12 @@ async function readStackChildren(context: StackChildContext): Promise<ReadonlyAr
     dataDirectory: context.dataDirectory,
   });
 
-  const services = stackServiceNames.map((service): StackChild => {
-    const entry = service === 'accounts' ? 'serve.ts' : 'main.ts';
-
-    return {
-      name: service,
-      command: ['bun', '--no-env-file', join(repoRoot, 'services', service, 'src', entry)],
-      env: serviceEnvs[service],
-      healthURL: `http://127.0.0.1:${ports.services[service]}/health`,
-    };
-  });
+  const services = stackServiceNames.map((service): StackChild => ({
+    name: service,
+    command: ['bun', '--no-env-file', join(repoRoot, 'services', service, 'src', 'main.ts')],
+    env: serviceEnvs[service],
+    healthURL: `http://127.0.0.1:${ports.services[service]}/health`,
+  }));
 
   return [
     {

@@ -38,12 +38,3 @@ export interface EmailTemplates {
   readonly renderResetPasswordEmail: (parts: ResetParts) => EmailBody;
   readonly renderWelcomeEmail: (parts: VerificationParts) => EmailBody;
 }
-
-interface EmailClientConfig {
-  readonly apiKey: string;
-  readonly from: string;
-}
-
-export interface Mail extends EmailTemplates {
-  readonly createEmailClient: (config: EmailClientConfig) => EmailClient;
-}

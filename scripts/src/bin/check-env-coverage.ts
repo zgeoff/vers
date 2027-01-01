@@ -47,7 +47,7 @@ for (const leaf of serviceEntries
   .map((entry) => entry.name)) {
   const contract = await loadEnvContract(join('services', leaf, 'env-contract.generated.json'));
 
-  // the new game's services run in no compose stack: a test starts them with keys of its own
+  // the contract of a new service holds what its release needs, such as where its file's copies go
   if (contract === null || isCoreService(leaf)) {
     continue;
   }

@@ -1,10 +1,7 @@
 import { expect, onTestFinished, setSystemTime, test } from 'bun:test';
 import { createPublicKey, verify } from 'node:crypto';
-import type { AccountsContract } from '@vers/accounts-contract';
 import { verifyCaller } from '@vers/caller';
 import { writeYes } from '@vers/ledger-contract';
-import { createAnonymousViewer } from '@vers/service-test-utils/bun';
-import { buildRPCTestClient } from '@vers/test-utils';
 import invariant from 'tiny-invariant';
 import { seedSession } from '../session/test-utils/seed-session';
 import { createServiceCallers } from '../test-utils/create-service-callers';
@@ -19,11 +16,7 @@ async function setupTest() {
 
   onTestFinished(() => ctx.stop());
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const original = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token });
-
-  return { ...ctx, original, startMs, time };
+  return { ...ctx, signIn: ctx.createClient(), startMs, time };
 }
 
 test.each([
@@ -258,7 +251,7 @@ test('it answers the web server for the player whose session it opened', async (
 
   const session = seedSession(ctx, { userID: seeded.user.id, verified: true });
 
-  const client = await ctx.createSignInClient('web', {
+  const client = ctx.createClient({
     accountID: seeded.user.id,
     sessionID: session.id,
   });
@@ -273,7 +266,8 @@ test('it answers the web server for the player whose session it opened', async (
 
 test('it answers a signed-in call for nobody with the typed refusal', async () => {
   const ctx = await setupTest();
-  const client = await ctx.createSignInClient('web');
+
+  const client = ctx.createClient();
 
   await expect(client.user.getCurrentUser({})).rejects.toMatchObject({
     code: 'UNAUTHORIZED',
@@ -284,7 +278,8 @@ test('it answers a signed-in call for nobody with the typed refusal', async () =
 
 test('it refuses the game every original call', async () => {
   const ctx = await setupTest();
-  const client = await ctx.createSignInClient('game');
+
+  const client = ctx.createClient(undefined, 'game');
 
   const answers = await Promise.allSettled([
     client.email.sendPasswordChanged({ email: 'ada@example.com', to: 'ada@example.com' }),
@@ -306,7 +301,7 @@ test('it answers the web server for an account that it has opened no session for
   const ctx = await setupTest();
   const seeded = await seedUser(ctx);
 
-  const client = await ctx.createSignInClient('web', {
+  const client = ctx.createClient({
     accountID: seeded.user.id,
     sessionID: null,
   });
@@ -318,7 +313,9 @@ test('it answers the web server for an account that it has opened no session for
 
 test("it answers the web server's QA calls", async () => {
   const ctx = await setupTest();
-  const client = await ctx.createSignInClient('web');
+
+  const client = ctx.createClient();
+
   const isHeld = await client.qa.hasUser({ id: 'nobody' });
 
   expect(isHeld).toBeFalse();
@@ -384,8 +381,8 @@ test('it leaves one session when two browsers confirm a takeover at once', async
   const second = seedSession(ctx, { expiresAt, userID: seeded.user.id });
 
   const results = await Promise.allSettled([
-    ctx.original.session.verifySession({ id: first.id }),
-    ctx.original.session.verifySession({ id: second.id }),
+    ctx.signIn.session.verifySession({ id: first.id }),
+    ctx.signIn.session.verifySession({ id: second.id }),
   ]);
 
   const signedIn = results.filter((result) => result.status === 'fulfilled');
@@ -417,11 +414,11 @@ test('it signs out a browser that another one replaced in the same second', asyn
 
   const first = seedSession(ctx, { expiresAt, userID: seeded.user.id });
 
-  const replaced = await ctx.original.session.verifySession({ id: first.id });
+  const replaced = await ctx.signIn.session.verifySession({ id: first.id });
 
   const second = seedSession(ctx, { expiresAt, userID: seeded.user.id });
 
-  await ctx.original.session.verifySession({ id: second.id });
+  await ctx.signIn.session.verifySession({ id: second.id });
 
   const answer = await ctx.web.readToken({ refreshToken: replaced.refreshToken, use: 'play' });
 

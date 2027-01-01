@@ -1,8 +1,5 @@
 import { expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
-import type { AccountsContract } from '@vers/accounts-contract';
-import { createAnonymousViewer } from '@vers/service-test-utils/bun';
-import { buildRPCTestClient } from '@vers/test-utils';
 import invariant from 'tiny-invariant';
 import { createTestAccounts } from '../../test-utils/create-test-accounts';
 import { readStoredUser } from '../../test-utils/read-stored-user';
@@ -16,9 +13,8 @@ test('it creates a password reset token for an existing user', async () => {
   await using ctx = await setupTest();
 
   const created = await seedUser(ctx);
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient().user;
 
   const result = await client.createPasswordResetToken({ id: created.user.id });
 
@@ -34,9 +30,8 @@ test('it stores only a hash of the reset token at rest', async () => {
   await using ctx = await setupTest();
 
   const created = await seedUser(ctx);
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient().user;
 
   const result = await client.createPasswordResetToken({ id: created.user.id });
 
@@ -52,9 +47,8 @@ test('it replaces the previous reset token when called again', async () => {
   await using ctx = await setupTest();
 
   const created = await seedUser(ctx);
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient().user;
 
   const first = await client.createPasswordResetToken({ id: created.user.id });
   const second = await client.createPasswordResetToken({ id: created.user.id });
@@ -69,9 +63,7 @@ test('it replaces the previous reset token when called again', async () => {
 test('it throws NOT_FOUND when the user does not exist', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient().user;
 
   await expect(client.createPasswordResetToken({ id: 'nonexistent-id' })).rejects.toMatchObject({
     code: 'NOT_FOUND',
@@ -82,9 +74,8 @@ test('it throws PASSWORD_NOT_SET for a user without a password', async () => {
   await using ctx = await setupTest();
 
   const created = await seedUser(ctx, { password: null });
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient().user;
 
   await expect(client.createPasswordResetToken({ id: created.user.id })).rejects.toMatchObject({
     code: 'PASSWORD_NOT_SET',

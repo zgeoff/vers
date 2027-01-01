@@ -24,6 +24,8 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@orpc/client": "catalog:",
+    "@orpc/contract": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "@vers/accounts-contract": "workspace:*",
@@ -39,12 +41,10 @@
     "@vers/rolls": "workspace:*",
     "@vers/rules-file": "workspace:*",
     "@vers/scripts": "workspace:*",
-    "@vers/service-test-utils": "workspace:*",
     "@vers/sqlite": "workspace:*",
     "@vers/sqlite-bun": "workspace:*",
     "@vers/stats": "workspace:*",
     "@vers/test-signer": "workspace:*",
-    "@vers/test-utils": "workspace:*",
     "@zgeoff/bun-test-extended": "catalog:",
     "@zgeoff/std": "catalog:",
     "@zgeoff/testing": "catalog:",

@@ -1,6 +1,6 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { accountsContract, qaContract } from '@vers/accounts-contract';
-import { createAnonymousViewer } from '@vers/service-test-utils/bun';
+import { signServiceToken } from '@vers/caller';
 import { collectConformanceCases } from '@vers/test-utils';
 import { createTestAccounts } from './test-utils/create-test-accounts';
 
@@ -9,19 +9,23 @@ async function setupTest() {
 
   onTestFinished(() => accounts.stop());
 
-  return { app: accounts.app };
+  const token = await signServiceToken({
+    from: 'web',
+    to: 'accounts',
+    nowMs: Date.now(),
+    privateKey: accounts.keys.web.privateKey,
+  });
+
+  return { app: accounts.app, token };
 }
 
 test('it passes every conformance case collected from its contract', async () => {
   const ctx = await setupTest();
 
-  // the QA procedures answer FORBIDDEN before they validate input for a token without this scope
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts', scope: 'qa:seed' });
-
   const cases = collectConformanceCases(
     { ...accountsContract, qa: qaContract },
     {
-      anonymousHeaders: { authorization: `Bearer ${viewer.token}` },
+      anonymousHeaders: { authorization: `Bearer ${ctx.token}` },
       authedSamples: {
         'session.deleteSession': { id: 'x' },
         'session.getSession': { id: 'x' },
@@ -31,6 +35,7 @@ test('it passes every conformance case collected from its contract', async () =>
         'user.updateEmail': { email: 'conformance@example.com' },
         'user.updateUser': { name: 'ConformanceName' },
       },
+      rpcPrefix: '/services',
     },
   );
 

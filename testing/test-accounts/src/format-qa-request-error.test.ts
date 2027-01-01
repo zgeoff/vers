@@ -42,22 +42,6 @@ test('it asks for another account name when the username clashes', () => {
   );
 });
 
-test('it names the host when a service refuses a call without the QA seeding scope', () => {
-  const ctx = setupTest();
-  const error = ctx.userErrors.FORBIDDEN({ data: {} });
-
-  const user = {
-    avatarName: 'qaheron',
-    email: 'qa-heron@qa.versidle.com',
-    name: 'qa-heron',
-    username: 'qa_heron',
-  };
-
-  expect(formatQARequestError(error, { host: 'app.example.dev', user })).toBe(
-    'app.example.dev forwarded the call without the QA seeding scope',
-  );
-});
-
 test.each([
   { expected: 'preview.example.dev refused QA_SEED_TOKEN', status: 401 },
   {

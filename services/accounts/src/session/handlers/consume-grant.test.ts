@@ -2,9 +2,6 @@ import { expect, onTestFinished, test } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { AccountsContract } from '@vers/accounts-contract';
-import { createAnonymousViewer } from '@vers/service-test-utils/bun';
-import { buildRPCTestClient } from '@vers/test-utils';
 import { createTestAccounts } from '../../test-utils/create-test-accounts';
 import { seedGrant } from '../../test-utils/seed-grant';
 import { seedUser } from '../../test-utils/seed-user';
@@ -14,13 +11,8 @@ import { seedSession } from '../test-utils/seed-session';
 
 async function setupTest() {
   const accounts = await createTestAccounts();
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
-  const client = buildRPCTestClient<AccountsContract>(accounts.app, {
-    token: viewer.token,
-  }).session;
-
-  return { ...accounts, client };
+  return { ...accounts, client: accounts.createClient().session };
 }
 
 test('it redeems a grant for the action, target and session it was issued for', async () => {
@@ -298,7 +290,6 @@ test('it redeems after a restart a grant issued before it', async () => {
 
   const path = join(folder, 'accounts.db');
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
   const first = await createTestAccounts({ path });
 
   onTestFinished(first.stop);
@@ -310,7 +301,7 @@ test('it redeems after a restart a grant issued before it', async () => {
     target: 'restart@example.com',
   });
 
-  const issuing = buildRPCTestClient<AccountsContract>(first.app, { token: viewer.token }).session;
+  const issuing = first.createClient().session;
 
   const grant = await issuing.stepUp.consumePendingTransaction({
     action: 'ChangePassword',
@@ -324,9 +315,7 @@ test('it redeems after a restart a grant issued before it', async () => {
 
   await using restarted = await createTestAccounts({ path });
 
-  const client = buildRPCTestClient<AccountsContract>(restarted.app, {
-    token: viewer.token,
-  }).session;
+  const client = restarted.createClient().session;
 
   const result = await client.stepUp.consumeGrant({
     action: 'ChangePassword',

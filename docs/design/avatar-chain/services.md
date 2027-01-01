@@ -89,14 +89,13 @@ interface FeaturesParts {
   readonly clock: Clock;
 }
 
-// services/accounts
-declare function startAccounts(parts: AccountsParts): Promise<RunningService>;
+// services/accounts. A start file, so it builds its own email client
+declare function startAccounts(boot: Boot, parts: AccountsParts): Promise<RunningService>;
 interface AccountsParts {
+  readonly settings: AccountsSettings; // the email key, and who an email comes from
   readonly file: SQLiteFile;
-  readonly keys: AccountsKeys; // the accounts design's: signs a player's token and a yes
-  readonly mail: Mail; // the accounts design's
-  readonly random: GameParts['random'];
-  readonly clock: Clock;
+  readonly playerKeys: PlayerKeys; // the accounts design's: sign a player's token and a yes
+  readonly userKeys: UserKeys; // sign the original sign-in's tokens
 }
 
 // services/replay

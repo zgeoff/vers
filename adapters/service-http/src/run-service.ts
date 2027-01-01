@@ -34,9 +34,12 @@ export async function runService(
       }
     }
 
-    clearTimeout(deadline);
+    deadline.unref();
 
     process.exitCode = code;
+
+    // work that a stop gave up on, such as a call with no reply, can hold the process open
+    setTimeout(() => process.exit(code), 500).unref();
   };
 
   const signal = Promise.withResolvers<void>();

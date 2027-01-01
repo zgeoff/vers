@@ -1,11 +1,11 @@
 import { createId } from '@paralleldrive/cuid2';
-import { withRootSpan } from '@vers/service-utils';
 import type { SQLiteFile } from '@vers/sqlite';
 import type { Clock } from '@zgeoff/std';
 import { createBackgroundWork } from '@zgeoff/std';
 import invariant from 'tiny-invariant';
 import type { AccountsTables } from '../tables/accounts.generated';
 import { queries } from '../tables/queries';
+import type { RunInTrace } from '../types';
 import type { JobDef, JobDefMap, JobPayloads } from './types';
 
 const CHECK_INTERVAL_MS = 5000;
@@ -44,6 +44,7 @@ export interface CreateJobQueueConfig<TPayloads extends JobPayloads> {
   readonly handlers: JobHandlerMap<TPayloads>;
   readonly onError: (error: unknown) => void;
   readonly onJobFailed: (error: unknown, context: Readonly<JobFailureContext>) => void;
+  readonly runInTrace: RunInTrace;
 }
 
 // the config parameter is a NoInfer site: the job set infers from the definitions alone, so a
@@ -171,11 +172,13 @@ function collectJobs<TPayloads extends JobPayloads>(
 }
 
 function runJob(
-  config: Readonly<Pick<CreateJobQueueConfig<never>, 'clock' | 'file' | 'onJobFailed'>>,
+  config: Readonly<
+    Pick<CreateJobQueueConfig<never>, 'clock' | 'file' | 'onJobFailed' | 'runInTrace'>
+  >,
   job: Job | undefined,
   row: Readonly<AccountsTables['accounts_emails']>,
 ): Promise<void> {
-  return withRootSpan(`job.${row.name}`, async () => {
+  return config.runInTrace(`job.${row.name}`, async () => {
     try {
       invariant(job, `job "${row.name}" is not defined`);
 

@@ -1,7 +1,4 @@
 import { expect, test } from 'bun:test';
-import type { AccountsContract } from '@vers/accounts-contract';
-import { createAnonymousViewer } from '@vers/service-test-utils/bun';
-import { buildRPCTestClient } from '@vers/test-utils';
 import { createTestAccounts } from '../../test-utils/create-test-accounts';
 import { seedViewer } from '../../test-utils/seed-viewer';
 import { seedSession } from '../test-utils/seed-session';
@@ -20,7 +17,7 @@ test('it only returns sessions belonging to the acting user', async () => {
 
   seedSession(ctx, { userID: other.user.id });
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient(viewer.player).session;
 
   const found = await client.getSessions({});
 
@@ -42,7 +39,7 @@ test('it returns an empty array when the acting user has no sessions', async () 
 
   const viewer = await seedViewer(ctx);
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient(viewer.player).session;
 
   const found = await client.getSessions({});
 
@@ -52,9 +49,7 @@ test('it returns an empty array when the acting user has no sessions', async () 
 test('it rejects an anonymous acting user with UNAUTHORIZED', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+  const client = ctx.createClient().session;
 
   await expect(client.getSessions({})).rejects.toMatchObject({
     code: 'UNAUTHORIZED',

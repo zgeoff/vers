@@ -1,3 +1,4 @@
+import type { Logger } from '@logtape/logtape';
 import {
   SendChangeEmailNotificationInputSchema,
   SendChangeEmailVerificationInputSchema,
@@ -6,13 +7,13 @@ import {
   SendResetPasswordInputSchema,
   SendWelcomeInputSchema,
 } from '@vers/accounts-contract';
-import type { ServiceContext } from '@vers/service-runtime';
 import type { SQLiteFile } from '@vers/sqlite';
 import type { Clock } from '@zgeoff/std';
 import type { JobFailureContext, JobQueue } from '../jobs/create-job-queue';
 import { createJobQueue } from '../jobs/create-job-queue';
 import { defineJobs } from '../jobs/define-jobs';
 import type { JobPayloadsOf } from '../jobs/types';
+import type { RunInTrace } from '../types';
 import { isPastDeadline } from './is-past-deadline';
 import { recordDeliveryFailure } from './metrics/record-delivery-failure';
 import { recordExpiredSend } from './metrics/record-expired-send';
@@ -42,9 +43,10 @@ export interface CreateEmailJobQueueConfig {
   readonly clock: Clock;
   readonly emailClient: EmailClient;
   readonly file: SQLiteFile;
-  readonly logger: ServiceContext['logger'];
+  readonly logger: Logger;
   readonly onError: (error: unknown) => void;
   readonly onJobFailed: (error: unknown, context: Readonly<JobFailureContext>) => void;
+  readonly runInTrace: RunInTrace;
   readonly templates: EmailTemplates;
 }
 
@@ -52,7 +54,6 @@ export function createEmailJobQueue(
   config: Readonly<CreateEmailJobQueueConfig>,
 ): JobQueue<EmailJobPayloads> {
   const emailClient = config.emailClient;
-  const logger = config.logger;
   const templates = config.templates;
 
   // Passed as an object literal, not a separately-typed variable: `createJobQueue`'s handler map
@@ -73,7 +74,7 @@ export function createEmailJobQueue(
         });
       },
       'send-change-email-verification': async (payload, context) => {
-        if (checkPastDeadline(logger, 'send-change-email-verification', payload.usefulUntil)) {
+        if (checkPastDeadline(config, 'send-change-email-verification', payload.usefulUntil)) {
           return;
         }
 
@@ -121,7 +122,7 @@ export function createEmailJobQueue(
         });
       },
       'send-welcome': async (payload, context) => {
-        if (checkPastDeadline(logger, 'send-welcome', payload.usefulUntil)) {
+        if (checkPastDeadline(config, 'send-welcome', payload.usefulUntil)) {
           return;
         }
 
@@ -144,23 +145,24 @@ export function createEmailJobQueue(
 
       config.onJobFailed(error, context);
     },
+    runInTrace: config.runInTrace,
   });
 }
 
 type DeadlineJobName = 'send-change-email-verification' | 'send-welcome';
 
 function checkPastDeadline(
-  logger: ServiceContext['logger'],
+  config: Pick<CreateEmailJobQueueConfig, 'clock' | 'logger'>,
   queue: DeadlineJobName,
   usefulUntil: Date,
 ): boolean {
-  if (!isPastDeadline(usefulUntil)) {
+  if (!isPastDeadline(usefulUntil, config.clock.now())) {
     return false;
   }
 
   recordExpiredSend(queue);
 
-  logger.warn('email skipped past its deadline', { queue, usefulUntil });
+  config.logger.warn('email skipped past its deadline', { queue, usefulUntil });
 
   return true;
 }

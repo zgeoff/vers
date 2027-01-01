@@ -19,6 +19,19 @@ test('it lists what a service with a file needs, the copies of its file included
   });
 });
 
+test('it asks accounts for each of its keys, except the one that a rotation retired', () => {
+  const contract = buildCoreEnvContract('accounts');
+
+  expect(contract.required).toIncludeAllMembers([
+    'JWT_SIGNING_PRIVKEY',
+    'PLAYER_TOKEN_SIGNING_KEY',
+    'PUBLIC_KEYS',
+    'YES_SIGNING_KEY',
+  ]);
+
+  expect(contract.optional).toContain('JWT_SIGNING_RETIRED_PUBKEY');
+});
+
 test('it asks the replay service for no secret', () => {
   expect(buildCoreEnvContract('replay')).toStrictEqual({
     optional: ['FIGHTS_AT_ONCE', 'FILE', 'GIT_SHA', 'THREADS'],

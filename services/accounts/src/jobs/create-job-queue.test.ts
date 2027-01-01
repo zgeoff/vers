@@ -1,5 +1,5 @@
 import { expect, expectTypeOf, mock, onTestFinished, test } from 'bun:test';
-import { findTraceContext } from '@vers/service-utils';
+import { findTraceContext, withRootSpan } from '@vers/telemetry-otel/trace';
 import { waitFor } from '@zgeoff/testing';
 import { createFakeClock } from '@zgeoff/testing/clock';
 import invariant from 'tiny-invariant';
@@ -19,6 +19,7 @@ function setupTest() {
   return {
     clock: createFakeClock({ startMs: 1000 }),
     file,
+    runInTrace: withRootSpan,
     schema: z.object({ to: z.string() }),
   };
 }

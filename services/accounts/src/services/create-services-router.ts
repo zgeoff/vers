@@ -20,5 +20,3 @@ export function createServicesRouter(deps: ServiceCallDeps) {
     swapAppCode: os.swapAppCode.handler((call) => swapAppCode(file, call.input, now())),
   };
 }
-
-export type ServicesRouter = ReturnType<typeof createServicesRouter>;

@@ -135,9 +135,9 @@ the reset matches it in constant time. A reset or a change clears the stored tok
 
 ## Service-to-service tokens
 
-Every call to `/rpc` over the private network carries a short-lived JWT signed with an Ed25519
-keypair. The web edge calls accounts at `/services` instead, with
-[the callers' token](../../design/avatar-chain/service-calls.md#checking-the-caller).
+The original game's services answer at `/rpc`. Every call to `/rpc` over the private network carries
+a short-lived JWT signed with an Ed25519 keypair. The accounts service answers only at `/services`,
+under [the callers' token](../../design/avatar-chain/service-calls.md#checking-the-caller).
 
 In a token for `/rpc`, the issuer claim and the key id both name the minting service, the subject
 names the acting user and is omitted for a verified-anonymous call, an optional session claim names
@@ -184,8 +184,6 @@ is signed. These checks keep a browser out of the QA procedures:
 
 - The browser proxy answers a browser call to a QA procedure with 404
   ([service contracts](./service-contracts.md#the-client-side)).
-- At `/rpc`, the accounts service answers `FORBIDDEN` to a token without the `qa:seed` scope, which
-  nothing mints.
 - The accounts service and the game service each take the calls from the web app's key alone, on a
   path that the edge never forwards for a browser.
 

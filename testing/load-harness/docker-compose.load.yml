@@ -83,6 +83,7 @@ services:
     <<: *service-base
     image: ${LOAD_IMAGE_VERS_SERVICE_ACCOUNTS}
     environment:
+      PORT: 3000
       FILE: /tmp/accounts.db
       API_IDENTIFIER: http://localhost:3000/
       EMAIL_FROM: noreply@transactional.versidle.com

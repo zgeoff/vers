@@ -60,7 +60,7 @@ test('it reports current when no watched path changed', () => {
     trigger: { globs: ['apps/bugsink/**'], kind: 'paths' },
   };
 
-  const changes = { affectedPkgs: [], changedPaths: ['services/accounts/src/serve.ts'] };
+  const changes = { affectedPkgs: [], changedPaths: ['services/accounts/src/main.ts'] };
 
   expect(findStaleReason(target, changes)).toBeNull();
 });

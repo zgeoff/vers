@@ -1,5 +1,6 @@
 import type { PendingTransactionData, SecureAction } from '@vers/accounts-contract';
 import type { SQLiteFile } from '@vers/sqlite';
+import type { Clock } from '@zgeoff/std';
 import { queries } from '../../tables/queries';
 import { PENDING_TRANSACTION_TTL } from '../constants';
 import type { EmptyErrorPayload } from '../types';
@@ -20,9 +21,10 @@ interface CreatePendingTransactionOpts {
 
 export function createPendingTransaction(
   file: SQLiteFile,
+  clock: Clock,
   opts: CreatePendingTransactionOpts,
 ): PendingTransactionData {
-  const nowMs = Date.now();
+  const nowMs = clock.now();
 
   const row = file.run((tx) => {
     tx.all(queries.deleteFrom('accounts_pending_transactions').where('expires_at_ms', '<=', nowMs));

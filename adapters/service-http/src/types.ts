@@ -1,5 +1,9 @@
 import type { Clock, Health, PublicKeys, RunningService } from '@vers/caller';
 import type { Engine } from '@vers/sqlite';
+import type { z } from 'zod';
+import type { accountsShape } from './settings/accounts-shape';
+
+export type AccountsSettings = Readonly<z.infer<z.ZodObject<typeof accountsShape>>>;
 
 export interface Settings {
   readonly service: Exclude<Health['service'], 'web'>;
@@ -12,6 +16,7 @@ export interface Settings {
   readonly root: Uint8Array;
   readonly urls: Readonly<Record<string, string>>;
   readonly signingKey?: string;
+  readonly accounts?: AccountsSettings;
 }
 
 export interface Boot {
@@ -24,7 +29,7 @@ export interface Boot {
   readonly clock: Clock & { readonly schedule?: (fire: () => void, delayMs: number) => () => void };
   readonly startWatchdog?: () => () => void;
   readonly hostname?: string;
-  readonly beginStep?: (stage: 'file' | 'loops' | 'link') => void;
+  readonly beginStep?: (stage: 'keys' | 'file' | 'loops' | 'link') => void;
   readonly reportError?: ReportError | undefined;
 
   // aborts as the service is told to stop

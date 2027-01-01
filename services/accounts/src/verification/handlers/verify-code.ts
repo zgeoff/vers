@@ -1,6 +1,7 @@
 import { verifyTOTP } from '@epic-web/totp';
 import type { VerificationData, VerificationType } from '@vers/accounts-contract';
 import type { SQLiteFile } from '@vers/sqlite';
+import type { Clock } from '@zgeoff/std';
 import { queries } from '../../tables/queries';
 import { recordWrongCode } from '../metrics/record-wrong-code';
 import type { EmptyErrorPayload } from '../types';
@@ -23,6 +24,7 @@ interface VerifyCodeOpts {
 
 export async function verifyCode(
   file: SQLiteFile,
+  clock: Clock,
   opts: VerifyCodeOpts,
 ): Promise<VerificationData> {
   const [row] = file.read(
@@ -38,7 +40,7 @@ export async function verifyCode(
     throw opts.errors.INVALID_CODE({ data: {} });
   }
 
-  if (row.expires_at_ms !== null && row.expires_at_ms < Date.now()) {
+  if (row.expires_at_ms !== null && row.expires_at_ms < clock.now()) {
     file.run((tx) => {
       tx.all(queries.deleteFrom('accounts_verifications').where('id', '=', row.id));
     });
@@ -60,7 +62,7 @@ export async function verifyCode(
     throw opts.errors.INVALID_CODE({ data: {} });
   }
 
-  const nowMs = Date.now();
+  const nowMs = clock.now();
   const replayWindowMs = row.period * 2 * 1000;
 
   const change = DELETING_TYPES.has(opts.input.type)

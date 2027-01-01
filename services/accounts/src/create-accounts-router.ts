@@ -26,14 +26,13 @@ export function createAccountsRouter(deps: Readonly<CreateAccountsRouterDeps>) {
     qa: createQARouter({ clock: deps.clock, file: deps.file }),
     session: createSessionRouter({
       apiIdentifier: deps.apiIdentifier,
+      clock: deps.clock,
       file: deps.file,
       keyID: deps.keyID,
       signingKey: deps.signingKey,
       signingKeySet: deps.signingKeySet,
     }),
     user: createUserRouter({ clock: deps.clock, file: deps.file }),
-    verification: createVerificationRouter({ file: deps.file }),
+    verification: createVerificationRouter({ clock: deps.clock, file: deps.file }),
   };
 }
-
-export type AccountsRouter = ReturnType<typeof createAccountsRouter>;

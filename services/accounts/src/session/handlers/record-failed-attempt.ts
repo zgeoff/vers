@@ -1,4 +1,5 @@
 import type { SQLiteFile } from '@vers/sqlite';
+import type { Clock } from '@zgeoff/std';
 import { queries } from '../../tables/queries';
 import { MAX_TRANSACTION_ATTEMPTS } from '../constants';
 import { recordFailedAttempt as recordFailedAttemptMetric } from '../metrics/record-failed-attempt';
@@ -13,6 +14,7 @@ interface RecordFailedAttemptOpts {
 
 export function recordFailedAttempt(
   file: SQLiteFile,
+  clock: Clock,
   opts: RecordFailedAttemptOpts,
 ): { attemptsRemaining: number } {
   recordFailedAttemptMetric();
@@ -23,7 +25,7 @@ export function recordFailedAttempt(
         .selectFrom('accounts_pending_transactions')
         .select('attempts')
         .where('id', '=', opts.input.id)
-        .where('expires_at_ms', '>', Date.now()),
+        .where('expires_at_ms', '>', clock.now()),
     );
 
     if (row === undefined) {

@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { SQLiteFile } from '@vers/sqlite';
+import type { Clock } from '@zgeoff/std';
 import { queries } from '../../tables/queries';
 import type { EmptyErrorPayload } from '../types';
 
@@ -15,11 +16,12 @@ interface CreatePasswordResetTokenOpts {
 
 export function createPasswordResetToken(
   file: SQLiteFile,
+  clock: Clock,
   opts: CreatePasswordResetTokenOpts,
 ): { resetToken: string } {
   const resetToken = randomBytes(32).toString('hex');
   const passwordResetToken = createHash('sha256').update(resetToken).digest('hex');
-  const nowMs = Date.now();
+  const nowMs = clock.now();
 
   return file.run((tx) => {
     const [user] = tx.all(

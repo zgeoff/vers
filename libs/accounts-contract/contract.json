@@ -2136,19 +2136,6 @@
               }
             }
           },
-          "403": {
-            "description": "Only a service token with the QA seeding scope may touch a QA user",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "oneOf": [
-                    { "$ref": "#/components/schemas/Forbidden" },
-                    { "$ref": "#/components/schemas/UndefinedError" }
-                  ]
-                }
-              }
-            }
-          },
           "409": {
             "description": "A user with that email or username already exists",
             "content": {
@@ -2201,19 +2188,6 @@
                 }
               }
             }
-          },
-          "403": {
-            "description": "Only a service token with the QA seeding scope may touch a QA user",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "oneOf": [
-                    { "$ref": "#/components/schemas/Forbidden" },
-                    { "$ref": "#/components/schemas/UndefinedError" }
-                  ]
-                }
-              }
-            }
           }
         }
       },
@@ -2253,19 +2227,6 @@
                 }
               }
             }
-          },
-          "403": {
-            "description": "Only a service token with the QA seeding scope may touch a QA user",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "oneOf": [
-                    { "$ref": "#/components/schemas/Forbidden" },
-                    { "$ref": "#/components/schemas/UndefinedError" }
-                  ]
-                }
-              }
-            }
           }
         }
       }
@@ -2281,19 +2242,6 @@
           "200": {
             "description": "OK",
             "content": { "application/json": { "schema": { "type": "boolean" } } }
-          },
-          "403": {
-            "description": "Only a service token with the QA seeding scope may touch a QA user",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "oneOf": [
-                    { "$ref": "#/components/schemas/Forbidden" },
-                    { "$ref": "#/components/schemas/UndefinedError" }
-                  ]
-                }
-              }
-            }
           }
         }
       }

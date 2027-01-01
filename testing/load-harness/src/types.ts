@@ -9,14 +9,13 @@ import type {
 import type { DB } from '@vers/db';
 import type { EncounterContent } from '@vers/game-utils';
 import type { ActivityFailureAction } from '@vers/idle-core';
-import type { CryptoKey } from 'jose';
 import type { Kysely } from 'kysely';
 
 export interface LoadStack {
   readonly appURL: string;
   readonly containerPrefix: string;
   readonly db: Kysely<DB>;
-  readonly privateKey: CryptoKey;
+  readonly webSigningKey: string;
   readonly readContainerStats: () => Promise<string>;
   readonly readCPULimits: () => Promise<Record<string, number>>;
   readonly readExits: (startedAt: Date) => Promise<Array<ContainerExit>>;

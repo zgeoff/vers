@@ -1,7 +1,5 @@
 import { expect, test } from 'bun:test';
-import type { AccountsContract } from '@vers/accounts-contract';
-import { createAnonymousViewer } from '@vers/service-test-utils/bun';
-import { buildRPCTestClient } from '@vers/test-utils';
+import { systemClock } from '@zgeoff/std';
 import invariant from 'tiny-invariant';
 import { createSession } from '../../session/handlers/create-session';
 import { readSessions } from '../../session/handlers/read-sessions';
@@ -19,9 +17,8 @@ test('it accepts the plaintext token whose hash is stored', async () => {
   await using ctx = await setupTest();
 
   const created = await seedUser(ctx, { resetToken: 'plaintext-token' });
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient().user;
 
   const result = await client.resetPassword({
     id: created.user.id,
@@ -46,9 +43,7 @@ test("it deletes all of the user's sessions when the password is reset", async (
   seedSession(ctx, { userID: created.user.id });
   seedSession(ctx, { userID: created.user.id });
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient().user;
 
   await client.resetPassword({
     id: created.user.id,
@@ -72,9 +67,7 @@ test('it leaves no session from a sign-in that checked the old password just bef
     resetToken: 'plaintext-token',
   });
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token });
+  const client = ctx.createClient();
 
   const verified = await client.user.verifyPassword({
     email: created.user.email,
@@ -110,7 +103,7 @@ test('it deletes a session from a sign-in that lands while the new password is b
 
   const created = await seedUser(ctx, { resetToken: 'plaintext-token' });
 
-  const reset = resetPassword(ctx.file, {
+  const reset = resetPassword(ctx.file, systemClock, {
     errors: {
       INVALID_RESET_TOKEN: () => new Error('invalid reset token'),
       NOT_FOUND: () => new Error('not found'),
@@ -119,7 +112,7 @@ test('it deletes a session from a sign-in that lands while the new password is b
     input: { id: created.user.id, password: 'newpassword123', resetToken: 'plaintext-token' },
   });
 
-  createSession(ctx.file, {
+  createSession(ctx.file, systemClock, {
     errors: { PASSWORD_CHANGED: () => new Error('the sign-in lands before the reset') },
     input: {
       ipAddress: '127.0.0.1',
@@ -142,9 +135,8 @@ test('it rejects a password that fails the password policy', async () => {
   await using ctx = await setupTest();
 
   const created = await seedUser(ctx, { resetToken: 'plaintext-token' });
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient().user;
 
   await expect(
     client.resetPassword({
@@ -158,9 +150,7 @@ test('it rejects a password that fails the password policy', async () => {
 test('it throws NOT_FOUND when the user does not exist', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient().user;
 
   await expect(
     client.resetPassword({
@@ -175,9 +165,8 @@ test('it rejects a wrong token with INVALID_RESET_TOKEN', async () => {
   await using ctx = await setupTest();
 
   const created = await seedUser(ctx, { resetToken: 'plaintext-token' });
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient().user;
 
   await expect(
     client.resetPassword({
@@ -192,9 +181,8 @@ test('it rejects a request when no reset token has been requested', async () => 
   await using ctx = await setupTest();
 
   const created = await seedUser(ctx);
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient().user;
 
   await expect(
     client.resetPassword({
@@ -213,9 +201,7 @@ test('it rejects an expired reset token with RESET_TOKEN_EXPIRED', async () => {
     resetToken: 'plaintext-token',
   });
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient().user;
 
   await expect(
     client.resetPassword({

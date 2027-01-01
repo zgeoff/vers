@@ -1,7 +1,4 @@
 import { expect, test } from 'bun:test';
-import type { AccountsContract } from '@vers/accounts-contract';
-import { createAnonymousViewer } from '@vers/service-test-utils/bun';
-import { buildRPCTestClient } from '@vers/test-utils';
 import { createTestAccounts } from '../../test-utils/create-test-accounts';
 import { readStoredUser } from '../../test-utils/read-stored-user';
 import { readStoredVerifications } from '../../test-utils/read-stored-verifications';
@@ -18,7 +15,7 @@ test('it updates the acting user email', async () => {
 
   const viewer = await seedViewer(ctx);
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient(viewer.player).user;
 
   const result = await client.updateEmail({ email: 'updated@test.com' });
 
@@ -36,7 +33,7 @@ test('it repoints an in-progress 2fa verification to the new email', async () =>
     type: '2fa',
   });
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient(viewer.player).user;
 
   await client.updateEmail({ email: 'updated@test.com' });
 
@@ -55,7 +52,7 @@ test('it repoints an in-progress 2fa-setup verification to the new email', async
     type: '2fa-setup',
   });
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient(viewer.player).user;
 
   await client.updateEmail({ email: 'updated@test.com' });
 
@@ -71,7 +68,7 @@ test('it throws NOT_FOUND when the acting user no longer exists', async () => {
 
   seedRemovedUser(ctx, viewer.user.id);
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient(viewer.player).user;
 
   await expect(client.updateEmail({ email: 'updated@test.com' })).rejects.toMatchObject({
     code: 'NOT_FOUND',
@@ -85,7 +82,7 @@ test('it throws CONFLICT with field email when the email is taken', async () => 
 
   const viewer = await seedViewer(ctx);
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient(viewer.player).user;
 
   await expect(client.updateEmail({ email: 'taken@test.com' })).rejects.toMatchObject({
     code: 'CONFLICT',
@@ -96,9 +93,7 @@ test('it throws CONFLICT with field email when the email is taken', async () => 
 test('it rejects an anonymous acting user with UNAUTHORIZED', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = ctx.createClient().user;
 
   await expect(client.updateEmail({ email: 'anonymous@test.com' })).rejects.toMatchObject({
     code: 'UNAUTHORIZED',
