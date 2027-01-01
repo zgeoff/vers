@@ -6,7 +6,7 @@ import type { World } from './start-world';
 
 type PlayedWorld = Pick<
   World,
-  'accountID' | 'delayed' | 'id' | 'passTime' | 'recover' | 'signIns' | 'signedAway'
+  'accountID' | 'delayed' | 'id' | 'isCalling' | 'passTime' | 'recover' | 'signIns' | 'signedAway'
 >;
 
 const coreSchema = z.object({ xp: z.number() });
@@ -18,6 +18,7 @@ const SIGN_IN_TRIES = 64;
 export function createDevicePlayer(world: PlayedWorld, seat: PlayerDevice) {
   let device: Device | undefined;
   let isSigningIn = false;
+  let opening: Promise<void> | undefined;
   const readAccount = () => seat.store.readAccount(world.accountID);
 
   const choose = async (active: Device) => {
@@ -32,7 +33,7 @@ export function createDevicePlayer(world: PlayedWorld, seat: PlayerDevice) {
     const chosen = await active.chooseAvatar(world.id);
 
     // only a first opening needs an answer, and a tab can die or lose the account while it chooses
-    if (chosen.kind !== 'chosen' && isSaved && !seat.killed()) {
+    if (chosen.kind !== 'chosen' && isSaved && seat.isOpen() && !seat.killed()) {
       const left = await readAccount();
 
       assert.equal(left, undefined, JSON.stringify(chosen));
@@ -41,6 +42,8 @@ export function createDevicePlayer(world: PlayedWorld, seat: PlayerDevice) {
 
   const close = async () => {
     await seat.close();
+
+    await opening;
 
     device = undefined;
   };
@@ -62,14 +65,25 @@ export function createDevicePlayer(world: PlayedWorld, seat: PlayerDevice) {
     }
   };
 
+  const openSeat = async () => {
+    device ??= await seat.open();
+
+    await choose(device);
+  };
+
+  // a later step can open the tab again while the first opening waits for a held reply
   const open = async () => {
     if (!seat.isSignedIn()) {
       return;
     }
 
-    device ??= await seat.open();
+    opening ??= openSeat();
 
-    await choose(device);
+    try {
+      await opening;
+    } finally {
+      opening = undefined;
+    }
   };
 
   const readStage = async () => {
@@ -89,8 +103,8 @@ export function createDevicePlayer(world: PlayedWorld, seat: PlayerDevice) {
   const passRetry = async () => {
     await world.recover();
 
-    if (world.delayed()) {
-      // the held reply may be this sign-in's own, so time waits with it
+    if (world.delayed() || world.isCalling()) {
+      // the held reply may be this sign-in's own, and time that jumps past a running call ends it
       await Bun.sleep(5);
     } else {
       await world.passTime(1000);

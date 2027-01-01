@@ -5,5 +5,5 @@ export interface Peer {
   readonly origin: string;
   readonly send: (request: Request) => Promise<Response>;
   readonly createToken: (use: TokenUse) => Promise<string>;
-  readonly clock: Pick<Clock, 'schedule'>;
+  readonly clock: Pick<Clock, 'now' | 'schedule'>;
 }

@@ -13,6 +13,7 @@ export async function readAnswer<Value>(
   let interrupted = false;
   let isLate = false;
   let status: number | null = null;
+  const sentAtMs = peer.clock.now();
 
   const answer = await run({
     url: `${peer.origin}/players`,
@@ -43,7 +44,10 @@ export async function readAnswer<Value>(
 
   const message = `the call got ${answer.kind}`;
 
-  if (isLate) {
+  // simulated time can jump past a call on its way, and the game then finds its session check too old
+  const isStale = status === 503 && !interrupted && peer.clock.now() !== sentAtMs;
+
+  if (isLate || isStale) {
     throw new LateCallError(message);
   }
 

@@ -384,6 +384,7 @@ export function createPlayerDevice(name: DeviceName, parts: Parts) {
         remaining = saves;
       }
     },
+    isOpen: () => tab !== undefined,
     killed: () => tab?.controller.signal.aborted === true,
 
     // the device stopped by itself, as it does when it is signed out

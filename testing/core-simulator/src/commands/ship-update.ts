@@ -3,10 +3,17 @@ import { createHash } from 'node:crypto';
 import { createFakeRulesFiles } from '@vers/rules-file/fake';
 import { buildChains, buildGoldContent, playChains } from '@vers/rules/fixtures';
 import type { World } from '../../start-world';
+import { readStable } from '../observations/read-stable';
 
 type UpdatedWorld = Pick<
   World,
-  'callGame' | 'readContentStore' | 'releaseContent' | 'releaseRules'
+  | 'callGame'
+  | 'isCalling'
+  | 'passTime'
+  | 'readContentStore'
+  | 'recover'
+  | 'releaseContent'
+  | 'releaseRules'
 >;
 
 // Makes new content or a new rules file live, as a release does while players are out there.
@@ -22,11 +29,11 @@ export async function shipUpdate(world: UpdatedWorld, part: 'content' | 'rules')
     : ({ kind: 'refused', reason: answer } as const);
 }
 
-// a fight has one more wave after each version, and goes back to one after three
+// each version has another number of waves than the one before it, from one to three
 async function shipContent(world: UpdatedWorld, number: number) {
   const content = buildGoldContent();
   const encounter = content.encounter;
-  const waves = (number % 3) + 1;
+  const waves = ((number + 1) % 3) + 1;
   const tuning = { ...encounter.tuning, waveCountMin: waves, waveCountMax: waves };
 
   await world.releaseContent({ ...content, encounter: { ...encounter, tuning } });
@@ -43,7 +50,10 @@ interface Live {
 
 // the same rules in a file of its own, which every device then has to fetch
 async function shipRules(world: UpdatedWorld, live: Live) {
-  const file = await world.callGame((game) => game.readRulesFile({ fileHash: live.fileHash }));
+  const file = await readStable(
+    () => world.callGame((game) => game.readRulesFile({ fileHash: live.fileHash })),
+    world.recover,
+  );
 
   const source = `${file.source}\n// released after version ${live.number}\n`;
   const hash = createHash('sha256').update(source).digest('hex');
@@ -65,5 +75,22 @@ async function shipRules(world: UpdatedWorld, live: Live) {
 
   const answer = await world.releaseRules({ hash, source, results });
 
-  return answer.kind;
+  return answer.kind === 'not-checked' ? waitForRetry(world, live.number) : answer.kind;
+}
+
+// a replay service that is busy with a fight takes the file at one of the game's own retries
+async function waitForRetry(world: UpdatedWorld, number: number) {
+  for (let tries = 0; tries < 50; tries++) {
+    await world.recover();
+
+    await (world.isCalling() ? Bun.sleep(5) : world.passTime(1000));
+
+    const live = await world.readContentStore().readLive();
+
+    if (live.number !== number) {
+      return 'added';
+    }
+  }
+
+  return 'not-checked';
 }

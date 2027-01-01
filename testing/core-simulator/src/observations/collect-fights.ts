@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import type { SavedCommit } from '../types';
 
+interface SavedLinks extends Pick<SavedCommit, 'device'> {
+  readonly write: Pick<SavedCommit['write'], 'links'>;
+}
+
 // the avatar as it was after an entry, whichever device saved it
 interface Reached {
   readonly xp: number;
@@ -35,7 +39,7 @@ const coreSchema = z.object({ xp: z.number() });
 
 // What each saved fight should pay, from the entry before it on its own chain. Two devices can each save a
 // fight after the same entry, and only one of them lands.
-export function collectFights(commits: ReadonlyArray<SavedCommit>) {
+export function collectFights(commits: ReadonlyArray<SavedLinks>) {
   const reached = new Map<string, Reached>();
   const opened = new Map<string, SavedFight>();
 
