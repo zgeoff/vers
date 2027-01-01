@@ -12,7 +12,7 @@ import type { Engine, FileShape } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
 import { statNames } from '@vers/stats/names';
 import { startTestSigner } from '@vers/test-signer';
-import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
+import { createKeys } from '@vers/test-signer/create-keys';
 import { observeLedger } from './observe-ledger';
 import { readThroughRestart } from './src/calls/read-through-restart';
 import type { createClock } from './src/create-clock';
@@ -70,32 +70,28 @@ export async function startServices(
   let advanceRetry: (() => boolean) | undefined;
   const account = network.endpoint('signer');
 
-  const keys = await generateKeyPair('Ed25519', { extractable: true });
-  const pub = await exportSPKI(keys.publicKey);
+  const gameKeys = await createKeys();
 
   const signer = await startTestSigner({
     clock,
     listen: account.listen,
     port: 0,
-    gameKeys: [pub],
+    gameKeys: [gameKeys.publicKey],
   });
 
   running.push(signer);
 
-  const features = await generateKeyPair('Ed25519', { extractable: true });
-  const featureKey = await exportPKCS8(features.privateKey);
-  const operator = await generateKeyPair('Ed25519', { extractable: true });
-  const operatorKey = await exportPKCS8(operator.privateKey);
-  const releaser = await generateKeyPair('Ed25519', { extractable: true });
-  const releaseKey = await exportPKCS8(releaser.privateKey);
+  const featureKeys = await createKeys();
+  const operatorKeys = await createKeys();
+  const releaseKeys = await createKeys();
 
   const faults: Array<string> = [];
 
   const services = {
-    game: [pub],
-    features: [await exportSPKI(features.publicKey)],
-    operator: [await exportSPKI(operator.publicKey)],
-    release: [await exportSPKI(releaser.publicKey)],
+    game: [gameKeys.publicKey],
+    features: [featureKeys.publicKey],
+    operator: [operatorKeys.publicKey],
+    release: [releaseKeys.publicKey],
     web: [],
   };
 
@@ -106,7 +102,7 @@ export async function startServices(
     threads: controls.fightsAtOnce ?? 1,
     fightsAtOnce: controls.fightsAtOnce ?? 1,
     root: new Uint8Array(32).fill(9),
-    signingKey: await exportPKCS8(keys.privateKey),
+    signingKey: gameKeys.privateKey,
     publicKeys: { services, ...signer.publicKeys },
   };
 
@@ -199,7 +195,7 @@ export async function startServices(
       ...base,
       service,
       urls,
-      signingKey: service === 'features' ? featureKey : base.signingKey,
+      signingKey: service === 'features' ? featureKeys.privateKey : base.signingKey,
     });
 
     // what the service sends its own calls with
@@ -477,7 +473,7 @@ export async function startServices(
     {
       from: 'features',
       origin: GAME_URL,
-      privateKey: featureKey,
+      privateKey: featureKeys.privateKey,
       clock,
       send: network.send,
       readTrace: () => {},
@@ -501,7 +497,7 @@ export async function startServices(
   // the running game's own calls, or an operator's when the game is a process
   const readContentStore = () => {
     if (home) {
-      const store = openTools('operator', operatorKey).content;
+      const store = openTools('operator', operatorKeys.privateKey).content;
 
       return {
         ...store,
@@ -552,7 +548,11 @@ export async function startServices(
 
         assert.ok(answer.kind === 'found');
 
-        return openTools('release', releaseKey).addVersion(live.number, rulesFile, answer.content);
+        return openTools('release', releaseKeys.privateKey).addVersion(
+          live.number,
+          rulesFile,
+          answer.content,
+        );
       }
 
       assert.ok(game && isRunningGame(game));
@@ -586,7 +586,7 @@ export async function startServices(
     holds: createHoldsClient({
       from: 'operator',
       origin: GAME_URL,
-      privateKey: operatorKey,
+      privateKey: operatorKeys.privateKey,
       clock,
       send: network.send,
       readTrace: () => {},
