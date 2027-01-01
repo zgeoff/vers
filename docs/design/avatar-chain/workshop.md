@@ -383,16 +383,16 @@ None of this needs a release or a code change. A pulled file's `contentVersion` 
 that is live, even when `--content-version` gave it an older one's numbers. A publish can therefore
 undo a change, and never overwrites one that the file's author didn't see.
 
-1. Run `bun workshop content pull > content.json`. Git ignores that file. Copy it first if it holds
-   changes you want, because this replaces it.
+1. If `content.json` holds changes that you want, copy it, because the next command replaces it. Run
+   `bun workshop content pull > content.json`. Git ignores that file.
 2. Change the number in the file, such as an enemy's life, and try it with the fight commands.
 3. Run `bun workshop content check --content-file content.json`. Within 10 seconds, it prints each
    pool's figures beside the live ones, every failure, and whether its rules are live.
 4. Run `bun workshop content publish --content-file content.json`. The command checks the file on
    what players have, makes it live under the next version number and prints the number.
 5. Reload the game, wait for the map to refresh, and start a fight. Each start uses the newest
-   content that the device has, and the status line shows the number that the publish printed, such
-   as "Content 8". When it shows the older one, stop that fight and start another.
+   version that the device can start with, and the status line shows the number that the publish
+   printed, such as "Content 8". When it shows the older one, stop that fight and start another.
 
 Editing the starting content in the repo changes only a game that starts empty. The live game
 changes when you publish.

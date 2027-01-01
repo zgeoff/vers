@@ -1,7 +1,7 @@
 # Wipe saved avatars
 
-Every avatar is disposable, and a wipe deletes them all. Accounts stay as they are in
-[`accounts.db`](./accounts.md#one-service).
+Every avatar is disposable. A wipe clears each one's progress, items and history, and keeps its
+name. Accounts stay as they are in [`accounts.db`](./accounts.md#one-service).
 
 ## Wiping saved avatars
 

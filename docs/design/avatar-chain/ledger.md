@@ -434,9 +434,6 @@ and balance rows.
 | One gold                            | 373             | 0.20                                |
 | One gold and a sword with one affix | 733             | 0.39                                |
 
-If batches ever take more than 10 GB per year, archive old batch rows in a separate file. Keep their
-keys in `game.db` permanently so a retry can never pay twice.
-
 ## Accepted risks
 
 - **A copy of a refused batch can arrive late and succeed,** until its yes runs out. The player

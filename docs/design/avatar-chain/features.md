@@ -55,7 +55,7 @@ export const contract = {
 | `refused`, such as `held`         | The [ledger's refusal](./ledger.md#what-the-ledger-answers) | Shows the shared sentence for that refusal |
 | `refused` with `over-daily-limit` | The shop has paid out its gold for the day                  | Says that it buys again after midnight UTC |
 | `not-wanted`                      | No such item, or a class that the shop has no price for     | Drops the item from the list               |
-| `unknown`                         | No reply came. The kit adds this to every call              | Sends the same call again                  |
+| `unknown`                         | Nobody knows yet if it went through. Any call can say this  | Sends the same call again                  |
 
 ### Its rules
 
@@ -124,20 +124,16 @@ function buildSale(avatarID: AvatarID, itemID: ItemID, price: number): Ask {
 - Keep the first confirmation price per avatar and item across tabs and price changes. Retry with
   the same yes. The ledger rechecks refusals and returns the recorded answer for a completed sale.
 
-A restore can leave `game.db` with a completed sale whose offer is missing from an older
-`features.db`. The shop may then ask for a yes again. The item's ID is the batch's key, so the
-ledger gives the recorded answer, or `key-used` when the price has changed. It pays nothing twice,
-and the page reads the player's goods again.
+The shop looks for a finished sale before it reads the offer. A sale that went through therefore
+answers `done` again, even when a restore has lost its offer.
 
 ### Its screen
 
 - Save the first offer before asking for consent. If the player cancels, keep the saved price and
   request no signature. If a reply is lost, retry on the
   [shared schedule](#asking-for-a-yes-and-the-screens-side).
-- When a reply is lost, or the page reloads, call `sell` with the same item ID and a null yes. The
-  saved price rebuilds the same batch, and the
-  [ledger checks the key before consent](./ledger.md#constraints), so a sale that went through
-  answers `done` again. One that didn't asks for a yes.
+- When a reply is lost, or the page reloads, call `sell` with the same item ID and a null yes. A
+  sale that went through answers `done` again. One that didn't asks for a yes at the saved price.
 - On `done`, read the player's goods again. Never infer a sale from a missing item.
 
 ```ts
@@ -211,8 +207,9 @@ handler's changes to them together with its place in the reports.
 
 - A market lists its open listings from its holds, and keeps each one's economy with it. When a
   listing sells or runs out, the seller reads what happened the next time they open the market.
-- An avatar is in one guild. An invitation waits on its Guild screen, and each member sees the list
-  of members and who leads. A guild checks that the player may act and changes the members in one
+- An avatar is in one guild. A player invites an avatar by name, and the kit finds the avatar with
+  that name. The invitation waits on that avatar's Guild screen, and each member sees the list of
+  members and who leads. A guild checks that the player may act and changes the members in one
   `update`.
 
 ### Work at a set time
@@ -383,21 +380,17 @@ interface FeatureScreen {
 
 ## Remove a feature
 
-1. Run `bun run walls --delete <name>` on your working copy. It deletes the feature's module,
-   contract, screen and tests, and any module that joins it to another. It takes the packages out of
-   the manifests, refreshes the lockfile and writes the generated lists again. The name moves to
-   `retired` beside `faucets`.
-2. Edit the content lines that the command lists.
-
-An effect comes out in the same way.
+1. Delete the feature's module, contract, screen, tests and content. Remove any module that joins it
+   to another.
+2. Remove the deleted packages from the manifests that register them. Refresh the lockfile with
+   `bun install`.
+3. Run `bun run walls --write`. Check that the feature and its screens disappear from the active
+   lists. The name moves to `retired` beside `faucets`.
 
 At startup and hourly, the kit opens each retired name's ledger to list and release its holds. Use a
 stable cleanup key per hold. On failure, resume from the open holds next pass. After the last
 release, delete that feature's rows and cursor together. Keep reports until all remaining readers
-pass them.
-
-A replacement can keep the name of the feature that it replaces. Clear the old feature's rows in the
-same change, so that the new one inherits none.
+pass them. Never reuse retired names.
 
 The kit releases a deleted owner's holds every hour. When the ledger returns `hold-ended`, remove
 the feature's row. A feature that holds items also releases each hold whose terms

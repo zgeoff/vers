@@ -158,10 +158,11 @@ CREATE TABLE feature_cursors (reader TEXT PRIMARY KEY, position INTEGER NOT NULL
 - A wipe empties these tables on both sides in one release.
 
 Reports are apart from the product events that analytics reads. In a product event, `activityID` is
-the ID of the entry that opened the stage.
+the ID of the entry that opened the stage. The game client hands each event to its host through one
+port, an adapter sends it on, and a lib owns the list of events.
 
-**Metrics and alerts:** gauge how many reports each feature is behind and the age of the oldest one.
-Count each throw by feature.
+**Metrics:** gauge how many reports each feature is behind and the age of the oldest one. Count each
+throw by feature.
 
 ## Tests
 

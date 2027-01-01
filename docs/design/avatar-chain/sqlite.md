@@ -231,7 +231,9 @@ player may have withdrawn since the copy was made:
 | `accounts.db` | [Ends every session, code and unsent email](./accounts.md#constraints)                                                                                                               |
 | `features.db` | Nothing                                                                                                                                                                              |
 
-The files on a device have none, because loading a save isn't a restore.
+When the restored `game.db` lacks the newest rules version, run the release again to add it.
+
+The files on a device have no `onRestore`, because loading a save isn't a restore.
 
 ## Tests
 

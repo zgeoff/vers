@@ -104,5 +104,6 @@ Run the contract tests for the [disk adapter and fake](#load-a-version-from-disk
 3. Record the cold build time separately from replay. Keep the two-minute test budget. If a runtime
    is unavailable or the checks exceed the budget, report the missing proof and hold the merge.
 
-Check that CI starts the compiled replay service at its normal entry point on every pull request and
-release. Verify the [chain, mismatch and retry cases](../design/avatar-chain/proving.md#tests).
+Check that `checks-web` starts the compiled replay service at its normal entry point, and verify the
+[chain, mismatch and retry cases](../design/avatar-chain/proving.md#tests). The `replay-deadlines`
+job runs on `main` and every night, and never on a pull request.

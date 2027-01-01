@@ -95,7 +95,7 @@
           ],
           "testing": ["testing/**"],
           "tooling": ["scripts/**", "infra/**", "*.ts"],
-          // The original game. Delete this zone with it.
+          // The original game, under its first layout.
           "old": [
             "contracts/**",
             "libs/{core,data,game,service,testing}/**",

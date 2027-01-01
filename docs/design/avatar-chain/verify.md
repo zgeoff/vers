@@ -1,11 +1,13 @@
 # Break the core with `bun verify`
 
 An agent uses the core as a player would, and tries to lose something, from the day that a device
-first plays a fight and is paid for it. `bun verify` has two targets for that:
+first plays a fight and is paid for it. `bun verify` has these targets:
 
 | Target      | What it drives                                                                  |
 | ----------- | ------------------------------------------------------------------------------- |
 | `simulator` | The five services, or a completely offline game, in one process with no browser |
+| `local`     | `/play` on your computer, with the web server and the five services             |
+| `live`      | `/play` on the live site, signed in to a lasting test account                   |
 | `workshop`  | [The workshop's CLI](./workshop.md)                                             |
 
 Turn whatever an agent breaks into a test, by
@@ -73,8 +75,8 @@ bun verify simulator blast --minutes 5
   the simulator into the web app.
 - Leave driver configuration unset on `simulator` so browser, database and game commands refuse.
   Accept simulator commands only on `simulator`.
-- Add one feature map to the `verify` skill for each part that lands, such as playing with no
-  connection. Include only how to reach the part in its map.
+- Keep one feature map in the `verify` skill for each part, such as playing with no connection.
+  Include only how to reach the part in its map.
 
 ## Contracts
 

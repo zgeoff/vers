@@ -172,7 +172,7 @@ Play the valid cases online and completely offline.
 
 ## Decisions
 
-- **Gear counts in every fight.** It is what the original's history could never hold.
+- **Gear counts in every fight.**
 - **Two slots and two skills are enough to prove it.** The owner designs the real ones.
 
 ## Designer's calls and assumptions

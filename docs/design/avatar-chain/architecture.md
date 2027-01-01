@@ -352,7 +352,7 @@ differently, and nothing else changes.
 - **A quest can count a fight from just before it was taken,** when the server hadn't stored that
   fight yet. The fight was real.
 - **An iPhone may clear a save or freeze play.** Play that was sent is safe, and the page asks to
-  keep storage. Nobody has tried one.
+  keep storage.
 
 ## Builder decides
 

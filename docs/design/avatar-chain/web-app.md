@@ -194,8 +194,8 @@ Show the progress, the drops and the kills of the time away, once.
 
 - **Build `/play` separately.** TanStack Start's SPA mode prerenders one shell for the whole app,
   and `ssr: false` still renders the shell on the server with a fresh security code.
-- **Assumes that the new build can finish the old fight.** The first test proves it before the rest
-  is built. If it can't, the old build has to finish the fight before the new one opens.
+- **Assumes that the new build can finish the old fight.** The first test proves it. If it can't,
+  the old build has to finish the fight before the new one opens.
 - **Assumes that the worker's policy lets it load a rules file.** If a browser blocks it, serve the
   file from the saved set.
 
