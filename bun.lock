@@ -377,18 +377,17 @@
       "name": "@vers/offline",
       "dependencies": {
         "@logtape/logtape": "catalog:",
-        "@vers/feature": "workspace:*",
         "@vers/game-client": "workspace:*",
         "@vers/link-worker": "workspace:*",
         "@vers/local-game": "workspace:*",
         "@vers/play": "workspace:*",
-        "@vers/shop": "workspace:*",
-        "@vers/sqlite": "workspace:*",
         "@vers/sqlite-browser": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
+        "@vers/feature": "workspace:*",
+        "@vers/sqlite": "workspace:*",
         "@vers/sqlite-test": "workspace:*",
         "typescript": "catalog:",
       },
@@ -1563,8 +1562,10 @@
       "name": "@vers/local-game",
       "dependencies": {
         "@vers/caller": "workspace:*",
+        "@vers/feature": "workspace:*",
         "@vers/play": "workspace:*",
         "@vers/rolls": "workspace:*",
+        "@vers/shop": "workspace:*",
         "@vers/sqlite": "workspace:*",
       },
       "devDependencies": {

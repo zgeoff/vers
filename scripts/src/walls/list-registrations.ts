@@ -15,7 +15,7 @@ export function listRegistrations(data: Registered): Record<string, Array<string
   return {
     'modules/rules/package.json': names(['effect']).map((name) => getEffectPackage(name)),
     'services/features/package.json': names(['solo', 'online']).map((name) => `@vers/${name}`),
-    'apps/offline/package.json': names(['solo']).map((name) => `@vers/${name}`),
+    'modules/local-game/package.json': names(['solo']).map((name) => `@vers/${name}`),
     'modules/game-client/package.json': data.screens
       .map((name) => `@vers/${name}-contract`)
       .filter((name) => data.packages.has(name)),

@@ -19,7 +19,13 @@ function setupTest() {
   };
 
   const walls = {
-    core: ['modules/play', 'modules/feature', 'modules/rules', 'modules/stats'],
+    core: [
+      'modules/play',
+      'modules/feature',
+      'modules/local-game',
+      'modules/rules',
+      'modules/stats',
+    ],
     old: [],
     names: {},
   };
@@ -53,7 +59,6 @@ function setupTest() {
 
   for (const folder of [
     'modules/feature/src/registration',
-    'apps/offline/src',
     'modules/game-client/src',
     'modules/fight/src/encounters/siege',
     'services/features/src',
@@ -128,7 +133,6 @@ test('it lets a new feature take the name of a removed one, and counts the remov
   const removed = read();
 
   ctx.write('services/features/package.json', '{"name":"@vers/features"}');
-  ctx.write('apps/offline/package.json', '{"name":"@vers/offline"}');
   ctx.write('modules/stall/package.json', '{"name":"@vers/stall"}');
 
   ctx.write(
@@ -190,7 +194,6 @@ test('it refuses a core file that names a feature in a string', async () => {
   );
 
   ctx.write('services/features/package.json', '{"name":"@vers/features"}');
-  ctx.write('apps/offline/package.json', '{"name":"@vers/offline"}');
   ctx.write('libs/stall-contract/src/contract.ts', 'export const contract = {};');
   ctx.write('modules/play/src/pay.ts', "export const isPaid = (name: string) => name === 'stall';");
 

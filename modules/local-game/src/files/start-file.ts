@@ -1,9 +1,6 @@
 import { openFile } from '@vers/sqlite';
-import type { Engine, FileShape } from '@vers/sqlite';
-
-interface Files {
-  readonly open: (name: string) => Engine;
-}
+import type { FileShape } from '@vers/sqlite';
+import type { Files } from '../types';
 
 export function startFile(files: Files, shape: FileShape) {
   const opened = openFile(files.open(shape.name), shape);

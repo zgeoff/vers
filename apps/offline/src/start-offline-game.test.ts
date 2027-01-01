@@ -13,10 +13,10 @@ import {
   openGamePeer,
   systemClock,
 } from '@vers/link-worker';
+import { soloFeatures } from '@vers/local-game/feature-list';
 import type { CallsToGame, PlayerCalls } from '@vers/play/contract';
+import { openFile } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-test/bun';
-import { soloFeatures } from './features.generated';
-import { startFile } from './files/start-file';
 import { startOfflineFeatures } from './start-offline-features';
 import { startOfflineGame } from './start-offline-game';
 
@@ -71,13 +71,17 @@ function setupTest() {
       startProbe: async () => {
         const peer = await openGamePeer(peers.port2);
 
+        const opened = openFile(files.open(featuresShape.name), featuresShape);
+
+        assert.ok(opened.kind === 'opened');
+
         return startFeatures({
           link: createFeaturesLink({
             pagePort: featuresPage.port2,
             accountID: peer.accountID,
             release: 'build-1',
           }),
-          file: startFile(files, featuresShape),
+          file: opened.file,
           game: createGameCalls<CallsToGame>(peer, {
             openLedger: true,
             openAvatarLedger: true,

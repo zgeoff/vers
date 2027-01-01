@@ -65,10 +65,10 @@ export const soloFeatures = [listFeature('stall', createStall)] as const;
 
   const sources = await Promise.all([
     readList('services/features/src/features.generated.ts'),
-    readList('apps/offline/src/features.generated.ts'),
+    readList('modules/local-game/src/features.generated.ts'),
     readList('modules/game-client/src/screens.generated.ts'),
     readList('services/game/src/faucets.generated.ts'),
-    readList('apps/offline/src/faucets.generated.ts'),
+    readList('modules/local-game/src/faucets.generated.ts'),
   ]);
 
   expect(sources).toStrictEqual([

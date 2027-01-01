@@ -4,6 +4,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./feature-list": "./src/features.generated.ts",
+    "./features": "./src/start-local-features.ts",
     "./tables": "./src/tables/index.ts"
   },
   "scripts": {
@@ -11,8 +13,10 @@
   },
   "dependencies": {
     "@vers/caller": "workspace:*",
+    "@vers/feature": "workspace:*",
     "@vers/play": "workspace:*",
     "@vers/rolls": "workspace:*",
+    "@vers/shop": "workspace:*",
     "@vers/sqlite": "workspace:*"
   },
   "devDependencies": {

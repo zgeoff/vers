@@ -9,18 +9,17 @@
   },
   "dependencies": {
     "@logtape/logtape": "catalog:",
-    "@vers/feature": "workspace:*",
     "@vers/game-client": "workspace:*",
     "@vers/link-worker": "workspace:*",
     "@vers/local-game": "workspace:*",
     "@vers/play": "workspace:*",
-    "@vers/shop": "workspace:*",
-    "@vers/sqlite": "workspace:*",
     "@vers/sqlite-browser": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
+    "@vers/feature": "workspace:*",
+    "@vers/sqlite": "workspace:*",
     "@vers/sqlite-test": "workspace:*",
     "typescript": "catalog:"
   }
