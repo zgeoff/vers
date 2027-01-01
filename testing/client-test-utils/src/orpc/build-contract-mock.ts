@@ -13,6 +13,7 @@ import { buildPathProxy } from '@zgeoff/std';
 import type { HttpHandler, HttpResponseResolver } from 'msw';
 import { http } from 'msw';
 import invariant from 'tiny-invariant';
+import type { ServicePrefix } from './rpc-prefix';
 import { RPC_PREFIX } from './rpc-prefix';
 import { toRPCHTTPPath } from './to-rpc-http-path';
 
@@ -73,12 +74,15 @@ export interface MockServiceOptions<
 
   contract: TContract;
 
+  prefix?: ServicePrefix;
+
   resolveContext: (request: Request) => TContext | Promise<TContext>;
 }
 
 interface UntypedMockServiceOptions {
   baseUrl: string;
   contract: RouterContract;
+  prefix?: ServicePrefix;
   resolveContext: (request: Request) => Promise<Record<string, unknown>> | Record<string, unknown>;
 }
 
@@ -119,7 +123,7 @@ function buildProcedureHandler(
   path: ReadonlyArray<string>,
   mock: unknown,
 ): HttpHandler {
-  const url = `${options.baseUrl}${RPC_PREFIX}${toRPCHTTPPath(path)}`;
+  const url = `${options.baseUrl}${options.prefix ?? RPC_PREFIX}${toRPCHTTPPath(path)}`;
 
   return http.all(url, makeProcedureResolver(options, path, mock));
 }
@@ -150,7 +154,7 @@ function makeProcedureResolver(
 
     const handled = await rpcHandler.handle(info.request, {
       context,
-      prefix: RPC_PREFIX,
+      prefix: options.prefix ?? RPC_PREFIX,
     });
 
     if (rawResponse) {

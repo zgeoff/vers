@@ -171,6 +171,7 @@ test('it reports superseded with no network call for a cookie that holds only th
   const mockSession = buildContractMock({
     baseUrl: SERVICE_URLS.accounts,
     contract: accountsContract,
+    prefix: '/services',
     resolveContext: resolveSessionContext,
   }).session;
 
@@ -254,6 +255,7 @@ test('it hits getSession at most once per request for a fresh access token', asy
   const mockSession = buildContractMock({
     baseUrl: SERVICE_URLS.accounts,
     contract: accountsContract,
+    prefix: '/services',
     resolveContext: resolveSessionContext,
   }).session;
 
@@ -294,6 +296,7 @@ test('it fails the call and keeps the cookie when the session cannot be confirme
   const mockSession = buildContractMock({
     baseUrl: SERVICE_URLS.accounts,
     contract: accountsContract,
+    prefix: '/services',
     resolveContext: resolveSessionContext,
   }).session;
 
@@ -406,6 +409,7 @@ test('it fails the call and keeps the cookie when the refresh errors without a v
   const mockSession = buildContractMock({
     baseUrl: SERVICE_URLS.accounts,
     contract: accountsContract,
+    prefix: '/services',
     resolveContext: resolveSessionContext,
   }).session;
 

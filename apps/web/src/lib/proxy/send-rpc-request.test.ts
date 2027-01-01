@@ -304,7 +304,7 @@ test('it resends a hung GET-declared procedure and forwards the answer that land
       expect(resolver).toHaveBeenCalledTimes(1);
     });
 
-    clock.increment(10_000);
+    clock.increment(5000);
 
     return pending;
   });
@@ -335,7 +335,7 @@ test('it answers a hung mutation with a 503 after one attempt', async () => {
       expect(resolver).toHaveBeenCalledOnce();
     });
 
-    clock.increment(20_000);
+    clock.increment(5000);
 
     return pending;
   });

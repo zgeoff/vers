@@ -60,6 +60,7 @@ test('it throws when the code check fails, rather than reporting the code as wro
   const mockVerification = buildContractMock({
     baseUrl: SERVICE_URLS.accounts,
     contract: accountsContract,
+    prefix: '/services',
     resolveContext: () => ({ actingUserID: null }),
   }).verification;
 
@@ -82,6 +83,7 @@ test('it tells the player to wait for a new code when the code was already used'
   const mockVerification = buildContractMock({
     baseUrl: SERVICE_URLS.accounts,
     contract: accountsContract,
+    prefix: '/services',
     resolveContext: () => ({ actingUserID: null }),
   }).verification;
 
@@ -128,6 +130,7 @@ test("it checks no code for a target other than the caller's own", async () => {
   const mockVerification = buildContractMock({
     baseUrl: SERVICE_URLS.accounts,
     contract: accountsContract,
+    prefix: '/services',
     resolveContext: () => ({ actingUserID: null }),
   }).verification;
 

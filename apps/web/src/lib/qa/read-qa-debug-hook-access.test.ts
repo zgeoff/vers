@@ -12,6 +12,7 @@ function setupTest() {
   const mockUser = buildContractMock({
     baseUrl: SERVICE_URLS.accounts,
     contract: accountsContract,
+    prefix: '/services',
     resolveContext: resolveSessionContext,
   }).user;
 

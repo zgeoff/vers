@@ -84,7 +84,7 @@ test('it signs in the account whose password was checked when the email moves du
 
   // a handler that returns nothing hands the request on to the mock service
   network.use(
-    http.post(`${SERVICE_URLS.accounts}/rpc/user/verifyPassword`, async () => {
+    http.post(`${SERVICE_URLS.accounts}/services/user/verifyPassword`, async () => {
       await db.userCollection.update(previousOwner, {
         data(record) {
           record.email = 'after-the-move@vers.test';
@@ -117,7 +117,7 @@ test('it refuses the old password when a reset lands before the session is creat
   });
 
   network.use(
-    http.post(`${SERVICE_URLS.accounts}/rpc/session/createSession`, async () => {
+    http.post(`${SERVICE_URLS.accounts}/services/session/createSession`, async () => {
       await db.userCollection.update(user, {
         data(record) {
           record.password = 'new-password';

@@ -64,6 +64,7 @@ test('it throws when the code check fails to run, rather than reporting the code
   const mockVerification = buildContractMock({
     baseUrl: SERVICE_URLS.accounts,
     contract: accountsContract,
+    prefix: '/services',
     resolveContext: () => ({ actingUserID: null }),
   }).verification;
 
@@ -208,12 +209,14 @@ test('it settles the pending session read before it fails on a user read refusal
   const mockUser = buildContractMock({
     baseUrl: SERVICE_URLS.accounts,
     contract: accountsContract,
+    prefix: '/services',
     resolveContext: () => ({ actingUserID: null }),
   }).user;
 
   const mockSession = buildContractMock({
     baseUrl: SERVICE_URLS.accounts,
     contract: accountsContract,
+    prefix: '/services',
     resolveContext: () => ({ actingUserID: user.id }),
   }).session;
 
@@ -262,12 +265,14 @@ test('it fails with the first refusal when both pending 2FA reads are refused', 
   const mockUser = buildContractMock({
     baseUrl: SERVICE_URLS.accounts,
     contract: accountsContract,
+    prefix: '/services',
     resolveContext: () => ({ actingUserID: null }),
   }).user;
 
   const mockSession = buildContractMock({
     baseUrl: SERVICE_URLS.accounts,
     contract: accountsContract,
+    prefix: '/services',
     resolveContext: () => ({ actingUserID: user.id }),
   }).session;
 
@@ -331,6 +336,7 @@ test('it answers a 2fa-setup submission as an invalid code and runs no code chec
   const mockVerification = buildContractMock({
     baseUrl: SERVICE_URLS.accounts,
     contract: accountsContract,
+    prefix: '/services',
     resolveContext: () => ({ actingUserID: null }),
   }).verification;
 

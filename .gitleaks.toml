@@ -32,6 +32,7 @@ paths = [
   '''(^|/)services/replay-old/\.env\.test$''',
   '''(^|/)services/replay-old/\.env\.development$''',
   '''(^|/)services/accounts/\.env\.development$''',
+  '''(^|/)apps/web/\.env\.development$''',
   '''(^|/)apps/web/stack\.env$''',
 ]
 regexes = [

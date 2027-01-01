@@ -1,5 +1,4 @@
 import { createServerFn } from '@tanstack/react-start';
-import invariant from 'tiny-invariant';
 import { limitAccountForm } from '../../lib/auth/limit-account-form';
 import { playerAccountsClient } from '../../lib/rpc/clients/player-accounts-client';
 import { runAppSignIn } from './run-app-sign-in';
@@ -13,8 +12,4 @@ export const appSignIn = createServerFn({ method: 'POST' })
 
     return formData;
   })
-  .handler((ctx) => {
-    invariant(playerAccountsClient !== null, 'the page answers 404 without the client');
-
-    return runAppSignIn(ctx.data, playerAccountsClient);
-  });
+  .handler((ctx) => runAppSignIn(ctx.data, playerAccountsClient));

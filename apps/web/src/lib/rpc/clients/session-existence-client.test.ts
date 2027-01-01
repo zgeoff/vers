@@ -12,6 +12,7 @@ test('it attaches a traceparent header to the outbound getSession call', async (
   const mockSession = buildContractMock({
     baseUrl: SERVICE_URLS.accounts,
     contract: accountsContract,
+    prefix: '/services',
     resolveContext: () => ({}),
   }).session;
 

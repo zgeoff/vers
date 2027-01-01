@@ -81,7 +81,7 @@ test('it answers 404 without forwarding when the QA token holder calls an activi
 test("it forwards the QA token holder's getUser call to the accounts service under a token for it", async () => {
   const resolver = mock<HttpResponseResolver>(() => HttpResponse.json({ json: null }));
 
-  network.use(http.post('http://localhost:3002/rpc/qa/getUser', resolver));
+  network.use(http.post('http://localhost:3002/services/qa/getUser', resolver));
 
   const response = await sendQARequest(
     new Request('http://app.test/api/qa/qa/getUser', {
@@ -97,10 +97,11 @@ test("it forwards the QA token holder's getUser call to the accounts service und
   expect(response.status).toBe(200);
 
   expect(jose.decodeJwt(authorization.replace('Bearer ', ''))).toStrictEqual({
-    aud: 'service-accounts',
+    aud: 'accounts',
     exp: expect.any(Number),
-    iss: 'app-web',
-    scope: 'qa:seed',
+    iat: expect.any(Number),
+    iss: 'web',
+    kind: 'service',
   });
 });
 
@@ -123,7 +124,9 @@ test('it answers 403 without calling the game for an account outside the QA doma
   const resolver = mock<HttpResponseResolver>(() => HttpResponse.json({}));
 
   network.use(
-    http.post('http://localhost:3002/rpc/qa/hasUser', () => HttpResponse.json({ json: false })),
+    http.post('http://localhost:3002/services/qa/hasUser', () =>
+      HttpResponse.json({ json: false }),
+    ),
     http.post('http://localhost:3020/services/resetTestAccount', resolver),
   );
 
@@ -173,7 +176,7 @@ test('it answers 503 when the game sends no reply', async () => {
   const ctx = await setupTest();
 
   network.use(
-    http.post('http://localhost:3002/rpc/qa/hasUser', () => HttpResponse.json({ json: true })),
+    http.post('http://localhost:3002/services/qa/hasUser', () => HttpResponse.json({ json: true })),
     http.post('http://localhost:3020/services/resetTestAccount', () => HttpResponse.error()),
   );
 
@@ -209,7 +212,7 @@ test.each([
   const resolver = mock<(body: unknown) => void>(() => {});
 
   network.use(
-    http.post('http://localhost:3002/rpc/qa/hasUser', () => HttpResponse.json({ json: true })),
+    http.post('http://localhost:3002/services/qa/hasUser', () => HttpResponse.json({ json: true })),
     http.post(`http://localhost:3020/services/${row.call}`, async (info) => {
       const sent: unknown = await info.request.json();
 

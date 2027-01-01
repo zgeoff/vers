@@ -122,7 +122,7 @@ test('it keeps a password that was reset after the current one was checked', asy
 
   // a handler that returns nothing hands the request on to the mock service
   network.use(
-    http.post(`${SERVICE_URLS.accounts}/rpc/user/changePassword`, async () => {
+    http.post(`${SERVICE_URLS.accounts}/services/user/changePassword`, async () => {
       await db.userCollection.update((query) => query.where({ id: signedIn.userID }), {
         data(record) {
           record.password = 'reset-password';
@@ -164,7 +164,7 @@ test("it refuses another account's password when the caller's email moves to tha
   });
 
   network.use(
-    http.post(`${SERVICE_URLS.accounts}/rpc/user/verifyPassword`, async () => {
+    http.post(`${SERVICE_URLS.accounts}/services/user/verifyPassword`, async () => {
       await db.userCollection.update((query) => query.where({ id: signedIn.userID }), {
         data(record) {
           record.email = 'after-the-move@vers.test';

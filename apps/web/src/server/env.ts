@@ -9,9 +9,8 @@ const envSchema = z.object({
   SIGNING_KEY: z
     .string()
     .min(1)
-    .optional()
     .describe(
-      "Ed25519 PKCS8 private key for the web app's calls to the accounts service and the game; unset switches its routes off",
+      "Ed25519 PKCS8 private key for the web app's calls to the accounts service and the game",
     ),
   LOGGING: LoggingSchema.describe('Minimum log level the web server emits'),
   NODE_ENV: NodeEnvSchema.describe(

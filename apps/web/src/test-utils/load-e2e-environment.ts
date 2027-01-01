@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { parseEnv } from 'node:util';
+import invariant from 'tiny-invariant';
 
 interface WebServerEntry {
   readonly command: string;
@@ -46,6 +49,9 @@ export function loadE2EEnvironment(options: Readonly<LoadE2EEnvironmentOptions>)
 
   const baseURL = process.env['BASE_URL'] ?? 'http://localhost:3000';
 
+  // the mock services check no signature
+  const signingEnv = { SIGNING_KEY: readThrowawayKey(projectRoot) };
+
   return {
     baseURL,
     projectRoot,
@@ -64,12 +70,21 @@ export function loadE2EEnvironment(options: Readonly<LoadE2EEnvironmentOptions>)
         // the same override-then-default resolution the spawned listeners apply per service
         url: `${process.env['ACCOUNTS_SERVICE_URL'] ?? 'http://localhost:3002'}/health`,
       },
-      buildAppWebServer(projectRoot, baseURL, options.appWebEnv ?? {}),
+      buildAppWebServer(projectRoot, baseURL, { ...signingEnv, ...options.appWebEnv }),
       ...(options.defaultAppWebBaseURL === undefined
         ? []
-        : [buildAppWebServer(projectRoot, options.defaultAppWebBaseURL, {})]),
+        : [buildAppWebServer(projectRoot, options.defaultAppWebBaseURL, signingEnv)]),
     ],
   };
+}
+
+function readThrowawayKey(appWebRoot: string): string {
+  const stackEnv = parseEnv(readFileSync(path.join(appWebRoot, 'stack.env'), 'utf8'));
+  const key = stackEnv['SIGNING_KEY'];
+
+  invariant(key !== undefined, 'stack.env sets a SIGNING_KEY');
+
+  return key;
 }
 
 function buildAppWebServer(

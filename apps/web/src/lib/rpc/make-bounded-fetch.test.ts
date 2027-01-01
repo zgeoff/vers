@@ -30,7 +30,7 @@ test('it aborts a hung mutation at its bound and reports SERVICE_UNAVAILABLE', a
     expect(resolver).toHaveBeenCalledOnce();
   });
 
-  clock.increment(20_000);
+  clock.increment(5000);
 
   await expect(pending).rejects.toMatchObject({ code: 'SERVICE_UNAVAILABLE' });
 
@@ -69,7 +69,7 @@ test('it resends a retryable call with its body intact after the first attempt i
     expect(resolver).toHaveBeenCalledOnce();
   });
 
-  clock.increment(10_000);
+  clock.increment(5000);
 
   const response = await pending;
 

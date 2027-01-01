@@ -45,20 +45,15 @@ const SENTRY_ORIGIN =
 
 const authSessionConfig = readAuthSessionConfig(AUTH_SESSION_DEFAULT_TTL_SECONDS);
 
-const accountCalls =
-  playerAccountsClient === null
-    ? []
-    : [
-        makeAccountCalls({
-          accounts: playerAccountsClient,
-          address: env.PUBLIC_URL,
-          readCookieToken: async (request) => {
-            const session = await readRequestSession(request, authSessionConfig);
+const accountCalls = makeAccountCalls({
+  accounts: playerAccountsClient,
+  address: env.PUBLIC_URL,
+  readCookieToken: async (request) => {
+    const session = await readRequestSession(request, authSessionConfig);
 
-            return session.refreshToken;
-          },
-        }),
-      ];
+    return session.refreshToken;
+  },
+});
 
 const serverEntry = {
   fetch: withMiddleware(
@@ -80,7 +75,7 @@ const serverEntry = {
       }),
       makeSecureHeaders({ sentryOrigin: SENTRY_ORIGIN }),
       makeRateLimiter({ maxMultiple: RATE_LIMIT_MAX_MULTIPLE }),
-      ...accountCalls,
+      accountCalls,
       startForwarding({ game: env.GAME_URL, features: env.FEATURES_URL }, getClientIPAddress),
       makeUmamiProxy({ upstream: env.UMAMI_URL ?? null }),
       serveClientAssets,
