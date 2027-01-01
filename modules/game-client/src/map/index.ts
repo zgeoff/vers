@@ -11,6 +11,6 @@ export { useRegionKey } from './state/use-region-key';
 export { useRevealSources } from './state/use-reveal-sources';
 export { useSelectableNodeIDs } from './state/use-selectable-node-ids';
 export { useSelectedNode } from './state/use-selected-node';
+export { useUserSeed } from './state/use-user-seed';
 export { useViewport } from './state/use-viewport';
 export { useRegionGraph } from './use-region-graph';
-export type { WorldGraph } from './types';
