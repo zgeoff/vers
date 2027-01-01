@@ -349,9 +349,9 @@ answers `stale` when the document's `contentVersion` isn't the live one. It answ
 - The other content commands use a game in the `.workshop` folder on this computer. Add `--live` to
   reach the live game. `bun workshop page --live` opens the page on it.
 - With `--live`, the program calls the game as [`operator`](./service-calls.md#constraints), so
-  agents publish freely. It reads the operator's key from 1Password with `op` and keeps it in
-  memory, and opens the game's private port with `flyctl`. It does both at the first call, and
-  closes the port when it ends.
+  agents publish freely. At the first call, it reads the operator's key from 1Password with `op`,
+  keeps it in memory and opens the game's private port with `flyctl`. It closes the port when it
+  ends.
 - Each pull, check and publish names the game that it reaches on stderr, for a refusal too. Each
   check and publish names it in its answer as well.
 - Every command comes from the contract, through `@zgeoff/orpc-cli`. Commit the CLI's snapshot, with
@@ -422,9 +422,8 @@ can therefore undo a change, and never overwrites one that the file's author did
 1. If `content.json` holds changes that you want, copy it, because the next command replaces it. Run
    `bun workshop content pull --live > content.json`. Git ignores that file.
 2. Change the number in the file, such as an enemy's life, and try it with the fight commands.
-3. Run `bun workshop content check --live --content-file content.json`. Within 10 seconds of opening
-   the game, it prints each pool's figures beside the live ones, every failure, and whether its
-   rules are live.
+3. Run `bun workshop content check --live --content-file content.json`. Expect: each pool's figures
+   beside the live ones, every failure, and whether the rules in the working copy are live.
 4. Run `bun workshop content publish --live --content-file content.json`. The command checks the
    file on what players have and makes it live under the next version number. Expect: the number,
    and "the live game".

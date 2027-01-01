@@ -24,7 +24,7 @@ export async function startGameProxy() {
   for (let attempt = 0; attempt < MOST_TRIES && isOpen(); attempt++) {
     const healthy = await probeHealth(url);
 
-    if (healthy) {
+    if (healthy && isOpen()) {
       return {
         url,
         isOpen,

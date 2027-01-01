@@ -144,8 +144,8 @@ The next push to `main` deploys each app that `deploy.config.ts` lists, one mach
 ## Reach the running game
 
 The game has no public address. These commands open its port on your machine through `flyctl`, read
-the operator's key from 1Password with `op`, and close the port when they end. Sign in with both
-first:
+the operator's key from 1Password with `op`, and close the port when they end. Sign in to `flyctl`
+and `op` first:
 
 ```bash
 bun workshop content status --live
