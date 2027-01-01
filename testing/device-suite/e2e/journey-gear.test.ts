@@ -37,14 +37,11 @@ async function setupTest() {
 
   const page = await ctx.openDevice();
 
-  const startFight = async () => {
+  const winGear = async () => {
     await page.getByRole('textbox', { name: 'Name' }).fill('Sage');
     await page.getByRole('button', { name: 'Create Avatar' }).click();
     await page.getByRole('link', { name: 'Click to start' }).click();
-    await page.getByRole('button', { name: 'END RUN' }).waitFor();
-  };
-
-  const winGear = async () => {
+    await page.getByText('0 of 2 waves cleared').waitFor();
     await page.getByText('server has every finished fight').waitFor();
     await page.getByRole('link', { name: 'Stash' }).click();
     await page.getByRole('listitem').filter({ hasText: 'sword' }).first().waitFor();
@@ -61,15 +58,14 @@ async function setupTest() {
     return Number(text);
   };
 
-  return { ...ctx, page, startFight, slowFights, winGear, readDamage };
+  return { ...ctx, page, winGear, slowFights, readDamage };
 }
 
 test('it wears a sword that it won during a fight, hits harder in the next, and keeps it on', async () => {
   const ctx = await setupTest();
 
-  await ctx.startFight();
-  await ctx.slowFights();
   await ctx.winGear();
+  await ctx.slowFights();
 
   const attackTime = ctx.page.locator('tr', { hasText: 'Attack time' }).locator('td').first();
 
@@ -128,7 +124,6 @@ test('it wears a sword that it won during a fight, hits harder in the next, and 
 test('it puts on an item that it kept ready with the network off', async () => {
   const ctx = await setupTest();
 
-  await ctx.startFight();
   await ctx.winGear();
 
   const before = await ctx.readDamage('next');
