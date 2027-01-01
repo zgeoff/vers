@@ -1,0 +1,26 @@
+{
+  "name": "@vers/product-events-tinybird",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "bun test --randomize"
+  },
+  "dependencies": {
+    "@opentelemetry/api": "catalog:",
+    "@vers/product-events": "workspace:*"
+  },
+  "devDependencies": {
+    "@mswjs/interceptors": "catalog:",
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "@vers/test-utils": "workspace:*",
+    "@zgeoff/bun-test-extended": "catalog:",
+    "@zgeoff/testing": "catalog:",
+    "msw": "catalog:",
+    "typescript": "catalog:"
+  }
+}

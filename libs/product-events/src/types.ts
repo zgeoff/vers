@@ -26,7 +26,7 @@ export type ProductEvent = {
   [N in ProductEventName]: { readonly name: N; readonly properties: ProductEventPropertiesMap[N] };
 }[ProductEventName];
 
-export interface ProductEventStamp {
+interface ProductEventStamp {
   readonly sessionID: string;
   readonly timestamp: Date;
   readonly userID: string;

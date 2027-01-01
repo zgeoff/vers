@@ -1,6 +1,5 @@
 {
-  "name": "@vers/product-analytics",
-  "version": "0.0.0",
+  "name": "@vers/product-events",
   "private": true,
   "type": "module",
   "exports": {
@@ -10,16 +9,13 @@
     "test": "bun test --randomize"
   },
   "dependencies": {
-    "@opentelemetry/api": "catalog:"
+    "zod": "catalog:"
   },
   "devDependencies": {
-    "@mswjs/interceptors": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
-    "@vers/test-utils": "workspace:*",
     "@zgeoff/bun-test-extended": "catalog:",
     "@zgeoff/testing": "catalog:",
-    "msw": "catalog:",
     "typescript": "catalog:"
   }
 }

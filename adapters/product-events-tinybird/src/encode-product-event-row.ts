@@ -1,6 +1,6 @@
-import type { ProductEventName, StampedProductEvent } from './types';
+import type { ProductEventName, StampedProductEvent } from '@vers/product-events';
 
-export interface ProductEventRow {
+interface ProductEventRow {
   readonly activity_id: string | null;
   readonly event_name: ProductEventName;
   readonly node_id: string | null;
