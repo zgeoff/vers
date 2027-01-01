@@ -3,12 +3,10 @@ import { defineEncounter } from '../define-encounter';
 
 // One group after another. The next arrives once the last enemy is dead.
 export function createWaves() {
-  const kind = z.literal('waves');
-
   return defineEncounter({
     kind: 'waves',
-    policy: buildPolicySchema(),
-    buildSchema: (groups) => z.strictObject({ kind, groups }),
+    buildPolicy: buildPolicySchema,
+    buildSchema: (groups) => z.strictObject({ kind: z.literal('waves'), groups }),
     measure: (policy) => ({
       mostGroups: policy.waveCountMax,
       mostEnemies: policy.waveCountMax * policy.waveSizeMax,

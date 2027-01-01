@@ -13,7 +13,7 @@ import type {
 
 interface DefinedEncounter<Policy extends OfKind, Definition extends Saved> {
   readonly kind: Policy['kind'] & Definition['kind'];
-  readonly policy: z.ZodMiniType<Policy>;
+  readonly buildPolicy: () => z.ZodMiniType<Policy>;
   readonly buildSchema: (groups: GroupsSchema) => z.ZodMiniType<Definition>;
   readonly measure: (policy: OfKind) => EncounterSize;
   readonly roll: (policy: OfKind, rolls: EncounterRolls) => Definition;
@@ -33,7 +33,7 @@ export function defineEncounter<
 
   return {
     kind,
-    policy: encounter.policy,
+    buildPolicy: encounter.buildPolicy,
     buildSchema: encounter.buildSchema,
     measure(policy) {
       invariant(isPolicy(policy), 'Expected a policy of this kind');

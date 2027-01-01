@@ -22,8 +22,9 @@ export interface EncounterKind<
 > {
   readonly kind: Policy['kind'] & Definition['kind'];
 
-  // what an activity in the content says of a fight of this kind
-  readonly policy: z.ZodMiniType<Policy>;
+  // what an activity in the content says of a fight of this kind. A fight builds no schemas, so
+  // each kind builds its own only when asked
+  readonly buildPolicy: () => z.ZodMiniType<Policy>;
 
   // what a start saves for the fight: its groups of enemies, and the kind's own fields
   readonly buildSchema: (groups: GroupsSchema) => z.ZodMiniType<Definition>;

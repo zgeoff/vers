@@ -3,19 +3,16 @@ import { z } from 'zod/mini';
 import { defineEncounter } from '../define-encounter';
 
 const MOST_ARRIVALS = 999;
-const LONGEST_MS = 7_200_000;
 
 // One enemy at a time, whether or not the last one is dead, until the time runs out.
 export function createArrivals() {
-  const kind = z.literal('arrivals');
-  const duration = z.int().check(z.minimum(1), z.maximum(LONGEST_MS));
-
   return defineEncounter({
     kind: 'arrivals',
-    policy: z
-      .strictObject({ kind, everyMs: duration, lastsMs: duration })
-      .check(z.refine((value) => countArrivals(value) <= MOST_ARRIVALS)),
-    buildSchema: (groups) => z.strictObject({ kind, groups, everyMs: duration, lastsMs: duration }),
+    buildPolicy: () =>
+      z
+        .strictObject(buildShape())
+        .check(z.refine((value) => countArrivals(value) <= MOST_ARRIVALS)),
+    buildSchema: (groups) => z.strictObject({ ...buildShape(), groups }),
     measure(policy) {
       const count = countArrivals(policy);
 
@@ -64,6 +61,14 @@ export function createArrivals() {
       return `${Math.ceil(leftUs / 1_000_000)} s left`;
     },
   });
+}
+
+const LONGEST_MS = 7_200_000;
+
+function buildShape() {
+  const duration = z.int().check(z.minimum(1), z.maximum(LONGEST_MS));
+
+  return { kind: z.literal('arrivals'), everyMs: duration, lastsMs: duration };
 }
 
 function countArrivals(policy: Readonly<{ everyMs: number; lastsMs: number }>) {

@@ -49,7 +49,7 @@ type Kind = ReturnType<(typeof kinds)[keyof typeof kinds]>;
 export type EncounterDefinition = ReturnType<Kind['roll']>;
 
 // what an activity says of its fight, one arm for each kind too
-export type EncounterPolicy = Readonly<z.output<Kind['policy']>>;
+export type EncounterPolicy = Readonly<z.output<ReturnType<Kind['buildPolicy']>>>;
 
 export interface StageCondition {
   readonly lifeMilli: number;
