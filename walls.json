@@ -140,6 +140,18 @@
       "WaitReason",
       "startGame"
     ],
+    "@vers/play/content-check": [
+      "Failure",
+      "Issue",
+      "ParsedContent",
+      "Place",
+      "PublishedContent",
+      "collectPlaces",
+      "parseContent",
+      "playContent",
+      "playPlace",
+      "readPublished"
+    ],
     "@vers/play/contract": [
       "AccountAnswer",
       "AddVersion",

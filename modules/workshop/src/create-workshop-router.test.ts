@@ -205,6 +205,32 @@ test('it fails a place whose fights reach the longest time, and shows no figures
   expect(answer.places).toContainEqual({ where, live: null, checked: null, wonChange: null });
 });
 
+test('it lists the failed places in the order of the content, whatever failed in each', async () => {
+  const ctx = setupTest();
+
+  ctx.loads.ownRules = { buildFightSample: () => ({ kind: 'refused', reason: 'malformed' }) };
+
+  const short = {
+    id: 'short',
+    startCostMs: 0,
+    maximumMs: 10,
+    encounter: { kind: 'waves' },
+  };
+
+  const content = { ...ctx.content, activities: [...ctx.content.activities, short] };
+
+  const answer = await ctx.client.content.check({ content });
+
+  expect(answer.failures.map((failure) => failure.where?.activity)).toStrictEqual([
+    'map-fight',
+    'map-fight',
+    'map-holdout',
+    'map-holdout',
+    'short',
+    'short',
+  ]);
+});
+
 test('it fails content that has no activities', async () => {
   const ctx = setupTest();
 

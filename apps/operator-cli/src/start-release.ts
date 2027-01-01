@@ -1,18 +1,17 @@
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { createRouterClient } from '@orpc/server';
+import { resolve } from 'node:path';
 import { rulesFileSchema } from '@vers/game-contract';
 import { createToolsClient } from '@vers/game-http';
-import { isContentDocument } from '@vers/rules/contract';
+import { playContent, readPublished } from '@vers/play/content-check';
+import { isContentDocument, isRules } from '@vers/rules/contract';
+import { importRules } from '@vers/scripts/import-rules';
 import { readCommitRelation } from '@vers/scripts/read-commit-relation';
 import { runRulesBuild } from '@vers/scripts/run-rules-build';
-import { createLiveContent } from '@vers/workshop/start';
 import { systemClock } from '@zgeoff/std';
+import invariant from 'tiny-invariant';
 import { z } from 'zod';
-import { checkRelease, releaseRules } from './release/release-rules';
-import type { ReleaseParts } from './release/release-rules';
-import { startApp } from './start-app';
+import { checkRelease } from './release/check-release';
+import { releaseRules } from './release/release-rules';
+import type { ReleaseParts } from './release/types';
 import { startGameProxy } from './start-game-proxy';
 
 // the game tries again within 10 seconds, and then plays every recorded chain
@@ -96,20 +95,18 @@ async function startRelease(game: ReleaseGame): Promise<ReleaseParts> {
     isContentDocument,
   );
 
-  const drafts = join(tmpdir(), 'vers-release-');
+  const content = tools.content;
 
-  const workshop = await startApp({
-    folder: await mkdtemp(drafts),
-    game: createLiveContent(tools),
-  });
+  const rulesFile = await runRulesFileBuild();
+  const rules = await importRules(rulesFile.source);
 
-  const content = createRouterClient(workshop.router).content;
+  invariant(isRules(rules), 'Expected a rules file');
 
   return {
-    rulesFile: await runRulesFileBuild(),
-    readLive: tools.content.readLive,
-    pullLiveContent: () => content.pull({}),
-    checkContent: (checked) => content.check({ content: checked }),
+    rulesFile,
+    readLive: content.readLive,
+    readPublished: (version) => readPublished(content, version),
+    checkContent: (published, document) => playContent(rules, published, document).failures,
     addVersion: tools.addVersion,
     waitForRetry: () => Bun.sleep(RETRY_WAIT_MS),
   };

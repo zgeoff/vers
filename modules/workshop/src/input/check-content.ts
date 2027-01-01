@@ -1,6 +1,6 @@
+import { parseContent } from '@vers/play/content-check';
+import type { ParsedContent } from '@vers/play/content-check';
 import { createInputError } from './create-input-error';
-import { parseContent } from './parse-content';
-import type { ParsedContent } from './parse-content';
 
 export function checkContent(
   value: unknown,

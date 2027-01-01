@@ -1,46 +1,52 @@
+import { collectPlaces, playContent, playPlace } from '@vers/play/content-check';
+import type { Place, PublishedContent } from '@vers/play/content-check';
 import type { ContentDocument, Rules } from '@vers/rules';
 import type { CheckAnswer, Estimate } from '@vers/workshop-contract';
 import { buildFigures } from '../fights/build-figures';
-import { parseContent } from '../input/parse-content';
-import type { Failure, Place, PublishedContent } from '../types';
-import { playPlace } from './play-place';
-import type { PlacePlay } from './play-place';
+import type { Sample } from '../types';
+import { playSamples } from './play-samples';
 
 interface ContentReport extends Pick<CheckAnswer, 'failures' | 'places'> {
   readonly document: ContentDocument | null;
 }
 
-export function runContentCheck(rules: Rules, published: PublishedContent, value: unknown) {
+type Samples = ReadonlyArray<Sample>;
+
+export function runContentCheck(
+  rules: Rules,
+  published: PublishedContent,
+  value: unknown,
+): ContentReport {
   const live = published.live;
-  const parsed = parseContent(value, published);
+  const play = playContent(rules, published, value);
+  const checked = play.document;
+  const failures = play.failures.filter((failure) => failure.where === null);
 
-  if (parsed.kind === 'invalid') {
-    const failures = parsed.issues.map((issue) => ({
-      where: null,
-      reason: issue.path.length === 0 ? issue.message : `${issue.path.join('.')}: ${issue.message}`,
-    }));
-
-    return { failures, places: [], document: null } satisfies ContentReport;
+  if (!checked) {
+    return { failures, places: [], document: null };
   }
 
-  const checked = parsed.document;
-
-  const failures: Array<Failure> =
-    checked.activities.length === 0
-      ? [{ where: null, reason: 'The content has no activities, so there is no fight to start.' }]
-      : [];
+  const refused = new Map(play.failures.map((entry) => [JSON.stringify(entry.where), entry]));
+  const own = new Set(collectPlaces([checked]).map((place) => JSON.stringify(place)));
 
   const places = collectPlaces([checked, live]).map((where) => {
-    const played = playPlace(rules, checked, where);
+    const key = JSON.stringify(where);
+    const refusal = refused.get(key);
+    let samples: Samples | null = null;
 
-    if (played.kind === 'failed') {
-      failures.push({ where, reason: played.reason });
+    if (refusal) {
+      failures.push(refusal);
+    } else if (own.has(key)) {
+      const played = playSamples(rules, checked, where);
+
+      if (played.kind === 'failed') {
+        failures.push({ where, reason: played.reason });
+      } else {
+        samples = played.samples;
+      }
     }
 
-    // live content passed every one on the rules it went live with, so a few show what new rules refuse
-    const current = playPlace(rules, live, where, { entryFights: 10 });
-
-    return buildPlaceReport(where, current, played);
+    return buildPlaceReport(where, playLive(rules, live, where), samples);
   });
 
   return {
@@ -49,47 +55,39 @@ export function runContentCheck(rules: Rules, published: PublishedContent, value
       (left, right) => measureChange(right.wonChange) - measureChange(left.wonChange),
     ),
     document: checked,
-  } satisfies ContentReport;
-}
-
-const DIFFICULTIES = [1, 100] as const;
-
-function collectPlaces(contents: ReadonlyArray<ContentDocument>): Array<Place> {
-  const places = new Map<string, Place>();
-
-  for (const content of contents) {
-    for (const activity of content.activities) {
-      for (const pool of content.encounter.pools) {
-        for (const difficulty of DIFFICULTIES) {
-          const place = { activity: activity.id, pool: pool.id, difficulty };
-
-          places.set(JSON.stringify(place), place);
-        }
-      }
-    }
-  }
-
-  return [...places.values()];
+  };
 }
 
 type PlaceReport = CheckAnswer['places'][number];
 
-function buildPlaceReport(where: Place, live: PlacePlay, checked: PlacePlay): PlaceReport {
-  const wonChange =
-    live.kind === 'played' && checked.kind === 'played'
-      ? pickWonChange(buildFigures(live.samples, checked.samples))
-      : null;
-
+function buildPlaceReport(
+  where: Place,
+  live: Samples | null,
+  checked: Samples | null,
+): PlaceReport {
   return {
     where,
-    live: live.kind === 'played' ? buildFigures(live.samples).first : null,
-    checked: checked.kind === 'played' ? buildFigures(checked.samples).first : null,
-    wonChange,
+    live: live && buildFigures(live).first,
+    checked: checked && buildFigures(checked).first,
+    wonChange: live && checked && pickWonChange(buildFigures(live, checked)),
   };
 }
 
 function pickWonChange(both: ReturnType<typeof buildFigures>) {
   return both.changes.find((change) => change.figure === 'wonPercent')?.difference ?? null;
+}
+
+function playLive(rules: Rules, live: ContentDocument, where: Place): Samples | null {
+  // live content passed every one on the rules it went live with, so a few show what new rules refuse
+  const entries = playPlace(rules, live, where, 10);
+
+  if (entries.kind !== 'played') {
+    return null;
+  }
+
+  const played = playSamples(rules, live, where);
+
+  return played.kind === 'played' ? played.samples : null;
 }
 
 function measureChange(change: Estimate | null) {

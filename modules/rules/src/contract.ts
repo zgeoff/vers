@@ -4,5 +4,6 @@ export * from './avatar/is-wear-fact';
 export * from './avatar/parse-build-record';
 export * from './avatar/parse-record-key';
 export { LOWEST_APP_NUMBER, PLAY_FORMAT } from './constants';
+export * from './is-json';
 export * from './is-rules';
 export * from './run-chain';

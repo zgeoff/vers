@@ -9,7 +9,6 @@
   "dependencies": {
     "@orpc/server": "catalog:",
     "@vers/drafts-disk": "workspace:*",
-    "@vers/game-contract": "workspace:*",
     "@vers/game-http": "workspace:*",
     "@vers/local-game": "workspace:*",
     "@vers/play": "workspace:*",
@@ -20,8 +19,7 @@
     "@vers/workshop-contract": "workspace:*",
     "@zgeoff/orpc-cli": "catalog:",
     "@zgeoff/std": "catalog:",
-    "gunshi": "catalog:",
-    "zod": "catalog:"
+    "gunshi": "catalog:"
   },
   "devDependencies": {
     "@types/bun": "catalog:",
@@ -29,6 +27,7 @@
     "@zgeoff/bun-test-extended": "catalog:",
     "@zgeoff/testing": "catalog:",
     "jose": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "zod": "catalog:"
   }
 }

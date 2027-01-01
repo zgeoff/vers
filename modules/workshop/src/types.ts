@@ -59,13 +59,6 @@ export interface ContentStore {
   ) => Promise<PublishAnswer>;
 }
 
-export interface PublishedContent {
-  readonly live: ContentDocument;
-
-  // every version that was live before it
-  readonly earlier: ReadonlyArray<ContentDocument>;
-}
-
 type ContentAnswer =
   | { readonly kind: 'found'; readonly content: ContentDocument }
   | { readonly kind: 'not-found' };
@@ -79,15 +72,4 @@ export interface LiveVersion {
   readonly number: number;
   readonly fileHash: string;
   readonly contentVersion: string;
-}
-
-export interface Place {
-  readonly activity: string;
-  readonly pool: string;
-  readonly difficulty: number;
-}
-
-export interface Failure {
-  readonly where: Place | null;
-  readonly reason: string;
 }

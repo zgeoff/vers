@@ -414,7 +414,8 @@ When two publishes meet, [the first one wins](./rules-versions.md#how-a-version-
 - It plays each fight through a start and a close. A refusal by the rules is a failure. So is an
   opening or closing entry that could be over 32 KiB, and so is content with no activities.
 - It refuses [what the items design lists](./items.md#constraints).
-- A release runs the core's check on the live content, with the rules file that it is about to ship.
+- A release plays the same starts and closes on the live content, with the rules file that it is
+  about to ship. It plays none of the fights behind the figures, and uses no code of the workshop's.
 
 ## Commands that stay out
 
