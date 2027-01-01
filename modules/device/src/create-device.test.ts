@@ -903,6 +903,70 @@ test('it asks for new content again within seconds when the call after a deliver
   });
 });
 
+test('it asks again within seconds when a game that has just started lists no version yet', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const saved = await ctx.store.readAvatar('a');
+
+  const news = saved?.sent.news;
+  const version = news?.versions[0];
+
+  invariant(news && version);
+
+  let asked = 0;
+
+  const device = createOneGameDevice({
+    ...ctx.ports,
+    clock: {
+      ...ctx.ports.clock,
+
+      // the minute between two deliveries never passes here, and a shorter wait passes at once
+      schedule: (run, delayMs) => {
+        const timer = delayMs < 60_000 ? setTimeout(run, 0) : undefined;
+
+        return () => {
+          clearTimeout(timer);
+        };
+      },
+    },
+    game: {
+      ...ctx.ports.game,
+      deliver: () => {
+        const versions = asked === 0 ? [] : [{ ...version, number: 8, contentVersion: 'two' }];
+
+        asked += 1;
+
+        return Promise.resolve({
+          kind: 'answered',
+          value: {
+            lastStoredID: null,
+            planNumber: 0,
+            news: { ...news, versions },
+            outcome: { kind: 'landed' },
+          },
+        });
+      },
+      readContent: () => Promise.resolve({ kind: 'answered', value: buildContent() }),
+    },
+  });
+
+  const done = device.run(ctx.controller.signal);
+
+  onTestFinished(async () => {
+    ctx.controller.abort();
+
+    await done;
+  });
+
+  await waitFor(async () => {
+    const content = await ctx.store.readContent('two');
+
+    expect(content).toStrictEqual(buildContent());
+  });
+});
+
 test('it asks around clears and caches only facts game returns', async () => {
   const ctx = setupTest();
   let settled = false;
@@ -916,10 +980,19 @@ test('it asks around clears and caches only facts game returns', async () => {
     contentsRoll: 7,
   } as const;
 
+  const version = {
+    number: 7,
+    contentVersion: 'one',
+    fileHash: 'file',
+    lowestAppNumber: 1,
+    goodForMs: 1_000_000,
+  };
+
   const device = createOneGameDevice({
     ...ctx.ports,
     game: {
       ...ctx.ports.game,
+      readContent: () => Promise.resolve({ kind: 'answered', value: buildContent() }),
       openAvatar: () =>
         Promise.resolve({
           kind: 'answered',
@@ -943,7 +1016,7 @@ test('it asks around clears and caches only facts game returns', async () => {
               isHeld: false,
               askAgainMs: null,
               marks: [],
-              versions: [],
+              versions: [version],
               timeLeftMs: null,
             },
           },
@@ -961,7 +1034,7 @@ test('it asks around clears and caches only facts game returns', async () => {
               isHeld: false,
               askAgainMs: null,
               marks: [],
-              versions: [],
+              versions: [version],
               timeLeftMs: null,
             },
             outcome: { kind: 'landed' },

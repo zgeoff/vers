@@ -144,7 +144,7 @@ test('it adds no version and stops trying when a chain differs', async () => {
 
 test.each([
   ['busy', [1000, 1000]],
-  ['unknown', [10_000, 20_000, 40_000, 80_000, 160_000, 300_000, 300_000]],
+  ['unknown', [1000, 2000, 4000, 8000, 16_000, 32_000, 64_000, 128_000, 256_000, 300_000, 300_000]],
   ['stopped', [60_000, 120_000, 240_000, 480_000, 960_000, 1_920_000, 3_600_000, 3_600_000]],
 ] as const)('it waits through %s until a retry matches', async (kind, delays) => {
   const ctx = setupTest();
@@ -284,7 +284,7 @@ test('it keeps one timer and reports a chain that differs on a later attempt', a
   expect([early, result, ctx.delays, ctx.pending.size, ctx.readNumbers()]).toStrictEqual([
     { kind: 'not-checked' },
     { kind: 'chain-differs', chain: 'win' },
-    [10_000, 20_000, 1000, 10_000],
+    [1000, 2000, 1000, 1000],
     0,
     [],
   ]);

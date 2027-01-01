@@ -17,32 +17,20 @@ export function collectVersions(avatar: SavedAvatar, nowMs: number) {
     .toSorted((left, right) => right.number - left.number);
 }
 
+// the runs whose last try found no rules for the next fight
+const missingRules = new WeakSet<Run>();
+
+export function isMissingRules(run: Run): boolean {
+  return missingRules.has(run);
+}
+
 export async function prepareVersions(ports: PlayPorts, run: Run, avatarID: string) {
-  const store = run.writer.store;
+  const isPrepared = await prepareNewest(ports, run, avatarID);
 
-  const avatar = await store.readAvatar(avatarID);
-
-  if (!avatar || avatar.identity.accountID !== run.accountID || avatar.sent.endedBy !== null) {
-    return;
-  }
-
-  const open = avatar.play.openStage?.version;
-
-  // an open fight ends on the version that it started on, which may take no new fight any more
-  if (open) {
-    await prepareVersion(ports, run, open);
-  }
-
-  for (const version of collectVersions(avatar, ports.clock.now())) {
-    if (version.number === open?.number) {
-      return;
-    }
-
-    const isReady = await prepareVersion(ports, run, version);
-
-    if (isReady) {
-      return;
-    }
+  if (isPrepared) {
+    missingRules.delete(run);
+  } else {
+    missingRules.add(run);
   }
 }
 
@@ -61,6 +49,11 @@ export async function openAvatar(ports: PlayPorts, run: Run, avatarID: string) {
 
   await refreshReveals(run, avatarID, answer.clears);
   await prepareVersions(ports, run, avatarID);
+
+  // the next delivery can be a minute away, and a new avatar can't fight without its rules
+  if (isMissingRules(run)) {
+    run.notify();
+  }
 
   return !(run.signal.aborted || !run.writer.current());
 }
@@ -134,6 +127,40 @@ export async function refreshReveals(
   if (answer.kind === 'saved') {
     completed.set(avatarID, key);
   }
+}
+
+// whether this device holds the rules of the next fight, or can do nothing to get them
+async function prepareNewest(ports: PlayPorts, run: Run, avatarID: string): Promise<boolean> {
+  const store = run.writer.store;
+
+  const avatar = await store.readAvatar(avatarID);
+
+  if (!avatar || avatar.identity.accountID !== run.accountID || avatar.sent.endedBy !== null) {
+    return true;
+  }
+
+  const open = avatar.play.openStage?.version;
+
+  // an open fight ends on the version that it started on, which may take no new fight any more
+  const isOpenReady = open ? await prepareVersion(ports, run, open) : false;
+  const versions = collectVersions(avatar, ports.clock.now());
+
+  for (const version of versions) {
+    if (version.number === open?.number) {
+      return isOpenReady;
+    }
+
+    const isReady = await prepareVersion(ports, run, version);
+
+    if (isReady) {
+      return true;
+    }
+  }
+
+  // a game that has just started may list no version yet, but one that this app can't use stays so
+  const isListed = (avatar.sent.news?.versions ?? []).length > 0;
+
+  return versions.length === 0 && isListed;
 }
 
 async function prepareVersion(ports: PlayPorts, run: Run, version: RulesVersion): Promise<boolean> {

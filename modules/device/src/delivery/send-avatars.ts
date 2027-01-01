@@ -1,3 +1,4 @@
+import { isMissingRules } from '../open-avatar';
 import type { Run } from '../types';
 
 export async function sendAvatars(
@@ -32,7 +33,13 @@ export async function sendAvatars(
 
       const next = remainingLinks.length > 0 ? 0 : (result.askAgainMs ?? 60_000);
 
-      delayMs = Math.min(delayMs, next);
+      // with play left to send, the next delivery goes at once and brings the rules itself
+      if (isMissingRules(run) && remainingLinks.length === 0) {
+        unanswered = true;
+        delayMs = Math.min(delayMs, retryMs);
+      } else {
+        delayMs = Math.min(delayMs, next);
+      }
     }
   }
 
