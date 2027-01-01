@@ -113,7 +113,10 @@ test('it adds a line of the repo to a list where the live game has two for one s
     released: { ...ctx.content, avatar: { lines: [life, damage] } },
   });
 
-  expect(merged.avatar.lines).toIncludeSameMembers([life, damage, extraLife]);
+  expect(merged).toStrictEqual({
+    ...ctx.content,
+    avatar: { lines: [life, extraLife, damage] },
+  });
 });
 
 test('it takes the order that the repo gives a list', () => {
