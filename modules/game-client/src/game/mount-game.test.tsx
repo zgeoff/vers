@@ -38,6 +38,8 @@ test('it says that something went wrong and reports it when a screen breaks', as
     takeSignOut: () => null,
     endSession: () => Promise.resolve(true),
     copy: { read: () => copy, subscribe: () => () => {}, update: () => {} },
+    readStorage: () => Promise.resolve('kept'),
+    scene: 'on',
     recordFault,
     recordEvent: () => {},
   });
@@ -76,6 +78,8 @@ test('it opens the map in place of a fight that a reload would start', () => {
     takeSignOut: () => null,
     endSession: () => Promise.resolve(true),
     copy: { read: () => copy, subscribe: () => () => {}, update: () => {} },
+    readStorage: () => Promise.resolve('kept'),
+    scene: 'on',
     recordFault: () => {},
     recordEvent: () => {},
   });

@@ -20,6 +20,7 @@ import { CentredMessage } from './frame/centred-message';
 import { GameNews } from './frame/game-news';
 import { LiveNavRail } from './frame/live-nav-rail';
 import { SaveStatusLine } from './frame/save-status-line';
+import { SavedMap } from './frame/saved-map';
 import { pickRedirect } from './routes/pick-redirect';
 import { pickRoute } from './routes/pick-route';
 import { useLiveAddress } from './routes/use-live-address';
@@ -104,18 +105,20 @@ export function Game() {
     );
   }
 
-  if (hasLeft && signOut === null) {
+  // the settings stay open to a player whose game has left, with the way to log out
+  if (hasLeft && signOut === null && route?.path !== '/settings') {
     return (
-      <>
+      <AddressContext value={address}>
         <GameNews />
         <PlayHere />
-      </>
+      </AddressContext>
     );
   }
 
   return (
     <AddressContext value={address}>
-      <SceneBackdrop world={<GameWorld />} />
+      <SavedMap />
+      <SceneBackdrop world={parts.scene === 'on' ? <GameWorld /> : null} />
       <SatelliteStack />
       <SaveStatusLine />
       {/* a sign-out asks its own question there, and one dialog opens at a time */}

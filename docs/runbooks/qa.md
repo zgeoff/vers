@@ -32,30 +32,29 @@ one without asking. Leave an account alone when another pass uses it or an agent
 ## Recover a paused worker
 
 If you leave a debugger attached, Chrome can start the replacement shared worker paused. The capture
-and offline commands try to resume the worker. A paused worker sends no requests and cannot answer
-the debug hook.
+and offline commands try to resume the worker. A paused worker sends no requests, and the page waits
+for it.
 
 1. If you held the worker offline, run `qa:cdp offline <target_id> off` with the target ID you used
    to take the worker offline.
 2. Detach every debugger still attached to the worker, including the capture if it is still running.
-3. Reload the game page. If you have the [debug hook](#debug-hook) enabled, use the hook to check
-   that the worker responds.
+3. Reload the game page. Expect the avatar to appear, which shows that the worker responds.
 4. If the pass calls for it, restart the capture or take the worker offline again.
 
-## Debug hook
+## Read how play goes
 
-On production, open a game page signed in with a QA address. On a non-production build, add `?qa=1`
-to enable the hook. Use the page console to inspect the
-[writer worker](../architecture/game/offline-reconcile.md#worker-lifecycle) without attaching a
-debugger to it.
+Read the state of `/play` with `bun verify`, which drives a browser of its own. The
+[verify skill](../../.agents/skills/verify/SKILL.md) says how to start a run on your worktree or on
+the live site.
 
-1. For a connectivity test, compare `tab.online` with `connectivityOnline` in
-   `await window.__versQA.snapshot()`. The DevTools Offline toggle on the tab affects only the tab.
-   To isolate the worker, pass its target ID to `qa:cdp offline`.
-2. After reconnecting, save the first snapshot because reading a snapshot removes completed refusal
-   captures from browser storage. Check `refusalCaptures` for the refusal. Take another snapshot if
-   the capture is still pending. See
-   [held starts and checkpoints](../architecture/game/offline-reconcile.md#worker-lifecycle).
+1. Open `/play`, and take a snapshot with `bun verify browser snapshot`. While a run goes on, the
+   line that starts with "This device" says how many fights wait to be sent.
+2. To test a lost connection, cut the page and its workers together with
+   `bun verify action set-network --network offline`. The DevTools Offline toggle on the tab affects
+   only the tab.
+3. Bring the connection back with `--network online`. Expect the line to end up at "server has every
+   finished fight".
+4. On your worktree, read what the game stored with `bun verify action query-file`.
 
 ## Cut the whole browser's network
 
@@ -68,7 +67,8 @@ Install Chromium, `pasta`, `unshare`, `nsenter` and `ip`. For IPv6 routes, also 
 2. Sign in if needed and reach the state you want to test.
 3. To take every page and worker in this browser offline, run `bun run qa:net cut`. Expect the
    interface to be down and its routes saved.
-4. Use `qa:cdp` to control the page and take a snapshot through the [debug hook](#debug-hook).
+4. Use `qa:cdp` to control the page. Read how many fights wait in the line that starts with "This
+   device".
 5. Run `bun run qa:net restore` before checking recovery. Expect the interface to be up with its
    routes restored. If the cut or restore fails partway, run `restore` to recover the saved routes.
    Check connectivity before repeating the cut.

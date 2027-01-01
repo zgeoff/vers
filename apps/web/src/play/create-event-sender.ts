@@ -15,28 +15,36 @@ interface EventSenderOptions {
   readonly readVisit: () => SiteVisit | null;
 }
 
+// the player has opened the game's page
+interface PageOpened {
+  readonly name: 'page_opened';
+  readonly path: string;
+
+  // the address of the page that led here, or empty
+  readonly referrer: string;
+}
+
 // Sends each event to the web server, which adds who it was.
 export function createEventSender(options: EventSenderOptions) {
-  return async (event: GameEvent): Promise<void> => {
-    if (event.name !== 'avatar_created') {
-      await options.post('/api/product-events', event);
-
-      return;
-    }
-
+  const countOnSite = async (payload: object) => {
     const visit = options.readVisit();
 
     if (visit !== null) {
       await options.post(UMAMI_PATHS.send, {
         type: 'event',
-        payload: {
-          ...visit,
-          name: 'avatar-created',
-          url: '/play/avatars/create',
-          referrer: '',
-          title: '',
-        },
+        payload: { ...visit, title: '', ...payload },
       });
+    }
+  };
+
+  return async (event: GameEvent | PageOpened): Promise<void> => {
+    if (event.name === 'avatar_created') {
+      await countOnSite({ name: 'avatar-created', url: '/play/avatars/create', referrer: '' });
+    } else if (event.name === 'page_opened') {
+      // the site counts an event with no name as a page view
+      await countOnSite({ url: event.path, referrer: event.referrer });
+    } else {
+      await options.post('/api/product-events', event);
     }
   };
 }

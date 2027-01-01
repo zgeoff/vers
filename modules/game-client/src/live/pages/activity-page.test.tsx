@@ -1,7 +1,9 @@
 import { expect, mock, test } from 'bun:test';
-import { waitFor, within } from '@testing-library/react';
+import { act, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { DeviceInputs } from '@vers/device-contract';
+import { usePlayStore } from '../../device/state/use-play-store';
+import { setSelectedNode } from '../../map';
 import { buildMockAvatar } from '../../test-utils/build-mock-avatar';
 import { buildMockClose } from '../../test-utils/build-mock-close';
 import { buildMockFightingAvatar } from '../../test-utils/build-mock-fighting-avatar';
@@ -25,6 +27,40 @@ test('it shows a fight that only this device knows of', async () => {
   expect(game.getByText('0 of 2 waves cleared · 4 enemies left')).toBeInTheDocument();
   expect(game.getByText('SWING')).toBeInTheDocument();
   expect(game.getByText('+5 XP')).toBeInTheDocument();
+});
+
+// a reload forgets which node the player had picked
+test('it shows the run of the fight on a step back after the page has loaded again', async () => {
+  const avatar = buildMockFightingAvatar({
+    openStage: null,
+    plan: {
+      number: 1,
+      afterDefeat: 'stop',
+      repeats: { kind: 'start', activityID: 'map-fight', nodeID: '1_0' },
+    },
+  });
+
+  const stub = createStubDevice(avatar);
+  const game = openGame({ device: stub.device, path: '/explore/current' });
+
+  setSelectedNode(null);
+
+  act(() => {
+    game.open('/activity');
+  });
+
+  await game.findByRole('heading', { name: 'Engagement' });
+
+  await waitFor(() => {
+    expect(usePlayStore.getState().engagedNodeID).toBe('1_0');
+  });
+
+  act(game.goBack);
+
+  const retry = await game.findByLabelText('Auto-retry on failure');
+
+  expect(retry).toBeInTheDocument();
+  expect(game.readPath()).toBe('/explore/current');
 });
 
 test('it says between two fights that the next one starts, and what the last one gave', async () => {

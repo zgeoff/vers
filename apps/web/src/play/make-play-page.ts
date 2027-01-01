@@ -1,6 +1,7 @@
 import { match } from 'ts-pattern';
 import { FIXED_SECURE_HEADERS } from '../server/fixed-secure-headers';
 import type { Middleware } from '../server/middleware';
+import { buildSceneCookie } from './scene-cookie';
 
 interface PlayPageOptions {
   // answers with the built file at the request's own path, or calls next
@@ -9,6 +10,9 @@ interface PlayPageOptions {
 
   // off takes the saved copy of the game off each browser at its next visit
   readonly savedCopy: 'off' | 'on';
+
+  // off leaves the 3D scene out of the game
+  readonly readScene: () => Promise<'off' | 'on'>;
 }
 
 type HeaderList = ReadonlyArray<readonly [string, string]>;
@@ -70,8 +74,9 @@ export function makePlayPage(options: PlayPageOptions): Middleware {
     }
 
     const page = await serve(request, '/play/play.html');
+    const scene = await options.readScene();
 
-    return withHeaders(page, pageHeaders);
+    return withHeaders(page, [...pageHeaders, ['Set-Cookie', buildSceneCookie(scene)]]);
   };
 }
 

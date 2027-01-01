@@ -38,6 +38,16 @@ test('it has a page for each feature of the generated list', () => {
   );
 });
 
-test.each(['/', '/explore/node/', '/nowhere'])('it has no screen for %s', (path) => {
-  expect(pickRoute(path)).toBeNull();
+test('it has no screen for the way in', () => {
+  expect(pickRoute('/')).toBeNull();
+});
+
+test.each(['/explore/node/', '/nowhere'])('it has a page that says that %s is none', (path) => {
+  expect(pickRoute(path)).toStrictEqual({
+    path: null,
+    title: 'vers | Page not found',
+    presentation: 'ambient',
+    needsAvatar: false,
+    Page: expect.any(Function),
+  });
 });

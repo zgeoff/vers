@@ -6,9 +6,11 @@ import { useEffect, useState } from 'react';
 import { useAddress } from '../../address/use-address';
 import { pickCurrentRun } from '../../device/pick-current-run';
 import { useSavedAvatar } from '../../device/reads/use-saved-avatar';
+import { setEngagedNode } from '../../device/state/set-engaged-node';
 import { usePlayStore } from '../../device/state/use-play-store';
 import { useGameParts } from '../../device/use-game-parts';
 import { Engagement, EngagementView } from '../../fight';
+import { setSelectedNode, useWorldGraph } from '../../map';
 import { EndedRun } from '../fight/ended-run';
 import { LastFight } from '../fight/last-fight';
 import { LiveEngagement } from '../fight/live-engagement';
@@ -59,12 +61,24 @@ function AvatarActivity(props: Readonly<{ avatar: ShownAvatar }>) {
   const outcome = pickRunOutcome(avatar, watched);
   const lastFight = pickFightOutcome(avatar, ended);
   const hasNoRun = run === null && outcome === null;
+  const runNodeID = run?.nodeID ?? null;
+  const runNode = useWorldGraph().nodes[runNodeID ?? ''];
+  const engagedNodeID = usePlayStore((state) => state.engagedNodeID);
 
   useEffect(() => {
     if (hasNoRun) {
       address.replace('/explore');
     }
   }, [address, hasNoRun]);
+
+  useEffect(() => {
+    // A page that has just loaded has no node picked, and a step back from the fight shows the one
+    // that is.
+    if (runNode && engagedNodeID !== runNodeID) {
+      setSelectedNode(runNode);
+      setEngagedNode(runNodeID);
+    }
+  }, [engagedNodeID, runNode, runNodeID]);
 
   if (run) {
     const endRun = () => {

@@ -52,6 +52,8 @@ bun verify action query-file --service game --query "select name, level, xp from
 
 ## Gotchas
 
+- The browser's Back from a fight opens the node's panel, with "Auto-retry on failure" and the run's
+  rewards.
 - The next fight starts about a second after a win, so a snapshot can show its waves at 0. In that
   second, "The next fight is about to start" stands in place of the enemies left.
 - The XP on the screen counts fights that the game hasn't paid yet, so read the `xp` column for what

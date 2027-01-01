@@ -25,9 +25,11 @@ import { createAvatarChoice } from './play/create-avatar-choice';
 import { createEventSender } from './play/create-event-sender';
 import { createSignOutRequest } from './play/create-sign-out-request';
 import { endSiteSession } from './play/end-site-session';
+import { keepStorage } from './play/keep-storage';
 import { openSignIn } from './play/open-sign-in';
 import { prepareSignIn } from './play/prepare-sign-in';
 import { readSignedInAccount } from './play/read-signed-in-account';
+import { pickScene } from './play/scene-cookie';
 import { sendSignOut } from './play/send-sign-out';
 import { startSentryReact } from './start-sentry-react';
 
@@ -93,6 +95,15 @@ const sendEvent = createEventSender({
         },
 });
 
+ignoreRejection(
+  sendEvent({
+    name: 'page_opened',
+    path: location.pathname,
+    referrer: document.referrer.startsWith(location.origin) ? '' : document.referrer,
+  }),
+  'a page that opens with no connection counts no visit',
+);
+
 await prepareSignIn({
   device,
   session,
@@ -101,6 +112,12 @@ await prepareSignIn({
     background.run('sign in', task);
   },
 });
+
+// a page without HTTPS has no storage manager, whatever the type says
+const storage: StorageManager | undefined = navigator.storage;
+
+// the browser is asked once, as the page opens
+const storageAnswer = keepStorage(storage);
 
 mountGame(container, {
   device,
@@ -149,6 +166,8 @@ mountGame(container, {
       accountID,
     ),
   copy,
+  readStorage: () => storageAnswer,
+  scene: pickScene(document.cookie),
   recordFault,
   recordEvent: (event) => {
     ignoreRejection(sendEvent(event), 'losing an event has no effect on the play that it is about');
@@ -156,16 +175,6 @@ mountGame(container, {
 });
 
 background.run('save the game on this device', copy.start);
-background.run('ask to keep the storage', keepStorage);
-
-// a browser that is short of space clears a site's data unless it has agreed to keep it
-async function keepStorage() {
-  const isKept = await navigator.storage.persisted();
-
-  if (!isKept) {
-    await navigator.storage.persist();
-  }
-}
 
 // every tab shares one worker, and a browser with no shared workers gives each tab its own
 function openPort() {

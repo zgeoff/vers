@@ -2,12 +2,12 @@ import { expect, mock, test } from 'bun:test';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, waitFor } from '@testing-library/react';
 import type { DeviceLink, DeviceOutputs } from '@vers/device-contract';
-import { systemClock } from '@zgeoff/std';
 import { GamePartsContext } from '../../device/game-parts-context';
 import { setWatchedFrame } from '../../device/state/set-watched-frame';
 import { buildMockAvatar } from '../../test-utils/build-mock-avatar';
 import { buildMockClose } from '../../test-utils/build-mock-close';
 import { buildMockFrame } from '../../test-utils/build-mock-frame';
+import { buildStubParts } from '../../test-utils/build-stub-parts';
 import { createStubDevice } from '../../test-utils/create-stub-device';
 import { LiveNodeRewards } from './live-node-rewards';
 
@@ -15,31 +15,7 @@ function setupTest() {
   const client = new QueryClient();
 
   const buildPanel = (device: DeviceLink, avatar: Parameters<typeof createStubDevice>[0]) => (
-    <GamePartsContext
-      value={{
-        device,
-        address: {
-          read: () => '/',
-          buildHref: (path) => path,
-          open: () => {},
-          replace: () => {},
-          subscribe: () => () => {},
-        },
-        clock: systemClock,
-        choice: { read: () => null, write: () => {} },
-        openSignIn: () => Promise.resolve(true),
-        openAccount: () => Promise.resolve(true),
-        takeSignOut: () => null,
-        endSession: () => Promise.resolve(true),
-        copy: {
-          read: () => ({ isSaved: true, hasUpdate: false }),
-          subscribe: () => () => {},
-          update: () => {},
-        },
-        recordFault: () => {},
-        recordEvent: () => {},
-      }}
-    >
+    <GamePartsContext value={buildStubParts({ device })}>
       <QueryClientProvider client={client}>
         <LiveNodeRewards avatar={avatar} nodeID="0_0" />
       </QueryClientProvider>

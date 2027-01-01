@@ -15,9 +15,11 @@ import { RespitePage } from '../../live/pages/respite-page';
 import { SettingsPage } from '../../live/pages/settings-page';
 import { StashPage } from '../../live/pages/stash-page';
 import type { Presentation, SceneKey } from '../../rendering';
+import { NoSuchPage } from '../frame/no-such-page';
 
 export interface GameRoute {
-  readonly path: GamePath;
+  // null for the page that stands in for every address with no screen
+  readonly path: GamePath | null;
   readonly title: string;
   readonly presentation: Presentation;
 
@@ -106,10 +108,22 @@ const ROUTES: ReadonlyArray<GameRoute> = [
   ...listFeatures().map((feature) => buildFeatureRoute(feature)),
 ];
 
-// the route that a path of the game shows, or null for a path with none
+const NO_SUCH_PAGE: GameRoute = {
+  path: null,
+  title: 'vers | Page not found',
+  presentation: 'ambient',
+  needsAvatar: false,
+  Page: NoSuchPage,
+};
+
+// the route that a path of the game shows, or null for the way in, which leads on to a screen
 export function pickRoute(path: string): GameRoute | null {
+  if (path === '/') {
+    return null;
+  }
+
   return pickNodeID(path) === null
-    ? (ROUTES.find((route) => route.path === path) ?? null)
+    ? (ROUTES.find((route) => route.path === path) ?? NO_SUCH_PAGE)
     : EXPLORE;
 }
 

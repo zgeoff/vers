@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { DeviceOutputs, NoAnswer } from '@vers/device-contract';
 import { match } from 'ts-pattern';
+import { GameLink } from '../../address/game-link';
 import { SAVE_KEY } from '../../device/constants';
 import { useGameParts } from '../../device/use-game-parts';
 import { CentredMessage } from '../../game/frame/centred-message';
@@ -33,7 +34,11 @@ export function PlayHere() {
       }}
       text="Playing here brings your game back. Play that another device hasn’t sent yet is lost."
       title="Your game has left this device"
-    />
+    >
+      <GameLink look="button" to="/settings">
+        Open settings or log out
+      </GameLink>
+    </CentredMessage>
   );
 }
 

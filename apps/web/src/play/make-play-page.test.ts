@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { makePlayPage } from './make-play-page';
+import { pickScene } from './scene-cookie';
 
 function setupTest(savedCopy: 'off' | 'on' = 'on') {
   const files = new Map([
@@ -12,6 +13,7 @@ function setupTest(savedCopy: 'off' | 'on' = 'on') {
   const page = makePlayPage({
     sentryOrigin: 'https://errors.test',
     savedCopy,
+    readScene: () => Promise.resolve('off'),
     serveFile: (request, next) => {
       const file = files.get(new URL(request.url).pathname);
 
@@ -72,6 +74,18 @@ test('it asks the browser to check the page on each visit', async () => {
   const response = await ctx.open('/play');
 
   expect(response.headers.get('cache-control')).toBe('no-cache');
+});
+
+test('it tells the page whether to draw the 3D scene', async () => {
+  const ctx = setupTest();
+
+  const response = await ctx.open('/play');
+
+  const cookie = new Bun.Cookie(response.headers.get('set-cookie') ?? '');
+
+  expect(cookie.path).toBe('/play');
+  expect(cookie.httpOnly).toBeFalse();
+  expect(pickScene(`other=on; ${cookie.name}=${cookie.value}`)).toBe('off');
 });
 
 test('it refuses a file that the build lacks, and never gives the page in its place', async () => {

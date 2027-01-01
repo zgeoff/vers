@@ -55,6 +55,37 @@ test('it says that the game has left this device, and opens the avatar here agai
   expect(chooseAvatar).toHaveBeenCalledTimes(2);
 });
 
+test('it lets the player open the settings and log out once the game has left this device', async () => {
+  const endSession = mock((_: string) => Promise.resolve(true));
+  const stub = createStubDevice(buildMockFightingAvatar());
+  const game = openGame({ device: stub.device, path: '/activity', endSession });
+
+  await game.findByRole('heading', { name: 'Engagement' });
+
+  stub.send({
+    kind: 'status',
+    status: {
+      mustSignIn: false,
+      mustUpdate: false,
+      isOffline: false,
+      playsUntilMs: null,
+      doing: { kind: 'signed-out' },
+    },
+  });
+
+  const settings = await game.findByRole('link', { name: 'Open settings or log out' });
+
+  await userEvent.click(settings);
+
+  const logOut = await game.findByRole('button', { name: 'Log out' });
+
+  await userEvent.click(logOut);
+
+  await waitFor(() => {
+    expect(endSession.mock.calls).toStrictEqual([['ada']]);
+  });
+});
+
 test('it says that playing here needs a connection, and keeps its button', async () => {
   const stub = createStubDevice(buildMockFightingAvatar(), {
     signIn: () => Promise.resolve({ kind: 'stopped', reason: 'needs-connection' }),

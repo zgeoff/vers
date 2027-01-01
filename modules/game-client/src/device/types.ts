@@ -17,6 +17,10 @@ export interface CopyState {
   readonly hasUpdate: boolean;
 }
 
+// Whether the browser agreed to keep what this device saves. It may clear a best effort when it is
+// short of space.
+export type StorageAnswer = 'best-effort' | 'kept' | 'not-offered';
+
 // What an app hands to the game when it mounts it. Nothing past the app's start file asks which app
 // or which kind of avatar filled these in.
 export interface GameParts {
@@ -51,6 +55,11 @@ export interface GameParts {
     // opens the newest version that this device can get, in place of this one
     readonly update: () => void;
   };
+
+  readonly readStorage: () => Promise<StorageAnswer>;
+
+  // off leaves the 3D scene out, and every screen works without it
+  readonly scene: 'off' | 'on';
 
   // tells whoever runs the app about a bug
   readonly recordFault: (cause: unknown) => void;

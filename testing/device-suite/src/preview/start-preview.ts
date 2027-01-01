@@ -24,6 +24,7 @@ export async function startPreview(options: PreviewOptions) {
 
     // a saved copy would show the last commit's page
     savedCopy: 'off',
+    readScene: () => Promise.resolve('on'),
     serveFile: async (request, next) => {
       const file = Bun.file(join(options.folder, new URL(request.url).pathname));
 
