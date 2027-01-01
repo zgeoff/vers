@@ -1,5 +1,14 @@
+import { buildTraceparent, createTraceContext } from '@vers/trace';
+import type { TraceContext } from '@vers/trace';
+
 interface Clock {
   now: () => number;
+}
+
+interface ForwarderParts {
+  readonly clock: Clock;
+  readonly readTrace: () => TraceContext | null;
+  readonly send: typeof fetch;
 }
 
 type Targets = Partial<Record<'features' | 'game', string | undefined>>;
@@ -8,7 +17,7 @@ type Targets = Partial<Record<'features' | 'game', string | undefined>>;
 // player like a lost connection
 const CALLS_PER_MINUTE = 600;
 
-export function makeForwarder(targets: Targets, clock: Clock, send: typeof fetch) {
+export function makeForwarder(targets: Targets, parts: ForwarderParts) {
   const windows = new Map<string, number>();
 
   let minute = -1;
@@ -33,7 +42,7 @@ export function makeForwarder(targets: Targets, clock: Clock, send: typeof fetch
       return new Response(null, { status: 503 });
     }
 
-    const current = Math.floor(clock.now() / 60_000);
+    const current = Math.floor(parts.clock.now() / 60_000);
 
     if (current !== minute) {
       windows.clear();
@@ -55,11 +64,17 @@ export function makeForwarder(targets: Targets, clock: Clock, send: typeof fetch
     destination.search = source.search;
 
     const body = request.body ? { body: await request.arrayBuffer() } : {};
+    const headers = pickSentHeaders(request.headers);
 
-    const reply = await send(destination.href, {
+    // this server's trace continues the caller's
+    const trace = createTraceContext(parts.readTrace() ?? undefined);
+
+    headers.set('traceparent', buildTraceparent(trace));
+
+    const reply = await parts.send(destination.href, {
       method: request.method,
       ...body,
-      headers: pickSentHeaders(request.headers),
+      headers,
       redirect: 'manual',
     });
 
@@ -68,7 +83,7 @@ export function makeForwarder(targets: Targets, clock: Clock, send: typeof fetch
 }
 
 // the rest describe the browser's own connection, and Node's fetch throws on some of them
-const SENT_HEADERS = ['authorization', 'content-type', 'traceparent', 'x-vers-app'];
+const SENT_HEADERS = ['authorization', 'content-type', 'x-vers-app'];
 
 function pickSentHeaders(given: Headers): Headers {
   const headers = new Headers();
@@ -98,10 +113,9 @@ function buildDecodedReply(reply: Response): Response {
 export function makeForwardingMiddleware(
   targets: Targets,
   address: (request: Request) => string,
-  clock: Clock,
-  send: typeof fetch,
+  parts: ForwarderParts,
 ) {
-  const forward = makeForwarder(targets, clock, send);
+  const forward = makeForwarder(targets, parts);
 
   return (request: Request, next: () => Promise<Response>) => {
     const [, prefix, service] = new URL(request.url).pathname.split('/');

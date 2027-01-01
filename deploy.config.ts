@@ -112,6 +112,10 @@ export default defineDeployManifest({
       app: 'vers-app-web',
       buildArgsFromEnv: ['VITE_SENTRY_DSN', 'VITE_SIM_ENGINE_HASH', 'VITE_UMAMI_WEBSITE_ID'],
       configDir: 'apps/web',
+
+      // the probes below call both services, and a service with a file is down while Fly replaces its
+      // one machine. The features service itself ships after the game.
+      deployAfter: 'vers-service-features',
       dockerfile: 'apps/web/Dockerfile',
       exposure: 'public',
 
