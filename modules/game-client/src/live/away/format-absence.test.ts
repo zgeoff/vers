@@ -7,9 +7,10 @@ test('it adds up what the game has paid', () => {
     absenceID: 'away',
     closes: [buildMockClose({ xp: 5, kills: 2 }), buildMockClose({ xp: 7, kills: 1 })],
     skippedMs: 0,
+    levels: 1,
   });
 
-  expect(lines).toStrictEqual(['While you were away: 2 fights, 3 kills, +12 XP.']);
+  expect(lines).toStrictEqual(['While you were away: 2 fights, 3 kills, +12 XP, 1 level gained.']);
 });
 
 test('it says what still waits, what was lost and how long nothing played', () => {
@@ -23,6 +24,7 @@ test('it says what still waits, what was lost and how long nothing played', () =
       buildMockClose({ state: 'lost', xp: 100 }),
     ],
     skippedMs: 3_600_000,
+    levels: 0,
   });
 
   expect(lines).toStrictEqual([

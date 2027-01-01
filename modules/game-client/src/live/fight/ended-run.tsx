@@ -16,8 +16,8 @@ export function EndedRun(props: Readonly<EndedRunProps>) {
   const { avatar, outcome, ...panelProps } = props;
   const titles = useContent().data?.titles ?? [];
   const paidAvatar = outcome.state === 'paid' ? avatar : null;
-  const rewards = useNewestRewards(paidAvatar, outcome.entryID);
-  const reward = rewards?.find((paid) => paid.entryID === outcome.entryID);
+  const newest = useNewestRewards(paidAvatar, outcome.entryID);
+  const reward = newest.rewards?.find((paid) => paid.entryID === outcome.entryID);
 
   return (
     <RunOutcomePanel
@@ -25,18 +25,19 @@ export function EndedRun(props: Readonly<EndedRunProps>) {
       outcome={{
         kind: outcome.kind,
         xp: outcome.xp ?? reward?.xp ?? null,
-        rewards: pickRewards(outcome.state, reward, titles),
+        rewards:
+          outcome.state === 'paid'
+            ? pickRewards(reward, newest.hasFailed, titles)
+            : { kind: outcome.state },
       }}
     />
   );
 }
 
-function pickRewards(state: RunOutcome['state'], reward: PaidReward | undefined, titles: Titles) {
-  if (state !== 'paid') {
-    return { kind: state };
+function pickRewards(reward: PaidReward | undefined, hasFailed: boolean, titles: Titles) {
+  if (reward) {
+    return { kind: 'read', items: buildRewardItems(reward, titles) } as const;
   }
 
-  return reward
-    ? { kind: 'read' as const, items: buildRewardItems(reward, titles) }
-    : { kind: 'reading' as const };
+  return { kind: hasFailed ? 'failed' : 'reading' } as const;
 }

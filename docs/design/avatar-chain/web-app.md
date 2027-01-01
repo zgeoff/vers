@@ -26,6 +26,7 @@ flowchart LR
 mountGame(container, {
   device: connectDevice(openPort),
   address: createPageAddress('/play', globalThis),
+  clock: systemClock,
   choice: createAvatarChoice(localStorage),
   openSignIn,
   openAccount,
@@ -41,13 +42,14 @@ declare function mountGame(container: Element, parts: GameParts): () => void;
 interface GameParts {
   readonly device: DeviceLink; // the device's contract, over the worker's port
   readonly address: GameAddressSource; // the app owns it. The client asks it to go somewhere
+  readonly clock: Clock;
   readonly choice: {
     // the avatar that was chosen last, kept on this device
     readonly read: () => string | null;
     readonly write: (avatarID: string | null) => void;
   };
-  readonly openSignIn: () => void;
-  readonly openAccount: () => void;
+  readonly openSignIn: () => Promise<boolean>; // false when the site gives no answer, and the game stays open
+  readonly openAccount: () => Promise<boolean>; // the same
   readonly takeSignOut: () => string | null; // the account that the account page asked to log out, for the first call alone
   readonly endSession: (accountID: string) => Promise<boolean>; // the site's own, after a sign-out
   readonly copy: {
@@ -135,14 +137,20 @@ portraits, attack bars and result panel.
 - The fight view draws the frames that the device sends, and floats a number for each hit that takes
   life. It never works out a result.
 - One line on the fight panel shows the content version, such as "Content 8".
+- `/play` opens on Respite. With no avatar chosen on the device, it goes on to the avatar list, or
+  to the form that makes one when the account has none.
+- A line above each screen says that there is no connection, how far a catch-up has come, or why
+  play has stopped and what the player can do. When play can't be sent, it counts down the last hour
+  that play can go on. Only a stop that ends the run for good also opens a dialog.
 - When the app is too old for the newest rules, a screen says to update.
 - The map and the attack bars keep their own frame timers, because they only draw.
 - [A yes](./accounts.md#a-yes) is asked in one place in the client, outside each feature's screen.
-- A screen that needs a server says so with no connection, and tries again.
+- A screen that needs a server says so with no connection, and tries again. A button that needs one
+  stays, and says so when the player presses it.
 
 ### Coming back after time away
 
-Show the progress, the drops and the kills of the time away, once.
+Show the progress, the levels, the drops and the kills of the time away, once.
 
 - Time away begins when the last visible game tab hides, and goes on through hidden play and
   catch-up. When the app closed with no signal, count only the catch-up.

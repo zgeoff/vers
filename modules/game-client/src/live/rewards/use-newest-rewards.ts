@@ -5,14 +5,22 @@ import { useGameParts } from '../../device/use-game-parts';
 import { collectUnsettledCloses } from './collect-unsettled-closes';
 import type { PaidReward } from './types';
 
+interface NewestRewards {
+  // undefined until the game has answered
+  readonly rewards: ReadonlyArray<PaidReward> | undefined;
+
+  // the game gave no list the last time that it was asked, and is asked again
+  readonly hasFailed: boolean;
+}
+
 const ASK_AGAIN_MS = 10_000;
 
-// The avatar's latest paid fights, the newest first. Undefined until the game has answered. It asks
-// again after each fight that closes or is paid, and until the fight it waits for is among them.
+// The avatar's latest paid fights, the newest first. It asks again after each fight that closes or is
+// paid, and until the fight it waits for is among them.
 export function useNewestRewards(
   avatar: Pick<ShownAvatar, 'identity' | 'summary'> | null,
   awaitedID: string | null,
-): ReadonlyArray<PaidReward> | undefined {
+): NewestRewards {
   const device = useGameParts().device;
   const accountID = avatar?.identity.accountID ?? '';
   const avatarID = avatar?.identity.avatarID ?? '';
@@ -52,5 +60,5 @@ export function useNewestRewards(
     },
   });
 
-  return query.data ?? undefined;
+  return { rewards: query.data ?? undefined, hasFailed: query.data === null };
 }

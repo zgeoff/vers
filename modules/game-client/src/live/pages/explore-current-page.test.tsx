@@ -108,9 +108,7 @@ test('it starts the fight that was asked for during a catch-up once play has cau
     },
   });
 
-  const close = await game.findByRole('button', { name: 'Close' });
-
-  await userEvent.click(close);
+  await game.findByText(/^Catching up/u);
   await userEvent.click(start);
 
   const callsDuring = startStage.mock.calls.length;
@@ -156,9 +154,7 @@ test('it starts nothing on another node that the player picks while a start wait
     },
   });
 
-  const close = await game.findByRole('button', { name: 'Close' });
-
-  await userEvent.click(close);
+  await game.findByText(/^Catching up/u);
   await userEvent.click(start);
 
   act(() => {
@@ -204,9 +200,7 @@ test('it starts nothing on a step back after the player left a start that waited
     },
   });
 
-  const close = await game.findByRole('button', { name: 'Close' });
-
-  await userEvent.click(close);
+  await game.findByText(/^Catching up/u);
   await userEvent.click(start);
   await userEvent.click(game.getByRole('link', { name: 'Explore' }));
   await game.findByRole('link', { name: 'Click to start' });
@@ -252,9 +246,7 @@ test('it starts nothing while the screen that the player left still shows', asyn
     },
   });
 
-  const close = await game.findByRole('button', { name: 'Close' });
-
-  await userEvent.click(close);
+  await game.findByText(/^Catching up/u);
   await userEvent.click(start);
 
   // a browser that draws the change between two screens shows the old one until it has begun
@@ -307,9 +299,7 @@ test('it never takes a player who has gone to another screen to the fight', asyn
     },
   });
 
-  const close = await game.findByRole('button', { name: 'Close' });
-
-  await userEvent.click(close);
+  await game.findByText(/^Catching up/u);
   await userEvent.click(start);
 
   // a browser that draws the change between two screens shows the old one until it has begun

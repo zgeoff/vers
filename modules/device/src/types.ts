@@ -59,7 +59,7 @@ export interface DeviceStatus {
   readonly mustUpdate: boolean;
   readonly isOffline: boolean;
 
-  // play goes on at least until then with no delivery. Null when idle or with no limit
+  // play goes on at least until then with no delivery. Null with no run or no limit
   readonly playsUntilMs: number | null;
   readonly doing:
     | { readonly kind: 'idle' | 'other-tab-plays' | 'playing' | 'signed-out' }

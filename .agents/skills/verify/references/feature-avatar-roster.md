@@ -1,8 +1,8 @@
 # avatar-roster
 
 A player keeps several avatars and plays as one at a time. On the roster, the player sees them all,
-adds one in either economy mode, and switches the active one. Each device remembers its own choice,
-so the player chooses again on another device.
+adds one in either economy mode, renames or deletes one, and switches the active one. Each device
+remembers its own choice, so the player chooses again on another device.
 
 ## Sub-features
 
@@ -11,6 +11,10 @@ so the player chooses again on another device.
   map.
 - Create avatar: `/play/avatars/create` takes a name and an economy mode, Trade or Self-Found.
   "Create Avatar" adds the avatar, makes it active, and opens the map.
+- Rename: `Rename` under a card opens a dialog with the field "New name". "Save name" changes the
+  card and the navigation link.
+- Delete: `Delete` under a card asks for the avatar's name, and "Delete avatar" removes it only when
+  the name matches.
 - Active avatar: the game's navigation shows a `Switch avatar (<name>)` link for the active avatar.
 - Avatar screen: `/play/avatar` shows the active avatar's name, level and XP on its Sheet tab. Its
   other panels and the Passive Tree tab are placeholders.
@@ -36,8 +40,13 @@ bun verify browser snapshot --until-text "Switch avatar (Wvheronb)"
 ```
 
 A card's button name holds the avatar's name, its level and its mode, such as
-`Wvheron Level 1 · Trade`. Click it on `/play/avatars` to switch, and read the navigation link. To
-show what the game stored, read the avatars before and after:
+`Wvheron Level 1 · Trade`. Click it on `/play/avatars` to switch, and read the navigation link.
+
+Every card has its own `Rename` and `Delete`, so `--role button --name Rename` finds more than one
+on a roster of two. Click by the `--ref` that the last `browser snapshot` gave the button inside the
+avatar's region, or drive them while the account has one avatar.
+
+To show what the game stored, read the avatars before and after:
 
 ```wringer
 bun verify action query-file --service game --query "select name, way, level, xp from play_avatars where name like 'Wvheron%' order by created_at_ms"

@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import type { DeviceLink } from '@vers/device-contract';
+import { systemClock } from '@zgeoff/std';
 import type { GamePath } from '../address';
 import { GamePartsContext } from '../device/game-parts-context';
 import { setActiveAvatar } from '../device/state/set-active-avatar';
@@ -11,7 +12,8 @@ interface OpenGameOptions {
   readonly device: DeviceLink;
   readonly path: string;
   readonly avatarID?: string | null;
-  readonly openSignIn?: () => void;
+  readonly openSignIn?: GameParts['openSignIn'];
+  readonly openAccount?: GameParts['openAccount'];
   readonly takeSignOut?: GameParts['takeSignOut'];
   readonly endSession?: GameParts['endSession'];
   readonly copy?: CopyState;
@@ -62,14 +64,15 @@ export function openGame(options: OpenGameOptions) {
         };
       },
     },
+    clock: systemClock,
     choice: {
       read: () => null,
       write: (avatarID) => {
         chosen.push(avatarID);
       },
     },
-    openSignIn: options.openSignIn ?? (() => {}),
-    openAccount: () => {},
+    openSignIn: options.openSignIn ?? (() => Promise.resolve(true)),
+    openAccount: options.openAccount ?? (() => Promise.resolve(true)),
     takeSignOut: options.takeSignOut ?? (() => null),
     endSession: options.endSession ?? (() => Promise.resolve(true)),
     copy: { read: () => copy, subscribe: () => () => {}, update: options.update ?? (() => {}) },

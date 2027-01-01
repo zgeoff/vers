@@ -29,8 +29,8 @@ import { readSignedInAccount } from './play/read-signed-in-account';
 import { sendSignOut } from './play/send-sign-out';
 import { startSentryReact } from './start-sentry-react';
 
-// how long a press of the sign-in button waits before the login page opens anyway
-const SIGN_IN_LIMIT_MS = 3000;
+// how long a button that leads to the site waits before it says that there is no connection
+const SITE_LIMIT_MS = 8000;
 const recordFault = startSentryReact();
 const container = document.querySelector('#game');
 
@@ -79,24 +79,30 @@ await prepareSignIn({
 mountGame(container, {
   device,
   address: createPageAddress('/play', globalThis),
+  clock: systemClock,
   choice: createAvatarChoice(localStorage),
-  openSignIn: () => {
-    background.run('open the sign-in', () =>
-      openSignIn({
-        readAccount: () => readAccount(SIGN_IN_LIMIT_MS),
-        reload: () => {
-          location.reload();
-        },
-        openLogin: () => {
-          const back = encodeURIComponent(location.pathname);
+  openSignIn: () =>
+    openSignIn({
+      readAccount: () => readAccount(SITE_LIMIT_MS),
+      reload: () => {
+        location.reload();
+      },
+      openLogin: () => {
+        const back = encodeURIComponent(location.pathname);
 
-          location.assign(`/login?redirect=${back}`);
-        },
-      }),
-    );
-  },
-  openAccount: () => {
+        location.assign(`/login?redirect=${back}`);
+      },
+    }),
+  openAccount: async () => {
+    const site = await readAccount(SITE_LIMIT_MS);
+
+    if (site.kind === 'no-answer') {
+      return false;
+    }
+
     location.assign('/account');
+
+    return true;
   },
   takeSignOut: () => {
     const accountID = signOutAccountID;

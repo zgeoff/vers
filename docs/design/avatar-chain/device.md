@@ -76,7 +76,7 @@ interface DeviceStatus {
   readonly mustUpdate: boolean; // the server or the save needs a newer app than this one
   readonly isOffline: boolean; // the last call to the game got no answer
   // play goes on at least until then with no delivery, to within the 5 seconds that a start costs.
-  // Null when idle or with no limit
+  // Null with no run to go on with, or with no limit
   readonly playsUntilMs: number | null;
   readonly doing:
     | { readonly kind: 'idle' | 'other-tab-plays' | 'playing' | 'signed-out' }

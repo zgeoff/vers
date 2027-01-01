@@ -41,7 +41,12 @@ export function ActivityRewardsPanel(props: ActivityRewardsPanelProps) {
         id: `${reward.chainIndex}-${reward.ordinal}`,
         name: `${reward.item.rarityID} ${reward.item.baseID}`,
       }))}
-      pendingCount={pendingCount}
+      hasFailed={false}
+      pending={
+        pendingCount === 0
+          ? null
+          : `Catching up… ${pendingCount} ${pendingCount === 1 ? 'reward' : 'rewards'} pending.`
+      }
     />
   );
 }

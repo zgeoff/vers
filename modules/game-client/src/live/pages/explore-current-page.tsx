@@ -29,8 +29,16 @@ export function ExploreCurrentPage() {
     return <Text>{formatRefusal(choice) ?? 'This avatar can’t play here yet.'}</Text>;
   }
 
-  if (!avatar || node === null || !isContentRead || choice === 'waiting' || isCatchingUp) {
+  if (!avatar || node === null || !isContentRead || choice === 'waiting') {
     return <Spinner />;
+  }
+
+  if (isCatchingUp) {
+    return pickCurrentRun(avatar)?.nodeID === node.id ? (
+      <LiveNodePanel avatar={avatar} node={node} />
+    ) : (
+      <Text>Your fight starts here once your avatar has caught up.</Text>
+    );
   }
 
   // a different node is a different visit, with a start of its own

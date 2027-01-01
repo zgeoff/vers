@@ -14,6 +14,7 @@ const page = css({
 
 interface CentredMessageProps {
   readonly action: string;
+  readonly failure?: string | null;
   readonly onAct: () => void;
   readonly text: string;
   readonly title: string;
@@ -26,6 +27,7 @@ export function CentredMessage(props: Readonly<CentredMessageProps>) {
       <Heading level={1}>{props.title}</Heading>
       <Text>{props.text}</Text>
       <Button onClick={props.onAct}>{props.action}</Button>
+      {typeof props.failure === 'string' && <Text role="alert">{props.failure}</Text>}
     </main>
   );
 }

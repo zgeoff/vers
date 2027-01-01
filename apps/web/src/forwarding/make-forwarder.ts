@@ -4,7 +4,9 @@ interface Clock {
 
 type Targets = Partial<Record<'features' | 'game', string | undefined>>;
 
-const CALLS_PER_MINUTE = 60;
+// a catch-up of a time away makes several calls for each fight, and a refused one looks to the
+// player like a lost connection
+const CALLS_PER_MINUTE = 600;
 
 export function makeForwarder(targets: Targets, clock: Clock, send: typeof fetch) {
   const windows = new Map<string, number>();

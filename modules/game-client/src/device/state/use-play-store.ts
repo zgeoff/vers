@@ -12,8 +12,8 @@ interface PlayState {
   // null until the device has said it
   readonly status: ShownStatus | null;
 
-  // when the catch-up began whose news the player has closed
-  readonly closedCatchUpMs: number | null;
+  // whether the player has read why play stopped
+  readonly hasClosedStop: boolean;
 
   // whether play has ended on this device since the page opened, as after a takeover
   readonly hasLeft: boolean;
@@ -44,7 +44,7 @@ export const usePlayStore = create<PlayState>()(() => ({
   activeAvatarID: null,
   choice: 'waiting',
   status: null,
-  closedCatchUpMs: null,
+  hasClosedStop: false,
   hasLeft: false,
   watched: null,
   swings: new Map(),

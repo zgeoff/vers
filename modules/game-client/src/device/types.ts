@@ -1,4 +1,5 @@
 import type { DeviceLink, DeviceOutputs, ShownItem } from '@vers/device-contract';
+import type { Clock } from '@zgeoff/std';
 import type { GameAddressSource } from '../address/types';
 
 export type FrameItem = Extract<ShownItem, { kind: 'frame' }>;
@@ -22,6 +23,7 @@ export interface CopyState {
 export interface GameParts {
   readonly device: DeviceLink;
   readonly address: GameAddressSource;
+  readonly clock: Clock;
 
   // the avatar that was chosen last, kept on this device
   readonly choice: {
@@ -29,11 +31,11 @@ export interface GameParts {
     readonly write: (avatarID: string | null) => void;
   };
 
-  // takes the player to where they sign in
-  readonly openSignIn: () => void;
+  // Takes the player to where they sign in. False when no connection leads there, and the game stays.
+  readonly openSignIn: () => Promise<boolean>;
 
-  // takes the player to where they manage their account
-  readonly openAccount: () => void;
+  // takes the player to where they manage their account, as openSignIn does
+  readonly openAccount: () => Promise<boolean>;
 
   // the account that the player asked to log out outside the game. Only the first call answers it
   readonly takeSignOut: () => string | null;

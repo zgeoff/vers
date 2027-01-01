@@ -14,9 +14,18 @@ test('it gives the first time away that the player has not been told of', () => 
       buildMockClose({ entryID: 'c', absenceID: 'second' }),
       buildMockClose({ entryID: 'd', absenceID: null }),
     ],
+    levelUps: [
+      { absenceID: 'first', count: 2 },
+      { absenceID: 'second', count: 5 },
+    ],
   });
 
-  expect(absence).toStrictEqual({ absenceID: 'first', closes: [first], skippedMs: 0 });
+  expect(absence).toStrictEqual({
+    absenceID: 'first',
+    closes: [first],
+    skippedMs: 0,
+    levels: 2,
+  });
 });
 
 test('it gives the time that did not play of the last time away', () => {
@@ -26,9 +35,15 @@ test('it gives the time that did not play of the last time away', () => {
     generation: 0,
     absence: { id: 'last', fromMs: 0, cutoffMs: 9, skippedMs: 60_000 },
     closes: [close],
+    levelUps: [],
   });
 
-  expect(absence).toStrictEqual({ absenceID: 'last', closes: [close], skippedMs: 60_000 });
+  expect(absence).toStrictEqual({
+    absenceID: 'last',
+    closes: [close],
+    skippedMs: 60_000,
+    levels: 0,
+  });
 });
 
 test('it gives nothing while the player is still away', () => {
@@ -36,6 +51,7 @@ test('it gives nothing while the player is still away', () => {
     generation: 0,
     absence: { id: 'last', fromMs: 0, cutoffMs: null, skippedMs: 0 },
     closes: [buildMockClose({ absenceID: 'last' })],
+    levelUps: [],
   });
 
   expect(absence).toBeNull();
@@ -46,7 +62,8 @@ test('it tells of a time away that skipped all of its play', () => {
     generation: 0,
     absence: { id: 'last', fromMs: 0, cutoffMs: 9, skippedMs: 60_000 },
     closes: [],
+    levelUps: [],
   });
 
-  expect(absence).toStrictEqual({ absenceID: 'last', closes: [], skippedMs: 60_000 });
+  expect(absence).toStrictEqual({ absenceID: 'last', closes: [], skippedMs: 60_000, levels: 0 });
 });

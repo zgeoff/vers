@@ -38,7 +38,8 @@ export function WelcomeBack(props: Readonly<WelcomeBackProps>) {
     entryIDs: paid.map((close) => close.entryID),
   });
 
-  const totals = collectRewardTotals(rewards ?? []);
+  const given = rewards.kind === 'read' ? rewards.rewards : [];
+  const totals = collectRewardTotals(given);
 
   const acknowledge = useMutation({
     networkMode: 'always',
@@ -66,7 +67,8 @@ export function WelcomeBack(props: Readonly<WelcomeBackProps>) {
       {formatAbsence(props.absence).map((line) => (
         <Text key={line}>{line}</Text>
       ))}
-      {paid.length > 0 && rewards === undefined && <Text>Reading rewards…</Text>}
+      {paid.length > 0 && rewards.kind === 'waiting' && <Text>Reading rewards…</Text>}
+      {rewards.kind === 'failed' && <Text>Rewards could not be loaded.</Text>}
       <ul className={list}>
         {buildRewardItems(totals, titles).map((item) => (
           <li key={item.id}>

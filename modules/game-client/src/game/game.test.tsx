@@ -18,7 +18,19 @@ test('it opens and goes from screen to screen with no connection', async () => {
 
   expect(heading).toBeInTheDocument();
   expect(document.title).toBe('vers | Avatar');
-  expect(game.visited).toStrictEqual(['/explore', '/avatar']);
+  expect(game.visited).toStrictEqual(['/respite', '/avatar']);
+});
+
+test.each([
+  { title: 'with no avatar chosen', avatarID: null },
+  { title: 'with one chosen that is not saved here', avatarID: 'sage' },
+])('it says on Respite that the avatars could not be loaded, $title', async (row) => {
+  const stub = createStubDevice(buildMockAvatar(), { listAvatars: () => Promise.resolve([]) });
+  const game = openGame({ device: stub.device, path: '/respite', avatarID: row.avatarID });
+
+  const failure = await game.findByText(/^Your avatars could not be loaded/u);
+
+  expect(failure).toBeInTheDocument();
 });
 
 test('it closes a sheet onto the map', async () => {
@@ -34,7 +46,7 @@ test('it closes a sheet onto the map', async () => {
 });
 
 test('it asks a signed-out player to sign in, and says what that costs', async () => {
-  const openSignIn = mock(() => {});
+  const openSignIn = mock(() => Promise.resolve(true));
 
   const stub = createStubDevice(buildMockAvatar(), {
     readUnsent: () => Promise.resolve({ accountID: null, fights: 0, playedMs: 0 }),

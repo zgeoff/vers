@@ -48,6 +48,87 @@ test('it leaves the fight and goes back to the map when the player ends the run'
   expect(game.visited).toStrictEqual(['/explore']);
 });
 
+test('it says what a run ended during a catch-up costs, and ends it once the player says so', async () => {
+  const leaveStage = mock((_: DeviceInputs['leaveStage']) =>
+    Promise.resolve({ kind: 'written' } as const),
+  );
+
+  const stub = createStubDevice(buildMockFightingAvatar(), { leaveStage });
+  const game = openGame({ device: stub.device, path: '/activity' });
+
+  await game.findByRole('heading', { name: 'Engagement' });
+
+  // with no frame, because the device draws no fight of a catch-up
+  stub.send({
+    kind: 'status',
+    status: {
+      mustSignIn: false,
+      mustUpdate: false,
+      isOffline: false,
+      playsUntilMs: null,
+      doing: { kind: 'catching-up', fromMs: 0, atMs: 3_600_000, toMs: 10_800_000 },
+    },
+  });
+
+  const button = await game.findByRole('button', { name: 'END RUN' });
+
+  await userEvent.click(button);
+
+  const cost = await game.findByText(/the rest of the 2 h left won’t be played/u);
+
+  const callsBefore = leaveStage.mock.calls.length;
+
+  await userEvent.click(game.getByRole('button', { name: 'End run' }));
+
+  await waitFor(() => {
+    expect(leaveStage.mock.calls).toStrictEqual([[{ avatarID: 'sage', stageID: '0_0:0:0' }]]);
+  });
+
+  expect(callsBefore).toBe(0);
+  expect(cost).not.toBeInTheDocument();
+});
+
+test('it takes the question back once the catch-up that it was about is over', async () => {
+  const stub = createStubDevice(buildMockFightingAvatar());
+  const game = openGame({ device: stub.device, path: '/activity' });
+
+  await game.findByRole('heading', { name: 'Engagement' });
+
+  stub.send({
+    kind: 'status',
+    status: {
+      mustSignIn: false,
+      mustUpdate: false,
+      isOffline: false,
+      playsUntilMs: null,
+      doing: { kind: 'catching-up', fromMs: 0, atMs: 3_600_000, toMs: 10_800_000 },
+    },
+  });
+
+  const button = await game.findByRole('button', { name: 'END RUN' });
+
+  await userEvent.click(button);
+
+  const question = await game.findByRole('heading', { name: 'End this run?' });
+
+  stub.send({
+    kind: 'status',
+    status: {
+      mustSignIn: false,
+      mustUpdate: false,
+      isOffline: false,
+      playsUntilMs: null,
+      doing: { kind: 'playing' },
+    },
+  });
+
+  await waitFor(() => {
+    expect(question).not.toBeInTheDocument();
+  });
+
+  expect(game.readPath()).toBe('/activity');
+});
+
 test('it goes to the map when nothing plays, with no step back to the fight', async () => {
   const stub = createStubDevice(buildMockAvatar());
   const game = openGame({ device: stub.device, path: '/activity' });

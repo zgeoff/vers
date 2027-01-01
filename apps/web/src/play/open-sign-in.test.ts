@@ -6,7 +6,7 @@ function setupTest() {
   const events: Array<string> = [];
 
   const press = async (site: SiteAccount) => {
-    await openSignIn({
+    const hasOpened = await openSignIn({
       readAccount: () => Promise.resolve(site),
       reload: () => {
         events.push('reload');
@@ -16,27 +16,36 @@ function setupTest() {
       },
     });
 
-    return events;
+    return { hasOpened, events };
   };
 
   return { press };
 }
 
-test.each([{ kind: 'signed-out' }, { kind: 'no-answer' }] as const)(
-  'it opens the login page when the site answers $kind',
-  async (site) => {
-    const ctx = setupTest();
-
-    const events = await ctx.press(site);
-
-    expect(events).toStrictEqual(['login']);
+test.each([
+  {
+    title: 'opens the login page when nobody is signed in to the site',
+    site: { kind: 'signed-out' },
+    result: { hasOpened: true, events: ['login'] },
   },
-);
-
-test('it starts the game again when another tab has signed the site in', async () => {
+  {
+    title: 'starts the game again when another tab has signed the site in',
+    site: { kind: 'signed-in', accountID: 'alice' },
+    result: { hasOpened: true, events: ['reload'] },
+  },
+  {
+    title: 'stays in the game when the site gives no answer',
+    site: { kind: 'no-answer' },
+    result: { hasOpened: false, events: [] },
+  },
+] satisfies ReadonlyArray<{
+  title: string;
+  site: SiteAccount;
+  result: { hasOpened: boolean; events: ReadonlyArray<string> };
+}>)('it $title', async (row) => {
   const ctx = setupTest();
 
-  const events = await ctx.press({ kind: 'signed-in', accountID: 'alice' });
+  const result = await ctx.press(row.site);
 
-  expect(events).toStrictEqual(['reload']);
+  expect(result).toStrictEqual(row.result);
 });

@@ -12,7 +12,7 @@ interface RedirectInput {
 // where the player goes in place of a path with no screen, or a screen that needs an avatar
 export function pickRedirect(input: RedirectInput): GamePath | null {
   if (input.route === null) {
-    return '/explore';
+    return '/respite';
   }
 
   if (!input.route.needsAvatar || input.activeAvatarID !== null || input.avatarCount === null) {

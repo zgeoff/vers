@@ -54,3 +54,33 @@ test('it says that the game has left this device, and opens the avatar here agai
   expect(signIn).toHaveBeenCalledTimes(1);
   expect(chooseAvatar).toHaveBeenCalledTimes(2);
 });
+
+test('it says that playing here needs a connection, and keeps its button', async () => {
+  const stub = createStubDevice(buildMockFightingAvatar(), {
+    signIn: () => Promise.resolve({ kind: 'stopped', reason: 'needs-connection' }),
+  });
+
+  const game = openGame({ device: stub.device, path: '/activity' });
+
+  await game.findByRole('heading', { name: 'Engagement' });
+
+  stub.send({
+    kind: 'status',
+    status: {
+      mustSignIn: false,
+      mustUpdate: false,
+      isOffline: true,
+      playsUntilMs: null,
+      doing: { kind: 'signed-out' },
+    },
+  });
+
+  const button = await game.findByRole('button', { name: 'Play here' });
+
+  await userEvent.click(button);
+
+  const failure = await game.findByRole('alert');
+
+  expect(failure).toHaveTextContent('Playing here needs a connection');
+  expect(button).toBeEnabled();
+});
