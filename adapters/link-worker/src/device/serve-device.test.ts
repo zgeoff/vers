@@ -177,9 +177,10 @@ test("it hears from a screen's call to the game whether there is a connection", 
         heard.push(isOffline);
       },
     },
-    { listAvatars: () => Promise.resolve(answers[heard.length] ?? { kind: 'not-found' }) },
+    { listAvatars: () => Promise.resolve(answers.shift() ?? { kind: 'not-found' }) },
   );
 
+  await device.server.listAvatars({ accountID: 'ada' });
   await device.server.listAvatars({ accountID: 'ada' });
   await device.server.listAvatars({ accountID: 'ada' });
 

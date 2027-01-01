@@ -31,11 +31,14 @@ export function serveDevice(port: LinkPort, page: ServedPage): void {
   const server = page.server;
 
   // A screen's call to the game says whether there is a connection, as a delivery does. A feature is
-  // another service, whose silence says nothing about the game.
+  // another service, whose silence says nothing about the game. Neither does a refusal, because a
+  // call for an account that has signed out never goes out.
   const askGame = async <Answer extends { readonly kind: string }>(asked: Promise<Answer>) => {
     const answer = await asked;
 
-    calls.setOffline(answer.kind === 'no-answer');
+    if (answer.kind === 'answered' || answer.kind === 'no-answer') {
+      calls.setOffline(answer.kind === 'no-answer');
+    }
 
     return answer;
   };
