@@ -150,8 +150,8 @@ type Caller =
   | { readonly kind: 'refused' }
   | { readonly kind: 'service'; readonly from: CallingService; readonly player?: ActingPlayer };
 
-// whom the web service acts for, from the sign-in cookie that it opened or a password that it just
-// checked. Only its tokens for accounts carry one
+// whom the web service acts for. The session is null while the player signs in. Only the web
+// service's tokens for accounts carry one
 interface ActingPlayer {
   readonly accountID: AccountID;
   readonly sessionID: string | null;

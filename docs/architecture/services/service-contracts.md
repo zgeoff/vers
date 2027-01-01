@@ -100,9 +100,10 @@ const getCurrentUser = os.getCurrentUser.handler(({ context, errors }) => {
 ```
 
 Every handler is typechecked against its declaration: inputs, outputs, and error payloads. The oRPC
-router mounts on Elysia at `/rpc`, and every direct service client calls that path over the oRPC RPC
-protocol. The accounts service answers the same calls at `/services`, for the web service alone,
-under [the callers' token](../../design/avatar-chain/service-calls.md#checking-the-caller).
+router mounts on Elysia at `/rpc`, and the web service and the original game's services call that
+path over the oRPC RPC protocol. The accounts service answers the same calls at `/services`, for the
+web service alone, under
+[the callers' token](../../design/avatar-chain/service-calls.md#checking-the-caller).
 
 The service runtime wraps the handlers. One `createService(...)` call composes its Elysia plugins:
 env validation, service-to-service (s2s) token verification ahead of the handler, health checks,

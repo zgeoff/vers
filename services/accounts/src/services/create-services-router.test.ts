@@ -296,7 +296,7 @@ test('it refuses the game every original call', async () => {
 
   const refused = {
     status: 'rejected' as const,
-    reason: expect.objectContaining({ code: 'FORBIDDEN' }),
+    reason: expect.objectContaining({ code: 'FORBIDDEN', defined: false }),
   };
 
   expect(answers).toStrictEqual([refused, refused, refused, refused, refused]);
