@@ -84,13 +84,15 @@ function NodeVisit(props: Readonly<NodeVisitProps>) {
   }, [address, hasNothing, source]);
 
   useEffect(() => {
-    if (isLive && !isStarting && engagedNodeID !== node.id) {
+    const isHere = source.read() === '/explore/current';
+
+    if (isHere && isLive && !isStarting && engagedNodeID !== node.id) {
       setEngagedNode(node.id);
 
       // a step back from the fight leads to the map, where the player asked for it
       address.replace('/activity');
     }
-  }, [address, engagedNodeID, isLive, isStarting, node.id]);
+  }, [address, engagedNodeID, isLive, isStarting, node.id, source]);
 
   if (startRun.failure) {
     return (

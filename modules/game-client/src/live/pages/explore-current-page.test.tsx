@@ -258,6 +258,51 @@ test('it starts nothing while the screen that the player left still shows', asyn
   expect(game.visited).toStrictEqual(['/explore', '/explore/current', '/codex']);
 });
 
+test('it never takes a player who has gone to another screen to the fight', async () => {
+  const stub = createStubDevice(buildMockFightingAvatar());
+  const game = openGame({ device: stub.device, path: '/explore' });
+
+  const start = await game.findByRole('link', { name: 'Click to start' });
+
+  stub.send({
+    kind: 'status',
+    status: {
+      mustSignIn: false,
+      mustUpdate: false,
+      doing: { kind: 'catching-up', fromMs: 1, atMs: 1, toMs: 10_800_000 },
+    },
+  });
+
+  const close = await game.findByRole('button', { name: 'Close' });
+
+  await userEvent.click(close);
+  await userEvent.click(start);
+
+  // a browser that draws the change between two screens shows the old one until it has begun
+  const supports = spyOn(CSS, 'supports').mockReturnValue(true);
+
+  onTestFinished(() => {
+    supports.mockRestore();
+    Reflect.deleteProperty(document, 'startViewTransition');
+  });
+
+  Object.assign(document, {
+    startViewTransition: () => ({ ready: Promise.resolve(), finished: Promise.resolve() }),
+  });
+
+  await userEvent.click(game.getByRole('link', { name: 'Codex' }));
+
+  stub.send({
+    kind: 'status',
+    status: { mustSignIn: false, mustUpdate: false, doing: { kind: 'playing' } },
+  });
+
+  // the old screen draws the run that goes on
+  await game.findByTestId('world-map-node-codex');
+
+  expect(game.visited).toStrictEqual(['/explore', '/explore/current', '/codex']);
+});
+
 test('it takes the player to a fight that goes on there already, and starts nothing', async () => {
   const startStage = mock(() => Promise.resolve({ kind: 'written' } as const));
   const stub = createStubDevice(buildMockFightingAvatar(), { startStage });

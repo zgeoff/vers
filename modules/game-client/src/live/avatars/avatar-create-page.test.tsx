@@ -77,7 +77,7 @@ test('it sends the same request again after an answer that got lost', async () =
   expect(inputs[1]).toStrictEqual(inputs[0]);
 });
 
-test('it sends a request of its own for each name, and the same one again for a name sent before', async () => {
+test('it sends a request of its own for another name', async () => {
   const inputs: Array<DeviceInputs['server']['createAvatar']['input']> = [];
 
   const stub = createStubDevice(buildMockAvatar(), {
@@ -101,9 +101,34 @@ test('it sends a request of its own for each name, and the same one again for a 
   await userEvent.click(game.getByRole('button', { name: 'Create Avatar' }));
 
   await waitFor(() => {
-    expect(inputs).toHaveLength(2);
+    expect(inputs.map((input) => input.name)).toStrictEqual(['Sage', 'Sagebrush']);
   });
 
+  expect(inputs[1]?.requestID).not.toBe(inputs[0]?.requestID);
+});
+
+test('it sends the same request again for a name that was sent before another one', async () => {
+  const inputs: Array<DeviceInputs['server']['createAvatar']['input']> = [];
+
+  const stub = createStubDevice(buildMockAvatar(), {
+    server: {
+      createAvatar: (call) => {
+        inputs.push(call.input);
+
+        return Promise.resolve({ kind: 'no-answer' });
+      },
+    },
+  });
+
+  const game = openGame({ device: stub.device, path: '/avatars/create', avatarID: null });
+
+  const name = await game.findByLabelText('Name');
+
+  await userEvent.type(name, 'Sage');
+  await userEvent.click(game.getByRole('button', { name: 'Create Avatar' }));
+  await game.findByText(/needs a connection/u);
+  await userEvent.type(name, 'brush');
+  await userEvent.click(game.getByRole('button', { name: 'Create Avatar' }));
   await game.findByText(/needs a connection/u);
   await userEvent.clear(name);
   await userEvent.type(name, 'Sage');
@@ -113,7 +138,6 @@ test('it sends a request of its own for each name, and the same one again for a 
     expect(inputs.map((input) => input.name)).toStrictEqual(['Sage', 'Sagebrush', 'Sage']);
   });
 
-  expect(inputs[1]?.requestID).not.toBe(inputs[0]?.requestID);
   expect(inputs[2]?.requestID).toBe(inputs[0]?.requestID);
 });
 

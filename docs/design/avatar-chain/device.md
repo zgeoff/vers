@@ -355,8 +355,8 @@ Three things can still differ, and each is settled:
   makes room ends that stop, and the repeat goes on by itself.
 - The player can leave at any moment. `playedUntilMs` and the open stage are saved, so the next
   opening resumes the stage and catches up. Finished fights are already saved.
-- A fight that the player picks starts once play has caught up. Going to another screen first
-  cancels it.
+- A fight that the player picks starts once play has caught up. Going to another screen or picking
+  another node first cancels it.
 - Ending the run takes its turn between two slices of play. The time that is left isn't played, and
   the screen says so before the player ends it.
 - In a catch-up, one write may hold the links of several stages, 500 at most, because the screen
