@@ -285,8 +285,8 @@ jobs:
           reg add HKLM\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments /v
           vers-desktop.exe /d --remote-debugging-port=4546 /f
 
-      # Windows installs its own updates on C: in a job's first minutes. The tests keep their files on
-      # the other disk.
+      # A service of Windows keeps C: busy in a job's first minutes. The tests keep their files on the
+      # other disk.
       - name: Play in the window on Windows
         if: ${{ matrix.system == 'windows' }}
         env:

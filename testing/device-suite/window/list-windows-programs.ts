@@ -13,7 +13,7 @@ const LONGEST_PATH = 32_768;
 const QUERY_LIMITED_INFORMATION = 0x1000;
 
 // Every running program whose path the system tells. A PowerShell that lists them takes seconds to
-// start while Windows installs its own updates.
+// start while the system's disk is busy.
 export function listWindowsPrograms(): ReadonlyArray<Program> {
   const kernel = dlopen('kernel32.dll', {
     K32EnumProcesses: {

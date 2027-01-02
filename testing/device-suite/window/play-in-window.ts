@@ -6,6 +6,7 @@ import { registerTestCleanup, waitFor } from '@zgeoff/testing';
 import { createTempDir } from '@zgeoff/testing/fs';
 import { $ } from 'bun';
 import { createAppProcesses } from './create-app-processes';
+import { freezeWebView } from './freeze-web-view';
 import { openForTheFirstTime } from './open-for-the-first-time';
 import { openWindow } from './open-window';
 import { startReleaseSite } from './start-release-site';
@@ -107,6 +108,24 @@ test('it opens once, and fights on when it is started again', async () => {
   await ctx.processes.waitUntilClosed();
 
   expect(secondStart).toBe(0);
+});
+
+// only on Windows does the window's end wait for another program
+test.skipIf(process.platform !== 'win32')('it closes while its web view hangs', async () => {
+  const ctx = setupTest();
+
+  const opened = await ctx.open();
+
+  await opened.waitForText(/Play completely offline/iu);
+
+  const endWebView = await freezeWebView();
+
+  registerTestCleanup(endWebView);
+
+  await opened.close();
+
+  // it names each program that still runs
+  await ctx.processes.waitUntilClosed();
 });
 
 test('it keeps the gold of a sale through the death of its program', async () => {

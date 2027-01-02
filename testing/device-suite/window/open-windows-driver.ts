@@ -3,11 +3,8 @@ import { waitFor } from '@zgeoff/testing';
 import { $ } from 'bun';
 import invariant from 'tiny-invariant';
 import { z } from 'zod';
+import { WEB_VIEW_PORT } from './constants';
 import type { WindowDriver, WindowParts } from './types';
-
-// The `desktop` job of `main.yml` has the web view listen here, through a policy of the system. An
-// administrator's program, as each one is on CI, can't ask for that in its environment.
-const PORT = 4546;
 
 // under the helper's own wait, which then tries again
 const TRY_MS = 1000;
@@ -16,9 +13,12 @@ const TRY_MS = 1000;
 export async function openWindowsDriver(parts: WindowParts): Promise<WindowDriver> {
   const app = Bun.spawn([parts.app], { env: parts.env, stdout: 'inherit', stderr: 'inherit' });
 
-  const browser = await waitFor(() => chromium.connectOverCDP(`http://127.0.0.1:${PORT}`), {
-    timeoutMs: 30_000,
-  });
+  const browser = await waitFor(
+    () => chromium.connectOverCDP(`http://127.0.0.1:${WEB_VIEW_PORT}`),
+    {
+      timeoutMs: 30_000,
+    },
+  );
 
   const page = await waitFor(() => {
     const [found] = browser.contexts().flatMap((context) => context.pages());

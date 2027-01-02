@@ -5,14 +5,14 @@
 use std::{
     env, fs,
     path::{Path, PathBuf},
-    process::Command,
+    process::{exit, Command},
     sync::Mutex,
     thread,
     time::Duration,
 };
 use tauri::{
     ipc::Channel, webview::NewWindowResponse, App, AppHandle, Manager, State, Url,
-    WebviewWindowBuilder,
+    WebviewWindowBuilder, Window, WindowEvent,
 };
 use tauri_plugin_shell::{
     process::{CommandChild, CommandEvent},
@@ -101,7 +101,7 @@ fn find_chosen_build(save: &Path) -> Option<PathBuf> {
 
 // Opens the other build in place of this one. Windows lets go of the lock that keeps one window open
 // only on the window's own thread.
-fn hand_over(app: &AppHandle, save: &Path, build: &Path) {
+fn hand_over(app: &AppHandle, save: &Path, build: &Path) -> ! {
     tauri_plugin_single_instance::destroy(app);
     let opened = Command::new(build).spawn().or_else(|error| {
         eprintln!("the newer build did not start: {error}");
@@ -109,7 +109,7 @@ fn hand_over(app: &AppHandle, save: &Path, build: &Path) {
         fs::remove_file(save.join("builds/current.txt"))?;
         Command::new(env::current_exe()?).spawn()
     });
-    app.exit(if opened.is_ok() { 0 } else { 1 });
+    exit(if opened.is_ok() { 0 } else { 1 });
 }
 
 fn keep_program(app: &AppHandle, folders: &Folders) {
@@ -175,18 +175,27 @@ fn show_window(app: &AppHandle) {
     }
 }
 
+// The app ends with its window, and its program ends when its input closes. Tauri would close the web
+// view or hide the window first. On Windows both wait for Edge's program behind the web view, and
+// while that hangs, the app runs on with no window to see.
+fn end_with_window(_: &Window, event: &WindowEvent) {
+    if let WindowEvent::CloseRequested { .. } = event {
+        exit(0);
+    }
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show_window(app)))
         .plugin(tauri_plugin_shell::init())
         .manage(Link::default())
         .invoke_handler(tauri::generate_handler![connect, send])
+        .on_window_event(end_with_window)
         .setup(|app| {
             let folders = find_folders(app)?;
             let handle = app.handle().clone();
             if let Some(build) = find_chosen_build(&folders.save) {
                 hand_over(&handle, &folders.save, &build);
-                return Ok(());
             }
             open_window(app)?;
             thread::spawn(move || keep_program(&handle, &folders));
