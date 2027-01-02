@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { signPlayerToken, signServiceToken } from '@vers/caller';
+import { signPlayerToken, signServiceToken, verifyCaller } from '@vers/caller';
 import { createKeys } from '@vers/test-signer/create-keys';
 import { importPKCS8 } from 'jose';
 import { createClock } from '../create-clock';
@@ -10,15 +10,16 @@ async function setupTest() {
 
   const clock = createClock(100_000);
   const peers = observePeers({}, clock.now);
-  const reached: Array<string> = [];
+  const services = { game: [], features: [keys.publicKey], operator: [], release: [], web: [] };
+  const publicKeys = { players: [keys.publicKey], yeses: [], services };
 
-  const receive = peers.receive('game', (request) => {
-    reached.push(new URL(request.url).pathname);
+  const receive = peers.receive('game', async (request) => {
+    const caller = await verifyCaller(request, { publicKeys, to: 'game', nowMs: clock.now() });
 
-    return Promise.resolve(new Response(null, { status: 401 }));
+    return Response.json(caller, { status: caller.kind === 'refused' ? 401 : 200 });
   });
 
-  return { keys, clock, reached, receive };
+  return { keys, clock, receive };
 }
 
 test('it gives no reply to a call that the clock jumped past while its service signed it', async () => {
@@ -41,13 +42,29 @@ test('it gives no reply to a call that the clock jumped past while its service s
     }),
   );
 
-  expect({ status: reply.status, reached: ctx.reached }).toStrictEqual({
-    status: 503,
-    reached: [],
-  });
+  expect(reply.status).toBe(503);
 });
 
-test('it lets the service judge the old token of a player', async () => {
+test('it passes on the refusal of a service that signed for another one', async () => {
+  const ctx = await setupTest();
+
+  const token = await signServiceToken({
+    from: 'features',
+    to: 'keys',
+    privateKey: ctx.keys.privateKey,
+    nowMs: ctx.clock.now(),
+  });
+
+  const reply = await ctx.receive(
+    new Request('http://localhost/services/readReports', {
+      headers: { authorization: `Bearer ${token}` },
+    }),
+  );
+
+  expect(reply.status).toBe(401);
+});
+
+test('it passes on the refusal of a player whose token has run out', async () => {
   const ctx = await setupTest();
   const privateKey = await importPKCS8(ctx.keys.privateKey, 'EdDSA');
 
@@ -64,8 +81,15 @@ test('it lets the service judge the old token of a player', async () => {
     }),
   );
 
-  expect({ status: reply.status, reached: ctx.reached }).toStrictEqual({
-    status: 401,
-    reached: ['/players/listAvatars'],
-  });
+  expect(reply.status).toBe(401);
+});
+
+test('it passes on the refusal of a call with no token', async () => {
+  const ctx = await setupTest();
+
+  const reply = await ctx.receive(
+    new Request('http://localhost/services/readReports', { method: 'POST' }),
+  );
+
+  expect(reply.status).toBe(401);
 });

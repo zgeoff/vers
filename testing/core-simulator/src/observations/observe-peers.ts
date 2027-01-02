@@ -67,11 +67,11 @@ export function observePeers(controls: Controls, now: () => number) {
         }
       }
 
-      if (isOverdue(request, now())) {
+      const response = await handle(request);
+
+      if (response.status === 401 && isOverdue(request, now())) {
         return new Response(null, { status: 503 });
       }
-
-      const response = await handle(request);
 
       if (id !== undefined && response.ok && (service === 'keys' || service === 'replay')) {
         const body: unknown = await response.clone().json();
