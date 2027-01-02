@@ -2,9 +2,7 @@ import { getLogger } from '@logtape/logtape';
 import { openLink } from '@vers/caller';
 import type { AvatarID } from '@vers/ledger-contract';
 import { PLAY_FORMAT } from '@vers/rules/contract';
-import { createQueries } from '@vers/sqlite';
 import type { NotAPromise, Tx } from '@vers/sqlite';
-import { statNames } from '@vers/stats/names';
 import invariant from 'tiny-invariant';
 import { createAvatar, listAvatars, readDeliveryAvatar } from './create-avatar';
 import { createOwners } from './create-owners';
@@ -14,7 +12,6 @@ import { readRecords } from './delivery/read-records';
 import { recordDelivery } from './delivery/record-delivery';
 import { revealNodes } from './delivery/reveal-nodes';
 import { prepareGear } from './gear/prepare-gear';
-import { readInUse } from './gear/read-in-use';
 import { returnGear } from './gear/return-gear';
 import { createHolds } from './holds/create-holds';
 import { describeHold } from './holds/describe-hold';
@@ -30,7 +27,7 @@ import { createPlayReports } from './reports/create-play-reports';
 import { leaveDevice } from './sign-in/leave-device';
 import { requireRecentCheck } from './sign-in/require-recent-check';
 import { takeDevice } from './sign-in/take-device';
-import type { PlayTables } from './tables/play.generated';
+import { createGameLedger } from './storage/create-game-ledger';
 import { resetAccount } from './test-accounts/reset-account';
 import type {
   AddVersion,
@@ -41,7 +38,6 @@ import type {
   SessionCheck,
 } from './types';
 import { checkVersion } from './versions/check-version';
-import { craftFromContent } from './versions/craft-from-content';
 import { createContentStore } from './versions/create-content-store';
 import { createVersionAdmission } from './versions/create-version-admission';
 import { createVersionStore } from './versions/create-version-store';
@@ -60,41 +56,12 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
     });
 
   const store = createVersionStore(parts.file, PLAY_FORMAT);
-
-  const storage = await import('@vers/ledger');
-
-  const queries = createQueries<PlayTables>();
   const file = parts.file;
 
-  const findAccountID = (avatarID: AvatarID) => {
-    const query = queries
-      .selectFrom('play_avatars')
-      .select('account_id')
-      .where('id', '=', avatarID)
-      .where('deleted_at_ms', 'is', null);
+  const opened = await createGameLedger(parts, store);
 
-    return file.run((tx) => tx.all(query))[0]?.account_id ?? null;
-  };
-
-  const ledger = storage.createLedger(
-    file,
-    {
-      findAccountID,
-      isSigned: parts.signer.isSigned,
-      readCraftKey: parts.keys.readCraftKey,
-      createGrantID: () => parts.random(16).toHex(),
-      readInUse: (itemIDs) => readInUse(file, itemIDs),
-      readCounted: store.readCounted,
-      makeCrafted: (input) => craftFromContent(store.readNewestContent()?.items ?? null, input),
-    },
-    {
-      limits: parts.limits,
-      retired: [],
-      clock: parts.clock,
-      statNames,
-    },
-  );
-
+  const ledger = opened.ledger;
+  const findAccountID = opened.findAccountID;
   const reports = createPlayReports(file);
 
   const owners = createOwners(

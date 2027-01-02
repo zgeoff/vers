@@ -10,6 +10,7 @@ export function buildStubPlay(overrides: Partial<Play> = {}): Play {
     createOther: () => {},
     takeNewAvatar: () => null,
     canPlayOffline: true,
+    localSave: null,
     trouble: { read: () => null, subscribe: () => () => {}, retry: () => {} },
     ...overrides,
   };

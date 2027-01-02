@@ -18,6 +18,7 @@ function setupTest() {
       session,
       clock: { now: () => 1000 },
       canPlayOffline: true,
+      localSave: null,
       trouble: { ...createTrouble(), retry: () => {} },
       openPage,
     });

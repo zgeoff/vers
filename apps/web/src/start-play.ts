@@ -13,9 +13,10 @@ import '@fontsource/manrope/700.css';
 import './styled-system/styles.css';
 import './play/loading.css';
 import { createBrowserSession, writeBrowserSession } from '@vers/device-browser';
+import type { LocalSave } from '@vers/device-contract';
 import { createPageAddress } from '@vers/game-client/address';
 import { mountGame } from '@vers/game-client/game';
-import { connectDevice, openWorkerPort } from '@vers/link-worker';
+import { connectDevice, createPageClient, openWorkerPort } from '@vers/link-worker';
 import { createBackgroundWork, ignoreRejection, systemClock } from '@zgeoff/std';
 import invariant from 'tiny-invariant';
 import { SAVE } from './play/constants';
@@ -27,6 +28,7 @@ import { createSignOutRequest } from './play/create-sign-out-request';
 import { endSiteSession } from './play/end-site-session';
 import { keepStorage } from './play/keep-storage';
 import { createPlay } from './play/kinds/create-play';
+import { createSaveFiles } from './play/kinds/create-save-files';
 import { createTrouble } from './play/kinds/create-trouble';
 import { readCanPlayOffline } from './play/kinds/read-can-play-offline';
 import { readPlayKind } from './play/kinds/read-play-kind';
@@ -42,6 +44,9 @@ import { startSentryReact } from './start-sentry-react';
 
 // how long a button that leads to the site waits before it says that there is no connection
 const SITE_LIMIT_MS = 8000;
+
+// longer than the worker gives itself, so its own answer comes first
+const SAVE_LIMIT_MS = 90_000;
 const recordFault = startSentryReact();
 const container = document.querySelector('#game');
 
@@ -61,6 +66,9 @@ if (signOutAccountID !== null) {
 updateKindAfterSignIn(document, localStorage);
 
 const kind = readPlayKind(localStorage);
+
+// the worker of a completely offline game sends it once the save is open
+const savePort = Promise.withResolvers<MessagePort>();
 const openDevicePort = kind === 'offline' ? openLocalPort : openPort;
 const device = connectDevice(openDevicePort);
 
@@ -133,6 +141,21 @@ if (kind === 'account') {
   });
 }
 
+const localSave: LocalSave = {
+  download: async () => {
+    const port = await savePort.promise;
+    const answer = await openSave(port).download();
+
+    return answer.kind === 'answered' ? answer.value : { kind: 'refused' };
+  },
+  load: async (file) => {
+    const port = await savePort.promise;
+    const answer = await openSave(port).load(file);
+
+    return answer.kind === 'answered' ? answer.value : { kind: 'refused', why: 'cannot-open' };
+  },
+};
+
 // a page without HTTPS has no storage manager, whatever the type says
 const storage: StorageManager | undefined = navigator.storage;
 
@@ -149,6 +172,18 @@ mountGame(container, {
     session: sessionStorage,
     clock: systemClock,
     canPlayOffline,
+    localSave:
+      kind === 'offline'
+        ? createSaveFiles({
+            clock: systemClock,
+            save: localSave,
+            writeDownload,
+            forgetAvatar: () => {
+              createAvatarChoice(localStorage, 'offline').write(null);
+            },
+            openPage,
+          })
+        : null,
     trouble: {
       read: trouble.read,
       subscribe: trouble.subscribe,
@@ -156,9 +191,7 @@ mountGame(container, {
         location.reload();
       },
     },
-    openPage: (path) => {
-      location.assign(path);
-    },
+    openPage,
   }),
   address: createPageAddress('/play', globalThis),
   clock: systemClock,
@@ -242,7 +275,13 @@ function openLocalPort() {
   const worker = new Worker(new URL('start-local-device.ts', import.meta.url), { type: 'module' });
 
   worker.addEventListener('message', (event) => {
-    trouble.write(TroubleMessageSchema.parse(event.data).trouble);
+    const [port] = event.ports;
+
+    if (port) {
+      savePort.resolve(port);
+    } else {
+      trouble.write(TroubleMessageSchema.parse(event.data).trouble);
+    }
   });
 
   worker.addEventListener('error', (event) => {
@@ -252,6 +291,34 @@ function openLocalPort() {
   });
 
   return openWorkerPort(worker, navigator.locks);
+}
+
+// the worker reads only what follows the player, which is no one here
+interface SavePortCalls {
+  readonly download: (player: null) => ReturnType<LocalSave['download']>;
+  readonly load: (player: null, file: Blob) => ReturnType<LocalSave['load']>;
+}
+
+function openSave(port: MessagePort) {
+  return createPageClient<SavePortCalls>(port, { download: true, load: true }, SAVE_LIMIT_MS);
+}
+
+function openPage(path: string) {
+  location.assign(path);
+}
+
+function writeDownload(name: string, file: Blob) {
+  const link = document.createElement('a');
+
+  link.href = URL.createObjectURL(file);
+  link.download = name;
+
+  link.click();
+
+  // the browser can still be reading it when the click returns
+  setTimeout(() => {
+    URL.revokeObjectURL(link.href);
+  }, SAVE_LIMIT_MS);
 }
 
 function readAccount(limitMs: number) {

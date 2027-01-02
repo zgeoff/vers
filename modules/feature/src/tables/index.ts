@@ -10,6 +10,8 @@ import { wipeForRights } from './wipe-for-rights';
 import { wipeForSlots } from './wipe-for-slots';
 import { wipeForTitles } from './wipe-for-titles';
 
+export type { FeatureTables } from './feature.generated';
+
 export const featuresShape = {
   name: 'features.db',
   applicationID: 0x76670003,

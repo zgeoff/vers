@@ -218,8 +218,9 @@
       "ToolCalls",
       "WaitReason"
     ],
+    "@vers/play/copy": ["finishCopy", "writeOwnRulesFile"],
     "@vers/play/starting-content.json": [],
-    "@vers/play/tables": ["gameShape"],
+    "@vers/play/tables": ["PlayTables", "gameShape"],
     "@vers/feature": [
       "AvatarRows",
       "CallingAvatar",
@@ -241,7 +242,7 @@
       "startFeatures",
       "submitWithYes"
     ],
-    "@vers/feature/tables": ["featuresShape"],
+    "@vers/feature/tables": ["FeatureTables", "featuresShape"],
     "@vers/rules": [
       "ActivityPolicy",
       "ApplyInput",

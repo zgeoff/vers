@@ -3,6 +3,7 @@ import type { DeviceInputs, DeviceOutputs } from '@vers/device-contract';
 import type { ComponentProps } from 'react';
 import { useEffect, useState } from 'react';
 import { match } from 'ts-pattern';
+import { GameLink } from '../../address/game-link';
 import { AvatarCreateForm } from '../../avatars';
 import { WAY_TITLES } from '../../avatars/constants';
 import { SERVER_KEY } from '../../device/constants';
@@ -127,17 +128,20 @@ export function AvatarCreatePage() {
   const errors = creation.isError ? { form: 'Something went wrong' } : creation.data;
 
   return (
-    <AvatarCreateForm
-      key={handed === null ? 'empty' : 'handed'}
-      errors={errors ?? {}}
-      initial={handed}
-      isPending={accountID === '' || creation.isPending || choice.isPending}
-      onCreate={(avatar) => {
-        mutate(avatar);
-      }}
-      unavailable={collectUnavailable({ play, isOnline })}
-      ways={OFFERED_WAYS[play.kind]}
-    />
+    <>
+      <AvatarCreateForm
+        key={handed === null ? 'empty' : 'handed'}
+        errors={errors ?? {}}
+        initial={handed}
+        isPending={accountID === '' || creation.isPending || choice.isPending}
+        onCreate={(avatar) => {
+          mutate(avatar);
+        }}
+        unavailable={collectUnavailable({ play, isOnline })}
+        ways={OFFERED_WAYS[play.kind]}
+      />
+      {play.localSave && <GameLink to="/settings">Load a save from another device</GameLink>}
+    </>
   );
 }
 

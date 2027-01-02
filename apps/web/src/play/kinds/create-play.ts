@@ -11,6 +11,7 @@ interface PlayParts {
   readonly session: Pick<Storage, 'getItem' | 'removeItem' | 'setItem'>;
   readonly clock: Pick<Clock, 'now'>;
   readonly canPlayOffline: boolean;
+  readonly localSave: Play['localSave'];
   readonly trouble: Play['trouble'];
 
   // loads another page of the game, by its path
@@ -56,6 +57,7 @@ export function createPlay(parts: PlayParts): Play {
     },
     takeNewAvatar: handed.take,
     canPlayOffline: parts.canPlayOffline,
+    localSave: parts.localSave,
     trouble: parts.trouble,
   };
 }

@@ -22,7 +22,6 @@ import { createLedgerReader } from './src/observations/create-ledger-reader';
 import { observeGameWrites } from './src/observations/observe-game-writes';
 import { observePeers } from './src/observations/observe-peers';
 import { readAvatarRow } from './src/observations/read-avatar-row';
-import { readTables } from './src/observations/read-tables';
 import { observeTransactions } from './src/observe-transactions';
 import { buildServiceEnv } from './src/processes/build-service-env';
 import { createFileObserver } from './src/processes/create-file-observer';
@@ -552,13 +551,14 @@ export async function startServices(
       return readAvatarRow(engine, avatarID);
     },
 
-    readTables: (service: 'features' | 'game') => {
+    findEngine: (service: 'features' | 'game') => {
       const engine = engines.get(service);
 
       assert.ok(engine);
 
-      return readTables(engine);
+      return engine;
     },
+    saveEngine: local?.saveEngine,
     signYes,
 
     async burnItem(avatarID: string, itemID: string) {

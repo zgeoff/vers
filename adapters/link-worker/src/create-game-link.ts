@@ -5,7 +5,7 @@ import { pagePlayer } from './page-player';
 import { PortRefusalError } from './ports/port-refusal-error';
 import { serveHealth } from './ports/serve-health';
 import { servePortCalls } from './ports/serve-port-calls';
-import type { AccountMessage, PagePlayer } from './types';
+import type { AccountMessage, PagePlayer, SaveCalls } from './types';
 
 const reply = z.promise(z.unknown());
 const playerInput = z.tuple([pagePlayer]).rest(z.unknown());
@@ -37,9 +37,14 @@ interface GameLinkParts {
 
   // the calls that the page may make, with what each one sends
   readonly playerCalls: Readonly<Record<string, Sent>>;
+
+  // what the device asks about the save itself, each with one value
+  readonly saveCalls?: SaveCalls;
 }
 
 export function createGameLink(parts: GameLinkParts): Link<unknown> {
+  const saves = new Map(Object.entries(parts.saveCalls ?? {}));
+
   const player: PagePlayer = { accountID: parts.accountID, sessionID: null };
   const account: AccountMessage = { kind: 'account', accountID: parts.accountID };
 
@@ -54,6 +59,12 @@ export function createGameLink(parts: GameLinkParts): Link<unknown> {
       const calls = gameCalls.parse(given);
 
       const page = servePortCalls(parts.pagePort, (name, args) => {
+        const saveCall = saves.get(name);
+
+        if (saveCall) {
+          return saveCall(args[0]);
+        }
+
         const sent = sends.get(name);
         const call = calls.players[name];
 

@@ -8,7 +8,9 @@ import type { PlainStep } from './create-step-runner.ts';
 import { createStepRunner } from './create-step-runner.ts';
 import { earnPay } from './src/commands/earn-pay.ts';
 import { waitForPay } from './src/commands/wait-for-pay.ts';
+import { copySaveFile } from './src/local/copy-save-file';
 import { readStable } from './src/observations/read-stable.ts';
+import { readTables } from './src/observations/read-tables';
 import { isEffective } from './src/steps/is-effective.ts';
 import { isPlayable } from './src/steps/is-playable.ts';
 import type { Step } from './src/steps/step-schema.ts';
@@ -395,7 +397,11 @@ export async function createWorld(options: Options) {
       reports: world.reports,
       accountID: world.accountID,
       avatarID: world.id,
-      readTables: world.readTables,
+      readTables: (service: 'features' | 'game') => readTables(world.findEngine(service)),
+      copySaveFile: (name: 'features.db' | 'game.db' | 'save.db', path: string) => {
+        copySaveFile(world, name, path);
+      },
+      now: world.now,
 
       // the calls below go straight to the services, past every device
       deliveries: world.deliveries,

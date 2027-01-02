@@ -14,3 +14,5 @@ export interface GamePeer {
   readonly accountID: string;
   readonly send: SendPortCall;
 }
+
+export type SaveCalls = Readonly<Record<string, (sent: unknown) => Promise<unknown>>>;

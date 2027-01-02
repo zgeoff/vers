@@ -8,7 +8,9 @@
     "./features": "./src/start-local-features.ts",
     "./image": "./tmp/image.ts",
     "./player-calls": "./src/player-calls.ts",
-    "./tables": "./src/tables/index.ts"
+    "./save": "./src/save/index.ts",
+    "./tables": "./src/tables/index.ts",
+    "./test-utils": "./src/test-utils/create-disk-folders.ts"
   },
   "scripts": {
     "codegen": "bun ../../scripts/src/bin/write-local-image.ts",
@@ -24,6 +26,7 @@
     "@vers/rules": "workspace:*",
     "@vers/shop": "workspace:*",
     "@vers/sqlite": "workspace:*",
+    "@zgeoff/std": "catalog:",
     "tiny-invariant": "catalog:",
     "ts-pattern": "catalog:",
     "zod": "catalog:"

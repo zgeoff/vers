@@ -10,6 +10,7 @@ export { connectDevice } from './device/connect-device';
 export { openProgramPort } from './device/open-program-port';
 export { openWindowPort } from './device/open-window-port';
 export { openWorkerPort } from './device/open-worker-port';
+export { servePortCalls } from './ports/serve-port-calls';
 export { serveDevice } from './device/serve-device';
 export { startWorkers } from './workers/start-workers';
 export type { WorkerState, WorkerStates } from './workers/types';

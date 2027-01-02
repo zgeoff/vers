@@ -65,3 +65,22 @@ export type DeviceLink = {
   readonly watch: WatchCall;
   readonly server: ServerCalls;
 };
+
+export type SaveDownload =
+  | { readonly kind: 'ready'; readonly file: Blob }
+  | { readonly kind: 'refused' };
+
+export type SaveLoad =
+  | { readonly kind: 'loaded' }
+  | {
+      readonly kind: 'refused';
+      readonly why: 'cannot-open' | 'damaged' | 'newer' | 'no-room' | 'not-a-save';
+    };
+
+// How the player of a completely offline game takes the save to another browser or app.
+export interface LocalSave {
+  readonly download: () => Promise<SaveDownload>;
+
+  // the save that was there is gone after it, and the next start plays the new one
+  readonly load: (file: Blob) => Promise<SaveLoad>;
+}
