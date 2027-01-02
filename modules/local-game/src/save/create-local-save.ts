@@ -14,12 +14,12 @@ interface LocalSaveParts {
   readonly sendAll: () => Promise<{ readonly kind: string }>;
   readonly readFeatures: () => Answer<Uint8Array>;
   readonly makeCopy: (features: Uint8Array) => Answer<Blob>;
-  readonly loadSave: (file: Blob) => Answer<Awaited<ReturnType<LocalSave['load']>>>;
+  readonly loadSave: (file: Blob) => Answer<Awaited<ReturnType<LocalSave<Blob>['load']>>>;
 }
 
 // How a player takes a save out of this browser and puts one in. The features are read before the
 // game, so a copy never says that a quest was paid while its game lacks the gold.
-export function createLocalSave(parts: LocalSaveParts): LocalSave {
+export function createLocalSave(parts: LocalSaveParts): LocalSave<Blob> {
   const copySave = async () => {
     const sent = await parts.sendAll();
 

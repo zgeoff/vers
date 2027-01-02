@@ -165,7 +165,7 @@ async function playHere() {
 // the first value of each is the player, which the worker adds itself
 interface GameSaveCalls {
   readonly makeCopy: (player: null, features: Uint8Array) => Promise<Blob>;
-  readonly loadSave: (player: null, file: Blob) => ReturnType<LocalSave['load']>;
+  readonly loadSave: (player: null, file: Blob) => ReturnType<LocalSave<Blob>['load']>;
 }
 
 interface FeaturesSaveCalls {
@@ -215,7 +215,7 @@ function readValue<Value>(
 }
 
 // the page asks for a download or a load on a port of their own
-function serveSave(save: LocalSave) {
+function serveSave(save: LocalSave<Blob>) {
   const channel = new MessageChannel();
 
   const file = z.instanceof(Blob);

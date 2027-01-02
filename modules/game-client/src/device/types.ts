@@ -50,7 +50,7 @@ export interface LocalSaveFiles {
   readonly download: () => Promise<boolean>;
 
   // once the save is loaded, the page loads again with it
-  readonly load: LocalSave['load'];
+  readonly load: LocalSave<Blob>['load'];
 }
 
 // The two kinds of play share one list of avatars and one form, and a page plays one of them. Each

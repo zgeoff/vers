@@ -66,8 +66,9 @@ export type DeviceLink = {
   readonly server: ServerCalls;
 };
 
-export type SaveDownload =
-  | { readonly kind: 'ready'; readonly file: Blob }
+// the file is a Blob in every app. The rules' own code knows no such type
+export type SaveDownload<File> =
+  | { readonly kind: 'ready'; readonly file: File }
   | { readonly kind: 'refused' };
 
 export type SaveLoad =
@@ -78,9 +79,9 @@ export type SaveLoad =
     };
 
 // How the player of a completely offline game takes the save to another browser or app.
-export interface LocalSave {
-  readonly download: () => Promise<SaveDownload>;
+export interface LocalSave<File> {
+  readonly download: () => Promise<SaveDownload<File>>;
 
   // the save that was there is gone after it, and the next start plays the new one
-  readonly load: (file: Blob) => Promise<SaveLoad>;
+  readonly load: (file: File) => Promise<SaveLoad>;
 }

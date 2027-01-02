@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import type { LocalSave, SaveLoad } from '@vers/device-contract';
 import { createSaveFiles } from './create-save-files';
 
-function setupTest(save: Partial<LocalSave>) {
+function setupTest(save: Partial<LocalSave<Blob>>) {
   const done: Array<string> = [];
 
   const files = createSaveFiles({

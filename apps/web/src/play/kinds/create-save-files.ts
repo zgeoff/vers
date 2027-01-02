@@ -4,7 +4,7 @@ import type { Clock } from '@zgeoff/std';
 
 interface SaveFilesParts {
   readonly clock: Pick<Clock, 'now'>;
-  readonly save: LocalSave;
+  readonly save: LocalSave<Blob>;
   readonly writeDownload: (name: string, file: Blob) => void;
 
   // forgets the avatar that was chosen in the replaced save

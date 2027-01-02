@@ -141,7 +141,7 @@ if (kind === 'account') {
   });
 }
 
-const localSave: LocalSave = {
+const localSave: LocalSave<Blob> = {
   download: async () => {
     const port = await savePort.promise;
     const answer = await openSave(port).download();
@@ -295,8 +295,8 @@ function openLocalPort() {
 
 // the worker reads only what follows the player, which is no one here
 interface SavePortCalls {
-  readonly download: (player: null) => ReturnType<LocalSave['download']>;
-  readonly load: (player: null, file: Blob) => ReturnType<LocalSave['load']>;
+  readonly download: (player: null) => ReturnType<LocalSave<Blob>['download']>;
+  readonly load: (player: null, file: Blob) => ReturnType<LocalSave<Blob>['load']>;
 }
 
 function openSave(port: MessagePort) {
