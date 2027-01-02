@@ -343,6 +343,27 @@ test('it publishes content on the rules that players have, then pulls it', async
   expect(pulled).toStrictEqual({ ...harder, contentVersion: '2' });
 });
 
+test('it plays only the new content before a publish', async () => {
+  const ctx = setupTest();
+
+  const played = new Set<number | undefined>();
+
+  ctx.loads.ownRules = {
+    applyEntry: (input, core, draft) => {
+      played.add(input.content.encounter.archetypes[0]?.baseLife);
+
+      return rules.applyEntry(input, core, draft);
+    },
+  };
+
+  const harder = ctx.buildWolf({ baseLife: 16 });
+  const content = { ...harder, activities: harder.activities.slice(0, 1) };
+
+  await ctx.client.content.publish({ content });
+
+  expect(played).toStrictEqual(new Set([16]));
+});
+
 test('it names the live game in a check that asks for it', async () => {
   const ctx = setupTest();
 

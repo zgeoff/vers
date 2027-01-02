@@ -1,64 +1,46 @@
-import { collectPlaces, playContent, playPlace } from '@vers/play/content-check';
+import { collectPlaces, playPlace } from '@vers/play/content-check';
 import type { Place, PublishedContent } from '@vers/play/content-check';
 import type { ContentDocument, RulesFile } from '@vers/rules';
 import type { CheckAnswer, Estimate } from '@vers/workshop-contract';
 import { buildFigures } from '../fights/build-figures';
 import type { Sample } from '../types';
+import { playChecked } from './play-checked';
 import { playSamples } from './play-samples';
 
-interface ContentReport extends Pick<CheckAnswer, 'failures' | 'places'> {
-  readonly document: ContentDocument | null;
-}
+type ContentReport = Pick<CheckAnswer, 'failures' | 'places'>;
 
-type Samples = ReadonlyArray<Sample>;
-
+// What a publish asks of the content, beside how the live content plays in the same places.
 export function runContentCheck(
   rules: RulesFile,
   published: PublishedContent,
   value: unknown,
 ): ContentReport {
   const live = published.live;
-  const play = playContent(rules, published, value);
-  const checked = play.document;
-  const failures = play.failures.filter((failure) => failure.where === null);
+  const checked = playChecked(rules, published, value);
 
-  if (!checked) {
-    return { failures, places: [], document: null };
+  if (!checked.document) {
+    return { failures: [...checked.failures], places: [] };
   }
 
-  const refused = new Map(play.failures.map((entry) => [JSON.stringify(entry.where), entry]));
-  const own = new Set(collectPlaces([checked]).map((place) => JSON.stringify(place)));
-
-  const places = collectPlaces([checked, live]).map((where) => {
-    const key = JSON.stringify(where);
-    const refusal = refused.get(key);
-    let samples: Samples | null = null;
-
-    if (refusal) {
-      failures.push(refusal);
-    } else if (own.has(key)) {
-      const played = playSamples(rules, checked, where);
-
-      if (played.kind === 'failed') {
-        failures.push({ where, reason: played.reason });
-      } else {
-        samples = played.samples;
-      }
-    }
-
-    return buildPlaceReport(where, playLive(rules, live, where), samples);
-  });
+  const places = collectPlaces([checked.document, live]).map((where) =>
+    buildPlaceReport(
+      where,
+      playLive(rules, live, where),
+      checked.samples.get(JSON.stringify(where)) ?? null,
+    ),
+  );
 
   return {
-    failures,
+    failures: [...checked.failures],
     places: places.toSorted(
       (left, right) => measureChange(right.wonChange) - measureChange(left.wonChange),
     ),
-    document: checked,
   };
 }
 
 type PlaceReport = CheckAnswer['places'][number];
+
+type Samples = ReadonlyArray<Sample>;
 
 function buildPlaceReport(
   where: Place,

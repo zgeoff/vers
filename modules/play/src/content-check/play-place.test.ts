@@ -39,6 +39,21 @@ test('it plays every fight of a place through a start and a close', () => {
   );
 });
 
+test('it completes the start of a place once for all its fights', () => {
+  const ctx = setupTest();
+  const kinds: Array<string> = [];
+
+  ctx.play({
+    completeDraft(input, core, draft) {
+      kinds.push(draft.kind);
+
+      return rules.completeDraft(input, core, draft);
+    },
+  });
+
+  expect(kinds).toStrictEqual(['open-stage']);
+});
+
 test('it plays a later stage from the break before it, and knows no stage past the last', () => {
   const ctx = setupTest();
 
