@@ -7,10 +7,8 @@ import { consumeGrant } from './handlers/consume-grant';
 import { consumePendingTransaction } from './handlers/consume-pending-transaction';
 import { createPendingTransaction } from './handlers/create-pending-transaction';
 import { createSession } from './handlers/create-session';
-import { readPendingTransaction } from './handlers/read-pending-transaction';
 import { readSession } from './handlers/read-session';
 import { readSessions } from './handlers/read-sessions';
-import { recordFailedAttempt } from './handlers/record-failed-attempt';
 import { refreshTokens } from './handlers/refresh-tokens';
 import { removeSession } from './handlers/remove-session';
 import { reserveAttempt } from './handlers/reserve-attempt';
@@ -41,12 +39,6 @@ export function createSessionRouter(deps: Readonly<CreateSessionRouterDeps>) {
       ),
       createPendingTransaction: os.stepUp.createPendingTransaction.handler((opts) =>
         createPendingTransaction(deps.file, deps.clock, opts),
-      ),
-      getPendingTransaction: os.stepUp.getPendingTransaction.handler((opts) =>
-        readPendingTransaction(deps.file, deps.clock, opts),
-      ),
-      recordFailedAttempt: os.stepUp.recordFailedAttempt.handler((opts) =>
-        recordFailedAttempt(deps.file, deps.clock, opts),
       ),
       reserveAttempt: os.stepUp.reserveAttempt.handler((opts) =>
         reserveAttempt(deps.file, deps.clock, opts),

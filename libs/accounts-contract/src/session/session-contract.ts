@@ -155,33 +155,6 @@ export const sessionContract = {
         }),
       ),
 
-    getPendingTransaction: publicRoute
-      .meta(
-        openapi({
-          method: 'GET',
-          path: '/sessions/step-up/pending-transactions/{id}',
-          summary: 'Get a pending step-up transaction',
-        }),
-      )
-      .input(z.object({ id: z.string() }))
-      .output(PendingTransactionDataSchema.nullable()),
-
-    recordFailedAttempt: publicRoute
-      .meta(
-        openapi({
-          method: 'POST',
-          path: '/sessions/step-up/pending-transactions/{id}/attempts',
-          summary: 'Record a failed step-up verification attempt',
-        }),
-      )
-      .input(z.object({ id: z.string() }))
-      .output(z.object({ attemptsRemaining: z.int() }))
-      .errors(
-        defineErrors({
-          NOT_FOUND: { data: z.object({}), message: 'Pending transaction not found' },
-        }),
-      ),
-
     reserveAttempt: publicRoute
       .meta(
         openapi({

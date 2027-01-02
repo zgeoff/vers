@@ -10,7 +10,6 @@ import { readCurrentUser } from './handlers/read-current-user';
 import { readUser } from './handlers/read-user';
 import { resetPassword } from './handlers/reset-password';
 import { updateEmail } from './handlers/update-email';
-import { updateUser } from './handlers/update-user';
 import { verifyPassword } from './handlers/verify-password';
 
 interface CreateUserRouterDeps {
@@ -33,7 +32,6 @@ export function createUserRouter(deps: CreateUserRouterDeps) {
     getUser: os.getUser.handler((opts) => readUser(deps.file, opts)),
     resetPassword: os.resetPassword.handler((opts) => resetPassword(deps.file, deps.clock, opts)),
     updateEmail: os.updateEmail.handler((opts) => updateEmail(deps.file, deps.clock, opts)),
-    updateUser: os.updateUser.handler((opts) => updateUser(deps.file, deps.clock, opts)),
     verifyPassword: os.verifyPassword.handler((opts) =>
       verifyPassword(deps.file, deps.clock, opts),
     ),

@@ -1,10 +1,13 @@
 import { expect, test } from 'bun:test';
+import { createTestAccessToken } from '@vers/mock-services';
 import * as db from '@vers/mock-services/db';
 import { HttpResponse, http } from 'msw';
+import invariant from 'tiny-invariant';
 import { network } from '../../mocks/network';
 import { NEW_SIGN_IN_COOKIE } from '../../play/constants';
 import { createSignedInUser } from '../../test-utils/create-signed-in-user';
 import { withRequestContext } from '../../test-utils/with-request-context';
+import { loadSessionActor } from '../rpc/load-session-actor';
 import { SERVICE_URLS } from '../rpc/service-urls';
 import { readAuthSession } from './read-auth-session';
 import { runLogout } from './run-logout';
@@ -35,23 +38,6 @@ test('it forgets that the browser signed in, so the next game page stays offline
   expect(outcome.cookies[NEW_SIGN_IN_COOKIE]).toBeUndefined();
 });
 
-test('it records the session a sign-out deletes, and records nothing for a plain redirect', async () => {
-  const cookie = { accessToken: 'a', refreshToken: 'r', sessionID: 's', userID: 'u' };
-
-  const signOut = await withRequestContext({ cookies: { en_session: cookie } }, async () => {
-    await expect(runLogout({ deleteSession: true })).rejects.toMatchObject({
-      options: { href: '/' },
-    });
-  });
-
-  const redirect = await withRequestContext({ cookies: { en_session: cookie } }, async () => {
-    await expect(runLogout()).rejects.toMatchObject({ options: { href: '/' } });
-  });
-
-  expect(signOut.cookies['en_signed_out']).toStrictEqual({ sessionID: 's' });
-  expect(redirect.cookies['en_signed_out']).toBeUndefined();
-});
-
 test('it fails and keeps the player signed in when the session cannot be deleted', async () => {
   const signedIn = await createSignedInUser();
 
@@ -68,7 +54,6 @@ test('it fails and keeps the player signed in when the session cannot be deleted
   });
 
   expect(outcome.value).toStrictEqual(signedIn.cookies['en_session']!);
-  expect(outcome.cookies['en_signed_out']).toBeUndefined();
 });
 
 test('it signs out when the session is already gone', async () => {
@@ -87,16 +72,37 @@ test('it signs out when the session is already gone', async () => {
   expect(outcome.value).toStrictEqual({});
 });
 
-test("it keeps a takeover's marker, so the worker still hears of the takeover after the logout", async () => {
-  const marker = { supersededSessionID: 'session-taken-over' };
+test('it stays signed out when a call sent before the sign-out answers after it', async () => {
+  const session = await db.sessionCollection.create({ refreshToken: 'refresh-1' });
+  const staleAccessToken = await createTestAccessToken(session.userID, '-1s');
 
-  const outcome = await withRequestContext({ cookies: { en_session: marker } }, async () => {
-    await expect(runLogout()).rejects.toMatchObject({ options: { href: '/' } });
+  const cookies = {
+    en_session: {
+      accessToken: staleAccessToken,
+      refreshToken: 'refresh-1',
+      sessionID: session.id,
+      userID: session.userID,
+    },
+  };
 
-    return readAuthSession();
+  // its answer carries new tokens, and reaches the browser after the sign-out's answer
+  const lateCall = await withRequestContext({ cookies }, () => loadSessionActor());
+
+  invariant(lateCall.setCookies.has('en_session'));
+
+  await withRequestContext({ cookies }, async () => {
+    await expect(runLogout({ deleteSession: true })).rejects.toMatchObject({
+      options: { href: '/' },
+    });
   });
 
-  expect(outcome.value).toStrictEqual(marker);
+  const nextCall = await withRequestContext(
+    { cookies: { en_session: lateCall.cookies['en_session']! } },
+    () => loadSessionActor(),
+  );
+
+  expect(nextCall.value).toStrictEqual({ kind: 'signed-out' });
+  expect(nextCall.cookies['en_session']).toBeUndefined();
 });
 
 test('it redirects to a caller-supplied same-origin path', async () => {

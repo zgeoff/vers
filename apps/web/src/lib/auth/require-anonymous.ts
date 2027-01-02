@@ -14,6 +14,6 @@ export async function requireAnonymous(returnTo?: unknown): Promise<void> {
     .with({ kind: 'actor' }, () => {
       throw buildReturnRedirect(address, '/');
     })
-    .with({ kind: 'signed-out' }, { kind: 'superseded' }, () => {})
+    .with({ kind: 'signed-out' }, () => {})
     .exhaustive();
 }
