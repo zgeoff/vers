@@ -22,9 +22,9 @@ metadata:
 ## Departures
 
 - Keep a `checks-web` job beside the shared `checks` job, in
-  [`checks-web.yml`](../../../.github/workflows/checks-web.yml). `ci-design` has you put every check
-  in `checks`. The vers tests need the generated code, the Turbo cache and the full git history, and
-  the shared `checks` job takes no input for any of them.
+  [`checks-web.yml`](../../../.github/workflows/checks-web.yml). Under `ci-design`, you put every
+  check in `checks`. The vers tests need the generated code, the Turbo cache and the full git
+  history, and the shared `checks` job takes no input for any of them.
   [`pr.yml`](../../../.github/workflows/pr.yml) and
   [`main.yml`](../../../.github/workflows/main.yml) both call it.
 - Keep `size` in `pr.yml` with a read-only token, because it builds the pull request's own code. It

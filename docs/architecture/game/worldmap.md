@@ -79,9 +79,9 @@ those discs. The radius is a security limit, because look-ahead value climbs wit
 The server stores no projection. It stores a row for each revealed node that a device asks for,
 which holds the node's rolls, so a node never rolls again.
 
-A reveal request names specific nodes, and the server authorizes each against its own projection
-rather than trusting the list. It leaves a node that the projection does not cover out of the
-response instead of refusing the whole request.
+A reveal request names specific nodes, and the server authorizes each against its own projection. It
+leaves a node that the projection does not cover out of the response instead of refusing the whole
+request.
 
 ## Where a player may travel
 

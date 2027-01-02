@@ -45,8 +45,8 @@ substantial work, read [how vers fits together](docs/design/avatar-chain/archite
 then [the design for the part you change](docs/design/avatar-chain/README.md). Before you change the
 map, its reveal or its fog, also read `docs/architecture/game/worldmap.md`.
 
-[The build plan](https://github.com/zgeoff/vers/issues/1921) alone holds the steps that are left,
-their order and their status.
+Find the steps that are left, their order and their status in
+[the build plan](https://github.com/zgeoff/vers/issues/1921) alone.
 
 ## Repo structure
 
@@ -75,8 +75,7 @@ deploy.config.ts   the manifest every Fly rollout reads
 
 - Use [the table of where code lives](docs/design/avatar-chain/architecture.md#where-does-this-live)
   to place each change.
-- Keep the screens and the device apart. The device and the fight rules never run on the page's
-  side.
+- Keep the screens and the device apart. Never run the device or the fight rules on the page's side.
 - Keep a move and a change of behaviour in separate pull requests.
 
 `bun run lint` refuses an import that crosses a folder boundary. Move the code to where the table
@@ -221,5 +220,5 @@ metrics that make it observable.
 
 `bun run deploy` drives every Fly rollout from `deploy.config.ts`, and `deploy verify` checks that
 the apps a run deployed are online and current. The release jobs of `main.yml` target the `release`
-GitHub environment, which admits `main` alone, and read every production credential from it.
-Repo-level secrets hold only what tests need.
+GitHub environment, which admits `main` alone, and read every production credential from it. Put
+only what tests need in repo-level secrets.

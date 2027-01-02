@@ -10,10 +10,10 @@ the data it serves.
    [infra prerequisites](./infra.md#prerequisites). If a resource still exists at the provider but
    is missing from Pulumi state, reconcile the resource into the stack before applying.
 
-2. Create the Fly apps that are missing. [Set up the game's services](./game-services.md) creates
-   the four that run the game, with their volumes, keys and secrets. Recover `game-loot-root` from
-   the `vers` vault instead of making a new one. If you change the root, the game rolls other items
-   for the play that it has yet to check. Then create the rest:
+2. Create the Fly apps that are missing. Follow [Set up the game's services](./game-services.md) to
+   create the four that run the game, with their volumes, keys and secrets. Recover `game-loot-root`
+   from the `vers` vault instead of making a new one. If you change the root, the game rolls other
+   items for the play that it has yet to check. Then create the rest:
 
    ```bash
    for app in vers-service-accounts vers-app-web vers-umami vers-bugsink; do
@@ -28,9 +28,9 @@ the data it serves.
 3. Stage the secrets of the accounts service and the web app. For the accounts service, set each
    required key of its
    [`env-contract.generated.json`](../../services/accounts/env-contract.generated.json) that its
-   `fly.toml` doesn't set. [Give a service its copies](./server-files.md#give-a-service-its-copies)
-   has the keys of its bucket. A service that starts with an empty volume fetches the newest copy of
-   its file by itself.
+   `fly.toml` doesn't set. Find the keys of its bucket in
+   [Give a service its copies](./server-files.md#give-a-service-its-copies). A service that starts
+   with an empty volume fetches the newest copy of its file by itself.
 
 4. Restore Bugsink and Umami with their own Neon databases before you point the web build at them.
    If you lost those databases, start both apps by hand before the first release. For an empty
@@ -45,7 +45,7 @@ the data it serves.
    the [infra runbook](./infra.md#answer-a-held-apply). Attach any missing Fly certificates for the
    public hostnames. Stage the Axiom ingest settings after the datasets and token exist.
 
-6. Create the Fly org deploy token, and save it in the vault field that `infra/.env.example` names.
+6. Create the Fly org deploy token, and save it in the vault field named in `infra/.env.example`.
    Before you start the release, check that the GitHub `release` environment has the variable
    `VITE_SENTRY_DSN` and the secrets `FLY_API_TOKEN`, `SENTRY_AUTH_TOKEN`, `DISCORD_WEBHOOK_URL`,
    `OP_SERVICE_ACCOUNT_TOKEN` and `RELEASE_SIGNING_KEY`.
