@@ -24,6 +24,7 @@ const services = z.object({
   openLedger,
   openAvatarLedger,
   readCompletion,
+  readItemContent: read,
   readReports,
   readAccountID,
 });
@@ -131,6 +132,7 @@ const serviceCall = z.union([
   z.tuple([z.literal('openAvatarLedger'), z.string(), z.literal('readAccount')]),
   z.tuple([z.literal('openAvatarLedger'), z.string(), z.literal('listGear'), z.unknown()]),
   z.tuple([z.literal('readCompletion'), z.string(), z.string(), z.string()]),
+  z.tuple([z.literal('readItemContent')]),
   z.tuple([z.literal('readReports'), z.number(), z.number()]),
   z.tuple([z.literal('readAccountID'), z.string()]),
 ]);
@@ -158,6 +160,10 @@ function callService(calls: ServiceCalls, sent: ReadonlyArray<unknown>) {
 
   if (call[0] === 'readCompletion') {
     return calls.readCompletion(call[1], call[2], call[3]);
+  }
+
+  if (call[0] === 'readItemContent') {
+    return calls.readItemContent();
   }
 
   return call[0] === 'readReports'

@@ -23,6 +23,7 @@ function setupTest() {
         name: 'crafting/sharpen',
         title: 'Sharpen',
         fits: ['sword'],
+        price: [{ name: 'gold', amount: 50 }],
         change: { kind: 'add', affixes: ['keen'] },
       },
     ],

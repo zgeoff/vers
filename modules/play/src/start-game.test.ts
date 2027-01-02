@@ -122,6 +122,24 @@ test.each([
   ]);
 });
 
+test('it gives a feature the live items and recipes, and no older ones', async () => {
+  const ctx = await setupTest();
+
+  const content = buildContent();
+
+  ctx.replies.push({ kind: 'match' }, { kind: 'match' });
+
+  await ctx.addVersion();
+
+  const bases = content.items.bases.map((base) => ({ ...base, title: 'Renamed' }));
+
+  await ctx.addVersion({ ...content, items: { ...content.items, bases } });
+
+  const items = await ctx.calls.services.readItemContent();
+
+  expect(items).toStrictEqual({ ...content.items, bases });
+});
+
 test('it tells the device of a mark with the ID that the ledger gave it', async () => {
   const ctx = await setupTest();
 

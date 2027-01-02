@@ -14,7 +14,9 @@ async function setupTest() {
     port: 0,
     hostname: '127.0.0.1',
     fetch: async (request) => {
-      const body: unknown = await request.json();
+      const text = await request.text();
+
+      const body: unknown = text === '' ? null : JSON.parse(text);
 
       requests.push({ path: new URL(request.url).pathname, body });
 
@@ -178,6 +180,38 @@ test('it throws that no reply came for an item with a stat it does not know', as
   await expect(ctx.client.openLedger('trial').readItems(['drop'])).rejects.toBeInstanceOf(
     NoReplyError,
   );
+});
+
+test('it returns the live recipes, and throws that no reply came when one has an unknown stat', async () => {
+  const ctx = await setupTest();
+
+  const affix = { name: 'keen', title: 'Keen', group: 'damage', weight: 1, fits: ['sword'] };
+
+  const buildItems = (stat: string) => ({
+    rarities: [],
+    bases: [],
+    affixes: [{ ...affix, line: { stat, least: 1, most: 2 } }],
+    crafts: [
+      {
+        name: 'smith/sharpen',
+        title: 'Sharpen',
+        fits: ['sword'],
+        price: [{ name: 'gold', amount: 50 }],
+        change: { kind: 'add', affixes: ['keen'] },
+      },
+    ],
+  });
+
+  ctx.replies.push(
+    Response.json({ json: buildItems('fight/damage') }),
+    Response.json({ json: buildItems('haste/speed') }),
+  );
+
+  const items: unknown = await ctx.client.readItemContent();
+
+  expect(items).toStrictEqual(buildItems('fight/damage'));
+
+  await expect(ctx.client.readItemContent()).rejects.toBeInstanceOf(NoReplyError);
 });
 
 test('it throws that no reply came for a ledger read the game fails', async () => {

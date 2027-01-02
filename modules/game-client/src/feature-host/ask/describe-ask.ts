@@ -104,7 +104,9 @@ function describeMove(move: Move, input: AskInput): Partial<AskWords> {
       return { others: [`${nameItem(hold.itemID)} is set aside${end}.`] };
     })
     .with({ kind: 'craft' }, (craft) => ({
-      others: [`${nameItem(craft.itemID)} is changed by ${craft.craft}.`],
+      others: [
+        `${pickTitle(input.words.titles, 'craft', craft.craft)} changes ${nameItem(craft.itemID)} for good.`,
+      ],
     }))
     .with({ kind: 'release' }, (release) => {
       const row = input.owned.find(

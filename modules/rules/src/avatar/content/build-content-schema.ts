@@ -135,6 +135,7 @@ export function buildContentSchema(
     name,
     title,
     fits,
+    price: z.array(z.strictObject({ name, amount: count })).check(z.minLength(1)),
     change: z.strictObject({ kind: z.literal('add'), affixes: names }),
   });
 
@@ -333,6 +334,10 @@ function areItemsValid(content: ContentDocument, solo: ReadonlyArray<string>) {
           (folder) => craft.name.startsWith(`${folder}/`) && craft.name.length > folder.length + 1,
         ) &&
         craft.fits.every((value) => known(value)) &&
+        isUnique(craft.price.map((count) => count.name)) &&
+        craft.price.every((count) =>
+          counted.some((thing) => thing.name === count.name && count.amount <= thing.most),
+        ) &&
         craft.change.affixes.every((name) => affixes.some((affix) => affix.name === name)),
     )
   );

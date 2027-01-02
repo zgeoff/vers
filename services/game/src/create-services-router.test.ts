@@ -9,6 +9,7 @@ function setupTest() {
     openLedger: unbuilt,
     openAvatarLedger: unbuilt,
     readCompletion: unbuilt,
+    readItemContent: unbuilt,
     readReports: unbuilt,
     readAccountID: unbuilt,
   });

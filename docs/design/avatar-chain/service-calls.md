@@ -100,6 +100,7 @@ interface CallsToGame {
   ) => Promise<Completion>;
   readonly readReports: (after: number, limit: number) => Promise<ReportPage | Unknown>;
   readonly readAccountID: (avatarID: AvatarID) => Promise<AccountAnswer>;
+  readonly readItemContent: () => Promise<ItemContent>; // the live content's items and recipes
 }
 
 type Completion =

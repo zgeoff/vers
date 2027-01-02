@@ -52,6 +52,7 @@ function setupTest(fault?: 'output' | 'no-reply' | 'refused') {
         return Promise.resolve({ kind: 'found', accountID: 'one' });
       },
       readReports: unbuilt,
+      readItemContent: unbuilt,
       readCompletion: (feature, avatarID, key) => {
         lookups.push([feature, avatarID, key]);
 

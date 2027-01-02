@@ -13,6 +13,7 @@ const statListPath = 'modules/stats/src/names.generated.ts';
 
 export const removalsPath = 'modules/feature/src/registration/removals.generated.ts';
 const effectListPath = 'modules/rules/src/effects.generated.ts';
+const soloNamesPath = 'modules/rules/src/features.generated.ts';
 
 export function buildLists(data: Lists) {
   const solo = data.features.filter((folder) => folder.kind === 'solo');
@@ -40,6 +41,7 @@ export function buildLists(data: Lists) {
 
   return {
     [effectListPath]: buildEffectList(effects.map((folder) => folder.name)),
+    [soloNamesPath]: `export const soloFeatureNames = ${JSON.stringify(solo.map((folder) => folder.name))} as const\n`,
     'services/features/src/features.generated.ts': `${features(all)}\nexport const features = [${[
       '...soloFeatures',
       ...calls(online),

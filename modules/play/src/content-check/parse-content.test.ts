@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import type { FightMoment } from '@vers/fight';
 import { applyEntry, completeDraft, createCore, createStage } from '@vers/rules';
 import type { ContentDocument, FactReader, RecordReader } from '@vers/rules';
+import { soloFeatureNames } from '@vers/rules/tools';
 import invariant from 'tiny-invariant';
 import startingContent from '../../starting-content.json';
 import { parseContent } from './parse-content';
@@ -69,6 +70,24 @@ function setupTest() {
 
   return { content, playIn };
 }
+
+test.each([
+  ...soloFeatureNames.map((feature) => ({ feature, kind: 'parsed' }) as const),
+  { feature: 'nobody', kind: 'invalid' } as const,
+])('it calls content with a recipe of $feature $kind', (row) => {
+  const craft = {
+    name: `${row.feature}/edge`,
+    title: 'Edge',
+    fits: ['sword'],
+    price: [{ name: 'gold', amount: 50 }],
+    change: { kind: 'add', affixes: ['keen'] },
+  };
+
+  const items = { ...startingContent.items, crafts: [craft] };
+  const parsed = parseContent({ ...startingContent, items });
+
+  expect(parsed.kind).toBe(row.kind);
+});
 
 test.each(startingContent.items.affixes)(
   'it lets the least $name item of the starting content change a fight that the avatar wins',

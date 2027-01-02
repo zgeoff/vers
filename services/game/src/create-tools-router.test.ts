@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import type { CallingService } from '@vers/caller';
 import type { ToolCalls } from '@vers/play';
+import { soloFeatureNames } from '@vers/rules/tools';
 import { createServiceRoutes } from '@vers/service-http';
 import { createInMemoryLogs } from '@vers/test-utils/bun';
 import { image } from '../tmp/image';
@@ -189,7 +190,49 @@ test("it publishes an agent's content", async () => {
   });
 });
 
+test.each(soloFeatureNames)('it publishes a recipe of %s', async (name) => {
+  const ctx = setupTest();
+
+  const craft = {
+    name: `${name}/edge`,
+    title: 'Edge',
+    fits: ['sword'],
+    price: [{ name: 'gold', amount: 50 }],
+    change: { kind: 'add', affixes: ['keen'] },
+  };
+
+  const content = { ...image.content, items: { ...image.content.items, crafts: [craft] } };
+
+  const reply = await ctx.send('operator', 'publishContent', { content, checkedAgainst: 6 });
+
+  expect([reply.status, ctx.calls]).toStrictEqual([
+    200,
+    [
+      ['readContent', null],
+      ['publishContent', content, 6],
+    ],
+  ]);
+});
+
 test.each([
+  {
+    title: 'a recipe of a feature that is absent',
+    content: {
+      ...image.content,
+      items: {
+        ...image.content.items,
+        crafts: [
+          {
+            name: 'nobody/edge',
+            title: 'Edge',
+            fits: ['sword'],
+            price: [{ name: 'gold', amount: 50 }],
+            change: { kind: 'add', affixes: ['keen'] },
+          },
+        ],
+      },
+    },
+  },
   { title: 'no version of its own', content: { ...image.content, contentVersion: undefined } },
   { title: 'a part missing', content: { ...image.content, drops: undefined } },
   { title: 'no row for what a feature pays out', content: { ...image.content, counted: [] } },

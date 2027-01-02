@@ -405,6 +405,13 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
         openLedger: ledger.feature,
         openAvatarLedger: ledger.avatar,
         readCompletion: ledger.readCompletion,
+        readItemContent: async () => {
+          const live = await contentStore.readContent(null);
+
+          invariant(live.kind === 'found', 'The live version has content');
+
+          return live.content.items;
+        },
         readAccountID: (avatarID) => {
           const accountID = findAccountID(avatarID);
 

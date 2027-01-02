@@ -37,6 +37,7 @@ export function createServicesRouter(game: CallsToGame) {
 
       return game.readCompletion(input.feature, input.avatarID, input.key);
     }),
+    readItemContent: os.readItemContent.handler(() => game.readItemContent()),
     readReports: os.readReports.handler(async (options) => {
       const page = await game.readReports(options.input.after, options.input.limit);
 

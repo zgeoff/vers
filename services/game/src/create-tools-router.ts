@@ -4,7 +4,7 @@ import { contract } from '@vers/game-contract';
 import type { GameParts, ToolCalls } from '@vers/play';
 import { buildContentSchema } from '@vers/rules/content';
 import { isContentDocument } from '@vers/rules/contract';
-import { resolveEffectStats } from '@vers/rules/tools';
+import { resolveEffectStats, soloFeatureNames } from '@vers/rules/tools';
 import { faucets } from './faucets.generated';
 
 const limits: GameParts['limits'] = faucets;
@@ -28,7 +28,11 @@ export function createToolsRouter(tools: ToolCalls) {
       const previous = live.kind === 'found' ? [live.content] : [];
 
       // whoever publishes has played its fights, and only the game knows what its features pay out
-      const schema = buildContentSchema(effectStats, [], { faucets: paidNames, previous });
+      const schema = buildContentSchema(effectStats, soloFeatureNames, {
+        faucets: paidNames,
+        previous,
+      });
+
       const issue = schema.safeParse(content, { jitless: true }).error?.issues[0];
 
       if (issue || !isContentDocument(content)) {

@@ -11,6 +11,7 @@ import {
   toListSchema,
 } from '@vers/ledger-contract';
 import { z } from 'zod';
+import { buildItemContentSchema } from './build-item-content-schema';
 import { reportPageSchema } from './report-page-schema';
 import { toolsContract } from './tools-contract';
 
@@ -42,6 +43,7 @@ export const servicesContract = {
   readCompletion: oc
     .input(z.strictObject({ feature, avatarID, key: nameSchema }))
     .output(completionSchema),
+  readItemContent: oc.output(buildItemContentSchema(nameSchema)),
   readReports: oc.input(pageSchema).output(reportPageSchema),
   readAccountID: oc.input(z.strictObject({ avatarID })).output(ownerSchema),
   ...toolsContract,

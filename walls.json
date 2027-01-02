@@ -59,6 +59,7 @@
       "Item",
       "ItemContent",
       "RarityContent",
+      "collectCraftAffixes",
       "craftItem",
       "hashItemContent",
       "readItemLines",
@@ -341,7 +342,12 @@
       "runReplay",
       "withWaves"
     ],
-    "@vers/rules/tools": ["isRulesFile", "resolveEffectStats", "resolveThreshold"],
+    "@vers/rules/tools": [
+      "isRulesFile",
+      "resolveEffectStats",
+      "resolveThreshold",
+      "soloFeatureNames"
+    ],
     "@vers/stats": ["NameIn", "StatLine", "StatName"],
     "@vers/stats/names": ["statNames"],
     "@vers/report": [

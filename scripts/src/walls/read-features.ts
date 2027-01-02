@@ -101,6 +101,7 @@ function createFeature(factory: unknown): unknown {
     ? factorySchema.parse(factory)({
         ledger: new Proxy({}, { get: refuseIO }),
         clock: { now: refuseIO },
+        readItemContent: refuseIO,
       })
     : factory;
 }

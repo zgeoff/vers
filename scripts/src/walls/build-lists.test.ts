@@ -148,6 +148,23 @@ export const e = [1];
   ]);
 });
 
+test('it lists the features that run with no server, whose crafts the content may hold', () => {
+  const lists = buildLists({
+    features: [
+      { kind: 'solo', name: 'shop', exports: 1, figures: [], stats: [] },
+      { kind: 'online', name: 'market', exports: 1, figures: [], stats: [] },
+      { kind: 'effect', name: 'flame', exports: 1, figures: [], stats: [] },
+    ],
+    screens: [],
+    faucets: {},
+    removals: {},
+  });
+
+  expect(lists['modules/rules/src/features.generated.ts']).toBe(
+    'export const soloFeatureNames = ["shop"] as const\n',
+  );
+});
+
 test('it lists the screens of the features that only the server runs', () => {
   const lists = buildLists({
     features: [

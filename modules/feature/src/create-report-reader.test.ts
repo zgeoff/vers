@@ -437,6 +437,7 @@ test('it delivers through the listed instance and drains an in-flight poll befor
     reportError: () => {},
     game: {
       readCompletion: unbuilt,
+      readItemContent: unbuilt,
       openAvatarLedger: unbuilt,
       readAccountID: unbuilt,
       openLedger: () => ({
@@ -589,6 +590,7 @@ test('it starts while the game is away, and answers a call as unknown', async ()
     reportError: () => {},
     game: {
       readCompletion: unbuilt,
+      readItemContent: unbuilt,
       openAvatarLedger: unbuilt,
       openLedger: () => ({
         submit: unbuilt,
