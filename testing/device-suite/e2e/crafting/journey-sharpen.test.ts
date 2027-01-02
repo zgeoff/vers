@@ -70,13 +70,21 @@ test('it sharpens a sword once the player agrees, and the avatar wears it', asyn
   const dialog = ctx.page.getByRole('dialog', { name: 'Crafting: do you agree?' });
 
   await sharpen.click();
+  await dialog.getByText(/^100%: Keen, \+[\d.]+ to \+[\d.]+ damage$/u).waitFor();
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await ctx.page.getByText(/^You left .*sword as it was/iu).waitFor();
   await sharpen.click();
   await dialog.getByRole('button', { name: 'Agree' }).click();
   await ctx.page.getByText(/^You changed .*sword, for 1 wolf claw\.$/iu).waitFor();
   await ctx.page.getByText('Just made').waitFor();
-  await ctx.page.getByText(/^Keen: \+[\d.]+ damage$/u).waitFor();
+
+  await ctx.page
+    .getByText(/^Keen: \+[\d.]+ damage$/u)
+    .first()
+    .waitFor();
+
+  // the recipe adds one kind of line, which the new sword has
+  await ctx.page.getByText(/sword (?:already has every kind of line|has no room)/iu).waitFor();
   await ctx.page.getByRole('link', { name: 'Avatar', exact: true }).click();
   await ctx.page.getByRole('button', { name: 'Choose weapon' }).click();
 

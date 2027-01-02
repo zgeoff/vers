@@ -129,6 +129,31 @@ test('it waits after a stage, and finishes the run on another device with anothe
   expect(ctx.faults).toStrictEqual([]);
 });
 
+test('it marks a run that waits, and goes on once the player takes the tick away', async () => {
+  const ctx = await setupTest();
+
+  await ctx.releaseLongerRun();
+
+  const page = ctx.page;
+
+  await page.getByRole('textbox', { name: 'Name' }).fill('Sage');
+  await page.getByRole('button', { name: 'Create Avatar' }).click();
+  await page.getByRole('link', { name: 'Clear the waves' }).click();
+  await page.getByText(/^Stage 1 of 2 · 0 of 2 waves cleared/u).waitFor();
+  await page.goBack();
+  await page.getByText('Wait for me between stages').click();
+
+  await page
+    .getByRole('link', { name: 'Engage, the run waits for you' })
+    .click({ timeout: 60_000 });
+
+  await page.getByRole('heading', { name: 'Stage 1 of 2 won' }).waitFor();
+  await page.getByText('Wait for me between stages').click();
+  await page.getByText(/^Stage 2 of 2 · \d of 2 waves cleared/u).waitFor();
+
+  expect(ctx.faults).toStrictEqual([]);
+});
+
 test('it plays both kinds of fight on one node, and shows what each is and how it ended', async () => {
   const ctx = await setupTest();
 
