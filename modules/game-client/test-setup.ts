@@ -5,6 +5,9 @@ import { registerZustandReset } from '@vers/client-test-utils';
 // a page with no address of its own can't open another one
 GlobalRegistrator.register({ url: 'http://localhost/' });
 
+// happy-dom shows every popover, and has no method that closes one
+Object.assign(HTMLElement.prototype, { hidePopover: () => {} });
+
 // dynamic import: the matchers load `@testing-library/dom`, whose `screen` binds to `document` at
 // import time; `_` drops the `default` that the matchers' `export =` types add to the namespace
 const { default: _, ...jestDOMMatchers } = await import('@testing-library/jest-dom/matchers');

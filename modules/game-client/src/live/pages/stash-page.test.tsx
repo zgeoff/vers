@@ -21,7 +21,10 @@ test('it lists what the player owns in plain words, and marks what is worn or in
           value: {
             account: {
               economy: 'trade',
-              counts: [{ name: 'gold', amount: 1234, grantID: 'grant' }],
+              counts: [
+                { name: 'gold', amount: 1234, grantID: 'grant' },
+                { name: 'wolf-claw', amount: 0, grantID: 'grant' },
+              ],
               changeNumber: 1,
             },
             gear: [
@@ -42,7 +45,9 @@ test('it lists what the player owns in plain words, and marks what is worn or in
     'Common Rusty sword+2 damageIn use',
   ]);
 
-  expect(game.getByText('1,234')).toBeVisible();
+  const counts = game.getAllByRole('definition').map((count) => count.textContent);
+
+  expect(counts).toStrictEqual(['1,234']);
 });
 
 test('it reads every page of a stash of thousands, and shows them a hundred at a time', async () => {

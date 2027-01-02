@@ -79,8 +79,10 @@ export function useFeature(feature: string, contract: Contract) {
               answer !== null &&
               typeof answer === 'object' &&
               'kind' in answer &&
-              answer.kind === 'done'
+              answer.kind !== 'needs-yes' &&
+              answer.kind !== 'unknown'
             ) {
+              // a call that failed shows that the page is behind, such as after play in another tab
               screen.askForNews();
             }
 

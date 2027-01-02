@@ -14,9 +14,6 @@ import type { CraftChoice } from './types';
 interface CraftTry {
   readonly choice: CraftChoice;
 
-  // why the game would refuse it, or null
-  readonly refusal: string | null;
-
   // what the earlier tries left unanswered
   readonly unanswered: CraftChoice | null;
 }
@@ -58,14 +55,6 @@ export function CraftingPage() {
       const item = attempt.choice.item;
       const recipe = attempt.choice.recipe;
       const isCheck = attempt.unanswered?.item.id === item.id;
-
-      if (!isCheck && attempt.refusal !== null) {
-        // the price may have gone down since the page read it
-        await readAgain();
-
-        return { message: attempt.refusal, unanswered: attempt.unanswered, madeID: null };
-      }
-
       let hasAgreed = isCheck;
 
       const answer = await screen.payWithYes(async (yes) => {
@@ -118,10 +107,10 @@ export function CraftingPage() {
     ? `Working on ${craft.variables.choice.item.name}…`
     : craft.data?.message;
 
-  const start = (choice: CraftChoice, refusal: string | null) => {
+  const start = (choice: CraftChoice) => {
     // the button stays enabled, so it has the focus again once the question closes
     if (!craft.isPending) {
-      craft.mutate({ choice, refusal, unanswered });
+      craft.mutate({ choice, unanswered });
     }
   };
 
@@ -133,7 +122,7 @@ export function CraftingPage() {
           {unanswered && screen.connected && (
             <Button
               onClick={() => {
-                start(unanswered, null);
+                start(unanswered);
               }}
               type="button"
             >

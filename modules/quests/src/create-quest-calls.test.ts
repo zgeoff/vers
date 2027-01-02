@@ -8,6 +8,9 @@ import type { QuestRow } from './types';
 interface Options {
   readonly counts?: Account['counts'];
   readonly rows?: Readonly<Record<string, QuestRow>>;
+
+  // the batch that the ledger already holds
+  readonly completedKey?: string;
 }
 
 function setupTest(options: Options = {}) {
@@ -30,7 +33,13 @@ function setupTest(options: Options = {}) {
       list: unbuilt,
       updateAll: unbuilt,
     },
-    readCompletion: unbuilt,
+    readCompletion: (key) => {
+      if (options.completedKey === key) {
+        return Promise.resolve({ kind: 'completed', receipt: { kind: 'done', moved: [] } });
+      }
+
+      return Promise.resolve({ kind: 'absent' });
+    },
     goods: {
       listGear: unbuilt,
       readAccount: () =>
@@ -69,6 +78,23 @@ function setupTest(options: Options = {}) {
 
   return { calls, player, rows, batches, state, yes, done };
 }
+
+test('it lists a hand-in as paid when the service stopped before it kept that', async () => {
+  const ctx = setupTest({
+    rows: {
+      'five-claws': { takenAtMs: 10, kills: 0, isPaid: false },
+      'wolf-hunt': { takenAtMs: 10, kills: 0, isPaid: false },
+    },
+    completedKey: 'five-claws:ada:hand-in',
+  });
+
+  const answer = await ctx.calls.listQuests(ctx.player);
+
+  const states = answer.quests.map((quest) => [quest.questID, quest.state]);
+
+  expect(Object.fromEntries(states)).toMatchObject({ 'five-claws': 'paid', 'wolf-hunt': 'taken' });
+  expect(ctx.rows.get('five-claws')).toStrictEqual({ takenAtMs: 10, kills: 0, isPaid: true });
+});
 
 test('it takes a quest once, and keeps its count when it is taken again', async () => {
   const ctx = setupTest({ rows: { 'five-wolves': { takenAtMs: 10, kills: 3, isPaid: false } } });

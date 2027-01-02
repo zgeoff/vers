@@ -11,14 +11,16 @@ interface Props {
 
 export function LifeReadout(props: Readonly<Props>) {
   // rounded up, so a fighter that still lives never shows 0
-  const amount = `${Math.ceil(props.life)} / ${Math.ceil(props.maxLife)}`;
+  const life = Math.ceil(props.life);
+  const maxLife = Math.ceil(props.maxLife);
+  const amount = `${life} / ${maxLife}`;
 
   return (
     <ResourceBar
       label={props.name ?? 'LIFE'}
-      max={props.maxLife}
+      max={maxLife}
       tint={props.tint}
-      value={props.life}
+      value={life}
       valueLabel={props.name !== undefined && props.name !== '' ? `${amount} life` : amount}
     >
       {props.children}

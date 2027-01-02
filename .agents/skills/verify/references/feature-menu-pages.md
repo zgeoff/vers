@@ -12,14 +12,16 @@ asks the player the same question.
 - Shop: `/play/shop` shows the player's gold, and lists each item that the shop buys, as the stash
   shows it, with its price and a `Sell` button. An item can have the mark `Worn` or `Ready offline`.
 - Quests: `/play/quests` lists each quest with its reward and a `Take` button. A quest that you took
-  shows its count, and `Claim` or `Hand in`. A paid quest shows `Done`, and can't be taken again.
+  shows its count, and `Claim` or `Hand in`, which turns on once the count is full. A paid quest
+  shows `Done`, and can't be taken again.
 - Hunt: once you take "Bring back a wolf's head", wolves can drop a head. Without the quest, they
   never do.
 - Crafting: `/play/crafting` lists each sword with room for another line, each line that the recipe
   can add with its chance, and a `Sharpen` button with the price. The changed item shows
   `Just made`.
-- Refusal: when the shop can't buy an item, or crafting can't change one, a line above the list says
-  why and what to do. Both refuse an item that the avatar wears before they ask the question.
+- Refusal: when the shop can't buy an item, such as one that the avatar wears, a line above the list
+  says why and what to do. When crafting can't change an item, its button is off, and a line above
+  the button says why.
 - Market: `/play/trading` shows the player's gold, each item that others sell with its `Buy`, the
   player's own listings with `Take back`, and the player's free items with `Sell`, which asks for a
   price. A listing that nobody buys ends after a day, and its item comes back. `Your listings` shows
@@ -34,7 +36,8 @@ asks the player the same question.
 
 ## How a user reaches it
 
-- The feature's button in the game's navigation, such as `Shop` or `Crafting`.
+- The feature's button in the game's navigation, such as `Shop` or `Crafting`. When the window has
+  no room for every button, press `More` first, which opens the last ones. `Settings` always shows.
 
 ## How to drive it
 
@@ -60,7 +63,7 @@ bun verify browser goto /play/quests
 bun verify browser click --role button --name "Take: Kill 5 wolves"
 bun verify browser snapshot --until-text "0 of 5"
 # after the fight
-bun verify browser click --role link --name "Quests"
+bun verify browser goto /play/quests
 bun verify browser snapshot --until-text "5 of 5"
 bun verify browser click --role button --name "Claim: Kill 5 wolves"
 ```

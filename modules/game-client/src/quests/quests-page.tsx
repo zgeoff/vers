@@ -9,6 +9,7 @@ import { useSavedAvatar } from '../device/reads/use-saved-avatar';
 import { useFeature, useScreen } from '../feature-host/use-feature';
 import { ItemEntry, ItemList } from '../items';
 import { CountList } from '../live/items/count-list';
+import type { Goods } from '../live/items/types';
 import { useGoods } from '../live/items/use-goods';
 import { formatAnswer } from './format-answer';
 import { formatProgress } from './format-progress';
@@ -151,10 +152,11 @@ function QuestList(props: Readonly<QuestListProps>) {
         items={listed.data.map((quest) => ({ id: quest.questID, quest }))}
         renderItem={(entry) => {
           const quest = entry.quest;
+          const counts = goods?.account.counts ?? [];
 
           const lines = formatProgress({
             quest,
-            counts: goods?.account.counts ?? [],
+            counts,
             marks: props.avatar.sent.marks,
             titles: props.content.titles,
           });
@@ -170,6 +172,7 @@ function QuestList(props: Readonly<QuestListProps>) {
               {button !== null && (
                 <Button
                   aria-label={`${button}: ${quest.title}`}
+                  disabled={isCounting(quest) || isShort(quest, counts)}
                   onClick={() => {
                     props.onPress(quest);
                   }}
@@ -199,4 +202,16 @@ function formatButton(quest: ShownQuest) {
     .with({ task: { kind: 'kills' } }, () => 'Claim')
     .with({ task: { kind: 'hand-in' } }, () => 'Hand in')
     .exhaustive();
+}
+
+function isShort(quest: ShownQuest, counts: Goods['account']['counts']) {
+  const task = quest.task;
+
+  if (quest.state !== 'taken' || task.kind !== 'hand-in') {
+    return false;
+  }
+
+  const held = counts.find((count) => count.name === task.name)?.amount ?? 0;
+
+  return held < task.amount;
 }

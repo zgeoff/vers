@@ -411,6 +411,7 @@ test('it says that a lost fight waits to be sent, and offers it again', async ()
 
   expect(game.getByRole('heading', { name: 'Your avatar fell' })).toBeInTheDocument();
   expect(game.getByText(/waits to be sent/u)).toBeInTheDocument();
+  expect(game.queryByRole('status')).not.toBeInTheDocument();
 
   expect(startStage.mock.calls).toStrictEqual([
     [

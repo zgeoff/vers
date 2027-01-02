@@ -232,40 +232,45 @@ test.each([
     title: 'a price that the player cannot pay',
     gold: 49,
     gear: {},
-    text: 'You had too little gold for Sharpen.',
+    text: 'You have too little gold.',
   },
-])('it refuses $title before it asks the player', async (row) => {
+])('it lets no player press the button for $title, and says why', async (row) => {
   const ctx = setupTest({
     avatar: buildMockAvatar({ gear: row.gear }),
     gold: row.gold,
-    answers: [buildMockOffers(), buildMockOffers()],
+    answers: [buildMockOffers()],
   });
 
-  await ctx.press('Sharpen Common Rusty sword');
-  await ctx.page.findByText(row.text);
+  const button = await ctx.page.findByRole('button', { name: 'Sharpen Common Rusty sword' });
 
-  expect(ctx.listCalls()).toStrictEqual(['listOffers', 'listOffers']);
+  expect(button).toBeDisabled();
+  expect(ctx.page.getByText(row.text)).toBeInTheDocument();
 });
 
-test('it shows a price that went down to a player who could not pay the old one', async () => {
-  const ctx = setupTest({
-    gold: 40,
-    answers: [
-      buildMockOffers(),
-      buildMockOffers({
-        revision: 'new',
-        recipes: [
-          { craft: 'crafting/sharpen', title: 'Sharpen', price: [{ name: 'gold', amount: 40 }] },
-        ],
-      }),
+test('it shows a price that went down to a player who comes back to the page', async () => {
+  const repricedOffers = buildMockOffers({
+    revision: 'new',
+    recipes: [
+      { craft: 'crafting/sharpen', title: 'Sharpen', price: [{ name: 'gold', amount: 40 }] },
     ],
   });
 
-  await ctx.press('Sharpen Common Rusty sword');
+  // the page asks once for its return, and once for the goods that it reads then
+  const ctx = setupTest({
+    gold: 40,
+    answers: [buildMockOffers(), repricedOffers, repricedOffers],
+  });
+
+  await ctx.page.findByText('You have too little gold.');
+
+  act(() => {
+    globalThis.dispatchEvent(new Event('visibilitychange'));
+  });
 
   const repriced = await ctx.page.findByText('Sharpen for 40 gold');
 
   expect(repriced).toBeInTheDocument();
+  expect(ctx.page.getByRole('button', { name: 'Sharpen Common Rusty sword' })).toBeEnabled();
 });
 
 test('it keeps a way to check a craft with no answer', async () => {

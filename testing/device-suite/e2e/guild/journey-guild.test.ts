@@ -1,4 +1,5 @@
 import { expect, onTestFinished, test } from 'bun:test';
+import { openScreen } from '../../src/play-page/open-screen';
 import { startPlayPage } from '../../src/play-page/start-play-page';
 
 async function setupTest() {
@@ -15,7 +16,9 @@ async function setupTest() {
 
     // the map opens once the avatar exists, and over any page that opened before it
     await page.getByRole('link', { name: 'Clear the waves' }).waitFor();
-    await page.getByRole('link', { name: 'Guild' }).click();
+
+    await openScreen(page, 'Guild');
+
     await page.getByRole('region', { name: 'Create a guild' }).waitFor();
 
     return page;

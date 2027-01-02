@@ -35,21 +35,22 @@ const sheet = css({
   borderColor: 'border',
   borderTopRadius: 'xl',
   borderWidth: '[1px]',
-  bottom: '0',
+  // reserve the room of a rail, along the bottom of a narrow window and the edge of a wide one, so
+  // the sheet never slips under it
+  bottom: { base: '[5rem]', md: '0' },
   color: 'text.primary',
   display: 'flex',
   flexDirection: 'column',
   height: 'auto',
-  // reserve at least the width of an edge-anchored rail so the sheet never slips under it
-  left: '[max(4%,6rem)]',
+  left: { base: '0', md: '[max(4%,6rem)]' },
   margin: '0',
   maxHeight: '[none]',
   maxWidth: '[none]',
   overflowY: 'auto',
   padding: '0',
   position: 'fixed',
-  right: '[max(4%,6rem)]',
-  top: '[7%]',
+  right: { base: '0', md: '[max(4%,6rem)]' },
+  top: { base: '0', md: '[7%]' },
   // the opaque frame is its own transition group so a swap can hold it steady while only the inner
   // content crossfades, keeping a solid panel in front of the live canvas throughout
   viewTransitionName: 'sheet',
@@ -60,6 +61,8 @@ const sheet = css({
 const sheetContent = css({
   display: 'flex',
   flexDirection: 'column',
+  // a narrow window has no room for a title beside the close button
+  paddingTop: { base: '8', md: '0' },
   // crossfades on its own while the frame behind it holds opaque
   viewTransitionName: 'sheet-content',
 });
@@ -98,7 +101,8 @@ export function Sheet(props: Readonly<Props>) {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (open && event.key === 'Escape') {
+      // the browser closes an open popover on the same press, which leaves the sheet as it is
+      if (open && event.key === 'Escape' && !document.querySelector(':popover-open')) {
         onOpenChange?.(false);
       }
     };

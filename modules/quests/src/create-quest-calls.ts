@@ -23,10 +23,28 @@ export function createQuestCalls(deps: FeatureDeps) {
   const ledger = deps.ledger;
 
   return {
-    listQuests: (player: Player) =>
-      Promise.resolve({
+    // A hand-in can go through with its row left unpaid, when the service stops between the two. The
+    // player has lost the goods by then, so the list settles the row.
+    listQuests: async (player: Player) => {
+      const taken = QUESTS.filter(
+        (quest) =>
+          quest.task.kind === 'hand-in' && player.rows.read(quest.questID)?.isPaid === false,
+      );
+
+      await Promise.all(
+        taken.map(async (quest) => {
+          const completion = await player.readCompletion(buildHandInKey(player.avatarID, quest));
+
+          if (completion.kind === 'completed') {
+            keepPaid(player, quest, completion.receipt);
+          }
+        }),
+      );
+
+      return {
         quests: QUESTS.map((quest) => buildShownQuest(quest, player.rows.read(quest.questID))),
-      }),
+      };
+    },
 
     // The mark comes first, so a quest that reads as taken always has it. A second try gets the
     // ledger's first answer again, and the device then asks for news that the first may have missed.
@@ -124,6 +142,18 @@ export function createQuestCalls(deps: FeatureDeps) {
   };
 }
 
+function buildHandInKey(avatarID: AvatarID, quest: Quest) {
+  return `${quest.questID}:${avatarID}:hand-in`;
+}
+
+function keepPaid<Answer extends PayAnswer>(player: Player, quest: Quest, answer: Answer) {
+  if (answer.kind === 'done') {
+    player.rows.update(quest.questID, (row) => row && { ...row, isPaid: true });
+  }
+
+  return answer;
+}
+
 function buildShownQuest(quest: Quest, row: QuestRow | null) {
   const task = match(quest.task)
     .with({ kind: 'kills' }, (kills) => ({
@@ -168,19 +198,11 @@ function buildPay(avatarID: AvatarID, quest: Quest) {
   return buildGift(avatarID, `paid ${quest.questID}`, 'gold', quest.gold);
 }
 
-function keepPaid<Answer extends PayAnswer>(player: Player, quest: Quest, answer: Answer) {
-  if (answer.kind === 'done') {
-    player.rows.update(quest.questID, (row) => row && { ...row, isPaid: true });
-  }
-
-  return answer;
-}
-
 function buildHandIn(avatarID: AvatarID, quest: Quest, task: HandInTask): Ask {
   const player: Party = { kind: 'avatar', avatarID };
 
   return {
-    key: `${quest.questID}:${avatarID}:hand-in`,
+    key: buildHandInKey(avatarID, quest),
     moves: [
       { kind: 'burn', from: player, goods: { items: [], counts: listHandedIn(task) } },
       buildPay(avatarID, quest),

@@ -27,10 +27,9 @@ const fill = cva({
     height: 'full',
     left: '[0]',
     position: 'absolute',
+    // the width never eases: an easing starts a frame late, so on a page that draws two frames a
+    // second the bar stayed wrong for up to 1.6 s
     top: '[0]',
-    // A vital only steps on discrete combat events, so easing the width change reads as the pool
-    // draining rather than teleporting.
-    transition: '[width 120ms linear]',
   },
   variants: {
     tint: {

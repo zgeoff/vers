@@ -1,5 +1,7 @@
 import { expect, test } from 'bun:test';
+import { within } from '@testing-library/react';
 import { Icon } from '@vers/design-system';
+import invariant from 'tiny-invariant';
 import { renderWithAddress } from '../test-utils/render-with-address';
 import { NavRail } from './nav-rail';
 
@@ -27,6 +29,34 @@ test('it links every rail destination to its route, with each feature below the 
     ['Codex', '/game/codex'],
     ['Settings', '/game/settings'],
   ]);
+});
+
+test('it folds the last buttons that the window has no room for, and never the settings', () => {
+  const rendered = renderWithAddress(
+    <NavRail
+      avatarName="Karnak"
+      features={Array.from({ length: 6 }, (_, index) => ({
+        Glyph: Icon.Forge,
+        label: `Toy ${index}`,
+        to: `/explore/node/${index}`,
+      }))}
+      hasActivity
+    />,
+  );
+
+  const more = rendered.getByRole('button', { name: 'More' });
+  const panelID = more.getAttribute('popovertarget') ?? '';
+  const panel = document.querySelector<HTMLElement>(`#${CSS.escape(panelID)}`);
+
+  invariant(panel, 'The button opens nothing');
+
+  const folded = within(panel)
+    .getAllByRole('link')
+    .map((link) => link.textContent);
+
+  // the window of the test DOM is 768 high, which has room for 11
+  expect(folded).toStrictEqual(['Toy 3', 'Toy 4', 'Toy 5', 'Codex']);
+  expect(more.parentElement?.lastElementChild).toHaveTextContent('Settings');
 });
 
 test("it draws the chosen destination's label in one colour, against its fill", () => {

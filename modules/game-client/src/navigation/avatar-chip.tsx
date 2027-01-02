@@ -3,6 +3,7 @@ import { GameLink } from '../address/game-link';
 
 const chip = css({
   alignItems: 'center',
+  alignSelf: 'center',
   backgroundColor: 'bg.panel',
   borderColor: 'border.strong',
   borderRadius: 'full',
@@ -12,11 +13,11 @@ const chip = css({
   display: 'flex',
   fontSize: 'lg',
   fontWeight: 'semibold',
-  height: 'rail',
+  height: { base: '[3.25rem]', md: '[3.5rem]' },
   justifyContent: 'center',
   transitionDuration: 'fast',
   transitionProperty: '[color, border-color]',
-  width: 'rail',
+  width: { base: '[3.25rem]', md: '[3.5rem]' },
   _hover: { borderColor: 'text.primary' },
 });
 

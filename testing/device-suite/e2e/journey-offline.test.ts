@@ -1,4 +1,5 @@
 import { expect, onTestFinished, test } from 'bun:test';
+import { openScreen } from '../src/play-page/open-screen';
 import { startPlayPage } from '../src/play-page/start-play-page';
 
 async function setupTest() {
@@ -35,7 +36,8 @@ test('it makes an avatar, fights, wears, sells and renames with the network off 
   await page.getByRole('button', { name: 'Choose weapon' }).click();
   await page.getByRole('button', { name: 'Wear' }).first().click();
   await page.getByRole('button', { name: 'Take off' }).waitFor();
-  await page.getByRole('link', { name: 'Shop' }).click();
+
+  await openScreen(page, 'Shop');
 
   await page
     .getByRole('button', { name: /^Sell /u })

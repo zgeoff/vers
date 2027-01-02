@@ -1,5 +1,6 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { buildGoldContent } from '@vers/rules/fixtures';
+import { openScreen } from '../../src/play-page/open-screen';
 import { startPlayPage } from '../../src/play-page/start-play-page';
 
 async function setupTest() {
@@ -48,7 +49,9 @@ async function setupTest() {
     await page.getByRole('link', { name: 'Engage' }).click();
     await page.getByRole('button', { name: 'END RUN' }).click();
     await page.getByRole('link', { name: 'Engage' }).waitFor({ state: 'hidden' });
-    await page.getByRole('link', { name: 'Market' }).click();
+
+    await openScreen(page, 'Market');
+
     await page.getByRole('region', { name: 'Your items' }).getByText(/sword/iu).first().waitFor();
 
     return page;
