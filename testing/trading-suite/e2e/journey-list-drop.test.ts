@@ -3,7 +3,7 @@ import { createWorld } from '@vers/core-simulator/create-world';
 import { waitFor } from '@zgeoff/testing';
 
 async function setupTest() {
-  const world = await createWorld({ seed: 12 });
+  const world = await createWorld({ seed: 21 });
 
   onTestFinished(() => world.stop());
 
