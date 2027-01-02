@@ -175,8 +175,8 @@ info.
 - The roll stream is `buildRollStream` with the domain `vers/roll-stream/position/v1`. It is in
   `modules/rolls`, with the RNG that a fight's rolls use. [The drops design](./drops.md#constraints)
   and [the items design](./items.md) say in what order a drop and a craft draw from it.
-- A node's difficulty is `getDifficulty`, raised to 1 where that gives 0. Enemies, XP and drops all
-  use the raised number.
+- A node's difficulty is `getDifficulty`, raised to 1 where that gives 0. Enemies and XP both use
+  the raised number.
 
 ### Examples
 

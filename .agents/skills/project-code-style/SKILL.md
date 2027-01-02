@@ -2,10 +2,9 @@
 name: project-code-style
 description:
   "vers's own TypeScript rules beside the shared code-style skill: function names that a library or
-  an oRPC contract sets, disabling a lint rule and the lint rules never disabled, type-only modules,
-  untyped database columns, database writes, third-party packages, Panda CSS styling and screens,
-  and Zustand client state. Load it beside code-style before you write, review or rename TypeScript
-  in vers."
+  an oRPC contract sets, when to disable a lint rule, type-only modules, untyped database columns,
+  database writes, third-party packages, Panda CSS styling and screens, and Zustand client state.
+  Load it beside code-style before you write, review or rename TypeScript in vers."
 metadata:
   kind: rule-set
 ---
@@ -31,8 +30,9 @@ metadata:
 - When one line has to break a rule, disable the rule for that line alone, with
   `// oxlint-disable-next-line <rule> -- <reason>` above it. Never turn the rule off in config for
   one line, because that stops lint checking every new line too.
-- Never disable `zgeoff/no-jsdoc` or `zgeoff/max-consecutive-line-comments`. Put generated output in
-  `ignorePatterns` in `.oxlintrc.json`.
+- Never disable a rule that the "Comments" section of `code-style` bans disabling, such as a
+  `zgeoff/*` rule. When generated output breaks one, add the output to `ignorePatterns` in
+  `.oxlintrc.json`.
 - Never disable `vers/no-unportable-math`. The simulation core must replay to the same bytes on
   every engine build. When the rule rejects an operation, read its error, and rewrite the operation
   with one the rule allows.

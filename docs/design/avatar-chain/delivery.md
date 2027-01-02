@@ -326,10 +326,10 @@ at most 500 links and 256 KiB of canonical JSON.
 
 **Facts and steps:**
 
-- `revealNodes` gives a node when `isNodeRevealed` allows it from the settled clears. When a reveal
-  is missing, delivery makes it again by the same rule. A revealed node never changes, even after
-  its root is replaced. When the `keys` service doesn't answer, a link that needs a missing reveal
-  gets `wait`, with `server-catching-up`.
+- `revealNodes` gives a node when `isNodeRevealed` allows it from the origin and the settled clears.
+  When a reveal is missing, delivery makes it again by the same rule. A revealed node never changes,
+  even after its root is replaced. When the `keys` service doesn't answer, a link that needs a
+  missing reveal gets `wait`, with `server-catching-up`.
 - The server stores the steps of an open stage so that the player's next device carries on from
   them, and so that when a fight differs, they show where. They are deleted once the stage settles,
   because playing the entry again makes them again. The entries are enough to say what was stored:

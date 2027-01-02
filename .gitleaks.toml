@@ -28,12 +28,6 @@ description = "known throwaway signing keys in committed dev/test env fixtures"
 condition = "AND"
 paths = ['''(^|/)apps/web/\.env\.development$''', '''(^|/)apps/web/stack\.env$''']
 regexes = [
-  '''MC4CAQAwBQYDK2VwBCIEIBMom57erggdVdDCIdRWS\+NKMykK\+I5BUKpuHziAq\+0W''',
   '''MC4CAQAwBQYDK2VwBCIEII0t42Zs6tdR0AkoR3hBCw4ACRMg/RPZRdyZ2Pjz\+3wc''',
-  '''MC4CAQAwBQYDK2VwBCIEIDIZ7D9KuJWlGEhRDOr5dQHy5WKSOK0K\+3nELix9LwN5''',
-  '''MC4CAQAwBQYDK2VwBCIEIMeNYqXOZFXICS\+ZA4D7Qs5K\+f6ZxJL9Er1mLteBKC80''',
-  '''MC4CAQAwBQYDK2VwBCIEIIZ8BiJXUdtw/N1P9FV/wKpb/V9Gd/sG5X3tgQOT6y0B''',
-  '''MC4CAQAwBQYDK2VwBCIEIJUAmuIlbrxUYHJM\+RwSFV3a9LJsB2nbDA0NTipBrHxM''',
-  '''MC4CAQAwBQYDK2VwBCIEIGH9dKLVEaJ6FPLJbKAkCUVx505XzJ3y54RgVUeooJaC''',
   '''MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC\+ItgiAjP9V8TH''',
 ]

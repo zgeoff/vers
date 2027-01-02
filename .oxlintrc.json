@@ -531,26 +531,6 @@
       }
     ],
 
-    // the shared config's version plus an ignorePattern: a disable directive
-    // sits on its own line above the flagged site, and a blank line above it
-    // separates the two
-    "@stylistic/lines-around-comment": [
-      "error",
-      {
-        "beforeLineComment": true,
-        "beforeBlockComment": true,
-        "allowBlockStart": true,
-        "allowObjectStart": true,
-        "allowArrayStart": true,
-        "allowClassStart": true,
-        "allowEnumStart": true,
-        "allowInterfaceStart": true,
-        "allowModuleStart": true,
-        "allowTypeStart": true,
-        "ignorePattern": "oxlint-disable"
-      }
-    ],
-
     // matches the array-type option the former eslint config carried —
     // existing code already writes `Array<T>` throughout
     "typescript/array-type": ["error", { "default": "generic" }],
@@ -608,7 +588,7 @@
     // style/vendor modules are imported wholesale on purpose
     // (vanilla-extract `*.styles` modules, `jest-extended` matchers)
     "import/no-namespace": "off",
-    // globals that a build, Tauri and the renderer's diagnostics put on the page
+    // names that the workshop's build, Tauri and the renderer's diagnostics set
     "no-underscore-dangle": ["error", { "allow": ["__CODE__", "__TAURI__", "__versRenderer"] }],
     // low-level worker/message-port wrapping needs a bare `new Promise`
     // executor with an early-return
