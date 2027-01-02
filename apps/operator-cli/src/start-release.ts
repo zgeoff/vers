@@ -7,6 +7,7 @@ import { isContentDocument, isRules } from '@vers/rules/contract';
 import { importRules } from '@vers/scripts/import-rules';
 import { readCommitRelation } from '@vers/scripts/read-commit-relation';
 import { runRulesBuild } from '@vers/scripts/run-rules-build';
+import { sendToGame } from '@vers/scripts/send-to-game';
 import { startGameProxy } from '@vers/scripts/start-game-proxy';
 import { systemClock } from '@zgeoff/std';
 import invariant from 'tiny-invariant';
@@ -68,7 +69,7 @@ async function runRelease(step: string | undefined) {
 const healthSchema = z.object({ release: z.string() });
 
 async function probeNewer(url: string) {
-  const reply = await fetch(`${url}/health`, { signal: AbortSignal.timeout(5000) });
+  const reply = await sendToGame(`${url}/health`, 5000);
   const answer: unknown = await reply.json();
 
   const health = healthSchema.parse(answer);
@@ -90,7 +91,7 @@ async function startRelease(game: ReleaseGame): Promise<ReleaseParts> {
       origin: new URL(game.url).origin,
       privateKey: game.signingKey,
       clock: systemClock,
-      send: (request, timeoutMs) => fetch(request, { signal: AbortSignal.timeout(timeoutMs) }),
+      send: sendToGame,
       readTrace: () => {},
     },
     isContentDocument,

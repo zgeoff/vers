@@ -18,8 +18,6 @@ export type WorkshopBuild = z.output<typeof buildSchema>;
 
 export type PlayInput = Inputs['fight']['play'];
 
-export type PlayAnswer = Outputs['fight']['play'];
-
 export type CompareAnswer = Outputs['fight']['compare'];
 
 export type ExplainAnswer = Outputs['fight']['explain'];

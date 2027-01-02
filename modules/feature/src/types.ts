@@ -108,7 +108,7 @@ export interface FeaturesParts {
   readonly reportError: (error: unknown) => void;
 }
 
-export interface SoloExample {
+export interface FeatureExample {
   readonly name: string;
   readonly steps: ReadonlyArray<
     | { kind: 'call'; feature: string; name: string; sent: Json }

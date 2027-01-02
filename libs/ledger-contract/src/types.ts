@@ -46,8 +46,6 @@ export type Ask = Omit<Batch, 'consents'>;
 
 export type Batch = ReadonlyDeep<z.output<typeof batchSchema>>;
 
-export type Burn = Extract<Move, { kind: 'burn' }>;
-
 export type Completion = ReadonlyDeep<z.output<typeof completionSchema>>;
 
 export type Consent = ReadonlyDeep<z.output<typeof consentSchema>>;
@@ -71,8 +69,6 @@ export type Goods = ReadonlyDeep<z.output<typeof goodsSchema>>;
 export type HeldCount = Account['counts'][number];
 
 export type Hold = ReadonlyDeep<z.output<typeof holdSchema>>;
-
-export type HoldGoods = Extract<Move, { kind: 'hold' }>;
 
 export type ItemOf<Stat extends string> = ReadonlyDeep<
   z.output<ReturnType<typeof buildItemSchema<Stat>>>

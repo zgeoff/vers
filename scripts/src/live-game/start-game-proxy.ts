@@ -1,5 +1,6 @@
 import { isRecord } from '@zgeoff/std';
 import { bindToParent } from '../utils/bind-to-parent';
+import { sendToGame } from './send-to-game';
 
 const MOST_TRIES = 30;
 
@@ -54,11 +55,7 @@ function pickFreePort() {
 
 async function probeHealth(url: string) {
   try {
-    const reply = await fetch(`${url}/health`, {
-      signal: AbortSignal.timeout(2000),
-      proxy: false,
-    });
-
+    const reply = await sendToGame(`${url}/health`, 2000);
     const health: unknown = await reply.json();
 
     return reply.ok && isRecord(health) && health['service'] === 'game';

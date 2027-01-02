@@ -17,6 +17,7 @@
     "./require-env-var": "./src/utils/require-env-var.ts",
     "./run-rules-build": "./src/rules/run-rules-build.ts",
     "./run-walls": "./src/walls/run-walls.ts",
+    "./send-to-game": "./src/live-game/send-to-game.ts",
     "./start-game-proxy": "./src/live-game/start-game-proxy.ts",
     "./test-utils/create-live-game-stubs": "./src/test-utils/create-live-game-stubs.ts",
     "./write-desktop-page": "./src/desktop/write-desktop-page.ts",

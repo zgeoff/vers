@@ -32,11 +32,11 @@ test('it opens the game once for calls made at the same time', async () => {
   const ctx = setupTest();
 
   const [first, second] = await Promise.all([ctx.liveGame.open(), ctx.liveGame.open()]);
-  const health = await fetch(`${first.url}/health`);
+  const health = await fetch(`${first.origin}/health`);
   const answer: unknown = await health.json();
 
   expect(answer).toStrictEqual({ service: 'game' });
-  expect(first.operatorKey).toBe('pem');
+  expect(first).toMatchObject({ from: 'operator', privateKey: 'pem' });
   expect(second).toBe(first);
   expect(ctx.stubs.op.readCalls()).toBeArrayOfSize(1);
   expect(ctx.stubs.flyctl.readCalls()).toBeArrayOfSize(1);
@@ -47,7 +47,7 @@ test('it opens the game again once its proxy has ended', async () => {
 
   const first = await ctx.liveGame.open();
 
-  await Promise.allSettled([fetch(`${first.url}/end-proxy`)]);
+  await Promise.allSettled([fetch(`${first.origin}/end-proxy`)]);
 
   const second = await waitFor(async () => {
     const game = await ctx.liveGame.open();
@@ -57,7 +57,7 @@ test('it opens the game again once its proxy has ended', async () => {
     return game;
   });
 
-  const health = await fetch(`${second.url}/health`);
+  const health = await fetch(`${second.origin}/health`);
 
   expect(health.ok).toBeTrue();
 });
@@ -105,7 +105,7 @@ test('it sends nothing through a web proxy from the environment', async () => {
   updateEnv('no_proxy', '');
 
   const game = await ctx.liveGame.open();
-  const answer = await game.send(new Request(`${game.url}/health`), 2000);
+  const answer = await game.send(new Request(`${game.origin}/health`), 2000);
 
   expect(answer.ok).toBeTrue();
   expect(seen).toStrictEqual([]);

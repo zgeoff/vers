@@ -1,6 +1,6 @@
-import type { SoloExample } from '@vers/feature';
+import type { FeatureExample } from '@vers/feature';
 
-export const examples: ReadonlyArray<SoloExample> = [
+export const examples: ReadonlyArray<FeatureExample> = [
   {
     name: 'Create a guild, and find it',
     steps: [

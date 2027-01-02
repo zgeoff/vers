@@ -62,8 +62,8 @@ test('it puts the player who leaves each losing fight above the one who plays st
   const device = await world.open();
   const straight = await world.createSecondAvatar();
 
-  await playFights(world, device, { avatarID: world.id, count: 5, leavesLosses: true });
-  await playFights(world, device, { avatarID: straight, count: 5, leavesLosses: false });
+  await playFights(world, device, { avatarID: world.id, count: 2, leavesLosses: true });
+  await playFights(world, device, { avatarID: straight, count: 2, leavesLosses: false });
 
   await until(async () => {
     world.advance(1000);
@@ -72,13 +72,16 @@ test('it puts the player who leaves each losing fight above the one who plays st
 
     const page = await world.fights.list({ afterID: null });
 
-    return page.fights.length >= 10;
+    return page.fights.length >= 4;
   }, 4000);
 
   const fights = await readFights(world.fights);
 
-  // ten such evenings, because the ranking leaves out an avatar with under 50 fights
-  const ranking = rankLeavers(Array.from({ length: 10 }, () => fights).flat());
+  // 25 such evenings, because the ranking leaves out an avatar with under 50 fights
+  const ranking = rankLeavers(Array.from({ length: 25 }, () => fights).flat());
 
-  expect(ranking.avatars.map((avatar) => avatar.avatarID)).toStrictEqual([world.id, straight]);
+  expect(ranking.avatars).toStrictEqual([
+    { avatarID: world.id, fights: 50, abandoned: 50, share: 1 },
+    { avatarID: straight, fights: 50, abandoned: 0, share: 0 },
+  ]);
 });

@@ -161,9 +161,9 @@ interface Owners {
 }
 
 interface OwnerTransaction {
+  readonly tx: Tx; // the open transaction, in which a settlement also adds its reports
   readonly play: PlayTransaction; // this avatar's play, which the owner keeps in memory
   readonly ledger: LedgerTransaction; // read from the file each time
-  readonly reports: ReportsTransaction;
 }
 ```
 

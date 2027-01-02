@@ -398,10 +398,6 @@ export interface LiveVersion {
   readonly contentVersion: string;
 }
 
-export interface ReportsTransaction {
-  readonly add: (settled: SettledReport) => void;
-}
-
 export interface PlayerCalls {
   readonly deliver: (player: Player, input: DeliverInput) => Promise<DeliverReply>;
   readonly openAvatar: (
@@ -497,11 +493,6 @@ interface VersionInput {
 export interface ContentInput {
   readonly kind: 'published' | 'released';
   readonly document: ContentDocument;
-}
-
-interface SettledReport {
-  readonly entry: PlayedEntry;
-  readonly figures: ReadonlyArray<Figure>;
 }
 
 interface OpenAvatarInput {
