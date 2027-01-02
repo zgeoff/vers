@@ -4,10 +4,6 @@ const input: unknown = await Bun.stdin.json();
 
 const run = runSchema.parse(input);
 
-if (run.kind !== 'online' || !Number.isSafeInteger(run.seed)) {
-  throw new Error('Expected an online run');
-}
-
 const world = await createWorld(run);
 
 const answers = [];

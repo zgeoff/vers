@@ -29,26 +29,17 @@ flowchart LR
 const game = await startLocalGame({
   files, // opens game.db and save.db
   createLink, // gets the save's account, and serves the device and the features worker as it
+  image, // the rules file and the content that the app was built with
+  replay: createTrustingReplay(importRules), // takes the device's word, and rolls the drops
   clock,
   random,
+  reportError,
 });
 const features = await startLocalFeatures({ files, link, game: gameCalls, clock });
-
-// inside startLocalGame. Its stand-ins and its day's limit are all that differ from the service
-const game = await startGame({
-  file,
-  replay: trustingReplay, // takes the device's word, and rolls the drops
-  signer: yesSigner, // every yes counts
-  sessions: liveSessions, // the save's one account never signs out
-  keys: savedKeys, // from the 32 random bytes in save.db
-  limits,
-  dayLimitMs: null, // time away never runs out
-  random,
-  clock,
-});
-await game.addVersion(newestVersion); // the rules file and the content that the app was built with
 ```
 
+- The local game calls the service's own `startGame`. Every yes counts, the keys come from the 32
+  random bytes in `save.db`, and time away never runs out.
 - The game runs in one worker, and the features in another, so a feature that loops for ever stops
   no fight. When the features worker hasn't answered its health call for 10 seconds, and the game's
   has, end it and start another.

@@ -2,6 +2,7 @@ import { createBackgroundWork } from '@zgeoff/std';
 import { z } from 'zod';
 import { createWorld } from './create-world.ts';
 import { pickSteps } from './src/blast/pick-steps.ts';
+import { pickWorldKind } from './src/blast/pick-world-kind.ts';
 import { playRun } from './src/blast/play-run.ts';
 import { readDrawn } from './src/blast/read-drawn.ts';
 
@@ -25,8 +26,10 @@ process.on('message', (message) => {
 async function playSeed(seed: number) {
   const drawn = await reading;
 
-  const run = await playRun(seed, pickSteps(seed, drawn), (options) =>
-    createWorld({ ...options, hasProcesses }),
+  const kind = pickWorldKind(seed, hasProcesses);
+
+  const run = await playRun(seed, pickSteps(seed, drawn, kind), (options) =>
+    createWorld({ ...options, kind, hasProcesses }),
   );
 
   process.send?.(run);

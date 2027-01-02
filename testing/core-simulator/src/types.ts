@@ -3,6 +3,9 @@ import type { Proof } from '@vers/play/contract';
 
 export type DeviceName = 'laptop' | 'phone';
 
+// an online world runs the services, and an offline one runs the game that a browser holds
+export type WorldKind = 'offline' | 'online';
+
 // one save of a device's play, in the order that all the devices made theirs
 export interface SavedCommit {
   readonly device: DeviceName;
@@ -30,6 +33,8 @@ export interface ProcessHome {
 }
 
 export interface Controls {
+  // online when nothing says so
+  kind?: WorldKind;
   fightsAtOnce?: number;
 
   // runs each service as a process on a file of its own

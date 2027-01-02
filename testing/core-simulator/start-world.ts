@@ -192,6 +192,7 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
       burnItem: (itemID: string) => services.burnItem(id, itemID),
       createSecondAvatar: () => createAvatar('Ash'),
       proofs: services.proofs,
+      wrongProofs: services.wrongProofs,
       clears: services.clears,
       async records(lastStoredID: string | null) {
         const rows = [];
@@ -302,6 +303,7 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
 
       // what the game's own file says of the avatar, which no device has to hold
       readRow: () => services.readAvatarRow(id),
+      readTables: services.readTables,
       holds: services.holds,
       faults: services.faults,
     };

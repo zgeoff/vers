@@ -1,3 +1,4 @@
+import type { WorldKind } from '../types';
 import type { BlastFailure, BlastInput, BlastRun } from './types';
 
 interface Player {
@@ -8,6 +9,7 @@ interface Player {
 interface Parts {
   readonly players: ReadonlyArray<Player>;
   readonly kinds: ReadonlyArray<string>;
+  readonly pickWorld: (seed: number) => WorldKind;
   readonly now: () => number;
 
   // keeps what broke before anything replays it
@@ -30,6 +32,7 @@ export async function runBlast(input: BlastInput, parts: Parts) {
   const effects = new Set<string>();
 
   const failures: Array<{ seed: number; failure: BlastFailure }> = [];
+  const worlds = { online: 0, offline: 0 };
   let runs = 0;
 
   const hasRoom = () =>
@@ -40,6 +43,7 @@ export async function runBlast(input: BlastInput, parts: Parts) {
       const seed = input.seed + runs;
 
       runs++;
+      worlds[parts.pickWorld(seed)]++;
 
       const run = await player.play(seed);
 
@@ -85,5 +89,6 @@ export async function runBlast(input: BlastInput, parts: Parts) {
     never: parts.kinds.filter((kind) => !effects.has(kind)),
     saved,
     seed: input.seed,
+    ...worlds,
   };
 }

@@ -1,7 +1,9 @@
 import { parseBlastInput } from './blast/parse-blast-input';
 import type { BlastInput } from './blast/types';
+import type { WorldKind } from './types';
 
 interface World<Step> {
+  readonly kind: WorldKind;
   readonly seed: number;
   readonly parse: (value: unknown) => Step;
   readonly duringPlay?: ReadonlyArray<{ step: number; rules: ReadonlyArray<string> }>;
@@ -44,7 +46,7 @@ export function serve<Step>(world: World<Step>) {
 
     if (request.method === 'GET') {
       if (pathname === '/steps') {
-        return Response.json({ kind: 'online', seed: world.seed, steps });
+        return Response.json({ kind: world.kind, seed: world.seed, steps });
       }
 
       if (pathname === '/player') {
@@ -88,8 +90,10 @@ export function serve<Step>(world: World<Step>) {
       }
 
       step = world.parse(input);
-    } catch {
-      return new Response(null, { status: 400 });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : null;
+
+      return new Response(message, { status: 400 });
     }
 
     steps.push(structuredClone(step));

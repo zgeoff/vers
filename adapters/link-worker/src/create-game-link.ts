@@ -8,26 +8,8 @@ import { servePortCalls } from './ports/serve-port-calls';
 import type { AccountMessage, PagePlayer } from './types';
 
 const reply = z.promise(z.unknown());
-const bareCall = z.function({ input: [pagePlayer], output: reply });
-const inputCall = z.function({ input: [pagePlayer, z.unknown()], output: reply });
-const bareCalls = z.object({ createSignInNumber: bareCall, listAvatars: bareCall });
-
-const inputCalls = z.object({
-  deleteAvatar: inputCall,
-  takeDevice: inputCall,
-  createAvatar: inputCall,
-  readRulesFile: inputCall,
-  readContent: inputCall,
-  readRewards: inputCall,
-  readGoods: inputCall,
-  prepareGear: inputCall,
-  returnGear: inputCall,
-  readRecords: inputCall,
-  revealNodes: inputCall,
-  openAvatar: inputCall,
-  deliver: inputCall,
-});
-
+const playerInput = z.tuple([pagePlayer]).rest(z.unknown());
+const playerCall = z.function({ input: playerInput, output: reply });
 const read = z.function({ input: [], output: reply });
 const one = z.function({ input: [z.unknown()], output: reply });
 const ledger = z.object({ submit: one, readHold: one, listHolds: one, readItems: one });
@@ -37,7 +19,6 @@ const openAvatarLedger = z.function({ input: [z.string()], output: avatarLedger 
 const readCompletion = z.function({ input: [z.string(), z.string(), z.string()], output: reply });
 const readReports = z.function({ input: [z.number(), z.number()], output: reply });
 const readAccountID = z.function({ input: [z.string()], output: reply });
-const players = z.object({ ...bareCalls.shape, ...inputCalls.shape });
 
 const services = z.object({
   openLedger,
@@ -47,24 +28,40 @@ const services = z.object({
   readAccountID,
 });
 
-const gameCalls = z.object({ players, services });
+type Sent = 'input' | 'nothing';
 
 interface GameLinkParts {
   readonly pagePort: MessagePort;
   readonly accountID: string;
   readonly release: string;
+
+  // the calls that the page may make, with what each one sends
+  readonly playerCalls: Readonly<Record<string, Sent>>;
 }
 
 export function createGameLink(parts: GameLinkParts): Link<unknown> {
   const player: PagePlayer = { accountID: parts.accountID, sessionID: null };
 
+  const sends = new Map(Object.entries(parts.playerCalls));
+
+  const names = [...sends.keys()];
+  const players = z.object(Object.fromEntries(names.map((name) => [name, playerCall])));
+  const gameCalls = z.object({ players, services });
+
   return {
     open: (given) => {
       const calls = gameCalls.parse(given);
 
-      const page = servePortCalls(parts.pagePort, (name, args) =>
-        callPlayer(calls.players, player, name, args[0]),
-      );
+      const page = servePortCalls(parts.pagePort, (name, args) => {
+        const sent = sends.get(name);
+        const call = calls.players[name];
+
+        if (!sent || !call) {
+          throw new PortRefusalError('not-found');
+        }
+
+        return sent === 'input' ? call(player, args[0]) : call(player);
+      });
 
       const serving = new Set([page]);
 
@@ -113,27 +110,6 @@ export function createGameLink(parts: GameLinkParts): Link<unknown> {
       });
     },
   };
-}
-
-const bareName = bareCalls.keyof();
-const inputName = inputCalls.keyof();
-
-type PlayerCalls = z.output<typeof players>;
-
-function callPlayer(calls: PlayerCalls, player: PagePlayer, name: string, input: unknown) {
-  const bare = bareName.safeParse(name);
-
-  if (bare.success) {
-    return calls[bare.data](player);
-  }
-
-  const call = inputName.safeParse(name);
-
-  if (!call.success) {
-    throw new PortRefusalError('not-found');
-  }
-
-  return calls[call.data](player, input);
 }
 
 const serviceCall = z.union([

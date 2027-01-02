@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "prebuild": "test -n \"$TURBO_HASH\" || bun run --cwd ../.. codegen:styles --filter=@vers/design-system",
+    "prebuild": "test -n \"$TURBO_HASH\" || bun run --cwd ../.. codegen:styles --filter=@vers/design-system --filter=@vers/local-game",
     "build": "bun src/bin/build.ts",
     "test": "bun test --randomize src"
   },

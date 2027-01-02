@@ -202,6 +202,7 @@
     "lint:shell": "git ls-files -z '*.sh' ':!.claude/**' ':!.agents/skills/**' | xargs -0 sh -c 'shellcheck \"$@\" && shfmt -d \"$@\"' sh",
     "format": "oxfmt . && format-codemod --quiet .",
     "format:check": "oxfmt --check . && format-codemod --check --quiet .",
+    "codegen:images": "turbo run codegen --filter=@vers/game --filter=@vers/local-game",
     "codegen:styles": "turbo run codegen",
     "codegen:types": "turbo run typegen",
     "checkpoints:archive": "bun scripts/src/bin/checkpoint-archive.ts",

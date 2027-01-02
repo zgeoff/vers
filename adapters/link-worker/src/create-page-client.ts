@@ -14,10 +14,10 @@ const replyTimeoutMs = 15_000;
 
 export function createPageClient<Calls>(
   port: MessagePort,
-  names: Readonly<Record<keyof Calls, true>>,
+  names: Readonly<Record<keyof Calls, unknown>>,
 ): PageClient<Calls>;
 
-export function createPageClient(port: MessagePort, names: Readonly<Record<string, true>>) {
+export function createPageClient(port: MessagePort, names: Readonly<Record<string, unknown>>) {
   const send = createPortClient(port, replyTimeoutMs);
 
   return Object.fromEntries(

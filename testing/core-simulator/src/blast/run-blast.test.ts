@@ -28,6 +28,7 @@ test('it plays the seeds one after another from the first, on every player', asy
     {
       players: [ctx.player(() => ({})), ctx.player(() => ({}))],
       kinds: [],
+      pickWorld: (seed) => (seed === 42 ? 'offline' : 'online'),
       now: () => 0,
       writeFailure: () => Promise.resolve(),
       writeTest: () => Promise.resolve(null),
@@ -35,7 +36,17 @@ test('it plays the seeds one after another from the first, on every player', asy
   );
 
   expect(ctx.seeds).toStrictEqual([40, 41, 42, 43, 44]);
-  expect(result).toStrictEqual({ runs: 5, failed: 0, never: [], saved: [], seed: 40 });
+
+  expect(result).toStrictEqual({
+    runs: 5,
+    failed: 0,
+    never: [],
+    saved: [],
+    seed: 40,
+    online: 4,
+    offline: 1,
+  });
+
   expect(ctx.stop).toHaveBeenCalledTimes(2);
 });
 
@@ -54,6 +65,7 @@ test('it starts no run after its minutes are over', async () => {
     {
       players: [player],
       kinds: [],
+      pickWorld: (seed) => (seed === 42 ? 'offline' : 'online'),
       now: () => nowMs,
       writeFailure: () => Promise.resolve(),
       writeTest: () => Promise.resolve(null),
@@ -71,6 +83,7 @@ test('it names each kind of step that never took effect, and does not count that
     {
       players: [ctx.player((seed) => ({ effects: { settle: seed === 2 ? 1 : 0, wear: 0 } }))],
       kinds: ['settle', 'wear', 'kill-tab'],
+      pickWorld: (seed) => (seed === 42 ? 'offline' : 'online'),
       now: () => 0,
       writeFailure: () => Promise.resolve(),
       writeTest: () => Promise.resolve(null),
@@ -96,6 +109,7 @@ test('it keeps each failure before it replays any, and counts one that will not 
     {
       players: [ctx.player((seed) => ({ failure: seed === 2 ? null : broken }))],
       kinds: [],
+      pickWorld: (seed) => (seed === 42 ? 'offline' : 'online'),
       now: () => 0,
       writeFailure: (seed) => {
         events.push(`keep ${seed}`);
@@ -131,6 +145,7 @@ test('it saves three failures that repeat, past the ones that do not', async () 
     {
       players: [ctx.player(() => ({ failure: broken }))],
       kinds: [],
+      pickWorld: (seed) => (seed === 42 ? 'offline' : 'online'),
       now: () => 0,
       writeFailure: () => Promise.resolve(),
       writeTest: (seed) => {
@@ -155,6 +170,7 @@ test('it stops its players when one of them throws', async () => {
     {
       players: [{ stop: ctx.stop, play: () => Promise.reject(new Error('no process')) }],
       kinds: [],
+      pickWorld: (seed) => (seed === 42 ? 'offline' : 'online'),
       now: () => 0,
       writeFailure: () => Promise.resolve(),
       writeTest: () => Promise.resolve(null),

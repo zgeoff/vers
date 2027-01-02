@@ -5,6 +5,7 @@ function setupTest() {
   const calls: Array<string> = [];
 
   const server = serve({
+    kind: 'online',
     seed: 7,
     parse: (step: unknown) => {
       if (step !== 'open-tab') {
@@ -28,7 +29,7 @@ function setupTest() {
   return { calls, url: `http://127.0.0.1:${server.port}` };
 }
 
-test('it refuses a step that the world cannot read, without recording it', async () => {
+test('it refuses a step that the world cannot read, says why, and records nothing', async () => {
   const ctx = setupTest();
 
   const response = await fetch(`${ctx.url}/steps`, {
@@ -38,6 +39,8 @@ test('it refuses a step that the world cannot read, without recording it', async
   });
 
   expect(response.status).toBe(400);
+
+  await expect(response.text()).resolves.toBe('unknown step');
 
   const history = await fetch(`${ctx.url}/steps`);
   const saved: unknown = await history.json();
