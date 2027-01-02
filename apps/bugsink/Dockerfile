@@ -3,7 +3,7 @@
 # is still a tag bump on the FROM line. The base image's config template is kept
 # as bugsink_conf_base so our bugsink_conf.py inherits it and overrides only the
 # file object storage.
-FROM bugsink/bugsink:2.6.2@sha256:a013fe0da745b753d65f9816020d36f91620e6d1c62ac22d82463b3a6ec2d71e
+FROM bugsink/bugsink:2.6.3@sha256:d19378dc3ad8fac46b2d554019540e84d607c176b3e0774a10c55458f1288fa0
 
 USER root
 
