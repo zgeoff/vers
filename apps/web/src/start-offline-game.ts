@@ -43,7 +43,11 @@ export function startOfflineGame(parts: OfflineGameParts) {
               readFile('game.db'),
               readFile('save.db'),
             ]),
-          loadSave: (sent) => loadSave({ folders, rulesFile: image.rulesFile }, file.parse(sent)),
+          loadSave: (sent) =>
+            loadSave(
+              { folders, image, clock: systemClock, random: randomBytes, replay },
+              file.parse(sent),
+            ),
         },
       }),
     image,

@@ -21,7 +21,18 @@ export function createBrowserSaveFolders(parts: SaveFoldersParts) {
       const name = `${parts.root}-${crypto.randomUUID()}`;
 
       const game = await openBrowserFiles(`${name}/game`);
-      const features = await openBrowserFiles(`${name}/features`);
+
+      const removeFolder = async () => {
+        const storage = await navigator.storage.getDirectory();
+
+        await storage.removeEntry(name, { recursive: true });
+      };
+
+      const features = await openOrClose(`${name}/features`, async () => {
+        game.close();
+
+        await removeFolder();
+      });
 
       const pick = (file: string): BrowserFiles => (file === 'features.db' ? features : game);
       let isOpen = true;
@@ -48,12 +59,21 @@ export function createBrowserSaveFolders(parts: SaveFoldersParts) {
         remove: async () => {
           close();
 
-          const storage = await navigator.storage.getDirectory();
-
-          await storage.removeEntry(name, { recursive: true });
+          await removeFolder();
         },
       };
     },
     makeCurrent: (folder: SavedFolder) => parts.writeName(folder.name),
   };
+}
+
+// a folder that holds only half a save goes at once, because nobody else knows of it
+async function openOrClose(folder: string, removeHalf: () => Promise<void>): Promise<BrowserFiles> {
+  try {
+    return await openBrowserFiles(folder);
+  } catch (error) {
+    await removeHalf();
+
+    throw error;
+  }
 }

@@ -124,15 +124,19 @@ await localSave.load(chosenFile); // → { kind: 'loaded' }, then the page reloa
    after them. Ignore any rules file in the save, because it is code.
 2. Write the files into an empty folder. Open each one with
    [`openFile`](./sqlite.md#opening-and-using-a-file), which refuses a file that is newer or isn't
-   its own. Run `quick_check`.
+   its own. Run `integrity_check`. Refuse a file whose schema differs from the one that the app
+   makes, because a trigger of a stranger's could put code back into the rules.
 3. Check that `game.db` and `features.db` belong to the account in `save.db`.
-4. Make the folder the current one, with a fresh device store, and reload. The device signs in to
+4. Start the local game on the folder once, and stop it. Refuse a save that can't start.
+5. Make the folder the current one, with a fresh device store, and reload. The device signs in to
    the local game with a new device ID. Every avatar is idle until a tap.
 
-- After step 4, the device saves its new ID before it calls `takeDevice`. When the reply is lost and
+- When the first four steps take over 30 seconds, refuse the load. The page waits longer than that,
+  so a load never lands after the page said that nothing was replaced.
+- After step 5, the device saves its new ID before it calls `takeDevice`. When the reply is lost and
   the page closes, the next start asks for a higher sign-in number and takes the save with the same
   ID.
-- Until step 4, the current save is untouched, so a crash or a refusal loses nothing. After it, the
+- Until step 5, the current save is untouched, so a crash or a refusal loses nothing. After it, the
   replaced save is gone. Offer Download before Load.
 - A save with an older play format [is wiped](./switch.md#wiping-saved-avatars), as any other is.
 - No service ever takes a save file.

@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import { featuresShape } from '@vers/feature/tables';
 import { gameShape } from '@vers/play/tables';
 import * as rules from '@vers/rules';
+import { PLAY_FORMAT } from '@vers/rules/contract';
+import { buildGoldContent } from '@vers/rules/fixtures';
 import { StorageError, openFile } from '@vers/sqlite';
 import type { FileShape } from '@vers/sqlite';
 import type { openBunEngine } from '@vers/sqlite-bun';
@@ -73,8 +75,25 @@ function setupTest() {
         files,
       );
     },
-    loadSave: (file: Blob, given = folders) =>
-      loadSave({ folders: given, rulesFile: { hash: 'own', source: 'own source' } }, file),
+    loadSave: (file: Blob, given: Partial<Parameters<typeof loadSave>[0]> = {}) =>
+      loadSave(
+        {
+          folders,
+          image: {
+            rulesFile: {
+              hash: 'own',
+              source: 'own source',
+              results: { shape: 1, lowestAppNumber: 1, chains: [], lastStates: {} },
+            },
+            content: buildGoldContent(),
+          },
+          clock: { now: () => 1000 },
+          random: randomBytes,
+          replay: createTrustingReplay(() => Promise.resolve(rules)),
+          ...given,
+        },
+        file,
+      ),
     compress: (content: Uint8Array<ArrayBuffer> | string) => {
       const packed = new Blob([content]).stream().pipeThrough(new CompressionStream('gzip'));
 
@@ -210,8 +229,10 @@ test('it says that the storage is full, and keeps the current save', async () =>
   const file = await ctx.createCopy();
 
   const answer = await ctx.loadSave(file, {
-    ...ctx.folders,
-    makeCurrent: () => Promise.reject(new StorageError('The storage is full')),
+    folders: {
+      ...ctx.folders,
+      makeCurrent: () => Promise.reject(new StorageError('The storage is full')),
+    },
   });
 
   expect(answer).toStrictEqual({ kind: 'refused', why: 'no-room' });
@@ -224,15 +245,28 @@ test('it takes the code of a loaded save out, and keeps the rules of the app', a
 
   const files = await ctx.createFiles((all, name) => {
     if (name === 'game.db') {
-      all("INSERT INTO play_contents VALUES ('1', '{}')", []);
+      all("INSERT INTO play_contents VALUES ('1', ?)", [
+        JSON.stringify({ ...buildGoldContent(), contentVersion: '1' }),
+      ]);
+
+      all('INSERT INTO play_released_content VALUES (1, ?)', [JSON.stringify(buildGoldContent())]);
 
       all(
         "INSERT INTO play_rules_files VALUES ('own', 'changed'), ('other', 'a stranger wrote it')",
         [],
       );
 
-      all('INSERT INTO play_rules_versions VALUES (1, ?, ?, 1, 9, 1, NULL)', ['other', '1']);
-      all('INSERT INTO play_rules_versions VALUES (2, ?, ?, 1, 9, 1, NULL)', ['own', '1']);
+      all('INSERT INTO play_rules_versions VALUES (1, ?, ?, 1, ?, 1, 2)', [
+        'other',
+        '1',
+        PLAY_FORMAT,
+      ]);
+
+      all('INSERT INTO play_rules_versions VALUES (2, ?, ?, 1, ?, 2, NULL)', [
+        'own',
+        '1',
+        PLAY_FORMAT,
+      ]);
     }
   });
 
@@ -256,5 +290,56 @@ test('it takes the code of a loaded save out, and keeps the rules of the app', a
     { hash: 'own', source: 'own source' },
   ]);
 
-  expect(formats).toStrictEqual([{ play_format: 0 }, { play_format: 9 }]);
+  expect(formats).toStrictEqual([{ play_format: 0 }, { play_format: PLAY_FORMAT }]);
+});
+
+test('it refuses a save with a trigger that could put its own code back', async () => {
+  const ctx = setupTest();
+
+  const files = await ctx.createFiles((all, name) => {
+    if (name === 'game.db') {
+      all(
+        "CREATE TRIGGER mine AFTER UPDATE ON play_rules_files BEGIN UPDATE play_rules_files SET source = 'mine'; END",
+        [],
+      );
+    }
+  });
+
+  const packed = await packSave(files);
+  const answer = await ctx.loadSave(packed);
+
+  expect(answer).toStrictEqual({ kind: 'refused', why: 'damaged' });
+  expect(ctx.folders.readCurrent()).toBeNull();
+});
+
+test('it refuses a save that the game could not start on', async () => {
+  const ctx = setupTest();
+
+  const files = await ctx.createFiles((all, name) => {
+    if (name === 'game.db') {
+      all("INSERT INTO play_contents VALUES ('1', '{}')", []);
+      all("INSERT INTO play_rules_files VALUES ('own', '')", []);
+      all("INSERT INTO play_rules_versions VALUES (1, 'own', '1', 1, ?, 1, NULL)", [PLAY_FORMAT]);
+    }
+  });
+
+  const packed = await packSave(files);
+  const answer = await ctx.loadSave(packed);
+
+  expect(answer).toStrictEqual({ kind: 'refused', why: 'cannot-open' });
+  expect(ctx.folders.readCurrent()).toBeNull();
+});
+
+test('it never replaces the save once the load took too long', async () => {
+  const ctx = setupTest();
+
+  const file = await ctx.createCopy();
+
+  const times = [0];
+
+  const answer = await ctx.loadSave(file, { clock: { now: () => times.shift() ?? 30_001 } });
+
+  expect(answer).toStrictEqual({ kind: 'refused', why: 'cannot-open' });
+  expect(ctx.folders.readCurrent()).toBeNull();
+  expect(ctx.countFolders()).toBe(0);
 });

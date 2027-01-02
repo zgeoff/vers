@@ -8,28 +8,35 @@ import { createQueries, openFile } from '@vers/sqlite';
 import type { FileShape, SQLiteFile } from '@vers/sqlite';
 import { saveShape } from '../tables';
 import type { SaveTables } from '../tables/save.generated';
+import { readSchema } from './read-own-schemas';
+import type { readOwnSchemas } from './read-own-schemas';
 import type { SaveFolder } from './types';
 
 type Checked =
   | { readonly kind: 'checked' }
   | { readonly kind: 'refused'; readonly why: 'cannot-open' | 'damaged' | 'newer' };
 
+interface SaveChecks {
+  readonly schemas: ReturnType<typeof readOwnSchemas>;
+  readonly rulesFile: RulesSource;
+}
+
 // Opens each file of a save that came from elsewhere, and checks that they belong together. The
 // rules are code, so only the app's own stay.
-export function checkSave(files: SaveFolder['files'], rulesFile: RulesSource): Checked {
-  const saved = openChecked(files, saveShape);
+export function checkSave(files: SaveFolder['files'], checks: SaveChecks): Checked {
+  const saved = openChecked(files, saveShape, checks.schemas['save.db']);
 
   if (saved.kind === 'refused') {
     return saved;
   }
 
-  const played = openChecked(files, gameShape);
+  const played = openChecked(files, gameShape, checks.schemas['game.db']);
 
   if (played.kind === 'refused') {
     return played;
   }
 
-  const featured = openChecked(files, featuresShape);
+  const featured = openChecked(files, featuresShape, checks.schemas['features.db']);
 
   if (featured.kind === 'refused') {
     return featured;
@@ -39,26 +46,33 @@ export function checkSave(files: SaveFolder['files'], rulesFile: RulesSource): C
     return { kind: 'refused', why: 'cannot-open' };
   }
 
-  writeOwnRulesFile(played.file, rulesFile);
+  writeOwnRulesFile(played.file, checks.rulesFile);
+
+  for (const opened of [saved, played, featured]) {
+    opened.file.close();
+  }
 
   return { kind: 'checked' };
 }
 
-function openChecked(files: SaveFolder['files'], shape: FileShape) {
+function openChecked(files: SaveFolder['files'], shape: FileShape, ownSchema: string) {
   const engine = files.open(shape.name);
-  const [found] = engine.all('PRAGMA quick_check(1)', []);
 
-  if (found?.['quick_check'] !== 'ok') {
+  // an index that disagrees with its table could hide a row from the change below
+  const [found] = engine.all('PRAGMA integrity_check(1)', []);
+
+  if (found?.['integrity_check'] !== 'ok') {
     return { kind: 'refused', why: 'damaged' } as const;
   }
 
   const opened = openFile(engine, shape);
 
-  if (opened.kind === 'opened') {
-    return opened;
+  if (opened.kind !== 'opened') {
+    return { kind: 'refused', why: opened.kind === 'newer' ? 'newer' : 'cannot-open' } as const;
   }
 
-  return { kind: 'refused', why: opened.kind === 'newer' ? 'newer' : 'cannot-open' } as const;
+  // a trigger of a stranger's could put its own code back into the rules
+  return readSchema(engine) === ownSchema ? opened : ({ kind: 'refused', why: 'damaged' } as const);
 }
 
 const save = createQueries<SaveTables>();

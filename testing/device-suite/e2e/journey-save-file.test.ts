@@ -89,6 +89,18 @@ test('it opens the old save or the new one whole when the page closes during a l
   await ctx.chooseSave(other, path);
   await other.getByRole('button', { name: 'Load this save' }).click();
 
+  // the loaded files are on their way to a folder of their own, beside the one that plays
+  await other.waitForFunction(
+    async () => {
+      const storage = await navigator.storage.getDirectory();
+      const names = await Array.fromAsync(storage.keys());
+
+      return names.filter((name) => name.startsWith('vers-play-offline-')).length > 1;
+    },
+    undefined,
+    { polling: 20 },
+  );
+
   const context = other.context();
 
   const again = await context.newPage();

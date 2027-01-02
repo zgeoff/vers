@@ -4,6 +4,8 @@ import { buildContent } from '@vers/rules/fixtures';
 import { openFile } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
 import invariant from 'tiny-invariant';
+import { removeRulesFiles } from '../copy/remove-rules-files';
+import { play } from '../storage/play';
 import { gameShape } from '../tables';
 import type { AddVersion, ContentInput } from '../types';
 import { createVersionStore } from './create-version-store';
@@ -254,4 +256,25 @@ test('it ends every version of an older play format, and adds the same file agai
     { kind: 'added', number: 2, contentVersion: '1' },
     2,
   ]);
+});
+
+test('it takes the rules file that an emptied row stands for', () => {
+  const ctx = setupTest();
+
+  ctx.add(ctx.store, 'first', 1000);
+
+  ctx.file.run((tx) => {
+    removeRulesFiles(tx);
+
+    tx.all(play.updateTable('play_rules_versions').set({ play_format: 0 }));
+  });
+
+  const reopened = createVersionStore(ctx.file, 3);
+
+  ctx.add(reopened, 'first', 2000);
+
+  expect(reopened.readRulesFile('first')).toStrictEqual({
+    hash: 'first',
+    source: 'source of first',
+  });
 });

@@ -96,7 +96,7 @@ async function setupTest() {
     makeCopy: (files: Parameters<typeof makeCopy>[1]) =>
       makeCopy({ folders, clock, random: randomBytes, replay }, files),
     loadSave: async (file: Blob) => {
-      const answer = await loadSave({ folders, rulesFile: image.rulesFile }, file);
+      const answer = await loadSave({ folders, image, clock, random: randomBytes, replay }, file);
 
       const folder = folders.readCurrent();
 
@@ -207,7 +207,7 @@ test('it pays a fight in the copy that the game had stored and not yet paid', as
   expect(avatar).toMatchObject({ avatarID });
 });
 
-test('it lets the player back in after the reply to a takeover was lost and the page closed', async () => {
+test('it lets one device take a loaded save twice, as after a lost reply', async () => {
   const ctx = await setupTest();
 
   await ctx.run({ kind: 'open-tab', device: 'laptop' });
@@ -221,7 +221,7 @@ test('it lets the player back in after the reply to a takeover was lost and the 
 
   const first = await game.calls.createSignInNumber(ctx.player);
 
-  // the page closes before this answer reaches it, and keeps only its device ID
+  // the page never hears this answer
   await game.calls.takeDevice(ctx.player, { ...sent, signInNumber: first.signInNumber });
 
   const second = await game.calls.createSignInNumber(ctx.player);
