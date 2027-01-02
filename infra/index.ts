@@ -35,7 +35,6 @@ export {
   neonDevEndpointID,
   neonMainBranchName,
   neonMainEndpointID,
-  neonMCPDevRoleName,
   neonMCPRORoleName,
   neonProjectName,
 } from './neon.ts';

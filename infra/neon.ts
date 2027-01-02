@@ -74,22 +74,9 @@ const mcpRORole = new neon.Role(
   { protect: true },
 );
 
-// nothing signs in with this role. Pulumi refuses to delete a resource whose state still protects
-// it, so the role goes once an apply has recorded this option
-const mcpDevRole = new neon.Role(
-  'mcp-dev',
-  {
-    projectId: project.id,
-    branchId: devBranch.id,
-    name: 'mcp_dev',
-  },
-  { protect: false },
-);
-
 export const neonProjectName = project.name;
 export const neonMainBranchName = mainBranch.name;
 export const neonDevBranchName = devBranch.name;
 export const neonMainEndpointID = mainEndpoint.id;
 export const neonDevEndpointID = devEndpoint.id;
 export const neonMCPRORoleName = mcpRORole.name;
-export const neonMCPDevRoleName = mcpDevRole.name;
