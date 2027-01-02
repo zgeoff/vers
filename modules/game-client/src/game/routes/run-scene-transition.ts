@@ -4,7 +4,7 @@ import type { SceneContribution } from '../../rendering';
 import { buildSceneTransitionTypes, getSceneState, resolveSceneState } from '../../rendering';
 
 // Shows the next screen in a view transition whose types say how the scene changes. A browser that
-// can't type a transition shows it at once, and gets null.
+// can't type a transition shows it at once.
 export function runSceneTransition(
   next: SceneContribution,
   update: () => void,

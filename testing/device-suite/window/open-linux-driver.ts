@@ -15,9 +15,12 @@ export async function openLinuxDriver(parts: WindowParts): Promise<WindowDriver>
     stderr: 'inherit',
   });
 
-  const session = await openSession(parts.app).catch((error: unknown) => {
+  const session = await openSession(parts.app).catch(async (error: unknown) => {
     // it would answer the next test on the same port
     driver.kill();
+
+    await driver.exited;
+
     throw error;
   });
 
