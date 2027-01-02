@@ -23,7 +23,7 @@ export function buildLists(data: Lists) {
   const all = [...solo, ...online];
 
   const features = (folders: Array<FeatureFolder>) =>
-    [buildKitImport(folders), imports(folders), folders.length > 0 ? `\n${soloLine}` : soloLine]
+    [buildImports(folders), folders.length > 0 ? `\n${soloLine}` : soloLine]
       .filter(Boolean)
       .join('\n');
 
@@ -74,20 +74,24 @@ function calls(folders: Array<FeatureFolder>) {
   });
 }
 
-function buildKitImport(folders: ReadonlyArray<FeatureFolder>) {
-  const names = [
+// in the order that the repo's format check wants
+function buildImports(folders: ReadonlyArray<FeatureFolder>) {
+  const kit = [
     ...(folders.some((folder) => folder.kind === 'solo') ? ['listFeature'] : []),
     ...(folders.some((folder) => folder.kind === 'online') ? ['listOnlineFeature'] : []),
   ];
 
-  return names.length > 0 ? `import { ${names.join(', ')} } from '@vers/feature'` : '';
-}
+  const lines = new Map(
+    folders.map((folder) => [folder.name, buildFactoryImport(folder.name, `@vers/${folder.name}`)]),
+  );
 
-function imports(folders: ReadonlyArray<Pick<FeatureFolder, 'name'>>) {
-  return folders
-    .map((folder) => folder.name)
+  if (kit.length > 0) {
+    lines.set('feature', `import { ${kit.join(', ')} } from '@vers/feature'`);
+  }
+
+  return [...lines.keys()]
     .toSorted()
-    .map((name) => buildFactoryImport(name, `@vers/${name}`))
+    .map((name) => lines.get(name))
     .join('\n');
 }
 
