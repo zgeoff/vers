@@ -36,7 +36,6 @@ const rail = css({
   // a small window scrolls the buttons, in place of squeezing them
   '& > *': { flexShrink: '0' },
   alignItems: 'stretch',
-  // a narrow window has the rail along its bottom, and a wide one at its right edge
   bottom: { base: '0', md: 'auto' },
   display: 'flex',
   flexDirection: { base: 'row', md: 'column' },

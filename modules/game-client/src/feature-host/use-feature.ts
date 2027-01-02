@@ -79,9 +79,10 @@ export function useFeature(feature: string, contract: Contract) {
               answer !== null &&
               typeof answer === 'object' &&
               'kind' in answer &&
-              (answer.kind === 'done' || answer.kind === 'refused')
+              answer.kind !== 'needs-yes' &&
+              answer.kind !== 'unknown'
             ) {
-              // another tab can have spent what the page still shows, and the game refuses it then
+              // a call that failed shows that the page is behind, such as after play in another tab
               screen.askForNews();
             }
 

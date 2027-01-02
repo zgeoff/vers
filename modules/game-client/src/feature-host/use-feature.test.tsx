@@ -6,7 +6,9 @@ import { ScreenContext, useFeature } from './use-feature';
 
 function setupTest(connected: boolean) {
   const contract = {
-    collect: oc.input(z.string()).output(z.strictObject({ kind: z.enum(['done', 'refused']) })),
+    collect: oc
+      .input(z.string())
+      .output(z.strictObject({ kind: z.enum(['done', 'gone', 'needs-yes', 'refused']) })),
   };
 
   const askForNews = mock(() => {});
@@ -47,15 +49,26 @@ test('it gives the answer of a call, and asks for news once it is done', async (
   expect(ctx.askForNews).toHaveBeenCalledTimes(1);
 });
 
-test('it asks for news after a refusal, because the page showed goods that are gone', async () => {
+test.each(['refused', 'gone'])('it asks for news after %s', async (kind) => {
   const ctx = setupTest(true);
 
-  ctx.call.mockResolvedValue({ kind: 'answered', answer: { kind: 'refused' } });
+  ctx.call.mockResolvedValue({ kind: 'answered', answer: { kind } });
 
   const answer = await ctx.feature.collect('first');
 
-  expect(answer).toStrictEqual({ kind: 'refused' });
+  expect(answer).toStrictEqual({ kind });
   expect(ctx.askForNews).toHaveBeenCalledTimes(1);
+});
+
+test('it asks for no news while the call waits for the yes of the player', async () => {
+  const ctx = setupTest(true);
+
+  ctx.call.mockResolvedValue({ kind: 'answered', answer: { kind: 'needs-yes' } });
+
+  const answer = await ctx.feature.collect('first');
+
+  expect(answer).toStrictEqual({ kind: 'needs-yes' });
+  expect(ctx.askForNews).not.toHaveBeenCalled();
 });
 
 test('it hands on an answer that never came, and asks for no news', async () => {
