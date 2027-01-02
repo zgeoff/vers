@@ -1,6 +1,6 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { join } from 'node:path';
-import { createWorld, replay, runSchema } from '@vers/core-simulator/create-world';
+import { createWorld, playRun, runSchema } from '@vers/core-simulator/create-world';
 import { contract } from '@vers/shop-contract';
 import invariant from 'tiny-invariant';
 import { z } from 'zod';
@@ -117,7 +117,7 @@ test('it sells through a lost reply, a killed tab and a killed game', async () =
     join(import.meta.dir, 'saved/interrupted-sale.json'),
   ).json();
 
-  const result = await replay({ ...runSchema.parse(saved), trace: true });
+  const result = await playRun({ ...runSchema.parse(saved), trace: true });
 
   expect(result.trace?.state).toMatchObject({
     lostReplies: 1,
