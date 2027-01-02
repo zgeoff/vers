@@ -139,7 +139,12 @@ function setupTest() {
     },
   });
 
-  const calls = createTradingCalls({ ledger, clock: { now: () => clock.nowMs } });
+  const calls = createTradingCalls({
+    ledger,
+    readItemContent: unbuilt,
+    clock: { now: () => clock.nowMs },
+  });
+
   const ada = createPlayer('ada');
 
   // the stub ledger takes any yes
@@ -285,6 +290,7 @@ test('it leaves a listing open that is newer than the list of holds it read', as
 
   const late = createTradingCalls({
     ledger: { ...ctx.ledger, listHolds: () => Promise.resolve([]) },
+    readItemContent: unbuilt,
     clock: { now: () => ctx.clock.nowMs },
   });
 
