@@ -12,7 +12,8 @@ choice goes into the next fight, and a running fight keeps what it began with.
   `Choose weapon` opens a dialog of the swords that the player owns, with `Wear` beside each one
   that is free or ready offline.
 - Ready offline: `Keep ready offline` in that dialog lets an item go on with no connection.
-  `Release` gives it back.
+  `Release` gives it back. A completely offline avatar has no `Keep ready offline`, because every
+  item it owns is on the device.
 - Stats: a table sets life, damage and attack time of the running fight beside the next one's.
 - Skills: `Choose` beside a skill picks it for the next fight.
 
