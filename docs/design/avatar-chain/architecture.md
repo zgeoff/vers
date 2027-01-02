@@ -178,7 +178,7 @@ return owners.run(avatarID, (tx) => {
   const paid = pickPaidDrops(proof.drops, tx.ledger.readAccount(avatarID)); // without lost marks
   const mint: Mint = { kind: 'mint', to: avatarID, ...paid };
   invariant(tx.ledger.submit({ key: entry.id, moves: [mint] }).kind === 'done'); // or undo it all
-  tx.reports.add({ entry, figures: proof.figures, worn }); // the game adds time and settled XP
+  reports.append(tx.tx, { entry, figures: proof.figures, worn }); // the game adds time and settled XP
   return 'settled';
 });
 ```

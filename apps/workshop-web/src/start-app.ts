@@ -5,7 +5,6 @@ import { createToolsClient } from '@vers/game-http';
 import { createTrustingReplay, yesSigner } from '@vers/local-game';
 import { isContentDocument } from '@vers/rules/contract';
 import { createLiveGame } from '@vers/scripts/create-live-game';
-import type { ReachedGame } from '@vers/scripts/create-live-game';
 import { importRules } from '@vers/scripts/import-rules';
 import { readWorkingCopy } from '@vers/scripts/read-working-copy';
 import { runRulesBuild } from '@vers/scripts/run-rules-build';
@@ -31,9 +30,9 @@ export async function startApp(options: AppOptions = {}) {
   const live = createLiveGame();
 
   const liveGame = createLiveContent(async () => {
-    const reached = await live.open();
+    const operator = await live.open();
 
-    return createOperatorClient(reached);
+    return createToolsClient(operator, isContentDocument);
   });
 
   return startWorkshop({
@@ -44,7 +43,7 @@ export async function startApp(options: AppOptions = {}) {
     game: options.isLive === true ? liveGame : options.game,
     liveGame,
     writeNote: (text) => {
-      process.stdout.write(text);
+      process.stderr.write(text);
     },
     local: {
       openEngine: () => {
@@ -58,18 +57,4 @@ export async function startApp(options: AppOptions = {}) {
       clock: systemClock,
     },
   });
-}
-
-function createOperatorClient(game: ReachedGame) {
-  return createToolsClient(
-    {
-      from: 'operator',
-      origin: new URL(game.url).origin,
-      privateKey: game.operatorKey,
-      clock: systemClock,
-      send: game.send,
-      readTrace: () => {},
-    },
-    isContentDocument,
-  );
 }

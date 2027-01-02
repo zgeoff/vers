@@ -1,25 +1,19 @@
 import { NoReplyError } from '@vers/caller';
+import type { ServiceClientOptions } from '@vers/caller/service-client';
+import { systemClock } from '@zgeoff/std';
+import { sendToGame } from './send-to-game';
 import { startGameProxy } from './start-game-proxy';
-
-export interface ReachedGame {
-  readonly url: string;
-
-  // the private key that signs each call as the operator, which no message or program may see
-  readonly operatorKey: string;
-
-  readonly send: (request: Request, timeoutMs: number) => Promise<Response>;
-}
 
 type Proxy = NonNullable<Awaited<ReturnType<typeof startGameProxy>>>;
 
-type OpenGame = ReachedGame & Pick<Proxy, 'isOpen' | 'stop'>;
+type OpenGame = ServiceClientOptions & Pick<Proxy, 'isOpen' | 'stop'>;
 
 // Opens the live game at the first call that needs it, and again when its proxy has ended. Each
 // program that reaches the game stops it, because an open proxy keeps the program running.
 export function createLiveGame() {
   let opening: Promise<OpenGame> | undefined;
 
-  const open = async (): Promise<ReachedGame> => {
+  const open = async (): Promise<ServiceClientOptions> => {
     const current = opening ?? openGame();
 
     opening = current;
@@ -81,12 +75,16 @@ async function openGame(): Promise<OpenGame> {
   }
 
   return {
-    ...proxy,
-    operatorKey,
+    from: 'operator',
+    origin: new URL(proxy.url).origin,
 
-    // the address is on this machine, and a web proxy from the environment would see the token
-    send: (request, timeoutMs) =>
-      fetch(request, { signal: AbortSignal.timeout(timeoutMs), proxy: false }),
+    // signs each call as the operator, so no message or program may see it
+    privateKey: operatorKey,
+    clock: systemClock,
+    send: sendToGame,
+    readTrace: () => {},
+    isOpen: proxy.isOpen,
+    stop: proxy.stop,
   };
 }
 

@@ -151,7 +151,7 @@ The simulator plays each solo feature's examples against the online services and
 
 ```ts
 // modules/quests, in src/examples.ts
-export const examples: ReadonlyArray<SoloExample> = [
+export const examples: ReadonlyArray<FeatureExample> = [
   {
     name: 'Five wolves pay once',
     steps: [

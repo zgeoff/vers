@@ -1,4 +1,4 @@
-import type { SoloExample } from '@vers/feature';
+import type { FeatureExample } from '@vers/feature';
 import type { createWorld } from '../../create-world';
 import { waitForReports } from '../observations/wait-for-reports';
 import type { Step } from '../steps/step-schema';
@@ -8,7 +8,7 @@ type PlayedWorld = Awaited<ReturnType<typeof createWorld>>;
 
 // Plays a feature's example, and gives everything that crossed between the parts and every row that
 // the features kept.
-export async function playExample(world: PlayedWorld, example: SoloExample) {
+export async function playExample(world: PlayedWorld, example: FeatureExample) {
   const answers: Array<unknown> = [];
 
   await world.run({ kind: 'open-tab', device: 'laptop' });
@@ -81,7 +81,7 @@ async function winItem(world: PlayedWorld) {
   throw new Error(`No item after ${MOST_FIGHTS} fights`);
 }
 
-function buildStep(step: SoloExample['steps'][number]): Step {
+function buildStep(step: FeatureExample['steps'][number]): Step {
   if (step.kind === 'call') {
     return stepSchema.parse({ ...step, device: 'laptop' });
   }

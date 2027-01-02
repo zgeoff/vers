@@ -1,4 +1,4 @@
-import type { SoloExample } from '@vers/feature';
+import type { FeatureExample } from '@vers/feature';
 import type { Step } from '../steps/step-schema';
 
 type BlastLimit = { readonly runs: number } | { readonly minutes: number };
@@ -11,7 +11,7 @@ export interface BlastInput {
 
 // what the steps draw from, which features and content decide
 export interface Drawn {
-  readonly calls: ReadonlyArray<Extract<SoloExample['steps'][number], { kind: 'call' }>>;
+  readonly calls: ReadonlyArray<Extract<FeatureExample['steps'][number], { kind: 'call' }>>;
   readonly slots: ReadonlyArray<string>;
 }
 

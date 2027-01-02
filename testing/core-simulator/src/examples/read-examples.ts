@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import type { SoloExample } from '@vers/feature';
+import type { FeatureExample } from '@vers/feature';
 import { z } from 'zod';
 
 const stepSchema = z.discriminatedUnion('kind', [
@@ -19,12 +19,12 @@ const packageSchema = z.object({ tags: z.array(z.string()).default([]) });
 
 // Finds each solo feature's examples by folder, so the simulator names no feature. An effect's
 // examples are a function, and they hold no steps of a player.
-export async function readExamples(modules: string): Promise<ReadonlyArray<SoloExample>> {
+export async function readExamples(modules: string): Promise<ReadonlyArray<FeatureExample>> {
   const files = new Bun.Glob('*/src/examples.ts').scan({ cwd: modules });
 
   const paths = await Array.fromAsync(files);
 
-  const examples: Array<SoloExample> = [];
+  const examples: Array<FeatureExample> = [];
 
   for (const path of paths.toSorted()) {
     const [folder = ''] = path.split('/');
