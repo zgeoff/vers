@@ -8,6 +8,7 @@ first plays a fight and is paid for it. `bun verify` has these targets:
 | `simulator` | The five services, or a completely offline game, in one process with no browser |
 | `local`     | `/play` on your computer, with the web server and the five services             |
 | `live`      | `/play` on the live site, signed in to a lasting test account                   |
+| `prod`      | The landing page of the live site, to read only                                 |
 | `workshop`  | [The workshop's CLI](./workshop.md)                                             |
 
 Turn whatever an agent breaks into a test, by

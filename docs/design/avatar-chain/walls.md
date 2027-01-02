@@ -180,12 +180,12 @@ fails when another feature or the core needs an edit. It runs no browser suite. 
 the command removes the feature or effect from your working copy, and lists the content lines still
 to edit.
 
-The tests need Docker, and the command starts the database that they use.
+You need Docker to run these checks, because they
+[fetch Litestream from its image](../../../scripts/install-litestream.sh).
 
 - Remove the shop. Fights still pay XP and drops, online and offline.
 - Remove the guild. Two players still trade.
 - Remove the market. A player still joins a guild.
-- Remove every toy item and quest together, and pay for a fight against a replacement enemy.
 - Add a helmet slot and two ring slots in test content, and take the body armour slot away. Only the
   content changes. The gear counts in the next fight on the device and in replay.
 

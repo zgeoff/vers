@@ -80,10 +80,12 @@ adapters/   sqlite-bun  sqlite-browser  device-browser  device-desktop
             telemetry-otel  file-copies-litestream  product-events-tinybird
 libs/       device-contract  game-contract  ledger-contract  replay-contract
             keys-contract  accounts-contract  feature-contract  shop-contract
+            quests-contract  crafting-contract  trading-contract  guild-contract
             workshop-contract  chain-contract  contract-base
             design-system  panda-preset  styled-system
             caller  canonical-json  product-events  report  trace
 testing/    core-simulator  foundation  ledger-checks  rules-file  sqlite-test
+            shop-suite  quests-suite  crafting-suite  trading-suite  guild-suite
             device-suite  device-browser-test  contract-snapshot  test-signer
             test-accounts  mock-services  client-test-utils  test-utils
 infra/  scripts/  docs/  patches/

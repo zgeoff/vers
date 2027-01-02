@@ -12,8 +12,9 @@
   </p>
 </div>
 
-**vers** is a browser idle RPG, and an excuse to over-engineer one. Your browser runs the game, and
-the server believes your progress only after it replays it and gets the same answer.
+**vers** is an idle RPG for the browser and the desktop, and an excuse to over-engineer one. Your
+own computer runs the game, and the server pays for an online fight only after it plays that fight
+again.
 
 It's a very slow work in progress.
 
@@ -57,7 +58,7 @@ IDs. Then run `compare` with `--second-content-file <copy>` in place of `--secon
 - **[Same seed, same fight](./docs/design/avatar-chain/engine.md):** every roll in a fight comes
   from its seed, so the same inputs give the same fight on every machine.
 - **[Trust, but replay](./docs/design/avatar-chain/proving.md):** the server plays each fight again,
-  and pays only when it gets the same answer.
+  and pays only when it gets the same answer. A completely offline avatar never meets the server.
 - **[Progress while you're away](./docs/design/avatar-chain/fight-to-pay.md):** your device plays on
   offline, and the server checks that play when you reconnect.
 - **[A map that never ends](./docs/architecture/game/worldmap.md):** each avatar gets its own
