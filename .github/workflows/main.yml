@@ -162,6 +162,12 @@ jobs:
   offline:
     needs: [pick-tests, checks, checks-web]
     if: ${{ fromJSON(needs.pick-tests.outputs.runs)['offline'] }}
+    # each browser has a runner of its own, because the three slow each other down on one
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    name: offline (${{ matrix.browser }})
     runs-on: ubuntu-latest
     # WebKit needs the libraries in the image matching @playwright/test.
     container: mcr.microsoft.com/playwright:v1.65.2-noble
@@ -170,9 +176,10 @@ jobs:
       # The job runs as root, and the runner's HOME (/github/home) belongs to pwuser in this
       # image. Firefox refuses to start under a HOME the current user doesn't own.
       HOME: /root
+      BROWSER: ${{ matrix.browser }}
     timeout-minutes: 20
     concurrency:
-      group: ${{ github.workflow }}-offline-${{ github.sha }}
+      group: ${{ github.workflow }}-offline-${{ matrix.browser }}-${{ github.sha }}
       cancel-in-progress: false
     steps:
       - name: Checkout
@@ -198,16 +205,16 @@ jobs:
 
       - name: Check the device's store and SQLite
         env: { HOME: /tmp/offline-home }
-        run: bun run --cwd testing/device-browser-test test:browser
+        run: bun run --cwd testing/device-browser-test test:browser --project "$BROWSER"
 
       - run: bun run --cwd services/game codegen
 
       - run: bun run codegen:styles --filter=@vers/web
 
       # Firefox draws the page's map only on a display.
-      - name: Check the device in each browser
+      - name: Check the device
         env: { HOME: /tmp/offline-home }
-        run: xvfb-run -a bun run --cwd testing/device-suite test:browser
+        run: xvfb-run -a bun run --cwd testing/device-suite test:browser "$BROWSER"
 
   desktop:
     needs: [pick-tests, checks, checks-web]
