@@ -15,7 +15,7 @@ import { isEffective } from './src/steps/is-effective.ts';
 import { isPlayable } from './src/steps/is-playable.ts';
 import type { Step } from './src/steps/step-schema.ts';
 import { stepSchema } from './src/steps/step-schema.ts';
-import type { WorldKind } from './src/types.ts';
+import type { Registration, WorldKind } from './src/types.ts';
 import { startWorld } from './start-world.ts';
 
 export const runSchema = z.object({
@@ -37,6 +37,7 @@ interface Options {
   kind?: WorldKind;
   seed: number;
   hasProcesses?: boolean | undefined;
+  registration?: Registration;
 }
 
 export async function createWorld(options: Options) {
@@ -46,6 +47,7 @@ export async function createWorld(options: Options) {
   const world = await startWorld(seed, {
     kind: worldKind,
     hasProcesses: options.hasProcesses === true,
+    registration: options.registration,
   });
 
   const players = {
@@ -410,6 +412,7 @@ export async function createWorld(options: Options) {
       wrongProofs: world.wrongProofs,
       callGame: world.callGame,
       callFeature: world.callFeature,
+      createSecondAvatar: world.createSecondAvatar,
     };
   } catch (error) {
     await world.stop();

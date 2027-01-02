@@ -1766,6 +1766,19 @@
         "typescript": "catalog:",
       },
     },
+    "testing/guild-suite": {
+      "name": "@vers/guild-suite",
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@vers/core-simulator": "workspace:*",
+        "@vers/guild-contract": "workspace:*",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "typescript": "catalog:",
+        "zod": "catalog:",
+      },
+    },
     "testing/ledger-checks": {
       "name": "@vers/ledger-checks",
       "devDependencies": {
@@ -3289,6 +3302,8 @@
     "@vers/guild": ["@vers/guild@workspace:modules/guild"],
 
     "@vers/guild-contract": ["@vers/guild-contract@workspace:libs/guild-contract"],
+
+    "@vers/guild-suite": ["@vers/guild-suite@workspace:testing/guild-suite"],
 
     "@vers/infra": ["@vers/infra@workspace:infra"],
 
