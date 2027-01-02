@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { createTestAccessToken } from '@vers/mock-services';
 import * as db from '@vers/mock-services/db';
 import { HttpResponse, http } from 'msw';
+import invariant from 'tiny-invariant';
 import { network } from '../../mocks/network';
 import { NEW_SIGN_IN_COOKIE } from '../../play/constants';
 import { createSignedInUser } from '../../test-utils/create-signed-in-user';
@@ -86,6 +87,8 @@ test('it stays signed out when a call sent before the sign-out answers after it'
 
   // its answer carries new tokens, and reaches the browser after the sign-out's answer
   const lateCall = await withRequestContext({ cookies }, () => loadSessionActor());
+
+  invariant(lateCall.setCookies.has('en_session'));
 
   await withRequestContext({ cookies }, async () => {
     await expect(runLogout({ deleteSession: true })).rejects.toMatchObject({

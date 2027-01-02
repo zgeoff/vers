@@ -10,9 +10,9 @@ interface LogoutOptions {
 }
 
 export async function runLogout(options: LogoutOptions = {}): Promise<never> {
-  const session = await readAuthSession();
-
   if (options.deleteSession === true) {
+    const session = await readAuthSession();
+
     await removeCurrentSession(session);
   }
 

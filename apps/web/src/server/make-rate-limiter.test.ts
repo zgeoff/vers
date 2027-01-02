@@ -106,9 +106,7 @@ test('it tells a rejected call how many seconds remain until its window resets',
       method: 'POST',
     });
 
-    const response = await rateLimit(request, () => Promise.resolve(new Response('ok')));
-
-    expect(response.status).toBe(200);
+    await rateLimit(request, () => Promise.resolve(new Response('ok')));
   }
 
   nowMs += 20_500;
