@@ -1,9 +1,9 @@
 import type { PlayPorts } from '@vers/device';
 import { createServers } from '@vers/device-http';
+import { createPlayTrouble } from '@vers/link-worker';
+import type { StateReports } from '@vers/link-worker';
 import { statNames } from '@vers/stats/names';
 import type { SiteRoute } from './app-calls/types';
-import { createPlayTrouble } from './create-play-trouble';
-import type { TroubleParts } from './create-play-trouble';
 import { startFolderDevice } from './start-folder-device';
 import type { FolderDeviceParts } from './start-folder-device';
 import type { ProgramPlay, RunningPlay } from './start-program';
@@ -11,7 +11,7 @@ import type { ProgramPlay, RunningPlay } from './start-program';
 interface AccountPlayParts
   extends
     SiteRoute,
-    TroubleParts,
+    StateReports,
     Pick<FolderDeviceParts, 'clock' | 'folder' | 'importRules' | 'openEngine' | 'wakes'> {
   readonly session: PlayPorts['session'] & {
     readonly read: () => { readonly isNew: boolean } | null;

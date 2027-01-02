@@ -4,20 +4,18 @@ import type { PlayPorts } from '@vers/device';
 import type { LocalSave } from '@vers/device-contract';
 import { createFolderLock, createFolderSavedName } from '@vers/device-desktop';
 import type { FeatureCalls } from '@vers/feature';
-import { openLocalWorkers, randomBytes } from '@vers/link-worker';
-import type { WorkerStates } from '@vers/link-worker';
+import { createPlayTrouble, openLocalWorkers, randomBytes } from '@vers/link-worker';
+import type { StateReports, WorkerStates } from '@vers/link-worker';
 import { createLocalPlay } from '@vers/local-game';
 import { playerCalls } from '@vers/local-game/player-calls';
 import type { PlayerCalls } from '@vers/play/contract';
-import { createPlayTrouble } from './create-play-trouble';
-import type { TroubleParts } from './create-play-trouble';
 import { startFolderDevice } from './start-folder-device';
 import type { FolderDeviceParts } from './start-folder-device';
 import type { ProgramPlay, RunningPlay } from './start-program';
 
 interface OfflinePlayParts
   extends
-    TroubleParts,
+    StateReports,
     Pick<FolderDeviceParts, 'clock' | 'folder' | 'importRules' | 'openEngine' | 'wakes'> {}
 
 // A completely offline game: its device, and a worker each for its game and its features.
