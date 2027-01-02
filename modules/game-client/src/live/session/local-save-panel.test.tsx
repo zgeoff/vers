@@ -15,6 +15,7 @@ interface SetupConfig {
 function setupTest(config: SetupConfig = {}) {
   const download = mock(() => Promise.resolve(true));
   const load = mock((_file: Blob) => Promise.resolve<SaveLoad>({ kind: 'loaded' }));
+  const update = mock(() => Promise.resolve(true));
   const stub = createStubDevice(buildMockAvatar());
 
   const game = openGame({
@@ -25,9 +26,12 @@ function setupTest(config: SetupConfig = {}) {
       localSave: { download, load, ...config.localSave },
     }),
     readStorage: () => Promise.resolve(config.storage ?? 'kept'),
+    update,
   });
 
-  return { game, download, load, file: new File(['save'], 'vers.save'), user: userEvent.setup() };
+  const file = new File(['save'], 'vers.save');
+
+  return { game, download, load, update, file, user: userEvent.setup() };
 }
 
 test('it offers a retry when the download is refused', async () => {
@@ -112,6 +116,26 @@ test.each([
   const failure = await ctx.game.findByRole('alert');
 
   expect(failure).toHaveTextContent(words);
+});
+
+test('it offers the update that a save from a newer version needs', async () => {
+  const ctx = setupTest({
+    localSave: { load: () => Promise.resolve({ kind: 'refused', why: 'newer' }) },
+  });
+
+  const input = await ctx.game.findByLabelText('Save file');
+
+  await ctx.user.upload(input, ctx.file);
+
+  const load = await ctx.game.findByRole('button', { name: 'Load this save' });
+
+  await ctx.user.click(load);
+
+  const button = await ctx.game.findByRole('button', { name: 'Update' });
+
+  await ctx.user.click(button);
+
+  expect(ctx.update).toHaveBeenCalledTimes(1);
 });
 
 test('it warns while the browser may delete the save', async () => {

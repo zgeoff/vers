@@ -1,4 +1,5 @@
 import { match } from 'ts-pattern';
+import { useSavedCopy } from '../../device/reads/use-saved-copy';
 import type { PlayTrouble } from '../../device/types';
 import { useGameParts } from '../../device/use-game-parts';
 import { CentredMessage } from '../../game/frame/centred-message';
@@ -13,24 +14,10 @@ interface PlayTroublePageProps {
 // in place of the whole game, while no avatar of this kind can play on the page
 export function PlayTroublePage(props: Readonly<PlayTroublePageProps>) {
   const retry = useGameParts().play.trouble.retry;
-  const update = useUpdate();
 
-  // only a newer version opens this save, so that is the page's one action
+  // only a newer version opens this save, so the update is that page's one action
   if (props.trouble === 'newer') {
-    return (
-      <CentredMessage
-        action={update.isOpening ? 'Updating…' : 'Update'}
-        failure={update.failure}
-        isBusy={update.isOpening}
-        onAct={() => {
-          update.open();
-        }}
-        text="A newer version of the game saved it. It stays saved. Connect, then update. The download can take a few minutes."
-        title="Your offline game needs a newer version"
-      >
-        <OtherPlay />
-      </CentredMessage>
-    );
+    return <NewerSavePage />;
   }
 
   const words = formatTrouble(props.trouble);
@@ -38,6 +25,26 @@ export function PlayTroublePage(props: Readonly<PlayTroublePageProps>) {
   return (
     <CentredMessage action="Reload" onAct={retry} text={words.text} title={words.title}>
       <UpdateLine />
+      <OtherPlay />
+    </CentredMessage>
+  );
+}
+
+function NewerSavePage() {
+  const update = useUpdate();
+  const next = useSavedCopy().hasUpdate ? 'Update to play on.' : 'Connect, then update.';
+
+  return (
+    <CentredMessage
+      action={update.action}
+      failure={update.failure}
+      isBusy={update.isOpening}
+      onAct={() => {
+        update.open();
+      }}
+      text={update.progress ?? `A newer version of the game saved it. It stays saved. ${next}`}
+      title="Your offline game needs a newer version"
+    >
       <OtherPlay />
     </CentredMessage>
   );

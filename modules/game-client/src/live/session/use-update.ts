@@ -1,11 +1,18 @@
 import { useMutation, useMutationState } from '@tanstack/react-query';
+import { useSavedCopy } from '../../device/reads/use-saved-copy';
 import { useGameParts } from '../../device/use-game-parts';
 
 interface Update {
   readonly open: () => void;
 
+  // what the button says
+  readonly action: string;
+
   // from the press until the newer version opens in place of this one
   readonly isOpening: boolean;
+
+  // null unless the newer version still has to come to this device
+  readonly progress: string | null;
 
   // null unless the last press opened no newer version
   readonly failure: string | null;
@@ -16,6 +23,8 @@ const UPDATE_KEY = ['update'];
 // Opens a newer version of the game. A download can take minutes, and the player may go to another
 // screen meanwhile, so each screen shows how the last press went, wherever it was.
 export function useUpdate(): Update {
+  const hasUpdate = useSavedCopy().hasUpdate;
+
   const press = useMutation({
     networkMode: 'always',
     mutationKey: UPDATE_KEY,
@@ -28,14 +37,18 @@ export function useUpdate(): Update {
   }).at(-1);
 
   const hasFailed = last?.status === 'error' || last?.data === false;
+  const isOpening = last !== undefined && last.status !== 'idle' && !hasFailed;
 
   return {
     open: () => {
       press.mutate();
     },
-    isOpening: last !== undefined && last.status !== 'idle' && !hasFailed,
+    action: isOpening ? 'Updating…' : 'Update',
+    isOpening,
+    progress:
+      isOpening && !hasUpdate ? 'Downloading the new version. This can take a few minutes.' : null,
     failure: hasFailed
-      ? 'The new version couldn’t be downloaded. Check your connection and your free storage, then try again in a few minutes.'
+      ? 'No newer version came. Check your connection and your free storage, then try again in a few minutes.'
       : null,
   };
 }

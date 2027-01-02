@@ -6,12 +6,12 @@ import {
   createFolderSettings,
   createSessionToken,
 } from '@vers/device-desktop';
-import { probeSite } from '@vers/device-http';
 import { readPlayKind, writePlayKind } from '@vers/game-client/kinds';
 import { createBackgroundWork } from '@zgeoff/std';
 import type { Clock } from '@zgeoff/std';
 import { createAppState } from './app-calls/create-app-state';
 import { createWakes } from './app-calls/create-wakes';
+import { probeSite } from './app-calls/probe-site';
 import { serveApp } from './app-calls/serve-app';
 import type { AppParts } from './app-calls/serve-app';
 import type { SiteRoute } from './app-calls/types';

@@ -1,8 +1,4 @@
-interface SiteRoute {
-  // the site's own address, such as https://versidle.com
-  readonly site: string;
-  readonly send: (request: Request) => Promise<Response>;
-}
+import type { SiteRoute } from './types';
 
 // how long a button that leads to the site waits before it says that there is no connection
 const LIMIT_MS = 8000;
@@ -14,9 +10,6 @@ export async function probeSite(route: SiteRoute): Promise<boolean> {
       new Request(route.site, {
         method: 'HEAD',
         redirect: 'manual',
-
-        // a browser may have an answer saved, which no site gave now
-        cache: 'no-store',
         signal: AbortSignal.timeout(LIMIT_MS),
       }),
     );

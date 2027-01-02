@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import { match } from 'ts-pattern';
 import type { LocalSaveFiles } from '../../device/types';
 import { useGameParts } from '../../device/use-game-parts';
+import { UpdateButton } from './update-button';
 
 interface LocalSavePanelProps {
   readonly save: LocalSaveFiles;
@@ -111,6 +112,7 @@ export function LocalSavePanel(props: LocalSavePanelProps) {
           {downloadButton}
           {downloadFailure}
           {loadFailure !== null && <Text role="alert">{formatLoadFailure(loadFailure)}</Text>}
+          {loadFailure === 'newer' && <UpdateButton />}
           <StatusButton
             disabled={load.isPending || download.isPending}
             onClick={() => {

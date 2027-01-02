@@ -199,14 +199,18 @@ test("it hears from a screen's calls to the game and to a feature that the app i
     },
   );
 
-  await device.server.listAvatars({ accountID: 'ada' });
+  const listed = await device.server.listAvatars({ accountID: 'ada' });
 
-  await device.server.callFeature({
+  const called = await device.server.callFeature({
     accountID: 'ada',
     input: { feature: 'shop', name: 'buy', avatarID: 'a', input: null },
   });
 
-  expect(askToUpdate).toHaveBeenCalledTimes(2);
+  expect({ listed, called, asks: askToUpdate.mock.calls.length }).toStrictEqual({
+    listed: { kind: 'app-outdated' },
+    called: { kind: 'app-outdated' },
+    asks: 2,
+  });
 });
 
 test("it answers no-answer to a screen's call when the device died before it", async () => {

@@ -20,13 +20,13 @@ export function UpdateLine() {
 
   return (
     <SessionLine
-      action={update.isOpening ? 'Updating…' : 'Update'}
+      action={update.action}
       failure={update.failure}
       isBusy={update.isOpening}
       onAct={() => {
         update.open();
       }}
-      text={formatText({ hasUpdate, mustUpdate, isOpening: update.isOpening })}
+      text={update.progress ?? formatText({ hasUpdate, mustUpdate })}
     />
   );
 }
@@ -34,14 +34,9 @@ export function UpdateLine() {
 interface TextInput {
   readonly hasUpdate: boolean;
   readonly mustUpdate: boolean;
-  readonly isOpening: boolean;
 }
 
 function formatText(input: TextInput): string {
-  if (input.isOpening && !input.hasUpdate) {
-    return 'Downloading the new version. This can take a few minutes, and you can go on meanwhile.';
-  }
-
   if (input.mustUpdate) {
     const old = 'This version of the game is too old to send your play. Your play stays saved.';
 

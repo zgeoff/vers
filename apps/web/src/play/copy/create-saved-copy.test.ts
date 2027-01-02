@@ -7,9 +7,10 @@ import type { CopyQuestion, CopyWorker } from './types';
 function setupTest() {
   const clock = createFakeClock();
   const reload = mock(() => {});
-  const site = { isReached: true };
+  const readNewestPage = mock(() => Promise.resolve<string | null>(null));
 
   const builds = new Map<CopyWorker, string>();
+  const refusing = new Set<CopyWorker>();
 
   const asked: Array<CopyQuestion['kind']> = [];
   const running: Array<Promise<void>> = [];
@@ -29,11 +30,16 @@ function setupTest() {
     ask: (worker, question) => {
       asked.push(question.kind);
 
-      return Promise.resolve(question.kind === 'take-over' || builds.get(worker) === question.path);
+      const isGranted =
+        question.kind === 'take-over'
+          ? !refusing.has(worker)
+          : builds.get(worker) === question.path;
+
+      return Promise.resolve(isGranted);
     },
     ownFile: '/play/assets/own.js',
     clock,
-    probeSite: () => Promise.resolve(site.isReached),
+    readNewestPage,
     reload,
     runLater: (task) => {
       running.push(task());
@@ -42,7 +48,8 @@ function setupTest() {
 
   return {
     clock,
-    site,
+    readNewestPage,
+    refusing,
     reload,
     copy,
     registration,
@@ -113,9 +120,6 @@ test('it reloads for an update only once the newer build has taken over', async 
 
   await ctx.copy.start();
 
-  // it is on the device already
-  ctx.site.isReached = false;
-
   const updating = ctx.copy.update();
 
   await waitFor(() => {
@@ -136,19 +140,41 @@ test('it reloads for an update only once the newer build has taken over', async 
 });
 
 test.each([
-  { isReached: true, reloads: 1 },
-  { isReached: false, reloads: 0 },
-])('it reloads $reloads times for an update of a site that answers: $isReached', async (row) => {
+  { site: 'a newer page', page: '<script src="/play/assets/newer.js">', opens: true, reloads: 1 },
+  { site: 'its own page', page: '<script src="/play/assets/own.js">', opens: false, reloads: 0 },
+  { site: 'no page', page: null, opens: false, reloads: 0 },
+])('it reloads $reloads times for an update when the site gives $site', async (row) => {
   const ctx = setupTest();
 
-  ctx.site.isReached = row.isReached;
+  ctx.readNewestPage.mockResolvedValue(row.page);
+
   ctx.registration.active = ctx.createWorker('/play/assets/own.js');
 
   await ctx.copy.start();
 
   const isOpening = await ctx.copy.update();
 
-  expect([isOpening, ctx.reload.mock.calls.length]).toStrictEqual([row.isReached, row.reloads]);
+  expect([isOpening, ctx.reload.mock.calls.length]).toStrictEqual([row.opens, row.reloads]);
+});
+
+test.each([
+  { site: 'a newer page', page: '<script src="/play/assets/newest.js">', opens: true, reloads: 1 },
+  { site: 'no page', page: null, opens: false, reloads: 0 },
+])('it reloads $reloads times past a refusing build when the site gives $site', async (row) => {
+  const ctx = setupTest();
+  const stuck = ctx.createWorker('/play/assets/newer.js');
+
+  ctx.refusing.add(stuck);
+  ctx.readNewestPage.mockResolvedValue(row.page);
+
+  ctx.registration.active = ctx.createWorker('/play/assets/own.js');
+  ctx.registration.waiting = stuck;
+
+  await ctx.copy.start();
+
+  const isOpening = await ctx.copy.update();
+
+  expect([isOpening, ctx.reload.mock.calls.length]).toStrictEqual([row.opens, row.reloads]);
 });
 
 test('it checks for a newer build each hour, with or without a connection', async () => {
@@ -175,7 +201,7 @@ test('it saves nothing in a browser with no service workers', async () => {
     ask: () => Promise.resolve(true),
     ownFile: '/play/assets/own.js',
     clock: createFakeClock(),
-    probeSite: () => Promise.resolve(true),
+    readNewestPage: () => Promise.resolve(null),
     reload: () => {},
     runLater: () => {},
   });

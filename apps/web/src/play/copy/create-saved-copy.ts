@@ -22,7 +22,9 @@ interface SavedCopyParts {
   // the path of the page's own script, which one build alone has
   readonly ownFile: string;
   readonly clock: Pick<Clock, 'schedule'>;
-  readonly probeSite: () => Promise<boolean>;
+
+  // the page that the site gives now, and null without an answer
+  readonly readNewestPage: () => Promise<string | null>;
   readonly reload: () => void;
   readonly runLater: (task: () => Promise<void>) => void;
 }
@@ -113,6 +115,8 @@ export function createSavedCopy(parts: SavedCopyParts): SavedCopy {
     if (isGranted) {
       await changed.promise;
     }
+
+    return isGranted;
   };
 
   return {
@@ -126,14 +130,13 @@ export function createSavedCopy(parts: SavedCopyParts): SavedCopy {
     },
     update: async () => {
       const waiting = registered?.waiting ?? null;
+      const isReady = waiting ? await giveWay(waiting) : false;
 
-      if (waiting) {
-        await giveWay(waiting);
-      } else {
-        // a newer version can come only from the site, and a reload without it opens this one again
-        const isReached = await parts.probeSite();
+      // then it can come only from the site, and a reload without it opens this version again
+      if (!isReady) {
+        const page = await parts.readNewestPage();
 
-        if (!isReached) {
+        if (page === null || page.includes(parts.ownFile)) {
           return false;
         }
       }

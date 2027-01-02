@@ -59,7 +59,7 @@ interface GameParts {
     // the game's own files on this device
     readonly read: () => CopyState;
     readonly subscribe: (onChange: () => void) => () => void;
-    readonly update: () => void; // opens the newest version that this device can get
+    readonly update: () => Promise<boolean>; // opens the newest version that this device can get, and false without a newer one
   };
   readonly readStorage: () => Promise<StorageAnswer>;
   readonly scene: 'off' | 'on' | 'unsupported'; // every screen works without the 3D scene

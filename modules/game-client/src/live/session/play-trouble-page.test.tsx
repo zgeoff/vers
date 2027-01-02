@@ -54,8 +54,28 @@ test('it updates the game for a save that only a newer version opens, and says w
   const failure = await game.findByRole('alert');
 
   expect(heading).toHaveTextContent('Your offline game needs a newer version');
-  expect(failure).toHaveTextContent(/^The new version couldn’t be downloaded/u);
+  expect(failure).toHaveTextContent(/^No newer version came/u);
   expect(update).toHaveBeenCalledTimes(1);
+});
+
+test('it asks for no connection when the newer version is here already', async () => {
+  const stub = createStubDevice(buildMockAvatar());
+
+  const game = openGame({
+    device: stub.device,
+    path: '/explore',
+    copy: { isSaved: true, hasUpdate: true },
+    play: buildStubPlay({
+      kind: 'offline',
+      trouble: { read: () => 'newer', subscribe: () => () => {}, retry: () => {} },
+    }),
+  });
+
+  const text = await game.findByText(/^A newer version of the game saved it/u);
+
+  expect(text).toHaveTextContent(
+    'A newer version of the game saved it. It stays saved. Update to play on.',
+  );
 });
 
 test('it offers a newer version beside the trouble', async () => {

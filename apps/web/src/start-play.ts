@@ -14,7 +14,6 @@ import './styled-system/styles.css';
 import './play/loading.css';
 import { createBrowserSession, writeBrowserSession } from '@vers/device-browser';
 import type { LocalSave } from '@vers/device-contract';
-import { probeSite } from '@vers/device-http';
 import { createPageAddress } from '@vers/game-client/address';
 import { mountGame, readScene } from '@vers/game-client/game';
 import {
@@ -36,6 +35,7 @@ import invariant from 'tiny-invariant';
 import { SAVE } from './play/constants';
 import { askServiceWorker } from './play/copy/ask-service-worker';
 import { createSavedCopy } from './play/copy/create-saved-copy';
+import { readNewestPage } from './play/copy/read-newest-page';
 import { createEventSender } from './play/create-event-sender';
 import { createSignOutRequest } from './play/create-sign-out-request';
 import { endSiteSession } from './play/end-site-session';
@@ -96,7 +96,7 @@ const copy = createSavedCopy({
   ask: (worker, question) => askServiceWorker(systemClock, worker, question),
   ownFile: new URL(import.meta.url).pathname,
   clock: systemClock,
-  probeSite: () => probeSite({ site: location.origin, send: (request) => fetch(request) }),
+  readNewestPage: () => readNewestPage((path, init) => fetch(path, init), SITE_LIMIT_MS),
   reload: () => {
     location.reload();
   },
