@@ -38,9 +38,21 @@ test.each<{
       goods: { items: ['sword'], counts: [{ name: 'gold', amount: 5 }] },
     },
     leaves: ['Rare Rusty sword', '5 gold'],
+    others: ['Rowan gets Rare Rusty sword and 5 gold.'],
   },
   {
-    title: 'a purchase of an item that the avatar lacks',
+    title: 'a gift from another player',
+    move: {
+      kind: 'give',
+      from: { kind: 'avatar', avatarID: 'rowan' },
+      to: { kind: 'avatar', avatarID: 'sage' },
+      goods: { items: [], counts: [{ name: 'gold', amount: 5 }] },
+    },
+    comes: ['5 gold'],
+    others: ['Rowan gives 5 gold.'],
+  },
+  {
+    title: "a purchase of another player's item",
     move: {
       kind: 'sell',
       holdID: 'a',
@@ -49,7 +61,32 @@ test.each<{
       price: { name: 'gold', amount: 5 },
     },
     leaves: ['5 gold'],
-    comes: ['An item with no name here (axe)'],
+    comes: ['Rare Battle axe'],
+    others: ['Rowan sells Rare Battle axe.'],
+  },
+  {
+    title: 'a purchase of an item that the game does not know',
+    move: {
+      kind: 'sell',
+      holdID: 'a',
+      itemID: 'mace',
+      to: 'sage',
+      price: { name: 'gold', amount: 5 },
+    },
+    leaves: ['5 gold'],
+    comes: ['An item with no name here (mace)'],
+    others: ['Another player sells An item with no name here (mace).'],
+  },
+  {
+    title: 'an item that is put up for sale to one player',
+    move: {
+      kind: 'hold',
+      holdID: 'a',
+      owner: { kind: 'avatar', avatarID: 'sage' },
+      itemID: 'sword',
+      terms: [{ kind: 'sell', to: ['rowan'], for: { name: 'gold', amount: 5 } }],
+    },
+    others: ['Rare Rusty sword is set aside, for sale to Rowan at 5 gold.'],
   },
   {
     title: 'an item that is put up for sale',
@@ -73,6 +110,7 @@ test.each<{
     },
     leaves: ['Rare Rusty sword'],
     comes: ['5 gold'],
+    others: ['Rowan buys Rare Rusty sword.'],
   },
   {
     title: 'an item that is no longer set aside',
@@ -80,7 +118,7 @@ test.each<{
     others: ['Rare Rusty sword is free again.'],
   },
   {
-    title: 'goods that go between two others',
+    title: 'goods that go to an avatar that was deleted',
     move: {
       kind: 'give',
       from: { kind: 'avatar', avatarID: 'rowan' },
@@ -104,8 +142,18 @@ test.each<{
         holdID: 'b',
       },
     ],
+    named: {
+      items: [
+        {
+          item: buildMockItem({ id: 'axe', base: 'battle-axe', rarity: 'rare' }),
+          ownerName: 'Rowan',
+        },
+      ],
+      avatars: [{ avatarID: 'rowan', name: 'Rowan' }],
+    },
     words: {
       titles: [
+        { kind: 'base', name: 'battle-axe', title: 'Battle axe' },
         { kind: 'rarity', name: 'rare', title: 'Rare' },
         { kind: 'base', name: 'rusty-sword', title: 'Rusty sword' },
         { kind: 'counted', name: 'gold', title: 'gold' },

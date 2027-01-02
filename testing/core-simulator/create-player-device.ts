@@ -132,6 +132,7 @@ export function createPlayerDevice(name: DeviceName, parts: Parts) {
     readRulesFile: (input) => request(() => post((client) => client.readRulesFile(input))),
     readRewards: (input) => request(() => post((client) => client.readRewards(input))),
     readGoods: (input) => request(() => post((client) => client.readGoods(input))),
+    readNames: (input) => request(() => post((client) => client.readNames(input))),
     prepareGear: (input) => request(() => post((client) => client.prepareGear(input))),
     returnGear: (input) => request(() => post((client) => client.returnGear(input))),
     createAvatar: (input) => request(() => post((client) => client.createAvatar(input))),

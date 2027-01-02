@@ -27,6 +27,40 @@ test('it lists how often each name lost its feature, one that is registered agai
   );
 });
 
+test('it tells the game which names have lost their feature for good', () => {
+  const lists = buildLists({
+    features: [{ kind: 'solo', name: 'shop', exports: 1, figures: [], stats: [] }],
+    screens: ['shop'],
+    faucets: { shop: {} },
+    removals: { former: 1, shop: 2 },
+  });
+
+  expect(lists['services/game/src/faucets.generated.ts']).toEndWith(
+    'export const retired = ["former"] as const\n',
+  );
+});
+
+test('it lets only a feature that runs on the server have rows that players share', () => {
+  const lists = buildLists({
+    features: [
+      { kind: 'solo', name: 'shop', exports: 1, figures: [], stats: [] },
+      { kind: 'online', name: 'league', exports: 1, figures: [], stats: [] },
+    ],
+    screens: [],
+    faucets: {},
+    removals: {},
+  });
+
+  expect(lists['services/features/src/features.generated.ts'])
+    .toBe(`import { listFeature, listOnlineFeature } from '@vers/feature'
+import { createShop } from '@vers/shop'
+import { createLeague } from '@vers/league'
+
+export const soloFeatures = [listFeature('shop', createShop)] as const
+export const features = [...soloFeatures, listOnlineFeature('league', createLeague)] as const
+`);
+});
+
 test('it generates the same stat names for item readers and StatName', () => {
   const lists = buildLists({
     features: [{ kind: 'effect', name: 'flame', exports: 1, figures: [], stats: ['flame/power'] }],
@@ -59,6 +93,7 @@ export const soloFeatures = [listFeature('stall', createStall)] as const;
 `;
 
   const faucets = `export const faucets = { stall: [{ name: 'coin123456', amount: 1_000_000_000_000 }] } as const;
+export const retired = [] as const;
 `;
 
   const readList = (path: keyof typeof lists) => readFormattedList(path, lists[path]);

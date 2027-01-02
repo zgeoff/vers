@@ -6,7 +6,10 @@ import { craftFromContent } from '../versions/craft-from-content';
 import type { createVersionStore } from '../versions/create-version-store';
 import { play } from './play';
 
-type LedgerParts = Pick<GameParts, 'clock' | 'file' | 'keys' | 'limits' | 'random' | 'signer'>;
+type LedgerParts = Pick<
+  GameParts,
+  'clock' | 'file' | 'keys' | 'limits' | 'random' | 'retired' | 'signer'
+>;
 
 // The ledger of one game file, with what it asks of the play beside it.
 export async function createGameLedger(
@@ -40,7 +43,7 @@ export async function createGameLedger(
     },
     {
       limits: parts.limits,
-      retired: [],
+      retired: parts.retired,
       clock: parts.clock,
       statNames,
     },

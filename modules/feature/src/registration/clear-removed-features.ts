@@ -27,8 +27,10 @@ export function clearRemovedFeatures(
       tx.all(
         queries
           .insertInto('feature_removals')
-          .values({ feature, removals: count })
-          .onConflict((conflict) => conflict.column('feature').doUpdateSet({ removals: count })),
+          .values({ feature, removals: count, released: 0 })
+          .onConflict((conflict) =>
+            conflict.column('feature').doUpdateSet({ removals: count, released: 0 }),
+          ),
       );
     }
   });

@@ -87,7 +87,8 @@ listing.
 - Its goods stay with it in the ledger, out of play.
 - A repeat of `deleteAvatar` returns `deleted`. The device that sent it asks for news at once. Each
   device learns why play stopped when `deliver` returns `history-ended`. A feature ends the avatar's
-  holds when `readAccountID` returns `not-found`. Other calls for that avatar return `NOT_FOUND`.
+  holds at [their set time](./features.md#work-at-a-set-time). Other calls for that avatar return
+  `NOT_FOUND`.
 
 **Completely offline:**
 

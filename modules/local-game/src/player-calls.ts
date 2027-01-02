@@ -11,6 +11,7 @@ export const playerCalls = {
   readRulesFile: 'input',
   readRewards: 'input',
   readGoods: 'input',
+  readNames: 'input',
   prepareGear: 'input',
   returnGear: 'input',
   createAvatar: 'input',

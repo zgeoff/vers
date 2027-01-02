@@ -207,6 +207,10 @@ interface LedgerTransaction {
   submit(batch: MintBatch): Exclude<LedgerAnswer, { kind: 'unknown' }>;
   // what the batch with this key made, burnt items too. Null when no batch has it
   readBatch(key: string): { items: ReadonlyArray<Item>; counts: ReadonlyArray<Count> } | null;
+  // whoever has them. A burnt item has no owner, and an unknown ID is left out
+  readOwnedItems(
+    itemIDs: ReadonlyArray<ItemID>,
+  ): ReadonlyArray<{ item: Item; owner: AvatarID | null }>;
   // null unless this avatar may wear the item
   readRight(avatarID: AvatarID, itemID: ItemID): { item: Item } | null;
 }

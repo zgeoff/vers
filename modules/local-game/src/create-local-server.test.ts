@@ -14,6 +14,7 @@ function setupTest() {
     readRulesFile: refuse,
     readRewards: refuse,
     readGoods: refuse,
+    readNames: refuse,
     prepareGear: refuse,
     returnGear: refuse,
     createAvatar: refuse,

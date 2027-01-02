@@ -18,6 +18,10 @@ export function createGameClient(options: GameClientOptions): GameClient {
   const items = z.array(buildItemSchema(stat));
   const gear = z.array(buildGearRowSchema(stat));
 
+  const named = z.array(
+    z.strictObject({ item: buildItemSchema(stat), ownerName: z.string().nullable() }),
+  );
+
   const readContent = async (input: Parameters<GameClient['readContent']>[0]) => {
     const content = await client.readContent(input);
 
@@ -46,6 +50,12 @@ export function createGameClient(options: GameClientOptions): GameClient {
     return { ...goods, gear: gear.parse(goods.gear) };
   };
 
+  const readNames = async (input: Parameters<GameClient['readNames']>[0]) => {
+    const names = await client.readNames(input);
+
+    return { ...names, items: named.parse(names.items) };
+  };
+
   return {
     deliver: (input) => readGameAnswer(client.deliver(input)),
     openAvatar: (input) => readGameAnswer(client.openAvatar(input)),
@@ -55,6 +65,7 @@ export function createGameClient(options: GameClientOptions): GameClient {
     readRulesFile: (input) => readGameAnswer(client.readRulesFile(input)),
     readRewards: (input) => readGameAnswer(readRewards(input)),
     readGoods: (input) => readGameAnswer(readGoods(input)),
+    readNames: (input) => readGameAnswer(readNames(input)),
     prepareGear: (input) => readGameAnswer(client.prepareGear(input)),
     returnGear: (input) => readGameAnswer(client.returnGear(input)),
     createAvatar: (input) => readGameAnswer(client.createAvatar(input)),

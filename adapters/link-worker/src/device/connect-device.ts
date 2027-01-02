@@ -111,6 +111,7 @@ export function connectDevice(openPort: () => LinkPort): DeviceLink {
       deleteAvatar: (input) => call((client) => client.server.deleteAvatar(input)),
       readRewards: (input) => call((client) => client.server.readRewards(input)),
       readGoods: (input) => call((client) => client.server.readGoods(input)),
+      readNames: (input) => call((client) => client.server.readNames(input)),
       callFeature: (input) => call((client) => client.server.callFeature(input)),
       signYes: (input) => call((client) => client.server.signYes(input)),
     },

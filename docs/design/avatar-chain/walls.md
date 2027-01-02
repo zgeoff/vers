@@ -137,6 +137,7 @@ whose name doesn't match its ID. List each module that is no feature and no effe
 | `features`               | The features service           | Every feature                                                                |
 | `soloFeatures`           | `modules/local-game`           | Every feature without the `online` tag                                       |
 | `faucets`                | The game                       | [Each feature's limit](./features.md#constraints)                            |
+| `retired`                | The game                       | Each name in `removals` that has no feature now                              |
 | `removals`               | `modules/feature`              | [How many times](./features.md#remove-a-feature) a feature of each name went |
 | `FigureName`, `StatName` | `libs/report`, `modules/stats` | Each name in a feature's `figures` or an effect's `stats`                    |
 | `screens`                | `modules/game-client`          | Each feature's screen                                                        |

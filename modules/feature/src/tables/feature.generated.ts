@@ -17,6 +17,7 @@ export interface FeatureTables {
   feature_removals: {
     feature: string;
     removals: number;
+    released: Generated<number>;
   };
   feature_reports: {
     position: Generated<number>;
@@ -31,5 +32,6 @@ export interface FeatureTables {
     avatar_id: string;
     id: string;
     row: string;
+    due_at_ms: number | null;
   };
 }

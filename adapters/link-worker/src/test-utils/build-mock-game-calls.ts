@@ -18,6 +18,7 @@ export function buildMockGameCalls(
       readContent: refuseCall,
       readRewards: refuseCall,
       readGoods: refuseCall,
+      readNames: refuseCall,
       prepareGear: refuseCall,
       returnGear: refuseCall,
       readRecords: refuseCall,

@@ -204,9 +204,10 @@ feature's ledger to move goods, read the feature's own holds and look up items b
 
 ### Shared rows
 
-A feature tagged `online` gets `shared: AvatarRows<Row>` in its calls, its reports and its due rows.
-Shared rows belong to one feature across all avatars, apart from each avatar's own. The kit saves a
-handler's changes to them together with its place in the reports.
+A feature tagged `online` gets `shared: AvatarRows<Row>` in its calls, beside its caller's own
+`rows`. Write such a feature as an `OnlineFeature`, because a `Feature` has no `shared` to read.
+Shared rows belong to one feature across all avatars, apart from each avatar's own. A report handler
+gets no shared rows.
 
 - A market lists its open listings from its holds, and keeps each one's economy with it. When a
   listing sells or runs out, the seller reads what happened the next time they open the market.
@@ -221,25 +222,28 @@ A row can name a time at which its feature must act, such as when a listing runs
 
 ```ts
 // modules/feature
-type SetTime = { readonly dueAtMs?: number }; // a last argument of `update`. Left out, the row has no time
+interface SetTime {
+  readonly dueAtMs: number; // a last argument of `update`. Left out, the row has no time
+}
 
 interface Feature<ID extends string, Row, Contract extends FeatureContract> {
   // …the fields above
-  // the kit hands over each due row, and tries again on the next pass until its time is cleared
+  // the kit hands over each due row, and again a minute later until its time is cleared
   readonly onDue?: (id: string, row: Row, owner: DueAvatar<Row>) => Promise<void>;
 }
 interface DueAvatar<Row> {
-  readonly avatarID: AvatarID;
-  readonly rows: AvatarRows<Row>;
+  readonly avatarID: AvatarID | null; // null for a shared row
+  readonly rows: AvatarRows<Row>; // those that the due row is among
 }
 ```
 
-- The kit has one loop for every feature, and starts it with its others. It takes the kit's `Clock`,
-  so a test moves time by hand.
-- The feature ends what ran out, such as by releasing the listing's hold, and then clears the time.
-  Doing it twice must be harmless.
-- A purchase checks the time too, in the call that sells. A slow or stopped loop can therefore never
-  sell a listing that has run out, and a restart catches up. A purchase that passed the check just
+- The kit has one loop for every feature, and starts it with its other loops. The loop takes the
+  kit's `Clock`, so a test moves time by hand.
+- In `onDue`, end what ran out, such as by releasing the listing's hold, and then clear the time.
+  Make it harmless to do twice. `updateAll` keeps each row's time.
+- A handler that throws holds up no other row, and an agent is told.
+- Check the time in the call that sells, too. A listing that has run out can then never sell, even
+  while the loop is slow or stopped. A restart catches up. A purchase that passed the check just
   before the time still goes through.
 
 ### The list and the link
@@ -249,7 +253,7 @@ interface DueAvatar<Row> {
 declare function listFeature<const ID extends string, Row, Contract extends FeatureContract>(
   folder: ID,
   create: (deps: FeatureDeps) => Feature<NoInfer<ID>, Row, Contract>,
-): ListedFeature; // the generated list calls it for each folder
+): ListedFeature; // the generated list calls it for each folder, and `listOnlineFeature` for an `online` one
 
 // what the service and a completely offline game call
 interface FeatureCalls {
@@ -336,9 +340,11 @@ interface FeatureScreen {
 - During render, call `useScreen`. The game client fills it, with a `payWithYes` that asks for each
   yes through [the device's port](./device.md#the-interface).
 - `payWithYes` calls with null first. On `needs-yes`, it asks the player, with what leaves the
-  avatar and what comes, each by name. Once they agree, [accounts](./accounts.md) signs the moves
-  for `feature`, and `payWithYes` calls again with the yes. Offline, it asks the same, and the
-  signer agrees at once. A player who leaves the page doesn't agree.
+  avatar and what comes, each by name. The names of other players and of their items come from
+  [the game](./delivery.md#what-the-device-reads), never from the feature, and the player can't
+  agree before they arrive. Once they agree, [accounts](./accounts.md) signs the moves for
+  `feature`, and `payWithYes` calls again with the yes. Offline, it asks the same, and the signer
+  agrees at once. A player who leaves the page doesn't agree.
 - `payWithYes` asks twice at most for one press. After that, it shows a fault, because a yes that
   was just signed can't be refused twice.
 - When a call answers `done`, `useFeature` has the device [ask for news](./device.md#playing). Each
@@ -412,13 +418,16 @@ old feature with step 2 first, because replacing its code in place counts no rem
 rows. Start the new feature's batch keys with a prefix that no feature of that name has used,
 because the ledger keeps each batch's key for good.
 
-At startup and hourly, the kit opens the ledger of each name in `removals`, and releases the holds
-made before the removal. Use a stable cleanup key per hold. On failure, resume from the open holds
-next pass. Keep reports until all remaining readers pass them.
+At startup and hourly, the kit opens the ledger of each name in `removals` that has no feature, and
+releases every open hold, because a restored game can bring a released hold back. When a new feature
+has taken the name, the kit releases the old holds once. It answers each of that feature's calls
+with `unknown` until the old holds are gone. Use a stable cleanup key per hold. On failure, resume
+from the open holds next pass. Keep reports until all remaining readers pass them.
 
-The kit releases a deleted owner's holds every hour. When the ledger returns `hold-ended`, remove
-the feature's row. A feature that holds items also releases each hold whose terms
-[a restore emptied](./ledger.md#constraints), and tells the owner to list it again.
+Give each hold a set time at which the feature releases it, so a deleted owner's holds end too. When
+the ledger returns `hold-ended`, remove the feature's row. In a feature that holds items, also
+release each hold whose terms [a restore emptied](./ledger.md#constraints), and tell the owner to
+list the item again.
 
 ## Tests
 
@@ -438,7 +447,8 @@ the feature's row. A feature that holds items also releases each hold whose term
 | Move the clock past a listing's time, then restart the service      | The listing ends once, and the seller can wear the item      |
 
 These must fail the type check: a feature that has another's ID, a call that its contract lacks, a
-figure under another feature's name, `listGear` on `ledger`, and an `onReport` that waits.
+figure under another feature's name, `listGear` on `ledger`, an `onReport` that waits, and `shared`
+in a feature with no `online` tag.
 
 ## Designer's calls and assumptions
 

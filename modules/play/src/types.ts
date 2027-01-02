@@ -25,6 +25,7 @@ import type {
   SharedChain,
 } from '@vers/rules';
 import type { SQLiteFile } from '@vers/sqlite';
+import type { NamedAvatar, NamedGoods, ReadNamesInput } from './names/types';
 import type { TestAccounts } from './test-accounts/types';
 
 export type { AvatarLedger, FeatureLedger, GearRow } from '@vers/ledger';
@@ -298,6 +299,9 @@ export interface GameParts {
   readonly signer: Pick<LedgerPorts, 'isSigned'>;
   readonly keys: LootKeys;
   readonly limits: FeatureLimits;
+
+  // the features that are gone, whose holds alone can still be read and released
+  readonly retired: ReadonlyArray<string>;
   readonly dayLimitMs: number | null;
   readonly random: (byteCount: number) => Uint8Array;
   readonly clock: Clock & { readonly schedule?: (fire: () => void, delayMs: number) => () => void };
@@ -446,6 +450,7 @@ export interface PlayerCalls {
     | { kind: 'restart' }
   >;
   readonly readGoods: (player: Player, input: ReadGoodsInput) => Promise<OwnGoods>;
+  readonly readNames: (player: Player, input: ReadNamesInput) => Promise<NamedGoods>;
   readonly prepareGear: (player: Player, input: GearInput) => Promise<PreparedGear>;
   readonly returnGear: (player: Player, input: GearInput) => Promise<ReturnedGear>;
   readonly createAvatar: (
@@ -549,11 +554,6 @@ interface ReadRewardsInput {
 interface ReadGoodsInput {
   avatarID: string;
   afterID: string | null;
-}
-
-interface NamedAvatar {
-  avatarID: string;
-  name: string;
 }
 
 interface TakeDeviceInput {

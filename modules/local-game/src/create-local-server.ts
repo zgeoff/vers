@@ -26,6 +26,7 @@ export function createLocalServer(parts: LocalServerParts): ServerCalls {
     deleteAvatar: (sent) => callAs(sent.accountID, () => game.deleteAvatar(sent.input)),
     readRewards: (sent) => callAs(sent.accountID, () => game.readRewards(sent.input)),
     readGoods: (sent) => callAs(sent.accountID, () => game.readGoods(sent.input)),
+    readNames: (sent) => callAs(sent.accountID, () => game.readNames(sent.input)),
     callFeature: (sent) => callAs(sent.accountID, () => parts.callFeature(sent.input)),
     signYes: (sent) =>
       callAs(sent.accountID, () =>

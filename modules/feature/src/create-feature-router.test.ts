@@ -4,9 +4,9 @@ import { NoReplyError, unbuilt } from '@vers/caller';
 import { z } from 'zod';
 import { createAvatarRows } from './create-avatar-rows';
 import { createFeatureRouter } from './create-feature-router';
-import { listFeature } from './list-feature';
+import { listFeature, listOnlineFeature } from './list-feature';
 import { openTestFile } from './test-utils/open-test-file';
-import type { Feature, FeatureDeps } from './types';
+import type { Feature, FeatureDeps, OnlineFeature } from './types';
 
 function setupTest(fault?: 'output' | 'no-reply' | 'refused') {
   const opened = openTestFile();
@@ -165,6 +165,62 @@ test('it requires the folder name and declared calls at compile time', () => {
   expectTypeOf<'buy'>().not.toExtend<keyof Counter['calls']>();
 });
 
+test('it gives shared rows to the calls of a feature that runs on the server alone', () => {
+  const contract = { add: oc.input(z.number()).output(z.number()) };
+
+  type Player<Listed extends { readonly calls: { readonly add: (...args: never) => unknown } }> =
+    Parameters<Listed['calls']['add']>[0];
+
+  expectTypeOf<Player<OnlineFeature<'counter', number, typeof contract>>>().toHaveProperty(
+    'shared',
+  );
+
+  expectTypeOf<Player<Feature<'counter', number, typeof contract>>>().not.toHaveProperty('shared');
+});
+
+test('it lets two players change one shared row, apart from the rows of each', async () => {
+  const file = openTestFile().file;
+
+  onTestFinished(file.close);
+
+  const contract = { add: oc.input(z.number()).output(z.array(z.number().nullable())) };
+
+  const planted = listOnlineFeature(
+    'counter',
+    (): OnlineFeature<'counter', number, typeof contract> => ({
+      id: 'counter',
+      contract,
+      rowSchema: z.number(),
+      faucetPerDay: [],
+      figures: [],
+      calls: {
+        add: (player, amount) => {
+          player.shared.update('total', (total) => (total ?? 0) + amount);
+
+          return Promise.resolve([player.shared.read('total'), player.rows.read('total')]);
+        },
+      },
+    }),
+  );
+
+  const ledger = { submit: unbuilt, readItems: unbuilt, listHolds: unbuilt, readHold: unbuilt };
+  const instance = planted.create({ ledger, clock: { now: () => 10 } }, file);
+
+  const add = (avatarID: string, input: number) =>
+    instance.serve(
+      { accountID: avatarID, sessionID: null },
+      { feature: 'counter', name: 'add', avatarID, input },
+      { readAccount: unbuilt, listGear: unbuilt },
+      unbuilt,
+    );
+
+  await add('ada', 2);
+
+  const answer = await add('bo', 3);
+
+  expect(answer).toStrictEqual({ kind: 'answered', answer: [5, null] });
+});
+
 test('it throws when the handler returns an invalid answer', async () => {
   const ctx = setupTest('output');
 
@@ -183,7 +239,7 @@ test('it writes the converted output without transforming it a second time', () 
   const ctx = setupTest();
   const rows = createAvatarRows(ctx.opened.file, 'counter', 'ada', z.string().transform(Number));
 
-  ctx.opened.engine.all('INSERT INTO feature_rows VALUES (?,?,?,?)', [
+  ctx.opened.engine.all('INSERT INTO feature_rows (feature, avatar_id, id, row) VALUES (?,?,?,?)', [
     'counter',
     'ada',
     'one',

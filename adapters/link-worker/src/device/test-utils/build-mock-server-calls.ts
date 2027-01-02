@@ -8,6 +8,7 @@ export function buildMockServerCalls(overrides: Partial<ServerCalls>): ServerCal
     deleteAvatar: refuse,
     readRewards: refuse,
     readGoods: refuse,
+    readNames: refuse,
     callFeature: refuse,
     signYes: refuse,
     ...overrides,

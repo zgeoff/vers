@@ -88,6 +88,7 @@ export const playersContract = {
     .output(z.strictObject({ source: z.string() })),
   readRewards: call.input(screenCalls.readRewards.input).output(screenCalls.readRewards.output),
   readGoods: call.input(screenCalls.readGoods.input).output(screenCalls.readGoods.output),
+  readNames: call.input(screenCalls.readNames.input).output(screenCalls.readNames.output),
   createAvatar: call.input(screenCalls.createAvatar.input).output(screenCalls.createAvatar.output),
   listAvatars: call.output(screenCalls.listAvatars.output),
   renameAvatar: call.input(screenCalls.renameAvatar.input).output(screenCalls.renameAvatar.output),

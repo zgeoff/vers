@@ -90,6 +90,7 @@ async function openGame(parts: LocalContentParts): Promise<OpenGame> {
     signer: parts.signer,
     keys: { readStageKey: readNoKey, readCraftKey: readNoKey, readNodeKey: readNoKey },
     limits: {},
+    retired: [],
     dayLimitMs: null,
     random: parts.random,
     clock: parts.clock,

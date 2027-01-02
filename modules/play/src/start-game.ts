@@ -16,6 +16,7 @@ import { returnGear } from './gear/return-gear';
 import { createHolds } from './holds/create-holds';
 import { describeHold } from './holds/describe-hold';
 import { readHolds } from './holds/read-holds';
+import { readNames } from './names/read-names';
 import { createSignInNumber, openAvatar, readWriter } from './open-avatar';
 import { createSettlement } from './payment/create-settlement';
 import { startPaymentMetrics } from './payment/record-payment';
@@ -277,6 +278,10 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
       owners.run(input.avatarID, (owner) => readRecords(owner.tx, player, input)),
     readGoods: (player, input) =>
       owners.run(input.avatarID, (owner) => readGoods(owner.tx, player, input, owner.ledger)),
+    readNames: (_player, input) =>
+      Promise.resolve(
+        file.run((tx) => readNames(tx, input, ledger.transaction(tx).readOwnedItems)),
+      ),
     prepareGear: (player, input) =>
       owners.run(input.avatarID, (owner) => prepareGear(owner.tx, player, input, owner.ledger)),
     returnGear: (player, input) =>
