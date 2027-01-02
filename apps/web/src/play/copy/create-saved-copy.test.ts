@@ -241,7 +241,8 @@ test('it saves the game on a second try when the first one is cut off', async ()
 test('it reports that the game cannot be saved once a second try fails', async () => {
   const ctx = setupTest();
 
-  ctx.register.mockRejectedValue(new TypeError('load failed'));
+  ctx.register.mockRejectedValueOnce(new TypeError('cut off'));
+  ctx.register.mockRejectedValueOnce(new TypeError('load failed'));
 
   const starting = ctx.copy.start();
 
