@@ -4,10 +4,9 @@ import { createStubBin } from '@zgeoff/testing/bin';
 import { createTempDir } from '@zgeoff/testing/fs';
 import { readRolloutState } from './read-rollout-state';
 
-test('it reads the fleet and its release from Fly with no database to reach', async () => {
+test('it reads the fleet and its release from Fly', async () => {
   const stubDirectory = createTempDir('stubs').path;
 
-  updateEnv('DATABASE_URL', undefined);
   updateEnv('PATH', `${stubDirectory}:${process.env['PATH'] ?? ''}`);
 
   const releases = JSON.stringify([

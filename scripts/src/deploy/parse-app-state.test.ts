@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { parseAppState } from './parse-app-state';
 
-test('it reads the deployed SHA and image the whole fleet agrees on', () => {
+test('it reads the SHA that the whole fleet agrees on, and each machine with its image', () => {
   const json = [
     {
       config: { env: { GIT_SHA: 'abc123' }, image: 'registry.fly.io/x:tag1' },
@@ -101,6 +101,23 @@ test('it ignores machines outside the app process group', () => {
       id: 'm2',
       name: 'm2',
       state: 'destroyed',
+    },
+  ];
+
+  expect(parseAppState(json)).toStrictEqual({
+    deployedSHA: 'abc123',
+    machines: [{ checks: [], gitSHA: 'abc123', id: 'm1', image: null, state: 'started' }],
+  });
+});
+
+test('it ignores a scheduled machine, which a deploy must never count or destroy', () => {
+  const json = [
+    { config: { env: { GIT_SHA: 'abc123' } }, id: 'm1', name: 'm1', state: 'started' },
+    {
+      config: { env: { GIT_SHA: 'abc123' }, schedule: 'hourly' },
+      id: 'm2',
+      name: 'sweeper',
+      state: 'stopped',
     },
   ];
 

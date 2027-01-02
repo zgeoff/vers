@@ -1,7 +1,4 @@
 import { expect, test } from 'bun:test';
-import { join } from 'node:path';
-import { parseEnv } from 'node:util';
-import * as z from 'zod';
 import { createTestKeys } from '../test-utils/create-test-keys';
 import { loadPlayerKeys } from './load-player-keys';
 
@@ -16,14 +13,15 @@ test('it refuses one key for tokens and yeses', async () => {
   ).rejects.toThrow('a key of its own');
 });
 
-test('it takes the throwaway keys of the local stack', async () => {
-  const text = await Bun.file(join(import.meta.dir, '../../../../apps/web/stack.env')).text();
+test('it takes two keys, one for tokens and one for yeses', async () => {
+  const keys = await createTestKeys();
 
-  const settings = z
-    .object({ PLAYER_TOKEN_SIGNING_KEY: z.string(), YES_SIGNING_KEY: z.string() })
-    .parse(parseEnv(text));
-
-  await expect(loadPlayerKeys(settings)).toResolve();
+  await expect(
+    loadPlayerKeys({
+      PLAYER_TOKEN_SIGNING_KEY: keys.player.privateKey,
+      YES_SIGNING_KEY: keys.yes.privateKey,
+    }),
+  ).toResolve();
 });
 
 test('it names the setting that holds a broken key, and prints none of it', async () => {

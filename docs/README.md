@@ -62,8 +62,8 @@ The game's design language and systems.
   the activity/encounter structure they defend inside
 - [Economy modes and reward integrity](./game-design/economy-modes.md) — economy modes and the
   reward-design rules
-- [Crafting entropy](./game-design/crafting-entropy.md) — sealed pre-commit salt, craft positions,
-  and item lineage
+- [Crafting entropy](./game-design/crafting-entropy.md) — what a player knows before a craft, and
+  which rolls stay sealed
 - [Base classes](./game-design/base-classes.md) — a class as a signature mechanic, the class-design
   laws, and the specialization model
 - [Base class template](./game-design/base-class-template.md) — the fill-in sheet for speccing a

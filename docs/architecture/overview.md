@@ -8,13 +8,14 @@ the services. This doc covers what runs in production around them.
 ## Request path
 
 The web app (`apps/web`) is the only public address of the game. Its TanStack Start server renders
-the site, holds the session cookie, and passes each call that the game makes on to a private
-service.
+the site and holds the session cookie. It passes each call that the game's page makes to the game or
+a feature on to that private service. It answers the page's account calls itself, and calls the
+accounts service for what it needs.
 
 ```mermaid
 flowchart LR
     B[Browser] -->|HTTPS| W["web<br>TanStack Start"]
-    W -->|"/api/accounts"| A[accounts]
+    W -->|"sign-in and account calls"| A[accounts]
     W -->|"/api/game"| G[game]
     W -->|"/api/features"| F[features]
     F --> G
@@ -27,9 +28,10 @@ flowchart LR
 ```
 
 Each service checks the caller's token on every call, the private network included
-([the callers' token](../design/avatar-chain/service-calls.md#checking-the-caller)). A user has at
-most one verified session at a time, so completing a sign-in ends every other session on the account
-([auth](./services/auth.md)).
+([the callers' token](../design/avatar-chain/service-calls.md#checking-the-caller)). Only `/health`
+needs no token: it tells Fly's check the service's name, its release and when it started. A user has
+at most one verified session at a time, so completing a sign-in ends every other session on the
+account ([auth](./services/auth.md)).
 
 ## Topology
 

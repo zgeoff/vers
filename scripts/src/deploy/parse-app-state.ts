@@ -9,6 +9,7 @@ const machineConfigSchema = z
     env: stringRecordSchema.optional(),
     image: z.string().optional(),
     metadata: stringRecordSchema.optional(),
+    schedule: z.string().optional(),
   })
   .readonly();
 

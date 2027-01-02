@@ -84,14 +84,6 @@ export interface IgnorePattern {
   readonly negated: boolean;
 }
 
-export interface FleetImage {
-  readonly repository: string;
-
-  // null when the fleet was deployed by digest, or its machines disagree on the tag
-  readonly tag: string | null;
-  readonly digest: string;
-}
-
 interface AllocateFlycastIPAction {
   readonly kind: 'allocate-flycast-ip';
   readonly app: string;

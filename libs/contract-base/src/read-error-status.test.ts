@@ -12,7 +12,7 @@ test('it reads the status of the response a client decoded the error from', () =
 
 test.each([
   { code: 'NOT_FOUND', status: 404 },
-  { code: 'CHECKPOINT_INVALID', status: 422 },
+  { code: 'TRANSACTION_MISMATCH', status: 422 },
   { code: 'LANTERN_EXTINGUISHED', status: 500 },
 ])('it reads $status for a $code error that no response carried', (row) => {
   expect(readErrorStatus(new ORPCError(row.code))).toBe(row.status);

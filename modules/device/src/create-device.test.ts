@@ -329,9 +329,7 @@ test.each(['revealNodes', 'readContent'] as const)(
     const news = saved?.sent.news;
     const version = news?.versions[0];
 
-    if (!news || !version) {
-      throw new Error('missing version');
-    }
+    invariant(news && version, 'the saved play has a version');
 
     const update = Promise.withResolvers<string>();
 
@@ -413,9 +411,7 @@ test('it prepares the newest compatible version received during delivery', async
   const news = saved?.sent.news;
   const version = news?.versions[0];
 
-  if (!news || !version) {
-    throw new Error('missing version');
-  }
+  invariant(news && version, 'the saved play has a version');
 
   const prepared: Array<number> = [];
   const changed = Promise.withResolvers<void>();
@@ -584,9 +580,7 @@ test('it keeps a stored close through a restart until the complete reward scan m
   const close = saved?.summary.closes[0];
   const news = saved?.sent.news;
 
-  if (!saved || !close || !news) {
-    throw new Error('Expected an offline close');
-  }
+  invariant(close && news, 'the time offline closed a stage');
 
   const cursors: Array<string | null> = [];
   const published = Promise.withResolvers<void>();
@@ -1436,9 +1430,7 @@ test('it records absence and acknowledges only displayed IDs on the active write
 
     const close = away?.summary.closes[0];
 
-    if (!away || !close) {
-      throw new Error('missing close');
-    }
+    invariant(close, 'leaving the stage closed it');
 
     expect(close.seen).toBeFalse();
 
@@ -1731,9 +1723,7 @@ test('it starts over a missing pinned file only for the matching stage and charg
   const news = initial?.sent.news;
   const pinned = news?.versions[0];
 
-  if (!news || !pinned) {
-    throw new Error('missing news');
-  }
+  invariant(news && pinned, 'the saved play has a version');
 
   let missing = false;
 
@@ -2397,9 +2387,7 @@ test('it refuses stale starts and leaves on another avatar even with the same st
 
   const first = await ctx.store.readAvatar('a');
 
-  if (!first) {
-    throw new Error('Missing seeded avatar');
-  }
+  invariant(first, 'the avatar is seeded');
 
   await ctx.store.writeBase(null, {
     identity: { ...first.identity, avatarID: 'b', historyID: 'second' },

@@ -65,7 +65,7 @@ IDs. Then run `compare` with `--second-content-file <copy>` in place of `--secon
 - **[Old rules still count](./docs/design/avatar-chain/rules-versions.md):** a fight is checked
   under the rules it started with, so an update never spoils a fight that is under way.
 - **[Typed all the way down](./docs/design/avatar-chain/service-calls.md):** each service has its
-  own oRPC contract, and every call carries a signed token.
+  own oRPC contract, and every call to its procedures carries a signed token.
 
 ## Documentation
 

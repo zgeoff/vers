@@ -24,37 +24,35 @@ applies only where a distribution has a tail.
 ## The Mode Choice
 
 Every avatar chooses its economy at creation: **Trade** or **Self-Found** (working labels). The
-choice is a single fact — who holds the avatar's loot key.
+choice is a single fact — whether what the avatar earns can reach other players.
 
-- **Trade** — full market access. The avatar's loot key stays on the server, so loot resolves as the
-  run's records land: live while connected, in one reveal on returning from offline. The same
-  activity yields the same loot either way — being away changes when loot is seen, never what it is
-  worth.
-- **Self-Found** — the avatar's loot key lives with the player, so loot resolves locally, offline,
-  in real time, juice included. Nothing the avatar earns can ever be traded, gifted, or moved to
-  another avatar. Foresight is legitimate texture: planning around a computed future is the mode's
-  own kind of mastery.
+- **Trade** — full market access.
+- **Self-Found** — nothing the avatar earns can ever be traded, gifted, or moved to another avatar.
+  Nothing else differs: it fights, loots and crafts as a trade avatar does.
+
+Both modes keep the avatar's loot key on the server, so loot resolves as the run's records land:
+live while connected, in one reveal on returning from offline. The same activity yields the same
+loot either way — being away changes when loot is seen, never what it is worth.
+
+A [completely offline](../design/avatar-chain/offline-game.md) avatar has no server, so its key
+lives on the player's device and loot resolves at once. Foresight is legitimate texture there. Such
+an avatar is always Self-Found and never comes online, so nothing it selects can reach a market.
 
 Trade is the default and the pre-selected choice at creation. Self-Found is a deliberate opt-in
-behind an explicit warning, because the choice is permanent. A self-found avatar accumulates its
-wealth under perfect foresight, rolled against a key its own player holds; migrating that wealth
-into a market would launder foresight-selected value. Permanence is the price of a key of one's own.
-A new player who never touches the market loses nothing by staying Trade; only Self-Found forecloses
-anything.
+behind an explicit warning, because the choice is permanent. A new player who never touches the
+market loses nothing by staying Trade; only Self-Found forecloses anything.
 
-The mode difference carries its own fiction: the market institution assays and logs a trade avatar's
-finds — that is why they take a moment to appear and why they can be sold — while a self-found
-avatar's haul is off the books, never assayed, kept in its own hands.
+The mode difference carries its own fiction: the market institution logs a trade avatar's finds,
+which is why they can be sold, while a self-found avatar's haul is off the books, kept in its own
+hands.
 
 Mode partitions every economic container and every reward-bearing space — a standing invariant, not
 a list of today's features:
 
 - No container crosses the boundary — stashes, banks, prize pools — including between one account's
   own avatars.
-- Self-found ladders rank on server-verifiable play — depth, level, clear speed. Those outcomes are
-  gear-influenced, and a device-held key rolls that gear locally, so self-found standing leans
-  harder on reroll detection than a trade avatar's. The same appended, verified record defends it,
-  though the design does not treat that record as tamper-proof.
+- Self-found ladders rank on server-verifiable play — depth, level, clear speed. A completely
+  offline avatar never ranks, because no server has checked its play.
 - Avatars are scoped to a league, a ladder season with its own economy, so a league reset contains
   self-found holdings with no extra rule.
 
@@ -80,11 +78,10 @@ modestly in rolls per hour — grindy play averages out — but no route is a de
 scanning thousands of futures to find. Density outliers belong in invested content, priced by their
 cost.
 
-What a roll contains is never client-computable for a trade avatar: content resolves under the
-server-held key, revealed only once the verifier settles its checkpoint. A synced roll shows as
-pending before it settles but cannot leave the account until then, and re-reaching its coordinate
-means re-appending the path — so early observation yields no tradeable edge. Loot therefore drops
-everywhere — base activities, invested activities, the offline loop — with full ordinary variance.
+What a roll contains is never client-computable while an avatar has a server: content resolves under
+the server-held key, and the player sees it only once the server has checked the fight and paid for
+it. Loot therefore drops everywhere — base activities, invested activities, the offline loop — with
+full ordinary variance.
 
 The wider economy design inherits two obligations. First, offline accrual is wall-clock metered and
 non-resettable: an hour of absence yields an hour of progress, capped, and a window cannot be banked
@@ -104,9 +101,9 @@ mechanic:
   jackpot combinations, never coupled to a reward tail. A tail-free distribution is client-trustable
   and works anywhere, offline included, rerolls and all. Keeping rolled modifiers tail-free is a
   standing content constraint, the same obligation as roll density.
-- **Item crafting** — affix rolls are the tail; shaping items is the point. Crafting rolls draw
-  sealed server entropy behind the preview flow, online. Self-found avatars craft against their own
-  key — nothing is sealed from them, and nothing they make can leave.
+- **Item crafting** — affix rolls are the tail; shaping items is the point. The server rolls each
+  craft, online, and the player sees the result only after the price is paid
+  ([crafting entropy](./crafting-entropy.md)).
 
 Base drops fall everywhere; juice is deliberate investment layered on top. Item crafting is the
 targeted-outcome market beside base play's open lottery — it shapes what kind of reward play can
@@ -118,26 +115,17 @@ juice mechanics evolve:
   anywhere; nothing may scale or select on a revealed roll. An effect that is itself rolled is
   classified by the tail rule like any reward.
 - Difficulty conditions on the chosen tier alone, with flat expected value per cost across tiers.
-- A sealed craft settles all-or-nothing, and a committed craft always resolves — as bailed when
-  abandoned. Bailing forfeits the bundle; under server custody rolled content stays sealed even
-  after the salt releases, so a trade bail selects nothing. A self-found craft has nothing sealed
-  from it, so a bail there can select — priced by the forfeited bundle and confined off-market.
-- Death costs are uniform across juiced and base play. Avoiding a foreseen death — routing before a
-  spend, bailing after one — is accepted texture, and the bundle forfeit is the bail's price.
+- A craft burns its input and pays its price in the same step that makes the new item, so no player
+  can back out of a bad roll.
+- Death costs are uniform across juiced and base play. Avoiding a foreseen death by routing before a
+  spend is accepted texture.
 
-## Extraction & Settlement
+## Settlement
 
-Progress and yield render instantly; verification is latency, not a gate on play. Extraction —
-mid-run banking of yield — is where the economy's gate sits. Extracted yield joins the avatar's
-holdings immediately, but for a trade avatar it leaves the account (trade, market, guild) only once
-the checkpoints that produced it verify. Opening a trade bumps the player's unverified checkpoints
-to the front of the verification queue, so honest players feel a brief gate exactly when they
-transfer and nowhere else.
-
-The verification gate follows value through transformation: an output crafted, salvaged, or combined
-from an unverified input inherits the gate until every contributing input verifies. Item crafting
-that consumes tradeable currency rolls server-side — the tail rule is the same boundary everywhere —
-and applies exactly once per action.
+Progress renders instantly; verification is latency, not a gate on play. The economy's gate sits at
+settlement: a fight's loot joins the avatar's holdings only once the server has checked the fight.
+Only holdings can be traded, crafted, sold or banked, so unchecked value never reaches another
+player, and nothing the avatar owns needs a second check.
 
 Experience and levels are never tradeable, render optimistically, and reconcile lazily. Defeat costs
 carry one constraint from foresight: survival is trajectory knowledge, so a player who plans can

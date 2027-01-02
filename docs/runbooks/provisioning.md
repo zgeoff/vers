@@ -10,10 +10,8 @@ the data it serves.
    [infra prerequisites](./infra.md#prerequisites). If a resource still exists at the provider but
    is missing from Pulumi state, reconcile the resource into the stack before applying.
 
-2. Create the Fly apps that are missing. Follow [Set up the game's services](./game-services.md) to
-   create the four that run the game, with their volumes, keys and secrets. Recover `game-loot-root`
-   from the `vers` vault instead of making a new one. If you change the root, the game rolls other
-   items for the play that it has yet to check. Then create the rest:
+2. Create the Fly org deploy token, and save it in the vault field named in `infra/.env.example`.
+   Then create each of these Fly apps that is missing:
 
    ```bash
    for app in vers-service-accounts vers-app-web vers-umami vers-bugsink; do
@@ -25,10 +23,17 @@ the data it serves.
    Allocate public addresses for the web app, Umami and Bugsink alone. The release gives each
    private app its address.
 
-3. Stage the secrets of the accounts service and the web app. For the accounts service, set each
-   required key of its
+3. Follow [Set up the game's services](./game-services.md) to create the four apps that run the
+   game, with their volumes, keys and secrets. Recover `game-loot-root` from the `vers` vault
+   instead of making a new one. If you change the root, the game rolls other items for the play that
+   it has yet to check. When no accounts machine runs, skip the step that copies settings from it.
+
+   That runbook also stages the keys that the accounts service and the web app sign with. Stage the
+   rest of their secrets yourself. For the accounts service, set each required key of its
    [`env-contract.generated.json`](../../services/accounts/env-contract.generated.json) that its
-   `fly.toml` doesn't set. Find the keys of its bucket in
+   `fly.toml` doesn't set. For the web app, set `SESSION_SECRET` to a new random value of at least
+   32 characters, and the settings you need from [its env schema](../../apps/web/src/server/env.ts).
+   Find the keys of the accounts service's bucket in
    [Give a service its copies](./server-files.md#give-a-service-its-copies). A service that starts
    with an empty volume fetches the newest copy of its file by itself.
 
@@ -43,10 +48,10 @@ the data it serves.
    full stack from the updated `main`. Get the owner's approval for any deletion, replacement or
    change that points public DNS at the rebuilt app. Apply and record that revision as described in
    the [infra runbook](./infra.md#answer-a-held-apply). Attach any missing Fly certificates for the
-   public hostnames. Stage the Axiom ingest settings after the datasets and token exist.
+   public hostnames. Once the datasets and token exist, stage `SENTRY_DSN` and the `OTEL_` settings
+   on the web app and on every service except replay.
 
-6. Create the Fly org deploy token, and save it in the vault field named in `infra/.env.example`.
-   Before you start the release, check that the GitHub `release` environment has the variable
+6. Before you start the release, check that the GitHub `release` environment has the variable
    `VITE_SENTRY_DSN` and the secrets `FLY_API_TOKEN`, `SENTRY_AUTH_TOKEN`, `DISCORD_WEBHOOK_URL`,
    `OP_SERVICE_ACCOUNT_TOKEN` and `RELEASE_SIGNING_KEY`.
 
