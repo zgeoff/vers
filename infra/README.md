@@ -2,10 +2,10 @@
 
 The vers-infra Pulumi program declares Cloudflare DNS for `versidle.com`, the Axiom observability
 backend (datasets, API tokens, monitors, notifiers, dashboards), the Neon project layer (project,
-branches, compute endpoints, roles), and the zgeoff/vers GitHub repo configuration (labels,
-rulesets, the production environment, Actions variables). Pulumi state is held in Cloudflare R2.
-Credentials resolve from 1Password at run time, so nothing sensitive lives on disk. Read this file
-before you change or deploy the program.
+branches, compute endpoints, the `mcp_ro` role), and the zgeoff/vers GitHub repo configuration
+(labels, rulesets, the production environment, Actions variables). Pulumi state is held in
+Cloudflare R2. Credentials resolve from 1Password at run time, so nothing sensitive lives on disk.
+Read this file before you change or deploy the program.
 
 - `index.ts` — the Cloudflare DNS records for `versidle.com`.
 - `axiom.ts` — the Axiom resource set.
