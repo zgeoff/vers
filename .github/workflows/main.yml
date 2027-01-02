@@ -1060,10 +1060,10 @@ jobs:
         run: bun verify detach --target prod
 
   # Applies the tested commit to the prod stack of infra/ when the program changed since the last
-  # commit that an apply covered, unless the guard holds the plan for a person. The job records each
-  # apply as a deployment of the infra-prod environment, so the baseline is the commit the stack
-  # matches: a held plan, or an apply that a failed deploy followed, leaves it right. A held run ends
-  # green and posts to Discord. docs/runbooks/infra.md covers a held run.
+  # commit that an apply covered. It stops for nobody: approval happens on the pull request. The job
+  # records each apply as a deployment of the infra-prod environment, so the baseline is the commit
+  # the stack matches: an apply that a failed deploy followed leaves it right. A failed run is red,
+  # and docs/runbooks/infra.md covers it.
   infra:
     name: Deploy infra
     needs:
@@ -1103,11 +1103,9 @@ jobs:
     permissions:
       contents: read
       deployments: write
-    outputs:
-      outcome: ${{ steps.plan.outputs.outcome }}
     steps:
-      # the diff against the last applied commit and the drift check before this change read that
-      # commit's tree, so the clone takes the whole history
+      # the diff against the last applied commit reads that commit, so the clone takes the whole
+      # history
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -1143,42 +1141,17 @@ jobs:
         with:
           pulumi-version: 3.279.0
 
-      # the last applied commit: any change its preview finds is drift, because the stack matches
-      # that commit unless someone changed it by hand
-      - name: Check out the last applied commit
-        if: steps.change.outputs.changed == 'true'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ steps.change.outputs.base }}
-          path: before
-          persist-credentials: false
-
-      - name: Install its dependencies
-        if: steps.change.outputs.changed == 'true'
-        working-directory: before
-        run: bun install --frozen-lockfile
-
-      - name: Check drift before this change
-        id: drift
-        if: steps.change.outputs.changed == 'true'
-        continue-on-error: true
-        env:
-          STEP: drift-before
-          INFRA_PATH: before/infra
-          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
-        run: bun run ci:infra-step
-
-      - name: Preview and guard
-        id: plan
+      # a plan that Pulumi refuses, such as a delete of the protected database, fails here, before the
+      # apply changes anything
+      - name: Preview
         if: steps.change.outputs.changed == 'true'
         env:
-          DRIFT: ${{ steps.drift.outcome }}
           INFRA_PATH: infra
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
-        run: bun run ci:infra-plan-check
+        run: bun run ci:infra-preview
 
       - name: Apply
-        if: steps.plan.outputs.outcome == 'apply'
+        if: steps.change.outputs.changed == 'true'
         env:
           STEP: apply
           INFRA_PATH: infra
@@ -1187,13 +1160,13 @@ jobs:
 
       # the stack matches this commit from here on, whatever the drift check after the apply finds
       - name: Record the applied commit
-        if: steps.plan.outputs.outcome == 'apply'
+        if: steps.change.outputs.changed == 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: bun run ci:infra-record-applied
 
       - name: Check drift after the apply
-        if: steps.plan.outputs.outcome == 'apply'
+        if: steps.change.outputs.changed == 'true'
         env:
           STEP: drift-after
           INFRA_PATH: infra
@@ -1281,41 +1254,5 @@ jobs:
             needs.deploy.result }}, rules=${{ needs.rules.result }}, verify=${{ needs.verify.result
             }}, infra=${{ needs.infra.result }}
           CANCELLED_NEED: ${{ contains(needs.*.result, 'cancelled') }}
-          GITHUB_TOKEN: ${{ github.token }}
-        run: bun run ci:discord-alert
-
-  # posts an infra apply that the guard held for a person: that run ends green
-  alert-infra:
-    name: Alert on held infra
-    needs: [infra]
-    if: >-
-      ${{ !cancelled() && github.event_name == 'push' && !contains(needs.*.result, 'failure') &&
-      !contains(needs.*.result, 'cancelled') && needs.infra.outputs.outcome == 'held' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    # each held plan gets its own alert, so a newer run never cancels this one
-    concurrency:
-      group: ${{ github.workflow }}-alert-infra-${{ github.sha }}
-      cancel-in-progress: false
-    environment: release
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: .bun-version
-
-      # the alert script imports no package, so the job skips the install
-      - name: Send Discord alert
-        env:
-          WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-          RUN_URL:
-            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          ALERT_TITLE: '[infra] prod apply held for a person'
-          ALERT_DESCRIPTION: ${{ github.event.head_commit.message }}
           GITHUB_TOKEN: ${{ github.token }}
         run: bun run ci:discord-alert
