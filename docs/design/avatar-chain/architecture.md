@@ -85,7 +85,7 @@ libs/       device-contract  game-contract  ledger-contract  replay-contract
             design-system  panda-preset  styled-system
             caller  canonical-json  product-events  report  trace
 testing/    core-simulator  foundation  ledger-checks  rules-file  sqlite-test
-            shop-suite  quests-suite  crafting-suite  trading-suite
+            shop-suite  quests-suite  crafting-suite  trading-suite  guild-suite
             device-suite  device-browser-test  contract-snapshot  test-signer
             test-accounts  mock-services  client-test-utils  test-utils
 infra/  scripts/  docs/  patches/
