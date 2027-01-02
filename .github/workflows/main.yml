@@ -380,7 +380,7 @@ jobs:
 
       - name: List the removals
         id: list
-        run: echo "removals=$(bun run --silent ci:list-removals)" >> "$GITHUB_OUTPUT"
+        run: bun run ci:list-removals
 
   # Removes each feature and each effect from a copy of the repo of its own, and runs every test that
   # is left, with the journeys in Chromium and in the app's window. It installs Litestream by itself.

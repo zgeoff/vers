@@ -9,9 +9,10 @@ interface Step {
 
 const recording = 'modules/rules/chains/results.json';
 
-// What plays the whole game on a screen. The window's tests update an older app, so the app that
-// they get is not the first build.
+// What plays the whole game on a screen, after the guards, which take minutes too. The window's tests
+// update an older app, so the app that they get is not the first build.
 const journeys: Array<Step> = [
+  { command: ['run', '--cwd', 'testing/core-simulator', 'guards'] },
   { command: ['run', '--cwd', 'apps/workshop-web', 'test:page'] },
   { command: ['run', 'build:desktop', '2'] },
   { command: ['run', '--cwd', 'testing/device-suite', 'test:host'] },
@@ -50,7 +51,6 @@ export async function runCopyChecks(
     { command: ['run', 'litestream:install'] },
     { command: ['run', 'test', `--concurrency=${tasks}`] },
     { command: ['run', '--cwd', 'testing/core-simulator', 'test:slow'] },
-    { command: ['run', '--cwd', 'testing/core-simulator', 'guards'] },
     { command: ['testing/foundation/src/bin/pay-fight.ts'] },
     ...(hasJourneys ? journeys : []),
   ];

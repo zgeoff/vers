@@ -1,7 +1,11 @@
+import { appendFileSync } from 'node:fs';
+import { requireEnvVar } from '../utils/require-env-var';
+import { buildRemovalRuns } from '../walls/build-removal-runs';
 import { readToyFolders } from '../walls/read-toy-folders';
 
-// Prints, as JSON, what `bun run walls` is asked for in each job of the nightly removal: to take out
-// each feature and effect, and to add a kind of fight.
-const removals = readToyFolders('.').map((folder) => `--delete ${folder} --journeys`);
+const runs = JSON.stringify(buildRemovalRuns(readToyFolders('.')));
 
-console.log(JSON.stringify([...removals, '--add-kind']));
+appendFileSync(
+  requireEnvVar('GITHUB_OUTPUT', 'the removals go in the step outputs'),
+  `removals=${runs}\n`,
+);
