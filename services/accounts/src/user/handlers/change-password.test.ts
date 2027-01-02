@@ -4,6 +4,7 @@ import { createSession } from '../../session/handlers/create-session';
 import { readSessions } from '../../session/handlers/read-sessions';
 import { seedSession } from '../../session/test-utils/seed-session';
 import { createTestAccounts } from '../../test-utils/create-test-accounts';
+import { readStoredSession } from '../../test-utils/read-stored-session';
 import { readStoredUser } from '../../test-utils/read-stored-user';
 import { seedRemovedUser } from '../../test-utils/seed-removed-user';
 import { seedUser } from '../../test-utils/seed-user';
@@ -60,6 +61,21 @@ test("it signs out the player's other devices and keeps the one that changed the
 
   expect(sessions.map((session) => session.id)).toStrictEqual(['this-device']);
   expect(otherPlayerSessions.map((session) => session.id)).toStrictEqual(['another-player']);
+});
+
+test('it signs out the desktop app', async () => {
+  await using ctx = await setupTest();
+
+  const viewer = await seedViewer(ctx, { sessionID: 'this-device' });
+
+  seedSession(ctx, { id: 'this-device', userID: viewer.user.id, verified: true });
+  seedSession(ctx, { id: 'app', kind: 'app', userID: viewer.user.id, verified: true });
+
+  const client = ctx.createClient(viewer.player).user;
+
+  await client.changePassword({ password: 'newpassword123', passwordVersion: 0 });
+
+  expect(readStoredSession(ctx.file, 'app')).toBeUndefined();
 });
 
 test('it signs out a device that signs in while the new password is being hashed', async () => {

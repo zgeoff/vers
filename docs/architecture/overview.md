@@ -30,8 +30,8 @@ flowchart LR
 Each service checks the caller's token on every call, the private network included
 ([the callers' token](../design/avatar-chain/service-calls.md#checking-the-caller)). Only `/health`
 needs no token: it tells Fly's check the service's name, its release and when it started. A user has
-at most one verified session at a time, so completing a sign-in ends every other session on the
-account ([auth](./services/auth.md)).
+at most one verified session in a browser and one in the desktop app, so completing a sign-in ends
+every other session of its kind ([auth](./services/auth.md)).
 
 ## Topology
 

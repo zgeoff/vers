@@ -207,6 +207,36 @@ test('it refuses the code once the password is reset', async () => {
   expect(answer).toStrictEqual({ kind: 'refused' });
 });
 
+test('it refuses the code once the password is changed in the browser that made it', async () => {
+  const ctx = await setupTest();
+
+  const signIn = ctx.createClient({ accountID: ctx.user.id, sessionID: ctx.browser.id });
+
+  await signIn.user.changePassword({ password: 'a-new-password-123', passwordVersion: 0 });
+
+  const answer = await ctx.web.swapAppCode(ctx.swap);
+
+  expect(answer).toStrictEqual({ kind: 'refused' });
+});
+
+test("it refuses a code that the app's own session made", async () => {
+  const ctx = await setupTest();
+
+  seedSession(ctx, { kind: 'app', refreshToken: 'app', userID: ctx.user.id, verified: true });
+
+  const created = await ctx.web.createAppCode({
+    refreshToken: 'app',
+    redirectAddress: ctx.swap.redirectAddress,
+    challenge: buildCodeHash(ctx.swap.verifier),
+  });
+
+  invariant(created.kind === 'code', 'the app is signed in');
+
+  const answer = await ctx.web.swapAppCode({ ...ctx.swap, code: created.code });
+
+  expect(answer).toStrictEqual({ kind: 'refused' });
+});
+
 test('it counts one desktop sign-in for a swap that the app repeats', async () => {
   const ctx = await setupTest();
 

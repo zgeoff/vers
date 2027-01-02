@@ -5,6 +5,7 @@ import { createSession } from '../../session/handlers/create-session';
 import { readSessions } from '../../session/handlers/read-sessions';
 import { seedSession } from '../../session/test-utils/seed-session';
 import { createTestAccounts } from '../../test-utils/create-test-accounts';
+import { readStoredSession } from '../../test-utils/read-stored-session';
 import { readStoredUser } from '../../test-utils/read-stored-user';
 import { seedUser } from '../../test-utils/seed-user';
 import { resetPassword } from './reset-password';
@@ -57,6 +58,23 @@ test("it deletes all of the user's sessions when the password is reset", async (
   });
 
   expect(sessions).toBeEmpty();
+});
+
+test('it signs out the desktop app', async () => {
+  await using ctx = await setupTest();
+
+  const created = await seedUser(ctx, { resetToken: 'plaintext-token' });
+
+  const app = seedSession(ctx, { kind: 'app', userID: created.user.id, verified: true });
+  const client = ctx.createClient().user;
+
+  await client.resetPassword({
+    id: created.user.id,
+    password: 'newpassword123',
+    resetToken: 'plaintext-token',
+  });
+
+  expect(readStoredSession(ctx.file, app.id)).toBeUndefined();
 });
 
 test('it leaves no session from a sign-in that checked the old password just before the reset', async () => {

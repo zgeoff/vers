@@ -101,5 +101,10 @@ test('it gives a signed-in page its token and its yes, then hands the sign-in to
     return answer;
   });
 
-  expect(after).toMatchObject({ kind: 'token' });
+  expect(after).toStrictEqual({
+    kind: 'token',
+    token: expect.any(String),
+    accountID: expect.any(String),
+    expiresAtMs: expect.any(Number),
+  });
 });

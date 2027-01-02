@@ -165,6 +165,8 @@ async function answerEndAppSession(
   config: AccountCallsConfig,
 ): Promise<Response> {
   if (request.headers.has('cookie')) {
+    recordRefusedOrigin();
+
     return buildAnswer(403);
   }
 

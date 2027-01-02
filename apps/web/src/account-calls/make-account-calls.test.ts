@@ -198,14 +198,18 @@ test("it ends the session in the app's header, with no origin", async () => {
   });
 });
 
-test("it refuses to end the app's session for a page", async () => {
+test("it refuses to end the app's session for a page, and counts it", async () => {
   const ctx = await setupTest();
+
+  const inMemoryMetrics = createInMemoryMetrics();
 
   const response = await ctx.send('/api/accounts/endAppSession', {
     headers: { ...ctx.page, authorization: 'Bearer app-token' },
   });
 
-  expect(response.status).toBe(403);
+  const refused = await inMemoryMetrics.readCounterValue('vers.web.refused_origins');
+
+  expect([response.status, refused]).toStrictEqual([403, 1]);
 });
 
 test("it answers 400 to an end of the app's session that names none", async () => {

@@ -207,7 +207,7 @@ signer.endSession(ada.sessionID); // readSession now answers ended
 
 - An account has at most one session in a browser and one in the app. A new one replaces only the
   older one of its own kind, in the transaction that creates it.
-- A session's end is fixed when it starts, and play never renews it.
+- A session's end is fixed when it starts, and play never renews it. The app's session lasts 7 days.
 - The device asks for a play token a minute before the last one runs out, or after a 401. It asks
   for an account token right before the call that needs it. It keeps both in memory alone.
 - With no connection, play and saving go on, and sending waits.

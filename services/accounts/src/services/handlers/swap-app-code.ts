@@ -53,6 +53,7 @@ function writeSwap(file: SQLiteFile, input: SwapInput, nowMs: number): SwapOutco
         .selectFrom('accounts_sessions')
         .select(['id', 'ip_address', 'user_id'])
         .where('id', '=', code.session_id)
+        .where('kind', '=', 'browser')
         .where('verified', '=', 1)
         .where('expires_at_ms', '>', nowMs),
     );
