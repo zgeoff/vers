@@ -29,6 +29,8 @@ test('it has more wolves in each stage of the starting run than any before it ca
   const ctx = setupTest();
   const [run] = ctx.content.activities;
 
+  invariant(run);
+
   const sizes = run.stages.flatMap((stage) =>
     stage.kind === 'waves'
       ? [stage.waveCountMin * stage.waveSizeMin, stage.waveCountMax * stage.waveSizeMax]
