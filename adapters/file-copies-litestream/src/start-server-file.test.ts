@@ -182,7 +182,7 @@ test('it tells when the file last matched its copy', async () => {
 
   await ctx.waitForCopy();
 
-  const syncedAtMs = await readSyncedAt(ctx.file);
+  const syncedAtMs = await readSyncedAt({ path: ctx.file.path });
 
   expect(syncedAtMs).toBeWithin(writtenAtMs, Date.now() + 1);
 });

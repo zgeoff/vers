@@ -1,10 +1,12 @@
 import { metrics } from '@opentelemetry/api';
 import type { ObservableResult } from '@opentelemetry/api';
+import { toSettledResult } from '@zgeoff/std';
 import type { ServerFile } from '../types';
 import { readSyncedAt } from './read-synced-at';
 
-export function startCopyMetrics(file: ServerFile): () => void {
-  const startedAtMs = file.clock.now();
+export function startCopyMetrics(file: Pick<ServerFile, 'clock' | 'path' | 'shape'>): () => void {
+  // the start stands in until the first copy
+  let copiedAtMs = file.clock.now();
 
   const age = metrics
     .getMeter('@vers/file-copies-litestream')
@@ -14,13 +16,15 @@ export function startCopyMetrics(file: ServerFile): () => void {
     });
 
   const observe = async (result: ObservableResult) => {
-    try {
-      const syncedAtMs = await readSyncedAt(file);
+    const read = await toSettledResult(readSyncedAt(file));
 
-      result.observe(file.clock.now() - (syncedAtMs ?? startedAtMs), { file: file.shape.name });
-    } catch (error) {
-      console.error('copy age', error);
+    if (read.status === 'rejected') {
+      console.error('copy age', read.reason);
+    } else {
+      copiedAtMs = read.value ?? copiedAtMs;
     }
+
+    result.observe(file.clock.now() - copiedAtMs, { file: file.shape.name });
   };
 
   age.addCallback(observe);
