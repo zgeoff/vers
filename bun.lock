@@ -922,6 +922,21 @@
         "typescript": "catalog:",
       },
     },
+    "libs/trading-contract": {
+      "name": "@vers/trading-contract",
+      "dependencies": {
+        "@orpc/contract": "catalog:",
+        "@vers/ledger-contract": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@vers/contract-snapshot": "workspace:*",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "libs/workshop-contract": {
       "name": "@vers/workshop-contract",
       "dependencies": {
@@ -1049,6 +1064,7 @@
         "@vers/quests-contract": "workspace:*",
         "@vers/shop-contract": "workspace:*",
         "@vers/styled-system": "workspace:*",
+        "@vers/trading-contract": "workspace:*",
         "@vers/worldmap": "workspace:*",
         "@zgeoff/std": "catalog:",
         "camera-controls": "catalog:",
@@ -1271,6 +1287,23 @@
         "typescript": "catalog:",
       },
     },
+    "modules/trading": {
+      "name": "@vers/trading",
+      "dependencies": {
+        "@vers/feature": "workspace:*",
+        "@vers/ledger-contract": "workspace:*",
+        "@vers/trading-contract": "workspace:*",
+        "ts-pattern": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@vers/caller": "workspace:*",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "modules/workshop": {
       "name": "@vers/workshop",
       "dependencies": {
@@ -1403,6 +1436,7 @@
         "@vers/sqlite-bun": "workspace:*",
         "@vers/stats": "workspace:*",
         "@vers/telemetry-otel": "workspace:*",
+        "@vers/trading": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -1830,6 +1864,17 @@
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
         "@zgeoff/bun-test-extended": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "testing/trading-suite": {
+      "name": "@vers/trading-suite",
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@vers/core-simulator": "workspace:*",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -3238,6 +3283,12 @@
     "@vers/test-utils": ["@vers/test-utils@workspace:testing/test-utils"],
 
     "@vers/trace": ["@vers/trace@workspace:libs/trace"],
+
+    "@vers/trading": ["@vers/trading@workspace:modules/trading"],
+
+    "@vers/trading-contract": ["@vers/trading-contract@workspace:libs/trading-contract"],
+
+    "@vers/trading-suite": ["@vers/trading-suite@workspace:testing/trading-suite"],
 
     "@vers/umami": ["@vers/umami@workspace:apps/umami"],
 

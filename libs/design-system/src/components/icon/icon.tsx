@@ -6,6 +6,7 @@ import {
   GiConvergenceTarget,
   GiCrossedSwords,
   GiCutDiamond,
+  GiGavel,
   GiGriffinShield,
   GiOpenBook,
   GiPolarStar,
@@ -23,6 +24,7 @@ export const Icon = {
 
   Account: GiCog,
   Arena: GiCrossedSwords,
+  Auction: GiGavel,
   Avatar: GiCharacter,
   Encounter: GiConvergenceTarget,
   Explore: GiPolarStar,

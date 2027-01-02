@@ -21,7 +21,8 @@
     "@vers/sqlite": "workspace:*",
     "@vers/sqlite-bun": "workspace:*",
     "@vers/stats": "workspace:*",
-    "@vers/telemetry-otel": "workspace:*"
+    "@vers/telemetry-otel": "workspace:*",
+    "@vers/trading": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "catalog:",

@@ -71,7 +71,9 @@ export async function startBrowserPage(): Promise<BrowserPage> {
     contexts.push(context);
 
     if (options.isSignedIn !== false) {
-      await context.addCookies([{ name: 'account', value: 'simulator', url: world.url.href }]);
+      const accountID = options.accountID ?? 'simulator';
+
+      await context.addCookies([{ name: 'account', value: accountID, url: world.url.href }]);
     }
 
     if (options.canPlayOffline === true) {

@@ -7,6 +7,9 @@ export type EditScript = (script: string) => string;
 export interface DeviceOptions {
   readonly isSignedIn?: boolean;
 
+  // whose device it is, when a test has more than one player
+  readonly accountID?: string;
+
   // it can hold the files of an offline game, and draws no 3D map, which a test host does slowly
   readonly canPlayOffline?: boolean;
 }
