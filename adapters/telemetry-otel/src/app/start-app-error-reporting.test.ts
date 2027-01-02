@@ -37,6 +37,38 @@ function setupTest() {
   return { dsn: `http://key@127.0.0.1:${backend.port}/1`, sent };
 }
 
+test.each([
+  { engine: 'WebKit', stack: 'openSave@tauri://localhost/assets/index.js:3:1045' },
+  {
+    engine: 'Chromium',
+    stack: 'Error: It broke\n    at openSave (tauri://localhost/assets/index.js:3:1045)',
+  },
+])('it sends where a fault of a page in $engine happened', async (row) => {
+  const ctx = setupTest();
+
+  startAppErrorReporting(ctx.dsn, {
+    environment: 'desktop',
+    release: 'desktop-12',
+    homeFolder: '/home/sage',
+  });
+
+  const fault = new Error('It broke');
+
+  fault.stack = row.stack;
+
+  reportUnexpectedError(fault);
+
+  await flushErrorReports();
+
+  const event: unknown = JSON.parse(ctx.sent[0]?.trimEnd().split('\n').at(-1) ?? 'null');
+
+  expect(event).toMatchObject({
+    exception: {
+      values: [{ stacktrace: { frames: [{ function: 'openSave', lineno: 3, colno: 1045 }] } }],
+    },
+  });
+});
+
 test('it sends a fault and its cause, with no name of the computer or of the home folder', async () => {
   const ctx = setupTest();
 

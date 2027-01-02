@@ -195,8 +195,15 @@ test('it says and reports that a damaged save cannot open, and plays once it is 
   await opened.close();
   await ctx.processes.waitUntilClosed();
 
-  expect(ctx.reports).toHaveLength(1);
-  expect(ctx.reports[0]).toContain('file is not a database');
+  expect(ctx.reports[0]).not.toHaveProperty('server_name');
+
+  expect(ctx.reports).toMatchObject([
+    {
+      environment: 'desktop',
+      release: `desktop-${unpacked.build}`,
+      exception: { values: [{ type: 'SQLiteError', value: 'file is not a database' }] },
+    },
+  ]);
 });
 
 test('it updates in the middle of a fight, and the newer build fights on', async () => {

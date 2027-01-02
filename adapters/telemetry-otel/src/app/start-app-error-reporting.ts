@@ -1,3 +1,4 @@
+import { defaultStackParser as readBrowserStack } from '@sentry/browser';
 import * as Sentry from '@sentry/bun';
 import { sentryHandle } from '../sentry-handle';
 
@@ -21,6 +22,14 @@ export function startAppErrorReporting(
     release: options.release,
     includeServerName: false,
     attachStacktrace: false,
+
+    // a fault of the window's page on Linux comes with the stack of WebKit, which the SDK for Bun
+    // reads none of. It starts at the first line, where the other kind has the message.
+    stackParser: (stack, skipFirstLines) => {
+      const frames = Sentry.defaultStackParser(stack, skipFirstLines);
+
+      return frames.length > 0 ? frames : readBrowserStack(stack);
+    },
 
     // the error backend discards client reports
     sendClientReports: false,

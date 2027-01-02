@@ -1,6 +1,6 @@
 // Takes the faults that the app reports, in place of the error tracker.
 export function startReportSite() {
-  const reports: Array<string> = [];
+  const reports: Array<unknown> = [];
 
   const server = Bun.serve({
     hostname: '127.0.0.1',
@@ -12,7 +12,10 @@ export function startReportSite() {
       const isPacked = request.headers.get('content-encoding') === 'gzip';
       const bytes = isPacked ? Bun.gunzipSync(body) : body;
 
-      reports.push(new TextDecoder().decode(bytes));
+      // the last line of a report holds the fault
+      const lines = new TextDecoder().decode(bytes).trimEnd().split('\n');
+
+      reports.push(JSON.parse(lines.at(-1) ?? 'null'));
 
       return Response.json({});
     },
