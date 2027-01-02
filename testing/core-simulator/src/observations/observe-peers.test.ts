@@ -45,6 +45,33 @@ test('it gives no reply to a call that the clock jumped past while its service s
   expect(reply.status).toBe(503);
 });
 
+test('it gives no reply to a call that the clock jumps past just before the service checks it', async () => {
+  const ctx = await setupTest();
+
+  const peers = observePeers({}, ctx.clock.now);
+
+  const receive = peers.receive('game', () => {
+    ctx.clock.jump(60_000);
+
+    return Promise.resolve(new Response(null, { status: 401 }));
+  });
+
+  const token = await signServiceToken({
+    from: 'features',
+    to: 'game',
+    privateKey: ctx.keys.privateKey,
+    nowMs: ctx.clock.now(),
+  });
+
+  const reply = await receive(
+    new Request('http://localhost/services/readReports', {
+      headers: { authorization: `Bearer ${token}` },
+    }),
+  );
+
+  expect(reply.status).toBe(503);
+});
+
 test('it passes on the refusal of a service that signed for another one', async () => {
   const ctx = await setupTest();
 
