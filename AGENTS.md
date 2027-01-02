@@ -157,8 +157,9 @@ Repo scripts:
 ## Error handling
 
 - Throw a fault, and let it reach the error backend by itself: a service's `runService`, the web
-  app's server and the game's page each report what nothing caught. The replay service sends nothing
-  there, and writes its faults to its log. Add no try/catch for logging or reporting.
+  app's server, the game's page and the desktop app's program each report what nothing caught. The
+  replay service sends nothing there, and writes its faults to its log. Add no try/catch for logging
+  or reporting.
 - Call the Sentry SDK in `adapters/telemetry-otel` alone. LogTape is a log sink only, so never wire
   a log transport to the error backend.
 - In `libs/accounts-contract`, build every `.errors({…})` map with `defineErrors` from

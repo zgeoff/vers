@@ -10,6 +10,7 @@ import { freezeWebView } from './freeze-web-view';
 import { openForTheFirstTime } from './open-for-the-first-time';
 import { openWindow } from './open-window';
 import { startReleaseSite } from './start-release-site';
+import { startReportSite } from './start-report-site';
 import { unpackApp } from './unpack-app';
 import { writeRestedSave } from './write-rested-save';
 
@@ -27,8 +28,10 @@ function setupTest() {
   const save = join(folder, 'save');
   const processes = createAppProcesses(folder);
   const site = startReleaseSite(unpacked.archive, unpacked.build);
+  const tracker = startReportSite();
 
   registerTestCleanup(() => site.stop());
+  registerTestCleanup(() => tracker.stop());
 
   // An app that a failed test leaves open takes the next test's start for a second one. Windows lets
   // go of a program's files a moment after it has ended.
@@ -52,6 +55,7 @@ function setupTest() {
     ...process.env,
     VERS_SAVE_FOLDER: save,
     VERS_RELEASES_URL: site.url,
+    VERS_SENTRY_DSN: tracker.dsn,
 
     // the web view's own files, on Linux
     XDG_DATA_HOME: join(folder, 'data'),
@@ -68,6 +72,7 @@ function setupTest() {
   return {
     processes,
     open,
+    reports: tracker.reports,
     newerApp: join(save, 'builds', String(unpacked.build), 'vers', unpacked.window),
     writePicture: (window: Awaited<ReturnType<typeof open>>, name: string) =>
       window.writePicture(join(pictures, `${process.platform}-${name}.png`)),
@@ -174,7 +179,7 @@ test('it keeps the skill that the player chose through the death of its program'
   expect(kept).toBe(chosen);
 });
 
-test('it says that a damaged save cannot open, and plays after a reload once it is mended', async () => {
+test('it says and reports that a damaged save cannot open, and plays once it is mended', async () => {
   const ctx = setupTest();
   const mend = ctx.damageSave();
 
@@ -189,6 +194,9 @@ test('it says that a damaged save cannot open, and plays after a reload once it 
   await opened.waitForText(/Sign in to play/u);
   await opened.close();
   await ctx.processes.waitUntilClosed();
+
+  expect(ctx.reports).toHaveLength(1);
+  expect(ctx.reports[0]).toContain('file is not a database');
 });
 
 test('it updates in the middle of a fight, and the newer build fights on', async () => {

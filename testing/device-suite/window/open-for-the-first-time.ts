@@ -15,8 +15,9 @@ export async function openForTheFirstTime(folder: string, window: string): Promi
       VERS_SAVE_FOLDER: save,
       XDG_DATA_HOME: save,
 
-      // nothing answers there, and it looks for no update
+      // nothing answers there, and it looks for no update and reports no fault
       VERS_RELEASES_URL: 'http://127.0.0.1:1',
+      VERS_SENTRY_DSN: 'http://key@127.0.0.1:1/1',
     },
   });
 
