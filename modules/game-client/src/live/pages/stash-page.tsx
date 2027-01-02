@@ -38,8 +38,9 @@ function Stash(props: Readonly<StashProps>) {
   const goods = read.goods;
 
   // a count of zero would name what the player has never met
-  const held = props.content.titles.filter((title) =>
-    goods?.account.counts.some((count) => count.name === title.name && count.amount > 0),
+  const held = props.content.titles.filter(
+    (title) =>
+      goods?.account.counts.some((count) => count.name === title.name && count.amount > 0) === true,
   );
 
   const items = collectOwnedItems({
