@@ -56,7 +56,8 @@ export function LocalSavePanel(props: LocalSavePanelProps) {
     <>
       <Text>
         Your avatars live on this device alone. Download them to keep a copy, or to play them on
-        another device. A fight that is still going on isn’t in the file.
+        another device. A fight that is still going on isn’t in the file. An update of the game can
+        wipe a save, the downloaded one too.
       </Text>
       {storage !== undefined && storage !== 'kept' && (
         <Text role="note">

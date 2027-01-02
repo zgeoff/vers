@@ -50,18 +50,15 @@ const features = await startLocalFeatures({ files, link, game: gameCalls, clock 
 ### The save
 
 ```ts
-// modules/local-game. device-browser and device-desktop each fill it, with folders in the browser's
-// own storage or on the disk
+// modules/local-game. Each app fills it, with folders in the browser's own storage or on the disk
 interface SaveFolders {
-  // the save that plays now. Only one game holds it at a time
-  readonly openCurrent: () => Promise<SaveFolder>;
   readonly createEmpty: () => Promise<SaveFolder>; // a folder that was never used
-  readonly makeCurrent: (folder: SaveFolder) => Promise<void>; // one atomic write. The rest is then removed
+  readonly makeCurrent: (folder: SaveFolder) => Promise<void>; // one atomic write
 }
 
 // a downloaded save, compressed with gzip: this as one line of JSON, a line feed, then each file's bytes
 interface SaveHeader {
-  readonly v: 1;
+  readonly version: 1;
   readonly files: ReadonlyArray<{
     readonly name: 'features.db' | 'game.db' | 'save.db';
     readonly length: number;
@@ -76,14 +73,18 @@ interface SaveHeader {
 | `features.db` | Each feature's rows                                                        |
 | `save.db`     | One row that never changes: the save's account ID and its 32 random bytes  |
 
+Only one game holds a save at a time. In the browser, each save has a name of its own, which its
+folder, its device store and its session all share, and one IndexedDB write names the save that
+plays. The next start opens that one and removes the others.
+
 The device's own store goes with the save. In the desktop app it is `play.db`, in the same folder.
-The two files commit separately. When the device is ahead, it sends its links again, and the game
-skips those it holds. When the game is ahead, the device goes on from what the game holds.
+The store and `game.db` commit separately. When the device is ahead, it sends its links again, and
+the game skips those it holds. When the game is ahead, the device goes on from what the game holds.
 
 ### Download and load
 
 ```ts
-// one more item in the feature list that the client gets, so no other screen knows of it
+// the Game tab of the settings offers both, to a completely offline player alone
 await localSave.download(); // → { kind: 'ready', file } | { kind: 'refused' }
 await localSave.load(chosenFile); // → { kind: 'loaded' }, then the page reloads
 //   | { kind: 'refused', why: 'cannot-open' | 'damaged' | 'newer' | 'no-room' | 'not-a-save' }
@@ -128,8 +129,9 @@ await localSave.load(chosenFile); // → { kind: 'loaded' }, then the page reloa
 4. Make the folder the current one, with a fresh device store, and reload. The device signs in to
    the local game with a new device ID. Every avatar is idle until a tap.
 
-- In step 4, save the new device ID and its sign-in number before calling `takeDevice`. Otherwise a
-  lost reply and a restart lock the player out of the save.
+- After step 4, the device saves its new ID before it calls `takeDevice`. When the reply is lost and
+  the page closes, the next start asks for a higher sign-in number and takes the save with the same
+  ID.
 - Until step 4, the current save is untouched, so a crash or a refusal loses nothing. After it, the
   replaced save is gone. Offer Download before Load.
 - A save with an older play format [is wiped](./switch.md#wiping-saved-avatars), as any other is.

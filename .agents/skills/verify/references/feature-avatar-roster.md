@@ -16,6 +16,8 @@ offline avatar needs no account, and stays in the browser that made it.
   this browser. A click on a card of the other kind loads the page again as that avatar.
 - Completely offline: with nobody signed in, `/play` offers "Play completely offline" beside "Sign
   in". The browser pays each fight itself, and the menu leaves out the pages that need a server.
+- Download and load: the Game tab of `/play/settings` downloads the completely offline save as
+  `vers-<date>.save`, and loads one in place of this browser's. An account's settings show neither.
 - Second tab: while one tab plays completely offline, another says "Your offline game is open in
   another tab", and opens the game once the first tab closes.
 - Rename: `Rename` under a card opens a dialog with the field "New name". "Save name" changes the
@@ -75,6 +77,8 @@ bun verify action query-file --service game --query "select name, way, level, xp
 
 - `query-file` never finds a completely offline avatar, because no server has it. Read its XP and
   its goods on the avatar and stash screens.
+- `bun verify` can't choose a file. To check a load, run `journey-save-file.test.ts` in
+  [`testing/device-suite/e2e/`](../../../../testing/device-suite/e2e/).
 - The roster's card for the active avatar has `Active` at the end of its button name.
 - The avatar screen counts XP from fights that the game hasn't paid yet. The `xp` column holds only
   what the game has paid. See [fight](feature-fight.md).
