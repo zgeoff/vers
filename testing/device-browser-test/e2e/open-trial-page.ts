@@ -1,5 +1,5 @@
 import type { BrowserContext, Page } from '@playwright/test';
-import { errors } from '@playwright/test';
+import { errors, test } from '@playwright/test';
 
 interface TrialPageOptions {
   readonly prepare?: (page: Page) => Promise<void>;
@@ -28,7 +28,14 @@ export async function openTrialPage(
     } catch (error) {
       await page.close();
 
-      if (!(error instanceof errors.TimeoutError) || attempt === ATTEMPTS) {
+      if (!(error instanceof errors.TimeoutError)) {
+        throw error;
+      }
+
+      // A stalled wait would eat the time of the test's later pages, so give it back
+      test.info().setTimeout(test.info().timeout + NAVIGATION_TIMEOUT_MS);
+
+      if (attempt === ATTEMPTS) {
         throw error;
       }
     }

@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { openTrialPage } from './open-trial-page';
 import { test } from './test';
@@ -5,6 +6,28 @@ import { test } from './test';
 test.use({ baseURL: 'http://127.0.0.1:23168' });
 
 test('it opens the trial on a new page when a navigation never answers', async ({ context }) => {
+  let stalled: Page | undefined;
+
+  await context.route('**/trial.html', async (route) => {
+    if (stalled === undefined) {
+      stalled = route.request().frame().page();
+
+      return;
+    }
+
+    await route.continue();
+  });
+
+  const page = await openTrialPage(context, '/trial.html');
+
+  await expect(page.getByRole('status')).toHaveText('Ready');
+
+  expect(stalled).toBeDefined();
+  expect(page).not.toBe(stalled);
+});
+
+test('it gives a stalled navigation its time back', async ({ context }) => {
+  const before = test.info().timeout;
   let requests = 0;
 
   await context.route('**/trial.html', async (route) => {
@@ -15,9 +38,7 @@ test('it opens the trial on a new page when a navigation never answers', async (
     }
   });
 
-  const page = await openTrialPage(context, '/trial.html');
+  await openTrialPage(context, '/trial.html');
 
-  await expect(page.getByRole('status')).toHaveText('Ready');
-
-  expect(requests).toBe(2);
+  expect(test.info().timeout).toBeGreaterThan(before);
 });
