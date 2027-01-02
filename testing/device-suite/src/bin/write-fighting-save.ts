@@ -9,16 +9,16 @@ import { systemClock } from '@zgeoff/std';
 import { waitFor } from '@zgeoff/testing';
 import invariant from 'tiny-invariant';
 
-// Writes the files of a desktop app whose completely offline avatar went out to fight half an hour
-// ago. The app plays that time as it opens, and the avatar comes back with items. The save stays
-// locked until this process ends.
-const AWAY_MS = 30 * 60_000;
-const [folder] = process.argv.slice(2);
+// Writes the files of a desktop app whose completely offline avatar went out to fight some minutes
+// ago. The app plays that time as it opens. The save stays locked until this process ends.
+const [folder, minutes] = process.argv.slice(2);
 
-invariant(folder !== undefined, "Pass the folder of the app's files");
+invariant(folder !== undefined, "Pass the folder of the app's files, then the minutes");
+
+const awayMs = Number(minutes) * 60_000;
 
 const running = await startOfflinePlay({
-  clock: { ...systemClock, now: () => systemClock.now() - AWAY_MS },
+  clock: { ...systemClock, now: () => systemClock.now() - awayMs },
   folder: join(folder, 'offline'),
   importRules,
   openEngine: openBunEngine,

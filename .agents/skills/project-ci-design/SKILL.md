@@ -46,13 +46,14 @@ metadata:
   the owner to make each new package public once, in its settings. The `manifest` job fails until
   then.
 - Split the release into the jobs `manifest`, `preflight`, `full-stack-e2e`, `deploy` (one leg per
-  app), `rules`, `verify` and `infra`, all in `main.yml`. Each runs in `release` and waits for every
-  test job. One job cannot hold them, because the deploy fans out per app, and `rules` needs the
-  game and replay services' new versions running.
-- Give each release job a concurrency group of its own, and `queue: max` on `deploy`, `rules` and
-  `infra`, instead of the shared group. A cancelled flyctl rollout strands green machines, and Fly
-  then fails every later deploy with "found multiple image versions". With these settings, no run
-  cancels a rollout and no waiting run replaces another.
+  app), `rules`, `desktop-release`, `verify` and `infra`, all in `main.yml`. Each runs in `release`
+  and waits for every test job. One job cannot hold them, because the deploy fans out per app, and
+  `rules` needs the game and replay services' new versions running. `desktop-release` waits for
+  `deploy` and `rules`, because a new app calls the new services.
+- Give each release job a concurrency group of its own, and `queue: max` on `deploy`, `rules`,
+  `desktop-release` and `infra`, instead of the shared group. A cancelled flyctl rollout strands
+  green machines, and Fly then fails every later deploy with "found multiple image versions". With
+  these settings, no run cancels a rollout and no waiting run replaces another.
 - Run the `full-stack-e2e` gate among the release jobs, with no entry under `slow-tests`. It boots
   the services and the web app from the images that the `manifest` job pinned by digest, which exist
   on a push only. A failed gate stops every job that changes production.
@@ -81,9 +82,10 @@ metadata:
   Dockerfile a leg in the matrix of the `images` job.
 - Give each release job of `main.yml` `environment: release`, the push-only `if:` and every test job
   in its `needs`. Also list `full-stack-e2e` in the `needs` of each job that changes production,
-  which is `deploy`, `rules` and `infra`. For each release job in a job's `needs`, list that job's
-  own release `needs` too. GitHub skips the job behind a failed one, and the `if:` counts a skip as
-  a pass. `bun test` in `scripts` fails a release job that lacks the environment or one of these
-  needs, or that reads a repository secret that only tests read. chex checks the push-only `if:`.
+  which is `deploy`, `rules`, `desktop-release` and `infra`. For each release job in a job's
+  `needs`, list that job's own release `needs` too. GitHub skips the job behind a failed one, and
+  the `if:` counts a skip as a pass. `bun test` in `scripts` fails a release job that lacks the
+  environment or one of these needs, or that reads a repository secret that only tests read. chex
+  checks the push-only `if:`.
 - Run the unit tests with `bun run test --concurrency=4`, one Turbo task per vCPU of the 4-vCPU
   runner. Measure the step again before you change the count or the runner.

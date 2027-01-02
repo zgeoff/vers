@@ -8,6 +8,8 @@ here writes game data, so drive it on `local`, `live` or `prod`.
 
 - Landing page: the `Welcome to vers` heading, the `Log in` and `Sign up` links, and the sections
   about the game below them. The page raises no console error while it loads.
+- Play completely offline: the section of that name links to `/play`, and to the newest desktop
+  build for Windows and for Linux. Each download comes from the repo's GitHub releases.
 - Health endpoint: `/health` answers whether the server is up, and which commit it serves. A `local`
   run serves no commit.
 - Game calls: a call through `/api/game/` with no token reaches the game, which refuses it with

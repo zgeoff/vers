@@ -332,7 +332,8 @@ differently, and nothing else changes.
   - `accounts.db` has no event row for each change, because nothing would read one.
   - `service-http` fills no port. It's how a service listens, and only start files use it.
   - `device-browser` and `device-desktop` each fill several ports of one module.
-  - vers has no release tool, because it publishes nothing and each push to `main` deploys.
+  - vers has no release tool, because each green run of `main` deploys, and publishes the desktop
+    app under the run's number.
 - **Assumes one file can sustain the service's load.** The Fly trials measured individual write
   times.
 

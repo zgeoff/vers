@@ -33,7 +33,7 @@ export async function startAppPage(): Promise<PlayPage> {
 
   const devices: Array<AppDevice> = [];
   const faults: Array<string> = [];
-  let program = 'program';
+  let program = 'program.exe';
 
   const findDevice = (page: Page) => {
     const found = devices.find((device) => page.url().startsWith(device.window.url.href));
@@ -109,7 +109,7 @@ export async function startAppPage(): Promise<PlayPage> {
       return Promise.resolve();
     },
     dropEverything: () => {
-      program = 'generous-program';
+      program = 'generous-program.exe';
     },
 
     // it holds the whole game from the start

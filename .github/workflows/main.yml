@@ -219,11 +219,22 @@ jobs:
   desktop:
     needs: [pick-tests, checks, checks-web]
     if: ${{ fromJSON(needs.pick-tests.outputs.runs)['desktop'] }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: linux
+            runner: ubuntu-24.04
+          - system: windows
+            runner: windows-2025
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
     concurrency:
-      group: ${{ github.workflow }}-desktop-${{ github.sha }}
+      group: ${{ github.workflow }}-desktop-${{ matrix.system }}-${{ github.sha }}
       cancel-in-progress: false
+    defaults:
+      run:
+        shell: bash
     env:
       LEFTHOOK: 0
     steps:
@@ -238,30 +249,64 @@ jobs:
           bun-version-file: .bun-version
 
       - name: Install Dependencies
-        run: bun install --frozen-lockfile
+        # On Windows, Bun's shell can't parse the root prepare script.
+        run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Refresh package lists
+        if: ${{ matrix.system == 'linux' }}
         run: sudo apt-get update
 
       - name: Install the web view, its driver and a display
+        if: ${{ matrix.system == 'linux' }}
         run: >-
           sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev
           libayatana-appindicator3-dev webkit2gtk-driver xvfb dbus
 
-      - name: Build the app
-        run: bun run build:desktop
+      # each later run has a higher number, which the app compares with its own
+      - name: Build and pack the app
+        run: bun run build:desktop "$GITHUB_RUN_NUMBER"
 
       - run: bun run --cwd services/game codegen
 
       # the window finds a second start of the app through the session's bus
-      - name: Play in the window
+      - name: Play in the window on Linux
+        if: ${{ matrix.system == 'linux' }}
         run: xvfb-run -a dbus-run-session -- bun run --cwd testing/device-suite test:host
+
+      # The runner's programs run as an administrator, and then the web view reads its options from
+      # here alone. Git's bash would read each slash as a path.
+      - name: Let the tests reach the web view
+        if: ${{ matrix.system == 'windows' }}
+        shell: cmd
+        run: >-
+          reg add HKLM\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments /v
+          vers-desktop.exe /d --remote-debugging-port=4546 /f
+
+      - name: Play in the window on Windows
+        if: ${{ matrix.system == 'windows' }}
+        run: bun run --cwd testing/device-suite test:host
+
+      - name: Keep the pictures of the window
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-pictures-${{ matrix.system }}
+          include-hidden-files: true
+          path: testing/device-suite/.test-results/*.png
 
       - name: Install Chromium
         run: bun run verify:install-browser --with-deps
 
       - name: Play the browser's journeys in the app
         run: bun run --cwd testing/device-suite test:browser desktop
+
+      # the release publishes these files as they are
+      - name: Keep the packed app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-app-${{ matrix.system }}
+          path: apps/desktop/src-tauri/target/packed/vers-${{ matrix.system }}.*
+          compression-level: 0
 
   # the page over a whole running game, in the browser that it is written for
   workshop-page:
@@ -1059,6 +1104,80 @@ jobs:
         if: ${{ always() && join(fromJSON(needs.manifest.outputs.refs).stale) != '' }}
         run: bun verify detach --target prod
 
+  # Publishes the two apps that the desktop job packed and tested. An app that is open finds the newest
+  # release within an hour.
+  desktop-release:
+    name: Release the desktop app
+    needs:
+      [
+        pick-tests,
+        checks,
+        checks-web,
+        python,
+        e2e,
+        offline,
+        desktop,
+        simulator,
+        blast,
+        workshop-page,
+        removal,
+        images,
+        images-check,
+        manifest,
+        preflight,
+        full-stack-e2e,
+        deploy,
+        rules,
+      ]
+    # on a push only, after every test job passed or skipped for its files: a skipped job counts as
+    # passed, and a failed or cancelled one stops the release
+    if: >-
+      ${{ !cancelled() && github.event_name == 'push' && !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled') }}
+    runs-on: ubuntu-latest
+    environment: release
+    timeout-minutes: 10
+    # one at a time, in arrival order, so the last one to finish is the newest
+    concurrency:
+      group: ${{ github.workflow }}-desktop-release
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+
+          # this job's token can write, and a pinned version needs none
+          token: ''
+
+      - name: Fetch the packed apps
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: desktop-app-*
+          path: desktop-release
+          merge-multiple: true
+
+      - name: Name the files and their hashes
+        run: bun run --silent ci:desktop-release desktop-release "$GITHUB_RUN_NUMBER"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "desktop-$GITHUB_RUN_NUMBER" desktop-release/vers-linux.tar.gz
+          desktop-release/vers-windows.zip desktop-release/desktop.json --target "$GITHUB_SHA"
+          --title "Desktop app, build $GITHUB_RUN_NUMBER" --notes "Unpack the file for your system,
+          and open vers-desktop. Nobody has signed it, so Windows warns you first: press More info,
+          then Run anyway. On Linux, install WebKitGTK 4.1 first." --latest
+
   # Applies the tested commit to the prod stack of infra/ when the program changed since the last
   # commit that an apply covered. It stops for nobody: approval happens on the pull request. The job
   # records each apply as a deployment of the infra-prod environment, so the baseline is the commit
@@ -1210,6 +1329,7 @@ jobs:
         deploy,
         rules,
         verify,
+        desktop-release,
         infra,
       ]
     if: >-
@@ -1252,7 +1372,7 @@ jobs:
             needs.images-check.result }}, manifest=${{ needs.manifest.result }}, preflight=${{
             needs.preflight.result }}, full-stack-e2e=${{ needs.full-stack-e2e.result }}, deploy=${{
             needs.deploy.result }}, rules=${{ needs.rules.result }}, verify=${{ needs.verify.result
-            }}, infra=${{ needs.infra.result }}
+            }}, desktop-release=${{ needs.desktop-release.result }}, infra=${{ needs.infra.result }}
           CANCELLED_NEED: ${{ contains(needs.*.result, 'cancelled') }}
           GITHUB_TOKEN: ${{ github.token }}
         run: bun run ci:discord-alert

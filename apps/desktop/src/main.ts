@@ -10,8 +10,9 @@ if (folder === undefined || downloads === undefined) {
 }
 
 await startDesktop({
-  // a check of the app can name another site
+  // a check of the app can name another site, and releases of its own
   site: process.env['VERS_SITE_URL'] ?? 'https://versidle.com',
+  releases: process.env['VERS_RELEASES_URL'] ?? 'https://github.com/zgeoff/vers/releases',
   folder,
   downloads,
   openEngine: openBunEngine,
