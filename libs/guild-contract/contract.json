@@ -1,0 +1,394 @@
+{
+  "info": { "title": "guild-contract", "version": "1" },
+  "openapi": "3.2.0",
+  "paths": {
+    "/readGuild": {
+      "post": {
+        "operationId": "readGuild",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "type": "object", "properties": {}, "additionalProperties": false }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "guild": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "guildID": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "^[^\\uD800-\\uDFFF]+$"
+                            },
+                            "name": {
+                              "type": "string",
+                              "minLength": 3,
+                              "maxLength": 24,
+                              "pattern": "^[A-Za-z]+(?: [A-Za-z]+)*$"
+                            },
+                            "leaderID": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "^[^\\uD800-\\uDFFF]+$"
+                            },
+                            "memberIDs": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "pattern": "^[^\\uD800-\\uDFFF]+$"
+                              }
+                            },
+                            "invitedIDs": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "pattern": "^[^\\uD800-\\uDFFF]+$"
+                              }
+                            }
+                          },
+                          "required": ["guildID", "name", "leaderID", "memberIDs", "invitedIDs"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "invitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "guildID": {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "^[^\\uD800-\\uDFFF]+$"
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 3,
+                            "maxLength": 24,
+                            "pattern": "^[A-Za-z]+(?: [A-Za-z]+)*$"
+                          },
+                          "leaderID": {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "^[^\\uD800-\\uDFFF]+$"
+                          }
+                        },
+                        "required": ["guildID", "name", "leaderID"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["guild", "invitations"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/create": {
+      "post": {
+        "operationId": "create",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 24,
+                    "pattern": "^[A-Za-z]+(?: [A-Za-z]+)*$"
+                  }
+                },
+                "required": ["name"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "kind": { "type": "string", "enum": ["done", "in-a-guild"] } },
+                  "required": ["kind"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invite": {
+      "post": {
+        "operationId": "invite",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "guildID": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[^\\uD800-\\uDFFF]+$"
+                  },
+                  "name": { "type": "string", "minLength": 1, "pattern": "^[^\\uD800-\\uDFFF]+$" }
+                },
+                "required": ["guildID", "name"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": ["done", "no-such-avatar", "already-in", "not-leader", "unknown"]
+                    }
+                  },
+                  "required": ["kind"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accept": {
+      "post": {
+        "operationId": "accept",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "guildID": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[^\\uD800-\\uDFFF]+$"
+                  }
+                },
+                "required": ["guildID"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "kind": { "type": "string", "enum": ["done", "in-a-guild", "gone", "full"] }
+                  },
+                  "required": ["kind"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/decline": {
+      "post": {
+        "operationId": "decline",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "guildID": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[^\\uD800-\\uDFFF]+$"
+                  }
+                },
+                "required": ["guildID"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "kind": { "type": "string", "enum": ["done"] } },
+                  "required": ["kind"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/handOver": {
+      "post": {
+        "operationId": "handOver",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "guildID": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[^\\uD800-\\uDFFF]+$"
+                  },
+                  "avatarID": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[^\\uD800-\\uDFFF]+$"
+                  }
+                },
+                "required": ["guildID", "avatarID"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "kind": { "type": "string", "enum": ["done", "not-leader", "not-member"] }
+                  },
+                  "required": ["kind"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/leave": {
+      "post": {
+        "operationId": "leave",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "guildID": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[^\\uD800-\\uDFFF]+$"
+                  }
+                },
+                "required": ["guildID"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "kind": { "type": "string", "enum": ["done", "leads"] } },
+                  "required": ["kind"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/disband": {
+      "post": {
+        "operationId": "disband",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "guildID": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[^\\uD800-\\uDFFF]+$"
+                  }
+                },
+                "required": ["guildID"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "kind": { "type": "string", "enum": ["done", "not-leader"] } },
+                  "required": ["kind"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

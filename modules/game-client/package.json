@@ -26,6 +26,7 @@
     "@vers/design-system": "workspace:*",
     "@vers/device-contract": "workspace:*",
     "@vers/feature-contract": "workspace:*",
+    "@vers/guild-contract": "workspace:*",
     "@vers/ledger-contract": "workspace:*",
     "@vers/product-events": "workspace:*",
     "@vers/quests-contract": "workspace:*",

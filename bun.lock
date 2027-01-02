@@ -786,6 +786,21 @@
         "typescript": "catalog:",
       },
     },
+    "libs/guild-contract": {
+      "name": "@vers/guild-contract",
+      "dependencies": {
+        "@orpc/contract": "catalog:",
+        "@vers/ledger-contract": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@vers/contract-snapshot": "workspace:*",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "libs/keys-contract": {
       "name": "@vers/keys-contract",
       "dependencies": {
@@ -1059,6 +1074,7 @@
         "@vers/design-system": "workspace:*",
         "@vers/device-contract": "workspace:*",
         "@vers/feature-contract": "workspace:*",
+        "@vers/guild-contract": "workspace:*",
         "@vers/ledger-contract": "workspace:*",
         "@vers/product-events": "workspace:*",
         "@vers/quests-contract": "workspace:*",
@@ -1094,6 +1110,22 @@
         "happy-dom": "catalog:",
         "typescript": "catalog:",
         "vite": "catalog:",
+      },
+    },
+    "modules/guild": {
+      "name": "@vers/guild",
+      "dependencies": {
+        "@vers/feature": "workspace:*",
+        "@vers/guild-contract": "workspace:*",
+        "@vers/ledger-contract": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@vers/caller": "workspace:*",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "typescript": "catalog:",
       },
     },
     "modules/item": {
@@ -1429,6 +1461,7 @@
         "@vers/feature-contract": "workspace:*",
         "@vers/file-copies-litestream": "workspace:*",
         "@vers/game-http": "workspace:*",
+        "@vers/guild": "workspace:*",
         "@vers/quests": "workspace:*",
         "@vers/service-http": "workspace:*",
         "@vers/shop": "workspace:*",
@@ -3197,6 +3230,10 @@
     "@vers/game-contract": ["@vers/game-contract@workspace:libs/game-contract"],
 
     "@vers/game-http": ["@vers/game-http@workspace:adapters/game-http"],
+
+    "@vers/guild": ["@vers/guild@workspace:modules/guild"],
+
+    "@vers/guild-contract": ["@vers/guild-contract@workspace:libs/guild-contract"],
 
     "@vers/infra": ["@vers/infra@workspace:infra"],
 

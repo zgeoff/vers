@@ -12,6 +12,7 @@ import {
   GiPolarStar,
   GiRosaShield,
   GiTrade,
+  GiVerticalBanner,
 } from 'react-icons/gi';
 import { TbAlertSmall, TbCheck, TbCopy, TbMenu2, TbX } from 'react-icons/tb';
 
@@ -26,13 +27,14 @@ export const Icon = {
   Arena: GiCrossedSwords,
   Auction: GiGavel,
   Avatar: GiCharacter,
+  Banner: GiVerticalBanner,
   Encounter: GiConvergenceTarget,
   Explore: GiPolarStar,
   Forge: GiAnvil,
-  Guild: GiGriffinShield,
   Leaderboard: GiAchievement,
   Market: GiTrade,
   Respite: GiRosaShield,
+  Shield: GiGriffinShield,
   Stash: GiCutDiamond,
   Wiki: GiOpenBook,
 };

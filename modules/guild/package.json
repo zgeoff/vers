@@ -1,0 +1,27 @@
+{
+  "name": "@vers/guild",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "bun test --randomize"
+  },
+  "dependencies": {
+    "@vers/feature": "workspace:*",
+    "@vers/guild-contract": "workspace:*",
+    "@vers/ledger-contract": "workspace:*",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "@vers/caller": "workspace:*",
+    "@zgeoff/bun-test-extended": "catalog:",
+    "typescript": "catalog:"
+  },
+  "tags": [
+    "online"
+  ]
+}
