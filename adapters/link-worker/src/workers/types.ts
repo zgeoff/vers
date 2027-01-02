@@ -12,3 +12,9 @@ export interface WorkerStates {
 }
 
 export type TroubleMessage = z.infer<typeof TroubleMessageSchema>;
+
+export interface StateReports {
+  // why the game can't play, and null when it can
+  readonly writeTrouble: (trouble: TroubleMessage['trouble']) => void;
+  readonly recordFault: (fault: unknown) => void;
+}

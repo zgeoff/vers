@@ -17,15 +17,13 @@ import type { FeatureCalls } from '@vers/feature';
 import {
   acceptPages,
   openLocalWorkers,
-  pickTrouble,
   randomBytes,
   serveDevice,
   servePortCalls,
 } from '@vers/link-worker';
 import type { TroubleMessage, WorkerStates } from '@vers/link-worker';
-import { createLocalServer } from '@vers/local-game';
+import { createLocalPlay } from '@vers/local-game';
 import { playerCalls } from '@vers/local-game/player-calls';
-import { createLocalSave } from '@vers/local-game/save';
 import type { PlayerCalls } from '@vers/play/contract';
 import { systemClock, toSettledResult } from '@zgeoff/std';
 import { z } from 'zod';
@@ -56,7 +54,10 @@ async function playHere() {
   // a worker that the browser refuses throws here, and ends this one, which the page hears of
   const starting = openLocalWorkers<PlayerCalls, FeatureCalls>({
     openWorker: (service) => openWorker(service, name),
-    onChange: reportStates,
+    writeTrouble: (trouble) => {
+      tellPage({ trouble });
+    },
+    recordFault,
     gameCalls: playerCalls,
     featureCalls: { call: true },
   });
@@ -104,38 +105,32 @@ async function playHere() {
     wakes: createBrowserWakes(globalThis),
   });
 
-  const server = createLocalServer({
-    accountID,
-    game: workers.game,
-    callFeature: (sent) =>
-      workers.findFeatures()?.call(sent) ?? Promise.resolve({ kind: 'no-answer' }),
-    clock: systemClock,
-    random: randomBytes,
-  });
-
-  pages.start((port) => {
-    serveDevice(port, { ...host.openPage(), server });
-  });
-
-  const own = host.openPage();
-
-  const localSave = createLocalSave({
-    clock: systemClock,
-    sendAll: () => own.calls.sendAll(),
+  const save = {
     readFeatures: workers.save.readFeatures,
-    makeCopy: async (copied) => {
+    makeCopy: async (copied: Uint8Array) => {
       await clearing;
 
       return workers.save.makeCopy(copied);
     },
-    loadSave: async (file) => {
+    loadSave: async (file: Blob) => {
       await clearing;
 
       return workers.save.loadSave(file);
     },
+  };
+
+  const play = createLocalPlay({
+    clock: systemClock,
+    random: randomBytes,
+    workers: { ...workers, save },
+    openPage: host.openPage,
   });
 
-  serveSave(localSave);
+  pages.start((port) => {
+    serveDevice(port, { ...host.openPage(), server: play.server });
+  });
+
+  serveSave(play.save);
 
   await host.run(new AbortController().signal);
 }
@@ -173,20 +168,6 @@ function serveSave(save: LocalSave<Blob>) {
   });
 
   globalThis.postMessage(null, { transfer: [channel.port2] });
-}
-
-function reportStates(states: WorkerStates) {
-  tellPage({ trouble: pickTrouble(states.game) });
-
-  for (const service of ['game', 'features'] as const) {
-    const state = states[service];
-
-    if (state.kind === 'failed' || state.kind === 'silent') {
-      recordFault(
-        new Error(`The offline ${service} worker is ${state.kind}`, { cause: state.why }),
-      );
-    }
-  }
 }
 
 function tellPage(message: TroubleMessage) {

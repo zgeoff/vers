@@ -17,6 +17,7 @@ import { mountGame, readScene } from '@vers/game-client/game';
 import {
   createAvatarChoice,
   createPlay,
+  createSaveLoader,
   createTrouble,
   readPlayKind,
 } from '@vers/game-client/kinds';
@@ -70,20 +71,14 @@ const copy = createCopy();
 
 const localSave = {
   download: () => app.ask((program) => program.downloadSave(), false),
-  load: async (file: Blob) => {
-    const answer = await app.ask((program) => program.loadSave(file), {
-      kind: 'refused',
-      why: 'cannot-open',
-    });
-
-    if (answer.kind === 'loaded') {
+  load: createSaveLoader({
+    load: (file) =>
+      app.ask((program) => program.loadSave(file), { kind: 'refused', why: 'cannot-open' }),
+    forgetAvatar: () => {
       choice.write(null);
-
-      openPage('/play/avatars');
-    }
-
-    return answer;
-  },
+    },
+    openPage,
+  }),
 };
 
 const sceneSetting = storage.getItem('vers-scene') === 'off' ? 'off' : 'on';

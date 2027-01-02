@@ -56,15 +56,25 @@ function setupTest() {
     };
   };
 
+  const troubles: Array<string | null> = [];
+  const faults: Array<unknown> = [];
+
   const parts = {
     openWorker,
-    onChange: () => {},
+    writeTrouble: (trouble: string | null) => {
+      troubles.push(trouble);
+    },
+    recordFault: (fault: unknown) => {
+      faults.push(fault);
+    },
     gameCalls: { listAvatars: true },
     featureCalls: { call: true },
   };
 
   return {
     parts,
+    troubles,
+    faults,
     openings,
     refused,
     openWorker,
@@ -130,13 +140,40 @@ test('it asks the worker that took the place of a silent one', async () => {
   ]);
 });
 
-test('it rejects when the game fails to start', async () => {
+test('it rejects when the game fails to start, and says so', async () => {
   const ctx = setupTest();
   const opening = openLocalWorkers<GameCalls, FeatureCalls>(ctx.parts);
 
   ctx.failWorkers();
 
   await expect(opening).rejects.toThrow();
+
+  expect(ctx.troubles.at(-1)).toBe('failed');
+
+  expect(ctx.faults).toContainEqual(
+    new Error('The offline game worker is failed', { cause: 'broken' }),
+  );
+});
+
+test('it records a fault for features that fail, and the game still plays', async () => {
+  const ctx = setupTest();
+
+  await openLocalWorkers<GameCalls, FeatureCalls>({
+    ...ctx.parts,
+    openWorker: (service) => {
+      if (service === 'features') {
+        throw new Error('The browser refuses it');
+      }
+
+      return ctx.openWorker(service);
+    },
+  });
+
+  expect(ctx.troubles.at(-1)).toBeNull();
+
+  expect(ctx.faults).toContainEqual(
+    new Error('The offline features worker is failed', { cause: 'The browser refuses it' }),
+  );
 });
 
 test('it throws at once when the worker of the game cannot be opened', () => {

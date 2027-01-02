@@ -2,11 +2,12 @@ import type { SaveLoad } from '@vers/device-contract';
 import { createPageClient } from '../create-page-client';
 import { readPortAccount } from '../read-port-account';
 import type { PageClient } from '../types';
+import { reportStates } from './report-states';
 import { startWorkers } from './start-workers';
+import type { StateReports, WorkerStates } from './types';
 
-interface LocalWorkersParts<GameCalls, FeatureCalls> {
+interface LocalWorkersParts<GameCalls, FeatureCalls> extends StateReports {
   readonly openWorker: Parameters<typeof startWorkers>[0];
-  readonly onChange: Parameters<typeof startWorkers>[1];
   readonly gameCalls: Readonly<Record<keyof GameCalls, unknown>>;
   readonly featureCalls: Readonly<Record<keyof FeatureCalls, unknown>>;
 }
@@ -28,15 +29,19 @@ interface LocalWorkers<GameCalls, FeatureCalls> {
 }
 
 // Starts the two workers of a completely offline game, and answers once the game plays. It rejects
-// when the game can't start, and onChange has said why. It throws at once when the game's worker
-// can't be opened, and onChange has said nothing.
+// when the game can't start, and writeTrouble has said why. It throws at once when the game's worker
+// can't be opened, and writeTrouble has said nothing.
 export function openLocalWorkers<GameCalls, FeatureCalls>(
   parts: LocalWorkersParts<GameCalls, FeatureCalls>,
 ): Promise<LocalWorkers<GameCalls, FeatureCalls>> {
   const gameOpened = Promise.withResolvers<ReturnType<typeof openGame<GameCalls>>>();
   let features: ReturnType<typeof openFeatures<FeatureCalls>> | null = null;
 
-  const starting = startWorkers(parts.openWorker, parts.onChange, (service, port) => {
+  const onChange = (states: WorkerStates) => {
+    reportStates(parts, states);
+  };
+
+  const starting = startWorkers(parts.openWorker, onChange, (service, port) => {
     if (service === 'game') {
       gameOpened.resolve(openGame(port, parts.gameCalls));
     } else {
