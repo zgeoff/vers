@@ -48,7 +48,13 @@ export async function startFeatures(parts: FeaturesParts) {
 
   const running = await openLink(parts.link, calls, parts.file);
 
-  const runDueRows = createDueRunner({ file: parts.file, clock: parts.clock, handlers });
+  const runDueRows = createDueRunner({
+    file: parts.file,
+    clock: parts.clock,
+    handlers,
+    isWaiting: releaser.isWaiting,
+  });
+
   const stopMetrics = reader.observeBacklog(parts.clock.now);
   const reportError = parts.reportError;
 
@@ -64,9 +70,17 @@ export async function startFeatures(parts: FeaturesParts) {
       },
       reportError,
     }),
-    ...consumers.map((consumer) => startLoop({ ...consumer, reportError })),
-    startLoop({ name: 'removed-holds', next: releaser.next, reportError }),
-    startLoop({ name: 'due-rows', next: runDueRows, reportError }),
+    ...consumers.map((consumer) =>
+      startLoop({
+        name: consumer.name,
+        next: () => (releaser.isWaiting(consumer.name) ? 1000 : consumer.next()),
+        reportError,
+      }),
+    ),
+    ...(Object.keys(removals).length > 0
+      ? [startLoop({ name: 'removed-holds', next: releaser.next, reportError })]
+      : []),
+    ...(handlers.size > 0 ? [startLoop({ name: 'due-rows', next: runDueRows, reportError })] : []),
   ];
 
   return {

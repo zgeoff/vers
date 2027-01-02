@@ -27,7 +27,8 @@ export interface Feature<
   readonly figures: ReadonlyArray<`${ID}/${string}`>;
   readonly onReport?: (report: Report, avatar: ReportedAvatar<Row, ID>) => undefined;
 
-  // the kit hands over each row whose time has come, and again a minute later until it is cleared
+  // the kit hands over each row whose time has come, and again a minute later until its time is
+  // cleared or changed
   readonly onDue?: (id: string, row: Row, owner: DueAvatar<Row>) => Promise<void>;
   readonly calls: {
     readonly [Name in keyof Contract]: (

@@ -43,8 +43,9 @@ export function createHoldReleaser(parts: ReleaserParts) {
       for (const hold of holds) {
         const holdID = hold.holdID;
 
+        // the count is in the key, because a name can lose a later feature over the same hold ID
         const answer = await ledger.submit({
-          key: `removed ${holdID}`,
+          key: `removed ${parts.removals[feature]} ${holdID}`,
           moves: [{ kind: 'release', holdID }],
           consents: [],
         });
@@ -91,22 +92,31 @@ export function createHoldReleaser(parts: ReleaserParts) {
 
       nextAtMs = nowMs + RETRY_MS;
 
-      try {
-        for (const feature of removed) {
-          if (!names.has(feature) || !released.has(feature)) {
-            await releaseHolds(feature);
-          }
-        }
-      } catch (error) {
-        // the loop that reads the reports says when the game stays silent
-        if (error instanceof NoReplyError) {
-          return 1000;
+      const faults: Array<unknown> = [];
+
+      // a name that fails keeps no other one waiting
+      for (const feature of removed) {
+        if (names.has(feature) && released.has(feature)) {
+          continue;
         }
 
-        throw error;
+        try {
+          await releaseHolds(feature);
+        } catch (error) {
+          faults.push(error);
+        }
       }
 
-      nextAtMs = nowMs + HOUR_MS;
+      // the loop that reads the reports says when the game stays silent
+      const refusals = faults.filter((fault) => !(fault instanceof NoReplyError));
+
+      if (refusals.length > 0) {
+        throw new AggregateError(refusals, 'The holds of a removed feature are still open');
+      }
+
+      if (faults.length === 0) {
+        nextAtMs = nowMs + HOUR_MS;
+      }
 
       return 1000;
     },

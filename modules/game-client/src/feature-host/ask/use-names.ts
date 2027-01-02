@@ -33,7 +33,9 @@ export function useNames(accountID: string, unnamed: Unnamed | null): NamesRead 
         },
       });
 
-      return answer.kind === 'answered' ? answer.value : null;
+      return answer.kind === 'answered' && hasEveryName(unnamed, answer.value)
+        ? answer.value
+        : null;
     },
     refetchInterval: (asked) =>
       asked.state.status === 'error' || asked.state.data === null ? ASK_AGAIN_MS : false,
@@ -43,5 +45,22 @@ export function useNames(accountID: string, unnamed: Unnamed | null): NamesRead 
     return { named: { items: [], avatars: [] }, hasFailed: false };
   }
 
-  return { named: query.data ?? null, hasFailed: query.isError || query.data === null };
+  // an item changes owners, so the answer to an earlier question never stands for this one
+  const named = query.isFetchedAfterMount ? (query.data ?? null) : null;
+
+  return { named, hasFailed: query.isError || query.data === null };
+}
+
+// The game leaves out what is gone, and nobody agrees to goods or a player with no name.
+function hasEveryName(unnamed: Unnamed | null, named: NamedGoods): boolean {
+  const itemIDs = new Set(
+    named.items.filter((row) => row.ownerName !== null).map((row) => row.item.id),
+  );
+
+  const avatarIDs = new Set(named.avatars.map((avatar) => avatar.avatarID));
+
+  return (
+    (unnamed?.itemIDs ?? []).every((itemID) => itemIDs.has(itemID)) &&
+    (unnamed?.avatarIDs ?? []).every((avatarID) => avatarIDs.has(avatarID))
+  );
 }

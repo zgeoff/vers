@@ -213,7 +213,7 @@ test('it refuses the features of another save', async () => {
 
   const files = await ctx.createFiles((all, name) => {
     if (name === 'features.db') {
-      all("INSERT INTO feature_rows VALUES ('shop', 'a stranger', 'row', '{}')", []);
+      all("INSERT INTO feature_rows VALUES ('shop', 'a stranger', 'row', '{}', NULL)", []);
     }
   });
 

@@ -181,9 +181,54 @@ test('it names the item of another player and its seller before it takes a yes',
   expect(agree).toBeEnabled();
 });
 
-test('it says so, and takes no yes, while the game gives no names', async () => {
+test('it asks for the names again at the next question, because an item changes owners', async () => {
+  const readNames = mock(
+    (_call: DeviceInputs['server']['readNames']): ReturnType<DeviceLink['server']['readNames']> =>
+      new Promise(() => {}),
+  );
+
+  readNames.mockResolvedValueOnce({
+    kind: 'answered',
+    value: { items: [{ item: buildMockItem(), ownerName: 'Rowan' }], avatars: [] },
+  });
+
   const ctx = setupTest({
-    readNames: () => Promise.resolve({ kind: 'no-answer' }),
+    readNames,
+    readGoods: () =>
+      Promise.resolve({
+        kind: 'answered',
+        value: { account: { economy: 'trade', counts: [], changeNumber: 1 }, gear: [] },
+      }),
+  });
+
+  const melt = await ctx.page.findByRole('button', { name: 'Melt' });
+
+  await userEvent.click(melt);
+  await ctx.page.findByRole('region', { name: 'Leaves Sage' });
+  await userEvent.click(ctx.page.getByRole('button', { name: 'Cancel' }));
+  await userEvent.click(melt);
+
+  const agree = await ctx.page.findByRole('button', { name: 'Agree' });
+
+  await waitFor(() => {
+    expect(readNames).toHaveBeenCalledTimes(2);
+  });
+
+  expect(agree).toBeDisabled();
+});
+
+test.each<{
+  title: string;
+  answer: Awaited<ReturnType<DeviceLink['server']['readNames']>>;
+}>([
+  { title: 'the game gives no names', answer: { kind: 'no-answer' } },
+  {
+    title: 'the game leaves out a name',
+    answer: { kind: 'answered', value: { items: [], avatars: [] } },
+  },
+])('it says so, and takes no yes, while $title', async (row) => {
+  const ctx = setupTest({
+    readNames: () => Promise.resolve(row.answer),
     readGoods: () =>
       Promise.resolve({
         kind: 'answered',

@@ -5,9 +5,10 @@ interface Snapshot {
   readonly counts: ReadonlyArray<{ owner: string; name: string; amount: number }>;
 }
 
+// `isOnTerms` is a sale on the terms that the seller agreed to earlier, which needs no yes from them
 type Move =
   | ({ from: string | null; to: string | null } & (
-      | { kind: 'item'; itemID: string }
+      | { kind: 'item'; itemID: string; isOnTerms?: true }
       | { kind: 'count'; name: string; amount: number }
     ))
 
@@ -47,6 +48,7 @@ export function checkCommittedBatch(batch: CommittedBatch) {
   for (const move of batch.moves) {
     if (
       move.from !== null &&
+      !(move.kind === 'item' && move.isOnTerms) &&
       !batch.consents.some(
         (entry) => entry.owner === move.from && isDeepStrictEqual(entry.moves, batch.moves),
       )

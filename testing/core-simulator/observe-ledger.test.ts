@@ -94,9 +94,9 @@ test('it finds a sale at a price that the seller never agreed to', () => {
   const dear = { ...ctx.hold, terms: [{ ...ctx.hold.terms[0], for: { name: 'gold', amount: 9 } }] };
 
   ctx.record('put up', [dear], ['ada'], ctx.before);
-  ctx.record('buy', [ctx.sale], ['bo'], ctx.sold);
+  ctx.record('buy', [ctx.sale], ['ada', 'bo'], ctx.sold);
 
-  expect(ctx.readErrors()).toStrictEqual([[], ['consent ada']]);
+  expect(ctx.readErrors()).toStrictEqual([[], ['item sword', 'count ada/gold']]);
 });
 
 test('it finds a sale to a player that the seller never named', () => {
@@ -106,7 +106,7 @@ test('it finds a sale to a player that the seller never named', () => {
   ctx.record('put up', [closed], ['ada'], ctx.before);
   ctx.record('buy', [ctx.sale], ['bo'], ctx.sold);
 
-  expect(ctx.readErrors()).toStrictEqual([[], ['consent ada']]);
+  expect(ctx.readErrors()).toStrictEqual([[], ['item sword', 'count ada/gold']]);
 });
 
 test('it finds a sale that the buyer never agreed to', () => {
@@ -125,8 +125,42 @@ test('it finds a sale of an item that was already free again', () => {
   ctx.record('take back', [{ kind: 'release', holdID: 'listing' }], [], ctx.before);
   ctx.record('buy', [ctx.sale], ['bo'], ctx.sold);
 
-  const errors = ctx.readErrors();
+  expect(ctx.readErrors()).toStrictEqual([[], [], ['item sword', 'count ada/gold']]);
+});
 
-  expect(errors.slice(0, 2)).toStrictEqual([[], []]);
-  expect(errors[2]).toContain('item sword');
+test('it accepts an item that one batch sets aside and sells', () => {
+  const ctx = setupTest();
+
+  ctx.record('deal', [ctx.hold, ctx.sale], ['ada', 'bo'], ctx.sold);
+
+  expect(ctx.readErrors()).toStrictEqual([[]]);
+});
+
+test('it finds a sale of an item that the same batch has just freed', () => {
+  const ctx = setupTest();
+
+  ctx.record('put up', [ctx.hold], ['ada'], ctx.before);
+  ctx.record('buy', [{ kind: 'release', holdID: 'listing' }, ctx.sale], ['bo'], ctx.sold);
+
+  expect(ctx.readErrors()).toStrictEqual([[], ['item sword', 'count ada/gold']]);
+});
+
+test('it finds goods that left the seller beside a sale, with no yes for them', () => {
+  const ctx = setupTest();
+
+  const gift = {
+    kind: 'give',
+    from: { kind: 'avatar', avatarID: 'ada' },
+    to: { kind: 'avatar', avatarID: 'bo' },
+    goods: { items: [], counts: [{ name: 'gold', amount: 5 }] },
+  };
+
+  ctx.record('put up', [ctx.hold], ['ada'], ctx.before);
+
+  ctx.record('buy', [ctx.sale, gift], ['bo'], {
+    items: [{ owner: 'bo', itemID: 'sword' }],
+    counts: ctx.before.counts,
+  });
+
+  expect(ctx.readErrors()).toStrictEqual([[], ['consent ada']]);
 });

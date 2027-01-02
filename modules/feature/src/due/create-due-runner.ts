@@ -1,4 +1,3 @@
-import { getLogger } from '@logtape/logtape';
 import type { Clock } from '@vers/caller';
 import { createQueries } from '@vers/sqlite';
 import type { SQLiteFile } from '@vers/sqlite';
@@ -7,7 +6,7 @@ import { recordDueRow } from './record-due-row';
 import type { DueHandler } from './types';
 
 const queries = createQueries<Pick<FeatureTables, 'feature_rows'>>();
-const PAGE = 100;
+const MOST_IN_A_PASS = 100;
 const RETRY_MS = 60_000;
 
 interface DueParts {
@@ -16,6 +15,9 @@ interface DueParts {
 
   // by the feature's name
   readonly handlers: ReadonlyMap<string, DueHandler>;
+
+  // whether a feature can't run yet. Its rows wait
+  readonly isWaiting: (feature: string) => boolean;
 }
 
 // Hands each row whose time has come to its feature. It first moves the time on, so a row that the
@@ -24,26 +26,24 @@ export function createDueRunner(parts: DueParts) {
   const file = parts.file;
   const handlers = parts.handlers;
 
-  const takeDueRows = () => {
+  // one at a time, because a call can give a row another time while the one before it is handled
+  const takeDueRow = () => {
     const nowMs = parts.clock.now();
+    const features = [...handlers.keys()].filter((feature) => !parts.isWaiting(feature));
 
     const due = queries
       .selectFrom('feature_rows')
       .select(['feature', 'avatar_id', 'id'])
-      .where('feature', 'in', [...handlers.keys()])
+      .where('feature', 'in', features)
       .where('due_at_ms', '<=', nowMs)
       .orderBy('due_at_ms')
-      .limit(PAGE);
+      .limit(1);
 
     // every write is copied to the backup, and a quiet game has no due row for hours
-    if (file.read(due).length === 0) {
-      return [];
-    }
+    const [row] = file.read(due);
 
-    return file.run((tx) => {
-      const rows = tx.all(due);
-
-      for (const row of rows) {
+    if (row) {
+      file.run<undefined>((tx) => {
         tx.all(
           queries
             .updateTable('feature_rows')
@@ -52,17 +52,22 @@ export function createDueRunner(parts: DueParts) {
             .where('avatar_id', '=', row.avatar_id)
             .where('id', '=', row.id),
         );
-      }
+      });
+    }
 
-      return rows;
-    });
+    return row;
   };
 
   return async (): Promise<number> => {
-    const rows = takeDueRows();
     const faults: Array<unknown> = [];
 
-    for (const row of rows) {
+    for (let taken = 0; taken < MOST_IN_A_PASS; taken++) {
+      const row = takeDueRow();
+
+      if (!row) {
+        break;
+      }
+
       const feature = row.feature;
 
       try {
@@ -70,10 +75,9 @@ export function createDueRunner(parts: DueParts) {
 
         recordDueRow(feature, 'handled');
       } catch (error) {
-        getLogger(['vers', 'features']).error('Due row failed', { feature, row: row.id, error });
         recordDueRow(feature, 'failed');
 
-        faults.push(error);
+        faults.push(new Error(`${feature} failed on its row ${row.id}`, { cause: error }));
       }
     }
 
@@ -81,6 +85,6 @@ export function createDueRunner(parts: DueParts) {
       throw new AggregateError(faults, 'A feature failed on a row whose time had come');
     }
 
-    return rows.length === PAGE ? 0 : 1000;
+    return 1000;
   };
 }

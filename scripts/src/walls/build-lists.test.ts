@@ -35,8 +35,8 @@ test('it tells the game which names have lost their feature for good', () => {
     removals: { former: 1, shop: 2 },
   });
 
-  expect(lists['services/game/src/faucets.generated.ts']).toEndWith(
-    'export const retired = ["former"] as const\n',
+  expect(lists['services/game/src/faucets.generated.ts']).toBe(
+    'export const faucets = {"shop":{}} as const\nexport const retired = ["former"] as const\n',
   );
 });
 

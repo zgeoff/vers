@@ -70,31 +70,25 @@ function describeMove(move: Move, input: AskInput): Partial<AskWords> {
         return { leaves: goods, others: [gets] };
       }
 
-      const giver = nameAvatar(give.from.avatarID);
+      const gives = `${nameAvatar(give.from.avatarID)} gives ${formatGoods(give.goods, input)}.`;
 
-      return isMine(give.to)
-        ? { comes: goods, others: [`${giver} gives ${formatGoods(give.goods, input)}.`] }
-        : { others: [gets] };
+      return isMine(give.to) ? { comes: goods, others: [gives] } : { others: [gives, gets] };
     })
     .with({ kind: 'sell' }, (sale) => {
       const price = [describeCount(sale.price, input)];
       const item = describeItem(sale.itemID, input);
+      const seller = input.named.items.find((row) => row.item.id === sale.itemID)?.ownerName;
+      const sells = `${seller ?? 'Another player'} sells ${item.name}.`;
 
       if (sale.to === input.avatarID) {
-        const seller = input.named.items.find((row) => row.item.id === sale.itemID)?.ownerName;
-
-        return {
-          leaves: price,
-          comes: [item],
-          others: [`${seller ?? 'Another player'} sells ${item.name}.`],
-        };
+        return { leaves: price, comes: [item], others: [sells] };
       }
 
-      const buys = [`${nameAvatar(sale.to)} buys ${item.name}.`];
+      const buys = `${nameAvatar(sale.to)} buys ${item.name}.`;
 
       return input.owned.some((row) => row.item.id === sale.itemID)
-        ? { leaves: [item], comes: price, others: buys }
-        : { others: buys };
+        ? { leaves: [item], comes: price, others: [buys] }
+        : { others: [sells, buys] };
     })
     .with({ kind: 'hold' }, (hold) => {
       const prices = hold.terms.map((term) => {

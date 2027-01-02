@@ -125,7 +125,18 @@ test.each<{
       to: { kind: 'avatar', avatarID: 'ash' },
       goods: { items: [], counts: [{ name: 'gold', amount: 5 }] },
     },
-    others: ['Another player gets 5 gold.'],
+    others: ['Rowan gives 5 gold.', 'Another player gets 5 gold.'],
+  },
+  {
+    title: 'a sale between two other players',
+    move: {
+      kind: 'sell',
+      holdID: 'a',
+      itemID: 'axe',
+      to: 'ash',
+      price: { name: 'gold', amount: 5 },
+    },
+    others: ['Rowan sells Rare Battle axe.', 'Another player buys Rare Battle axe.'],
   },
 ])('it says by name what the player agrees to for $title', (row) => {
   const described = describeAsk({

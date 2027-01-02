@@ -14,7 +14,7 @@ function setupTest() {
 
   const sent: Array<string> = [];
   const lost = { replies: 0 };
-  const removals = { market: 1 };
+  const removals: Record<string, number> = { market: 1 };
 
   onTestFinished(file.close);
   clearRemovedFeatures(file, removals);
@@ -39,41 +39,57 @@ function setupTest() {
   };
 
   // each start of the features service makes one
-  const create = (names: ReadonlyArray<string>) =>
+  const create = (names: ReadonlyArray<string>, removed = removals) =>
     createHoldReleaser({
       file,
       clock: { now: () => clock.nowMs },
-      removals,
+      removals: removed,
       names: new Set(names),
-      openLedger: () => ({
+      openLedger: (feature) => ({
         submit,
         readItems: unbuilt,
         readHold: unbuilt,
-        listHolds: (afterID) =>
-          Promise.resolve(
-            [...held]
-              .filter((holdID) => afterID === null || holdID > afterID)
-              .map((holdID) => ({
-                economy: 'trade',
-                holdID,
-                owner: { kind: 'avatar', avatarID: 'ada' },
-                itemID: holdID,
-                terms: [],
-                endedAtMs: null,
-              })),
-          ),
+        listHolds: (afterID) => {
+          if (feature !== 'market') {
+            return Promise.reject(new Error('Unknown ledger feature'));
+          }
+
+          const open = [...held]
+            .filter((holdID) => afterID === null || holdID > afterID)
+            .map((holdID) => ({
+              economy: 'trade',
+              holdID,
+              owner: { kind: 'avatar' as const, avatarID: 'ada' },
+              itemID: holdID,
+              terms: [],
+              endedAtMs: null,
+            }));
+
+          return Promise.resolve(open);
+        },
       }),
     });
 
   return { clock, held, sent, lost, create };
 }
 
+test('it gives back the holds of one name while the game refuses another', async () => {
+  const ctx = setupTest();
+
+  // the game knows no guild, so it refuses every question about one
+  const releaser = ctx.create([], { guild: 1, market: 1 });
+
+  await expect(releaser.next()).rejects.toThrow(AggregateError);
+
+  expect([...ctx.held]).toStrictEqual([]);
+});
+
 test('it gives back each item that a removed feature held', async () => {
   const ctx = setupTest();
 
   await ctx.create([]).next();
 
-  expect([ctx.sent, [...ctx.held]]).toStrictEqual([['removed axe', 'removed sword'], []]);
+  expect([ctx.sent, [...ctx.held]]).toStrictEqual([['removed 1 axe', 'removed 1 sword'], []]);
 });
 
 test('it tries again soon when the game gives no answer', async () => {
@@ -88,7 +104,7 @@ test('it tries again soon when the game gives no answer', async () => {
 
   await releaser.next();
 
-  expect(ctx.sent).toStrictEqual(['removed axe', 'removed sword']);
+  expect(ctx.sent).toStrictEqual(['removed 1 axe', 'removed 1 sword']);
 });
 
 test('it looks again every hour, because a restored game can hold the item again', async () => {

@@ -46,6 +46,10 @@ interface ObservedHold {
   readonly isAgreed: boolean;
 }
 
+type Moves = CommittedBatch['moves'];
+
+type FeatureMove = z.infer<typeof featureMove>;
+
 // Keeps every batch with the goods before and after it, from what each transaction left behind.
 export function observeLedger(approvals: ReadonlyMap<string, unknown>) {
   const batches: Array<CommittedBatch & { key: string; feature?: string }> = [];
@@ -66,15 +70,7 @@ export function observeLedger(approvals: ReadonlyMap<string, unknown>) {
     for (const row of rows) {
       const input: unknown = JSON.parse(row.moves);
       const key = row.key;
-      const featureMoves = row.feature ? z.array(featureMove).parse(input) : [];
-      const getHoldKey = (holdID: string) => `${row.feature} ${holdID}`;
-      const findHold = (holdID: string) => holds.get(getHoldKey(holdID));
-      const moves = row.feature ? collectFeatureMoves(featureMoves, findHold) : collectMints(input);
-
-      const consents = collectSellers(featureMoves, findHold).map((owner) => ({
-        owner,
-        moves: structuredClone(moves),
-      }));
+      const agreed: Array<string> = [];
 
       for (const yes of z.array(consent).parse(JSON.parse(row.consents))) {
         if (
@@ -86,25 +82,43 @@ export function observeLedger(approvals: ReadonlyMap<string, unknown>) {
             yes,
           })
         ) {
-          consents.push({ owner: yes.by, moves: structuredClone(moves) });
+          agreed.push(yes.by);
         }
       }
 
-      for (const move of featureMoves) {
+      // one move after another, because a batch can sell what it has just set aside
+      const applyMove = (move: FeatureMove): Moves => {
         if (move.kind === 'hold') {
           const owner = move.owner.avatarID;
-          const isAgreed = consents.some((yes) => yes.owner === owner);
 
-          holds.set(getHoldKey(move.holdID), {
+          holds.set(`${row.feature} ${move.holdID}`, {
             owner,
             itemID: move.itemID,
             terms: move.terms,
-            isAgreed,
+            isAgreed: agreed.includes(owner),
           });
-        } else if (move.kind === 'sell' || move.kind === 'release') {
-          holds.delete(getHoldKey(move.holdID));
         }
-      }
+
+        if (move.kind === 'sell' || move.kind === 'release') {
+          const holdKey = `${row.feature} ${move.holdID}`;
+          const hold = holds.get(holdKey);
+
+          holds.delete(holdKey);
+
+          return collectMoves(move, hold);
+        }
+
+        return collectMoves(move, undefined);
+      };
+
+      const moves = row.feature
+        ? z
+            .array(featureMove)
+            .parse(input)
+            .flatMap((move) => applyMove(move))
+        : collectMints(input);
+
+      const consents = agreed.map((owner) => ({ owner, moves: structuredClone(moves) }));
 
       batches.push({
         key,
@@ -126,36 +140,29 @@ export function observeLedger(approvals: ReadonlyMap<string, unknown>) {
   return { batches, record, unexplainedGoods: () => unexplained };
 }
 
-type Moves = CommittedBatch['moves'];
+function collectMoves(move: FeatureMove, hold: ObservedHold | undefined): Moves {
+  return match(move)
+    .returnType<Moves>()
+    .with({ kind: 'burn' }, (burn) => collectGoodsMoves(burn.goods, burn.from.avatarID, null))
+    .with({ kind: 'give' }, (give) => {
+      const from = give.from.kind === 'faucet' ? null : give.from.avatarID;
 
-type FeatureMove = z.infer<typeof featureMove>;
+      return collectGoodsMoves(give.goods, from, give.to.avatarID);
+    })
+    .with({ kind: 'hold' }, (set) => [
+      { kind: 'hold', itemID: set.itemID, from: set.owner.avatarID },
+    ])
+    .with({ kind: 'sell' }, (sale) => {
+      // a sale off the terms of an open hold has no seller, which the check refuses
+      const seller = hold && isOnTerms(sale, hold) ? hold.owner : null;
 
-type FindHold = (holdID: string) => ObservedHold | undefined;
-
-function collectFeatureMoves(input: ReadonlyArray<FeatureMove>, findHold: FindHold): Moves {
-  return input.flatMap((move): Moves =>
-    match(move)
-      .with({ kind: 'burn' }, (burn) => collectGoodsMoves(burn.goods, burn.from.avatarID, null))
-      .with({ kind: 'give' }, (give) => {
-        const from = give.from.kind === 'faucet' ? null : give.from.avatarID;
-
-        return collectGoodsMoves(give.goods, from, give.to.avatarID);
-      })
-      .with({ kind: 'hold' }, (hold) => [
-        { kind: 'hold' as const, itemID: hold.itemID, from: hold.owner.avatarID },
-      ])
-      .with({ kind: 'sell' }, (sale) => {
-        // a sale with no open hold has no seller, which the check refuses
-        const seller = findHold(sale.holdID)?.owner ?? null;
-
-        return [
-          ...collectGoodsMoves({ items: [sale.itemID], counts: [] }, seller, sale.to),
-          ...collectGoodsMoves({ items: [], counts: [sale.price] }, sale.to, seller),
-        ];
-      })
-      .with({ kind: 'release' }, () => [])
-      .exhaustive(),
-  );
+      return [
+        { kind: 'item', itemID: sale.itemID, from: seller, to: sale.to, isOnTerms: true },
+        ...collectGoodsMoves({ items: [], counts: [sale.price] }, sale.to, seller),
+      ];
+    })
+    .with({ kind: 'release' }, () => [])
+    .exhaustive();
 }
 
 function collectGoodsMoves(
@@ -173,6 +180,19 @@ function collectGoodsMoves(
       to,
     })),
   ];
+}
+
+// the seller agreed to the hold, and its terms allow this buyer at this price
+function isOnTerms(sale: Extract<FeatureMove, { kind: 'sell' }>, hold: ObservedHold): boolean {
+  return (
+    hold.isAgreed &&
+    hold.itemID === sale.itemID &&
+    hold.terms.some(
+      (offer) =>
+        (offer.to === 'anyone' || offer.to.includes(sale.to)) &&
+        Bun.deepEquals(offer.for, sale.price),
+    )
+  );
 }
 
 const gearSchema = z.object({ id: z.string() });
@@ -193,23 +213,4 @@ function collectMints(input: unknown): Moves {
 
       return collectGoodsMoves({ items, counts: move.counts }, null, move.to);
     });
-}
-
-// the sellers whose own terms allow the sale
-function collectSellers(input: ReadonlyArray<FeatureMove>, findHold: FindHold): Array<string> {
-  return input.flatMap((move) => {
-    const hold = move.kind === 'sell' ? findHold(move.holdID) : undefined;
-
-    if (move.kind !== 'sell' || !hold?.isAgreed || hold.itemID !== move.itemID) {
-      return [];
-    }
-
-    const isOnTerms = hold.terms.some(
-      (offer) =>
-        (offer.to === 'anyone' || offer.to.includes(move.to)) &&
-        Bun.deepEquals(offer.for, move.price),
-    );
-
-    return isOnTerms ? [hold.owner] : [];
-  });
 }
