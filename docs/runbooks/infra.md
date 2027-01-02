@@ -52,7 +52,7 @@ here.
    [Check for other stack operations](#check-for-other-stack-operations) and run the local preview
    from `infra/`. Compare the live diff with the intended state.
 2. An apply can erase console changes or delete resources and their data. If the diff deletes or
-   replaces a resource, get the owner's approval first.
+   replaces a resource and that loses data you can't restore, get the owner's approval first.
 3. From `infra/`, run the interactive update. Confirm only if the update's preview matches the diff
    you checked.
 
