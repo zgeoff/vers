@@ -1,6 +1,7 @@
 import type { FightToReplay, Proof } from '@vers/play/contract';
 import { z } from 'zod';
 import type { Controls } from '../../start-world';
+import { isOverdue } from '../calls/is-overdue';
 
 type Send = (request: Request) => Promise<Response>;
 
@@ -39,7 +40,7 @@ const proofReply = z.object({ json: proved });
 const kindReply = z.object({ json: z.object({ kind: z.string() }) });
 const stageKeyCall = z.object({ json: z.object({ closingEntryID: z.string() }) });
 
-export function observePeers(controls: Controls) {
+export function observePeers(controls: Controls, now: () => number) {
   const proofs = new Map<
     string,
     { proof: z.infer<typeof proved>; priorXP: number; role: string }
@@ -64,6 +65,10 @@ export function observePeers(controls: Controls) {
         if (input.entry.role === 'closes') {
           id = input.entry.id;
         }
+      }
+
+      if (isOverdue(request, now())) {
+        return new Response(null, { status: 503 });
       }
 
       const response = await handle(request);

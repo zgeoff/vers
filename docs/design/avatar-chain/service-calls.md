@@ -143,7 +143,7 @@ background work again. [The formats](./formats.md#the-keys) say how each loot ke
 ```ts
 // libs/caller. Tokens are signed with Ed25519 and checked with public keys, so no check needs a call.
 // accounts signs a player's, as the accounts design says. A service signs its own, for 1 minute and
-// one other service
+// one other service. The check takes a token from a clock up to 5 seconds ahead
 const caller = await verifyCaller(request, { publicKeys, to: 'game', nowMs });
 
 type Caller =
