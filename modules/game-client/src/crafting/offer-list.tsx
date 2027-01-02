@@ -25,6 +25,7 @@ interface OfferListProps {
 }
 
 const ASK_AGAIN_MS = 10_000;
+const recipe = css({ display: 'grid', gap: '2', justifyItems: 'start' });
 const possible = css({ color: 'text.muted', fontSize: 'sm' });
 
 export function OfferList(props: Readonly<OfferListProps>) {
@@ -45,21 +46,16 @@ export function OfferList(props: Readonly<OfferListProps>) {
     queryFn: () => readOffers(props.crafting),
   });
 
-  const byItem = offers.data;
-  const counts = goods && <CountList goods={goods} titles={words.titles} />;
-
-  if ((read?.hasFailed === true && !goods) || byItem === null) {
-    return (
-      <>
-        {counts}
-        <output>The recipes could not be reached. The page asks again by itself.</output>
-      </>
-    );
+  if ((read?.hasFailed === true && !goods) || offers.data === null) {
+    return <output>The recipes could not be reached. The page asks again by itself.</output>;
   }
 
-  if (!goods || !byItem) {
+  if (!goods || !offers.data) {
     return <Spinner />;
   }
+
+  const costs = offers.data.costs;
+  const byItem = offers.data.byItem;
 
   const owned = collectOwnedItems({
     rows: goods.gear,
@@ -73,7 +69,7 @@ export function OfferList(props: Readonly<OfferListProps>) {
 
   return (
     <>
-      {counts}
+      <CountList goods={goods} titles={words.titles.filter((title) => costs.has(title.name))} />
       {made && <ItemEntry item={made} mark="Just made" />}
       {offered.length === 0 && (
         <Text>Nothing to craft on. Win a fight to find gear with room for another line.</Text>
@@ -83,13 +79,15 @@ export function OfferList(props: Readonly<OfferListProps>) {
         renderItem={(item) => (
           <ItemEntry item={item} mark={formatState(item.state)}>
             {(byItem.get(item.id) ?? []).map((offer) => (
-              <div key={offer.recipe.craft}>
-                <Text>{`${offer.recipe.title} adds one line:`}</Text>
-                {offer.adds.map((line) => (
-                  <Text key={line.affix} className={possible}>
-                    {formatPossibleLine(line, words.stats)}
-                  </Text>
-                ))}
+              <div key={offer.recipe.craft} className={recipe}>
+                <div>
+                  <Text>{`${offer.recipe.title} adds one line:`}</Text>
+                  {offer.adds.map((line) => (
+                    <Text key={line.affix} className={possible}>
+                      {formatPossibleLine(line, words.stats)}
+                    </Text>
+                  ))}
+                </div>
                 <Button
                   aria-label={`${offer.recipe.title} ${item.name}`}
                   onClick={() => {

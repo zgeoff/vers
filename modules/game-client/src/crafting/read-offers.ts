@@ -1,11 +1,18 @@
 import invariant from 'tiny-invariant';
 import type { CraftOffer, CraftingClient } from './types';
 
-// what each recipe can do to each item, by the item, or null when the game gave no answer
-export async function readOffers(
-  crafting: CraftingClient,
-): Promise<ReadonlyMap<string, ReadonlyArray<CraftOffer>> | null> {
-  const offers = new Map<string, ReadonlyArray<CraftOffer>>();
+interface Offers {
+  // the name of each thing that a recipe costs
+  readonly costs: ReadonlySet<string>;
+
+  // what each recipe can do to each item, by the item
+  readonly byItem: ReadonlyMap<string, ReadonlyArray<CraftOffer>>;
+}
+
+// everything that the player can craft, or null when the game gave no answer
+export async function readOffers(crafting: CraftingClient): Promise<Offers | null> {
+  const costs = new Set<string>();
+  const byItem = new Map<string, ReadonlyArray<CraftOffer>>();
 
   let afterID: string | null = null;
 
@@ -18,13 +25,17 @@ export async function readOffers(
       return null;
     }
 
+    for (const count of page.recipes.flatMap((recipe) => recipe.price)) {
+      costs.add(count.name);
+    }
+
     for (const offer of page.offers) {
       const recipe = page.recipes.find((known) => known.craft === offer.craft);
 
       invariant(recipe, 'Each offer comes with its recipe');
 
-      offers.set(offer.itemID, [
-        ...(offers.get(offer.itemID) ?? []),
+      byItem.set(offer.itemID, [
+        ...(byItem.get(offer.itemID) ?? []),
         { recipe, revision: page.revision, adds: offer.adds },
       ]);
     }
@@ -32,5 +43,5 @@ export async function readOffers(
     afterID = page.nextID;
   } while (afterID !== null);
 
-  return offers;
+  return { costs, byItem };
 }
