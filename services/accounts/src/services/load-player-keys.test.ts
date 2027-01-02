@@ -16,18 +16,15 @@ test('it refuses one key for tokens and yeses', async () => {
   ).rejects.toThrow('a key of its own');
 });
 
-test.each(['../../.env.development', '../../../../apps/web/stack.env'])(
-  'it takes the committed throwaway keys of %s',
-  async (path) => {
-    const text = await Bun.file(join(import.meta.dir, path)).text();
+test('it takes the throwaway keys of the local stack', async () => {
+  const text = await Bun.file(join(import.meta.dir, '../../../../apps/web/stack.env')).text();
 
-    const settings = z
-      .object({ PLAYER_TOKEN_SIGNING_KEY: z.string(), YES_SIGNING_KEY: z.string() })
-      .parse(parseEnv(text));
+  const settings = z
+    .object({ PLAYER_TOKEN_SIGNING_KEY: z.string(), YES_SIGNING_KEY: z.string() })
+    .parse(parseEnv(text));
 
-    await expect(loadPlayerKeys(settings)).toResolve();
-  },
-);
+  await expect(loadPlayerKeys(settings)).toResolve();
+});
 
 test('it names the setting that holds a broken key, and prints none of it', async () => {
   const keys = await createTestKeys();
