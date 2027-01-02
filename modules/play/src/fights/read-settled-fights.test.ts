@@ -42,15 +42,13 @@ test('it tells how each settled fight ended, and leaves out the one that goes on
   ctx.send([won, wonClose, replaced, left, choice, leftClose, open]);
   ctx.settle();
 
-  const page = ctx.read(null);
+  const fights = [
+    { entryID: won.entry.id, avatarID: ctx.avatarID, end: 'ended' as const },
+    { entryID: replaced.entry.id, avatarID: ctx.avatarID, end: 'replaced' as const },
+    { entryID: left.entry.id, avatarID: ctx.avatarID, end: 'left' as const },
+  ].toSorted((one, other) => (one.entryID < other.entryID ? -1 : 1));
 
-  expect(page.nextID).toBeNull();
-
-  expect(page.fights).toIncludeSameMembers([
-    { entryID: won.entry.id, avatarID: ctx.avatarID, end: 'ended' },
-    { entryID: replaced.entry.id, avatarID: ctx.avatarID, end: 'replaced' },
-    { entryID: left.entry.id, avatarID: ctx.avatarID, end: 'left' },
-  ]);
+  expect(ctx.read(null)).toStrictEqual({ fights, nextID: null });
 });
 
 test('it leaves out a fight whose close waits for its proof', () => {
@@ -78,5 +76,11 @@ test('it gives 500 fights to a page, and the rest after the last one', () => {
   const ids = [...first.fights, ...second.fights].map((fight) => fight.entryID);
 
   expect([first.fights.length, second.fights.length, second.nextID]).toStrictEqual([500, 1, null]);
-  expect(ids).toIncludeSameMembers(starts.slice(0, -1).map((start) => start.entry.id));
+
+  expect(ids).toStrictEqual(
+    starts
+      .slice(0, -1)
+      .map((start) => start.entry.id)
+      .toSorted(),
+  );
 });
