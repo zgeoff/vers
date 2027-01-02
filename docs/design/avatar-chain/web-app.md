@@ -62,7 +62,7 @@ interface GameParts {
     readonly update: () => void; // opens the newest version that this device can get
   };
   readonly readStorage: () => Promise<StorageAnswer>;
-  readonly scene: 'off' | 'on'; // off leaves the 3D scene out, and every screen works without it
+  readonly scene: 'off' | 'on' | 'unsupported'; // every screen works without the 3D scene
   readonly recordFault: (cause: unknown) => void;
   readonly recordEvent: (event: GameEvent) => void; // what the player did, once it has happened
 }
@@ -128,6 +128,8 @@ avatar.
   cookie needs no change.
 - Set `PLAY_SCENE=off` on the web app to leave the 3D scene out. The saved copy is checked by its
   hash, so the HTML never changes, and the server tells the page in a cookie.
+- In a browser with neither WebGL2 nor WebGPU, the page leaves the 3D scene out by itself. Explore
+  says so, and still starts fights.
 - Each load of the page counts as one page view in Umami.
 
 ### The device in a worker

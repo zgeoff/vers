@@ -13,7 +13,7 @@ import '@fontsource/manrope/700.css';
 import './styled-system/styles.css';
 import './page/loading.css';
 import { createPageAddress } from '@vers/game-client/address';
-import { mountGame } from '@vers/game-client/game';
+import { mountGame, readScene } from '@vers/game-client/game';
 import {
   createAvatarChoice,
   createPlay,
@@ -86,6 +86,13 @@ const localSave = {
   },
 };
 
+const sceneSetting = storage.getItem('vers-scene') === 'off' ? 'off' : 'on';
+
+const scene = await readScene(sceneSetting, {
+  createCanvas: () => document.createElement('canvas'),
+  gpu: navigator.gpu,
+});
+
 mountGame(container, {
   device,
   play: createPlay({
@@ -132,7 +139,7 @@ mountGame(container, {
 
   // no system clears the folder of an app when it is short of space
   readStorage: () => Promise.resolve('kept'),
-  scene: storage.getItem('vers-scene') === 'off' ? 'off' : 'on',
+  scene,
   recordFault,
   recordEvent: (event) => {
     // the server knows none of the fights that no account played

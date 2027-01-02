@@ -13,6 +13,11 @@ const panel = css({
   flexDirection: 'column',
   gap: '2',
   margin: '4',
+
+  // a phone shows the menu over the end of the page
+  marginBottom: { base: '24', md: '4' },
+
+  maxWidth: '[640px]',
   padding: '4',
   width: 'fit',
 });

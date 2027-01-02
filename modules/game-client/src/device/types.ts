@@ -126,8 +126,9 @@ export interface GameParts {
 
   readonly readStorage: () => Promise<StorageAnswer>;
 
-  // off leaves the 3D scene out, and every screen works without it
-  readonly scene: 'off' | 'on';
+  // Off leaves the 3D scene out, and every screen works without it. Unsupported does too, and says
+  // why.
+  readonly scene: 'off' | 'on' | 'unsupported';
 
   // tells whoever runs the app about a bug
   readonly recordFault: (cause: unknown) => void;

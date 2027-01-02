@@ -15,7 +15,7 @@ import './play/loading.css';
 import { createBrowserSession, writeBrowserSession } from '@vers/device-browser';
 import type { LocalSave } from '@vers/device-contract';
 import { createPageAddress } from '@vers/game-client/address';
-import { mountGame } from '@vers/game-client/game';
+import { mountGame, readScene } from '@vers/game-client/game';
 import {
   createAvatarChoice,
   createPlay,
@@ -170,6 +170,11 @@ const storageAnswer = keepStorage(storage);
 
 const canPlayOffline = await readCanPlayOffline(storage);
 
+const scene = await readScene(pickScene(document.cookie), {
+  createCanvas: () => document.createElement('canvas'),
+  gpu: navigator.gpu,
+});
+
 mountGame(container, {
   device,
   play: createPlay({
@@ -245,7 +250,7 @@ mountGame(container, {
     ),
   copy,
   readStorage: () => storageAnswer,
-  scene: pickScene(document.cookie),
+  scene,
   recordFault,
   recordEvent: (event) => {
     // the server knows none of the fights that no account played

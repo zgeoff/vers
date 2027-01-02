@@ -11,16 +11,6 @@ interface NodeRewardsProps {
   readonly items: ReadonlyArray<ItemWords>;
 }
 
-const panelStyles = css({
-  backgroundColor: 'bg.panel',
-  borderColor: 'border',
-  borderWidth: '[1px]',
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '2',
-  padding: '4',
-});
-
 const listStyles = css({
   display: 'flex',
   flexDirection: 'column',
@@ -29,7 +19,7 @@ const listStyles = css({
 
 export function NodeRewards(props: NodeRewardsProps) {
   return (
-    <section className={panelStyles} data-testid="activity-rewards-panel">
+    <section data-testid="activity-rewards-panel">
       <Heading level={3}>Rewards</Heading>
       {props.pending !== null && (
         <Text data-testid="activity-rewards-pending">{props.pending}</Text>

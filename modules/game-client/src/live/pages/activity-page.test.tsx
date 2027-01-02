@@ -196,6 +196,37 @@ test('it waits between stages, and goes on with the same run once the player say
   expect(game.getByRole('link', { name: 'Change gear' })).toBeVisible();
 });
 
+test('it lets the player stop waiting between stages while a run waits', async () => {
+  const setAtBreak = mock((_: DeviceInputs['setAtBreak']) =>
+    Promise.resolve({ kind: 'saved' } as const),
+  );
+
+  const stub = createStubDevice(
+    buildMockFightingAvatar({
+      openStage: null,
+      core: {
+        shape: 2,
+        xp: 0,
+        playedMs: 0,
+        openStage: null,
+        runBreak: { activityID: 'map-holdout', nodeID: '0_0', nextStage: 1 },
+      },
+      plan: { number: 1, afterDefeat: 'stop', atBreak: 'wait', repeats: null },
+    }),
+    { setAtBreak },
+  );
+
+  const game = openGame({ device: stub.device, path: '/activity' });
+
+  const field = await game.findByLabelText('Wait for me between stages');
+
+  expect(field).toBeChecked();
+
+  await userEvent.click(field);
+
+  expect(setAtBreak.mock.calls).toStrictEqual([[{ atBreak: 'go-on' }]]);
+});
+
 test('it goes back to the map once the player ends a run that waits', async () => {
   const waiting = {
     openStage: null,
