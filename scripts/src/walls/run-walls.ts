@@ -90,6 +90,9 @@ export async function runWalls(
     readWorkshopNames(process.cwd()),
     readToyNames(process.cwd(), {
       names: toys,
+      effects: metadata.features
+        .filter((feature) => feature.kind === 'effect')
+        .map((feature) => feature.name),
       kinds: readFolders('modules/fight/src/encounters'),
       lists: Object.keys(expected),
     }),

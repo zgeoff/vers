@@ -19,6 +19,9 @@ interface Names {
   // each feature and effect, without its `effect-`
   readonly names: ReadonlyArray<string>;
 
+  // those that are effects, whose tests go only from a folder with the `effect-`
+  readonly effects: ReadonlyArray<string>;
+
   // each kind of fight, which the game client alone may not name
   readonly kinds: ReadonlyArray<string>;
 
@@ -30,7 +33,16 @@ interface Names {
 // the game client that names a kind of fight. An import rule misses a name in a string, a type or a
 // variable.
 export async function readToyNames(root: string, data: Names): Promise<Array<ToyName>> {
-  const toys = data.names.map((name) => ({ name, pattern: buildNamePattern(name) }));
+  const toys = data.names.map((name) => {
+    const folder = data.effects.includes(name) ? `effect-${name}` : name;
+
+    return {
+      name,
+      pattern: buildNamePattern(name),
+      tests: `testing/device-suite/e2e/${folder}/`,
+    };
+  });
+
   const kinds = data.kinds.map((name) => ({ name, pattern: buildNamePattern(name) }));
   const found: Array<ToyName> = [];
   const code = [...CODE.scanSync({ cwd: root })].filter((path) => !LEFT_OUT.test(path));
@@ -48,7 +60,9 @@ export async function readToyNames(root: string, data: Names): Promise<Array<Toy
     const text = await Bun.file(join(root, path)).text();
 
     for (const toy of toys) {
-      if (!isOwnFile(path, toy.name) && toy.pattern.test(text)) {
+      const isOwn = path.startsWith(toy.tests) || isOwnFile(path, toy.name);
+
+      if (!isOwn && toy.pattern.test(text)) {
         found.push({ path, name: toy.name });
       }
     }
@@ -92,7 +106,7 @@ function getCapital(word: string) {
 }
 
 function isOwnFile(path: string, name: string) {
-  const [area, folder = '', place, inner] = path.split('/');
+  const [area, folder = '', , inner] = path.split('/');
 
   if (area === 'libs') {
     return folder === `${name}-contract`;
@@ -100,12 +114,6 @@ function isOwnFile(path: string, name: string) {
 
   if (area === 'adapters') {
     return folder.startsWith(`${name}-`);
-  }
-
-  if (area === 'testing') {
-    return (
-      folder === 'device-suite' && place === 'e2e' && (inner === name || inner === `effect-${name}`)
-    );
   }
 
   return (

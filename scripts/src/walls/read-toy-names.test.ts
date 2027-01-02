@@ -37,6 +37,7 @@ test('it finds a toy or an effect that the core, an app or another toy names', a
 
   const named = await readToyNames(ctx.root, {
     names: ['stall', 'quests', 'venom'],
+    effects: ['venom'],
     kinds: [],
     lists: [],
   });
@@ -71,6 +72,7 @@ test.each([
 
   const named = await readToyNames(ctx.root, {
     names: ['drop-journal'],
+    effects: ['venom'],
     kinds: [],
     lists: [],
   });
@@ -85,7 +87,12 @@ test.each(['workshop', 'WORKSHOP_URL', 'shopping', 'Workshop', 'bishops'])(
 
     ctx.write('modules/play/src/index.ts', source);
 
-    const named = await readToyNames(ctx.root, { names: ['shop'], kinds: [], lists: [] });
+    const named = await readToyNames(ctx.root, {
+      names: ['shop'],
+      effects: ['venom'],
+      kinds: [],
+      lists: [],
+    });
 
     expect(named).toStrictEqual([]);
   },
@@ -99,7 +106,12 @@ test('it finds a kind of fight that the game client names, and lets the rest of 
   ctx.write('modules/fight/src/encounters/siege/index.ts', "export const kind = 'siege';");
   ctx.write('apps/workshop-web/src/page.tsx', "const kind = 'siege';");
 
-  const named = await readToyNames(ctx.root, { names: [], kinds: ['siege'], lists: [] });
+  const named = await readToyNames(ctx.root, {
+    names: [],
+    effects: [],
+    kinds: ['siege'],
+    lists: [],
+  });
 
   expect(named).toStrictEqual([
     { path: 'modules/game-client/src/live/fight/format-end.ts', name: 'siege' },
@@ -115,14 +127,22 @@ test('it finds a toy that a browser or a window test of the rest of the game pre
   ctx.write('testing/device-suite/window/play-in-window.ts', "await window.press('Stall');");
   ctx.write('testing/device-suite/window/stall/play-sale.ts', "await window.press('Stall');");
   ctx.write('testing/device-browser-test/e2e/stall/sale.spec.ts', "await press('Stall');");
+  ctx.write('testing/device-suite/e2e/effect-venom/journey-venom.test.ts', "find('Venom');");
+  ctx.write('testing/device-suite/e2e/venom/journey-venom.test.ts', "find('Venom');");
 
-  const named = await readToyNames(ctx.root, { names: ['stall'], kinds: [], lists: [] });
+  const named = await readToyNames(ctx.root, {
+    names: ['stall', 'venom'],
+    effects: ['venom'],
+    kinds: [],
+    lists: [],
+  });
 
   expect(named).toStrictEqual([
     { path: 'apps/web/e2e/start-home.test.ts', name: 'stall' },
     { path: 'testing/device-browser-test/e2e/stall/sale.spec.ts', name: 'stall' },
     { path: 'testing/device-suite/e2e/journey-page.test.ts', name: 'stall' },
     { path: 'testing/device-suite/e2e/quests/journey-hunt.test.ts', name: 'stall' },
+    { path: 'testing/device-suite/e2e/venom/journey-venom.test.ts', name: 'venom' },
     { path: 'testing/device-suite/window/play-in-window.ts', name: 'stall' },
     { path: 'testing/device-suite/window/stall/play-sale.ts', name: 'stall' },
   ]);
@@ -133,7 +153,6 @@ test("it leaves a toy's own folders, lists and tests alone", async () => {
 
   for (const path of [
     'testing/device-suite/e2e/stall/journey-sale.test.ts',
-    'testing/device-suite/e2e/effect-stall/journey-sale.test.ts',
     'testing/foundation/src/start-services.ts',
     'modules/stall/src/index.ts',
     'modules/stall-and-quests/src/index.ts',
@@ -148,6 +167,7 @@ test("it leaves a toy's own folders, lists and tests alone", async () => {
 
   const named = await readToyNames(ctx.root, {
     names: ['stall'],
+    effects: ['venom'],
     kinds: [],
     lists: ['services/features/src/features.generated.ts'],
   });
