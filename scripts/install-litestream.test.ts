@@ -6,6 +6,7 @@ import { createTempDir } from '@zgeoff/testing/fs';
 
 function setupTest() {
   const tempDirectory = createTempDir('install-litestream-').path;
+  const stubDirectory = join(tempDirectory, 'bin');
   const repo = join(tempDirectory, 'repo');
 
   mkdirSync(join(repo, 'scripts'), { recursive: true });
@@ -23,16 +24,48 @@ function setupTest() {
 
   return {
     tempDirectory,
-    stubDirectory: join(tempDirectory, 'bin'),
+    stubDirectory,
+    sleep: createStubBin(stubDirectory, 'sleep', { answers: [{ args: [] }] }),
     script: join(repo, 'scripts', 'install-litestream.sh'),
   };
 }
+
+test('it copies the binary out of a local image without pulling it', async () => {
+  const ctx = setupTest();
+
+  const docker = createStubBin(ctx.stubDirectory, 'docker', {
+    answers: [
+      { args: ['image', 'inspect'], stdout: '[]\n' },
+      { args: ['create'], stdout: 'c0ffee\n' },
+      { args: ['cp'] },
+      { args: ['rm'], stdout: 'c0ffee\n' },
+    ],
+  });
+
+  const result = await runBashScript({
+    ...ctx,
+    args: [],
+    commands: ['dirname', 'sed', 'mkdir'],
+    env: {},
+  });
+
+  expect({ result, calls: docker.readCalls().map((call) => call.argv) }).toStrictEqual({
+    result: { exitCode: 0, stdout: '', stderr: '' },
+    calls: [
+      ['image', 'inspect', 'litestream/litestream:0.5.21@sha256:abc'],
+      ['create', 'litestream/litestream:0.5.21@sha256:abc'],
+      ['cp', 'c0ffee:/usr/local/bin/litestream', 'tmp/bin/litestream'],
+      ['rm', 'c0ffee'],
+    ],
+  });
+});
 
 test('it retries a pull that the registry fails, then copies the binary out', async () => {
   const ctx = setupTest();
 
   const docker = createStubBin(ctx.stubDirectory, 'docker', {
     answers: [
+      { args: ['image', 'inspect'], exitCode: 1 },
       { args: ['pull'], exitCode: 1, stderr: '502 Bad Gateway\n' },
       { args: ['pull'], exitCode: 1, stderr: '502 Bad Gateway\n' },
       { args: ['pull'] },
@@ -45,21 +78,26 @@ test('it retries a pull that the registry fails, then copies the binary out', as
   const result = await runBashScript({
     ...ctx,
     args: [],
-    commands: ['dirname', 'sed', 'mkdir', 'sleep'],
-    env: { LITESTREAM_PULL_ATTEMPTS: '3', LITESTREAM_PULL_WAIT: '0' },
+    commands: ['dirname', 'sed', 'mkdir'],
+    env: { LITESTREAM_PULL_WAIT: '1' },
   });
 
-  expect({ result, calls: docker.readCalls().map((call) => call.argv) }).toStrictEqual({
+  expect({
+    result,
+    docker: docker.readCalls().map((call) => call.argv),
+    sleep: ctx.sleep.readCalls().map((call) => call.argv),
+  }).toStrictEqual({
     result: {
       exitCode: 0,
       stdout: '',
       stderr:
         '502 Bad Gateway\n' +
-        'install-litestream: docker pull failed (attempt 1 of 3), retrying in 0s\n' +
+        'install-litestream: docker pull failed (attempt 1 of 5), retrying in 1s\n' +
         '502 Bad Gateway\n' +
-        'install-litestream: docker pull failed (attempt 2 of 3), retrying in 0s\n',
+        'install-litestream: docker pull failed (attempt 2 of 5), retrying in 2s\n',
     },
-    calls: [
+    docker: [
+      ['image', 'inspect', 'litestream/litestream:0.5.21@sha256:abc'],
       ['pull', '--quiet', 'litestream/litestream:0.5.21@sha256:abc'],
       ['pull', '--quiet', 'litestream/litestream:0.5.21@sha256:abc'],
       ['pull', '--quiet', 'litestream/litestream:0.5.21@sha256:abc'],
@@ -67,39 +105,55 @@ test('it retries a pull that the registry fails, then copies the binary out', as
       ['cp', 'c0ffee:/usr/local/bin/litestream', 'tmp/bin/litestream'],
       ['rm', 'c0ffee'],
     ],
+    sleep: [['1'], ['2']],
   });
 });
 
-test('it fails once every pull has failed, and creates no container', async () => {
+test('it fails once five pulls have failed, and creates no container', async () => {
   const ctx = setupTest();
 
   const docker = createStubBin(ctx.stubDirectory, 'docker', {
-    answers: [{ args: ['pull'], exitCode: 1, stderr: '502 Bad Gateway\n' }],
+    answers: [
+      { args: ['image', 'inspect'], exitCode: 1 },
+      { args: ['pull'], exitCode: 1, stderr: '502 Bad Gateway\n' },
+    ],
   });
 
   const result = await runBashScript({
     ...ctx,
     args: [],
-    commands: ['dirname', 'sed', 'mkdir', 'sleep'],
-    env: { LITESTREAM_PULL_ATTEMPTS: '3', LITESTREAM_PULL_WAIT: '0' },
+    commands: ['dirname', 'sed', 'mkdir'],
+    env: { LITESTREAM_PULL_WAIT: '1' },
   });
 
-  expect({ result, calls: docker.readCalls().map((call) => call.argv) }).toStrictEqual({
+  expect({
+    result,
+    docker: docker.readCalls().map((call) => call.argv),
+    sleep: ctx.sleep.readCalls().map((call) => call.argv),
+  }).toStrictEqual({
     result: {
       exitCode: 1,
       stdout: '',
       stderr:
         '502 Bad Gateway\n' +
-        'install-litestream: docker pull failed (attempt 1 of 3), retrying in 0s\n' +
+        'install-litestream: docker pull failed (attempt 1 of 5), retrying in 1s\n' +
         '502 Bad Gateway\n' +
-        'install-litestream: docker pull failed (attempt 2 of 3), retrying in 0s\n' +
+        'install-litestream: docker pull failed (attempt 2 of 5), retrying in 2s\n' +
         '502 Bad Gateway\n' +
-        'install-litestream: docker pull litestream/litestream:0.5.21@sha256:abc failed 3 times\n',
+        'install-litestream: docker pull failed (attempt 3 of 5), retrying in 4s\n' +
+        '502 Bad Gateway\n' +
+        'install-litestream: docker pull failed (attempt 4 of 5), retrying in 8s\n' +
+        '502 Bad Gateway\n' +
+        'install-litestream: docker pull litestream/litestream:0.5.21@sha256:abc failed 5 times\n',
     },
-    calls: [
+    docker: [
+      ['image', 'inspect', 'litestream/litestream:0.5.21@sha256:abc'],
+      ['pull', '--quiet', 'litestream/litestream:0.5.21@sha256:abc'],
+      ['pull', '--quiet', 'litestream/litestream:0.5.21@sha256:abc'],
       ['pull', '--quiet', 'litestream/litestream:0.5.21@sha256:abc'],
       ['pull', '--quiet', 'litestream/litestream:0.5.21@sha256:abc'],
       ['pull', '--quiet', 'litestream/litestream:0.5.21@sha256:abc'],
     ],
+    sleep: [['1'], ['2'], ['4'], ['8']],
   });
 });
