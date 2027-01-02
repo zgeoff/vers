@@ -52,6 +52,27 @@ test('it opens the screen that the player presses while another one still opens'
   expect(ctx.faults).toStrictEqual([]);
 });
 
+test('it gives a screen the whole width of a phone, above the menu', async () => {
+  const ctx = await setupTest();
+
+  await ctx.page.getByRole('textbox', { name: 'Name' }).fill('Sage');
+  await ctx.page.getByRole('button', { name: 'Create Avatar' }).click();
+  await ctx.page.getByRole('link', { name: 'Clear the waves' }).waitFor();
+  await ctx.page.setViewportSize({ width: 390, height: 844 });
+  await ctx.page.getByRole('link', { name: 'Stash' }).click();
+
+  const screen = ctx.page.getByRole('dialog', { name: 'Game panel' });
+  const menu = ctx.page.getByRole('navigation', { name: 'Game navigation' });
+
+  // the screen slides in, and is still on its way at first
+  await waitFor(async () => {
+    expect([await screen.boundingBox(), await menu.boundingBox()]).toStrictEqual([
+      { x: 0, y: 0, width: 390, height: 764 },
+      { x: 0, y: 764, width: 390, height: 80 },
+    ]);
+  });
+});
+
 test('it tells the site of a fight as it starts and once it is won, and never twice', async () => {
   const ctx = await setupTest();
 

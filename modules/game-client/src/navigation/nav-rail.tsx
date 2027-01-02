@@ -33,20 +33,24 @@ const HELP_ITEMS: ReadonlyArray<RailItem> = [
 ];
 
 const rail = css({
-  // a short window scrolls the buttons, in place of squeezing them
+  // a small window scrolls the buttons, in place of squeezing them
   '& > *': { flexShrink: '0' },
   alignItems: 'stretch',
+  // a narrow window has the rail along its bottom, and a wide one at its right edge
+  bottom: { base: '0', md: 'auto' },
   display: 'flex',
-  flexDirection: 'column',
+  flexDirection: { base: 'row', md: 'column' },
   gap: '2',
+  left: { base: '0', md: 'auto' },
   maxHeight: '[100dvh]',
-  overflowY: 'auto',
+  overflow: 'auto',
+  paddingX: { base: '2', md: '0' },
   paddingY: '2',
   position: 'fixed',
-  right: '4',
+  right: { base: '0', md: '4' },
   scrollbarWidth: '[none]',
-  top: '[50%]',
-  transform: 'translateY(-50%)',
+  top: { base: 'auto', md: '[50%]' },
+  transform: { md: 'translateY(-50%)' },
   // its own transition group so it stays live and on top through a route transition instead of
   // being flattened into the root snapshot and painted under the sheet's scrim
   viewTransitionName: 'nav-rail',
@@ -55,9 +59,10 @@ const rail = css({
 
 const divider = css({
   backgroundColor: 'border',
-  height: '[1px]',
-  marginX: '2',
-  marginY: '1',
+  height: { base: 'auto', md: '[1px]' },
+  marginX: { base: '1', md: '2' },
+  marginY: { base: '2', md: '1' },
+  width: { base: '[1px]', md: 'auto' },
 });
 
 interface NavRailProps {

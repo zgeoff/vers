@@ -35,21 +35,22 @@ const sheet = css({
   borderColor: 'border',
   borderTopRadius: 'xl',
   borderWidth: '[1px]',
-  bottom: '0',
+  // reserve the room of a rail, along the bottom of a narrow window and the edge of a wide one, so
+  // the sheet never slips under it
+  bottom: { base: '[5rem]', md: '0' },
   color: 'text.primary',
   display: 'flex',
   flexDirection: 'column',
   height: 'auto',
-  // reserve at least the width of an edge-anchored rail so the sheet never slips under it
-  left: '[max(4%,6rem)]',
+  left: { base: '0', md: '[max(4%,6rem)]' },
   margin: '0',
   maxHeight: '[none]',
   maxWidth: '[none]',
   overflowY: 'auto',
   padding: '0',
   position: 'fixed',
-  right: '[max(4%,6rem)]',
-  top: '[7%]',
+  right: { base: '0', md: '[max(4%,6rem)]' },
+  top: { base: '0', md: '[7%]' },
   // the opaque frame is its own transition group so a swap can hold it steady while only the inner
   // content crossfades, keeping a solid panel in front of the live canvas throughout
   viewTransitionName: 'sheet',
