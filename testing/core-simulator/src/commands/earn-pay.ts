@@ -71,6 +71,10 @@ async function leavePlay(parts: Parts) {
 
   while (performance.now() < deadline) {
     const device = await parts.openOnline();
+
+    // refused unless the run is at a break, where it may wait for ever
+    await device.endRun({ avatarID });
+
     const saved = await parts.store.readAvatar(avatarID);
 
     if (!saved?.play.openStage && !saved?.play.plan?.repeats) {

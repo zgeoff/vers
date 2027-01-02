@@ -53,13 +53,9 @@ export function buildOpenStage(): Entries['open-stage'] {
     parseBody: (value) => body.safeParse(value, { jitless: true }).data,
     collectFacts(core, choice) {
       const stage = pickStage(core, choice.run);
+      const node = stage ? [{ kind: 'revealed-node', id: stage.nodeID } as const] : [];
 
-      return stage
-        ? [
-            { kind: 'revealed-node', id: stage.nodeID },
-            ...collectWornIDs(choice.worn).map((id) => ({ kind: 'wear', id }) as const),
-          ]
-        : [];
+      return [...node, ...collectWornIDs(choice.worn).map((id) => ({ kind: 'wear', id }) as const)];
     },
     collectReads(sources, core, choice) {
       const stage = pickStage(core, choice.run);

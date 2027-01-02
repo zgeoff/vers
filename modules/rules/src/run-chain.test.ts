@@ -157,6 +157,7 @@ test('it fights the next stage in the gear that the avatar took at the break', (
 test.each([
   ['start-at-a-break', 'run-at-break'],
   ['next-with-no-break', 'run-at-break'],
+  ['next-with-no-break-in-gear', 'run-at-break'],
   ['end-with-no-break', 'run-at-break'],
   ['next-stage-gone', 'unknown-activity'],
 ] as const)('it refuses the last entry of %s as %s', (name, reason) => {

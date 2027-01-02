@@ -116,7 +116,14 @@ export function createStepRunner(
       return device ? leaveFight(device, world.id, stage) : player.refuse();
     }
 
-    if (step.kind !== 'call' && step.kind !== 'start-fight' && step.kind !== 'wear') {
+    if (
+      step.kind !== 'call' &&
+      step.kind !== 'start-fight' &&
+      step.kind !== 'wear' &&
+      step.kind !== 'go-on' &&
+      step.kind !== 'end-run' &&
+      step.kind !== 'set-at-break'
+    ) {
       return runSeatStep(player, step);
     }
 
@@ -126,6 +133,22 @@ export function createStepRunner(
 
     if (step.kind === 'call') {
       return callFeature(player, step);
+    }
+
+    if (step.kind === 'set-at-break') {
+      return device.setAtBreak(step.to);
+    }
+
+    if (step.kind === 'end-run') {
+      return device.endRun({ avatarID: world.id });
+    }
+
+    if (step.kind === 'go-on') {
+      return device.startStage({
+        avatarID: world.id,
+        run: { kind: 'next' },
+        leavesStageID: null,
+      });
     }
 
     if (step.kind === 'start-fight') {

@@ -44,6 +44,77 @@ test('it takes the account to the phone, and tells the laptop what it lost', asy
   expect(seen.devices.laptop.told[0]?.lost?.fights).toBePositive();
 });
 
+test('it goes on with a run on the phone from the break that the laptop left it at, and pays each stage once', async () => {
+  const ctx = await setupTest();
+
+  const answers = await ctx.play([
+    { kind: 'open-tab', device: 'laptop' },
+
+    // three stages, which the laptop hears of as it settles
+    { kind: 'ship-update', part: 'content' },
+    { kind: 'settle' },
+    { kind: 'set-at-break', device: 'laptop', to: 'wait' },
+    { kind: 'start-fight', device: 'laptop', place: 0 },
+    { kind: 'pass-time', ms: 120_000 },
+    { kind: 'wait-for-pay', device: 'laptop' },
+    { kind: 'sign-in', device: 'phone' },
+    { kind: 'start-fight', device: 'phone', place: 0 },
+    { kind: 'go-on', device: 'phone' },
+    { kind: 'pass-time', ms: 120_000 },
+    { kind: 'go-on', device: 'phone' },
+    { kind: 'pass-time', ms: 120_000 },
+  ]);
+
+  const rules = await ctx.world.rest();
+  const seen = await ctx.world.read();
+
+  const starts = ctx.world.saves().flatMap((save) => save.write.play.openStage?.stageID ?? []);
+
+  expect(answers.slice(7)).toStrictEqual([
+    { kind: 'signed-in' },
+    { kind: 'refused', reason: 'run-at-break' },
+    { kind: 'written' },
+    null,
+    { kind: 'written' },
+    null,
+  ]);
+
+  expect([...new Set(starts)].slice(0, 3)).toStrictEqual(['0_0:0:0', '0_0:0:1', '0_0:0:2']);
+  expect(rules).toStrictEqual([]);
+  expect(seen.player.rewards.length).toBeGreaterThanOrEqual(3);
+});
+
+test('it ends a run at a break, keeps what it earned, and starts the next at its first stage', async () => {
+  const ctx = await setupTest();
+
+  const answers = await ctx.play([
+    { kind: 'open-tab', device: 'laptop' },
+    { kind: 'ship-update', part: 'content' },
+    { kind: 'settle' },
+    { kind: 'set-at-break', device: 'laptop', to: 'wait' },
+    { kind: 'start-fight', device: 'laptop', place: 0 },
+    { kind: 'pass-time', ms: 120_000 },
+    { kind: 'end-run', device: 'laptop' },
+    { kind: 'go-on', device: 'laptop' },
+    { kind: 'start-fight', device: 'laptop', place: 0 },
+  ]);
+
+  const rules = await ctx.world.rest();
+  const seen = await ctx.world.read();
+
+  const starts = ctx.world.saves().flatMap((save) => save.write.play.openStage?.stageID ?? []);
+
+  expect(answers.slice(6)).toStrictEqual([
+    { kind: 'written' },
+    { kind: 'refused', reason: 'run-at-break' },
+    { kind: 'written' },
+  ]);
+
+  expect([...new Set(starts)]).toStrictEqual(['0_0:0:0', '0_0:1:0']);
+  expect(rules).toStrictEqual([]);
+  expect(seen.player.rewards).toHaveLength(2);
+});
+
 test('it breaks no rule when a player signs out and agrees to lose a fight', async () => {
   const ctx = await setupTest();
 

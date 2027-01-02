@@ -415,6 +415,11 @@ export function buildChains(): ReadonlyArray<SharedChain> {
     ),
     chain('start-at-a-break', [start, close, start], { content: staged }),
     chain('next-with-no-break', [next], { content: staged }),
+    chain(
+      'next-with-no-break-in-gear',
+      [wearSword, { ...next, body: { ...next.body, worn: { weapon: sword.id } } }],
+      { facts: [sword], content: staged },
+    ),
     chain('end-with-no-break', [endRun], { content: staged }),
     chain('next-stage-gone', [next], {
       from: {

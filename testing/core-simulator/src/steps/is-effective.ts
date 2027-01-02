@@ -12,6 +12,7 @@ interface Seen {
 // the answers that say a step did what it asked
 const DONE: ReadonlySet<string> = new Set([
   'written',
+  'saved',
   'paid',
   'signed-in',
   'signed-out',

@@ -15454,6 +15454,336 @@
       },
       {
         "input": {
+          "name": "next-with-no-break-in-gear",
+          "drafts": [
+            {
+              "kind": "wear",
+              "body": {
+                "slot": "weapon",
+                "itemID": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:7:rusty-sword"
+              }
+            },
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "next"
+                },
+                "marks": [],
+                "worn": {
+                  "weapon": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:7:rusty-sword"
+                }
+              }
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 15,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
+                      "attackMs": 1000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "growthPercent": 100
+              }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "title": "Clear the waves",
+                "startCostMs": 5000,
+                "maximumMs": 1800000,
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  },
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 2,
+                    "waveSizeMax": 2
+                  },
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 3,
+                    "waveSizeMax": 3
+                  }
+                ]
+              }
+            ],
+            "stats": [
+              {
+                "name": "fight/damage",
+                "title": "damage",
+                "unit": "points"
+              },
+              {
+                "name": "fight/life",
+                "title": "life",
+                "unit": "points"
+              },
+              {
+                "name": "bleeding/chance",
+                "title": "bleeding chance",
+                "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
+              }
+            ],
+            "items": {
+              "rarities": [
+                {
+                  "name": "common",
+                  "title": "Common",
+                  "weight": 70,
+                  "least": 0,
+                  "most": 0
+                },
+                {
+                  "name": "magic",
+                  "title": "Magic",
+                  "weight": 25,
+                  "least": 1,
+                  "most": 2
+                },
+                {
+                  "name": "rare",
+                  "title": "Rare",
+                  "weight": 5,
+                  "least": 2,
+                  "most": 2
+                }
+              ],
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "title": "Jagged",
+                  "group": "bleeding",
+                  "weight": 1,
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "title": "Keen",
+                  "group": "damage",
+                  "weight": 1,
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "title": "Sturdy",
+                  "group": "life",
+                  "weight": 1,
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "gear": {
+              "slots": [
+                {
+                  "id": "weapon",
+                  "title": "Weapon",
+                  "takes": ["sword"],
+                  "emptyLines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 1000
+                    }
+                  ]
+                },
+                {
+                  "id": "body-armour",
+                  "title": "Body armour",
+                  "takes": ["body-armour"],
+                  "emptyLines": []
+                }
+              ],
+              "skills": [
+                {
+                  "id": "weapon",
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
+                  "attackMs": 1250,
+                  "title": "Swing"
+                },
+                {
+                  "id": "heavy-swing",
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
+                  "attackMs": 2500,
+                  "title": "Heavy swing"
+                }
+              ]
+            },
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "name": "wolf-claw",
+                    "chance": 500000,
+                    "needs": null,
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 7,
+              "xp": 0,
+              "playedMs": 0,
+              "openStage": null,
+              "runBreak": null
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "wear",
+              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:7:rusty-sword",
+              "class": "sword",
+              "lines": [
+                {
+                  "stat": "fight/damage",
+                  "amount": 2000
+                },
+                {
+                  "stat": "fight/damage",
+                  "amount": 739
+                }
+              ],
+              "rightID": "right1"
+            }
+          ]
+        },
+        "result": [
+          {
+            "result": "ab1882c0fb5888a9c01ded8b1e8799b2ebc55b4e77e2d729589b47c98171b2e5"
+          },
+          {
+            "refused": "run-at-break"
+          }
+        ]
+      },
+      {
+        "input": {
           "name": "end-with-no-break",
           "drafts": [
             {
@@ -17936,6 +18266,31 @@
         },
         "puts": [],
         "pay": null
+      },
+      "next-with-no-break-in-gear": {
+        "core": {
+          "shape": 7,
+          "xp": 0,
+          "playedMs": 0,
+          "openStage": null,
+          "runBreak": null
+        },
+        "pay": null,
+        "puts": [
+          {
+            "key": {
+              "kind": "build",
+              "id": "build"
+            },
+            "value": {
+              "shape": 7,
+              "worn": {
+                "weapon": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:7:rusty-sword"
+              },
+              "skillID": null
+            }
+          }
+        ]
       },
       "end-with-no-break": {
         "core": {

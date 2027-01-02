@@ -30,8 +30,8 @@ that differs from the avatar's, even when the other item has the same lines. The
 
 At a break, `next` opens the run's next stage in place of a start. It costs the same time and builds
 the avatar again, with full life. It counts no new start of the node. The `run-won` and
-`gear-at-a-break` chains cover it, and `start-at-a-break`, `next-with-no-break` and
-`next-stage-gone` cover the refusals.
+`gear-at-a-break` chains cover it, and `start-at-a-break`, `next-with-no-break`,
+`next-with-no-break-in-gear` and `next-stage-gone` cover the refusals.
 
 ## close-stage
 

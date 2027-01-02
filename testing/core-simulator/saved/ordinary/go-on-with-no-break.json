@@ -1,0 +1,21 @@
+{
+  "kind": "offline",
+  "seed": 63,
+  "broke": "crash",
+  "steps": [
+    {
+      "kind": "earn-pay"
+    },
+    {
+      "device": "laptop",
+      "kind": "wear",
+      "slot": "body-armour",
+      "item": "drop-1"
+    },
+    {
+      "device": "laptop",
+      "kind": "go-on"
+    }
+  ],
+  "hasProcesses": false
+}

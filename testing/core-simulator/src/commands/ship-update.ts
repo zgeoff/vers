@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createFakeRulesFiles } from '@vers/rules-file/fake';
-import { buildChains, buildGoldContent, playChains, withWaves } from '@vers/rules/fixtures';
+import {
+  buildChains,
+  buildGoldContent,
+  playChains,
+  withStages,
+  withWaves,
+} from '@vers/rules/fixtures';
 import type { World } from '../../start-world';
 import { readStable } from '../observations/read-stable';
 
@@ -30,7 +36,8 @@ export async function shipUpdate(world: UpdatedWorld, part: 'content' | 'rules')
     : ({ kind: 'refused', reason: answer } as const);
 }
 
-// each content has another number of waves than the one before it, from one to three
+// Each content has another number of waves than the one before it, from one to three, and as many
+// stages to a run as waves to a stage.
 async function shipContent(world: UpdatedWorld, number: number) {
   const answer = await world.readContentStore().readContent(null);
 
@@ -41,10 +48,10 @@ async function shipContent(world: UpdatedWorld, number: number) {
   assert.ok(live?.kind === 'waves');
 
   const waves = (live.waveCountMax % 3) + 1;
+  const later = Array.from({ length: waves - 1 }, () => 1);
+  const staged = withStages(buildGoldContent(), [1, ...later]);
 
-  await world.releaseContent(
-    withWaves(buildGoldContent(), { waveCountMin: waves, waveCountMax: waves }),
-  );
+  await world.releaseContent(withWaves(staged, { waveCountMin: waves, waveCountMax: waves }));
 
   const after = await world.readContentStore().readLive();
 
