@@ -17,6 +17,8 @@ import { wipeForRights } from './wipe-for-rights';
 import { wipeForSlots } from './wipe-for-slots';
 import { wipeForTitles } from './wipe-for-titles';
 
+export type { PlayTables } from './play.generated';
+
 export const gameShape = {
   name: 'game.db',
   applicationID: 0x76670001,

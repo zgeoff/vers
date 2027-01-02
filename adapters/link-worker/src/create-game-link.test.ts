@@ -20,6 +20,10 @@ interface TestCalls {
   readonly deliver: (player: object, input: object) => Promise<unknown>;
 }
 
+interface TestSaveCalls {
+  readonly loadSave: (player: null, sent: string) => Promise<unknown>;
+}
+
 interface TestGame {
   readonly openLedger: (feature: string) => {
     readonly submit: (batch: object) => Promise<unknown>;
@@ -53,6 +57,9 @@ function setupTest() {
       prepareGear: 'input',
       returnGear: 'input',
     },
+    saveCalls: {
+      loadSave: (sent) => Promise.resolve({ loaded: sent }),
+    },
   });
 
   page.port1.postMessage({ kind: 'features-port' }, [features.port2]);
@@ -67,6 +74,7 @@ function setupTest() {
         openAvatarLedger: true,
         readAccountID: true,
       }),
+    saves: createPageClient<TestSaveCalls>(page.port1, { loadSave: true }),
     client: createPageClient<TestCalls>(page.port1, {
       listAvatars: true,
       createAvatar: true,
@@ -95,6 +103,16 @@ test('it makes each page call as the saved account', async () => {
     answer: { kind: 'answered', value: { made: 'avatar-1' } },
     seen: [[{ accountID: 'saved-account', sessionID: null }, { name: 'Heron' }]],
   });
+});
+
+test('it answers a call about the save itself with what was sent alone', async () => {
+  const ctx = setupTest();
+
+  await ctx.link.open(buildMockGameCalls({}));
+
+  const answer = await ctx.saves.loadSave('a file');
+
+  expect(answer).toStrictEqual({ kind: 'answered', value: { loaded: 'a file' } });
 });
 
 test.each([

@@ -7,6 +7,7 @@ import { buildMockAvatar } from '../../test-utils/build-mock-avatar';
 import { buildMockFightingAvatar } from '../../test-utils/build-mock-fighting-avatar';
 import { buildMockFrame } from '../../test-utils/build-mock-frame';
 import { buildMockItem } from '../../test-utils/build-mock-item';
+import { buildStubPlay } from '../../test-utils/build-stub-play';
 import { createStubDevice } from '../../test-utils/create-stub-device';
 import { openGame } from '../../test-utils/open-game';
 
@@ -188,6 +189,22 @@ test('it keeps an item ready for when there is no connection', async () => {
   await waitFor(() => {
     expect(prepareGear.mock.calls).toStrictEqual([[{ avatarID: 'sage', itemID: 'sword' }]]);
   });
+});
+
+test('it offers no way to keep an item ready in a completely offline game', async () => {
+  const ctx = setupTest();
+  const stub = ctx.createOwner(buildMockAvatar(), {});
+
+  const game = openGame({
+    device: stub.device,
+    path: '/avatar',
+    play: buildStubPlay({ kind: 'offline' }),
+  });
+
+  await ctx.press(game, 'Choose weapon');
+  await game.findByRole('button', { name: 'Wear' });
+
+  expect(game.queryByRole('button', { name: 'Keep ready offline' })).toBeNull();
 });
 
 test('it chooses the other skill, and offers no choice of the one in use', async () => {

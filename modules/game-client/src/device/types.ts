@@ -1,4 +1,4 @@
-import type { DeviceLink, DeviceRefusal } from '@vers/device-contract';
+import type { DeviceLink, DeviceRefusal, LocalSave } from '@vers/device-contract';
 import type { ProductEvent } from '@vers/product-events';
 import type { Clock } from '@zgeoff/std';
 import type { GameAddressSource } from '../address/types';
@@ -45,6 +45,14 @@ export interface NewAvatar {
 // newer version of the game, or the part of the game that holds it didn't start or stopped answering.
 export type PlayTrouble = 'failed' | 'newer' | 'other-tab' | 'silent';
 
+export interface LocalSaveFiles {
+  // false when no file was made
+  readonly download: () => Promise<boolean>;
+
+  // once the save is loaded, the page loads again with it
+  readonly load: LocalSave<Blob>['load'];
+}
+
 // The two kinds of play share one list of avatars and one form, and a page plays one of them. Each
 // call that goes to the other kind loads the page again.
 export interface Play {
@@ -67,6 +75,9 @@ export interface Play {
 
   // whether this app can hold a game of its own. A browser may have no storage for one
   readonly canPlayOffline: boolean;
+
+  // null for an account, whose avatars the server keeps
+  readonly localSave: LocalSaveFiles | null;
 
   readonly trouble: {
     readonly read: () => PlayTrouble | null;

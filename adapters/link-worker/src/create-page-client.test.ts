@@ -32,6 +32,7 @@ function setupTest() {
 
   return {
     client: createPageClient<TestCalls>(channel.port1, { deliver: true }),
+    createClient: () => createPageClient<TestCalls>(channel.port1, { deliver: true }),
     waitForCall: async () => {
       await onCall.promise;
 
@@ -109,4 +110,25 @@ test('it gives no answer at once, and leaves no timer, when a call cannot be sen
     answer: { kind: 'no-answer' },
     timers: 0,
   });
+});
+
+test('it gives two clients of one port their own answers', async () => {
+  const ctx = setupTest();
+  const first = ctx.client.deliver('first');
+
+  const firstID = await ctx.waitForCall();
+
+  const second = ctx.createClient().deliver('second');
+
+  const secondID = await ctx.waitForCall();
+
+  ctx.answer(secondID, 'to the second');
+  ctx.answer(firstID, 'to the first');
+
+  const answers = await Promise.all([first, second]);
+
+  expect(answers).toStrictEqual([
+    { kind: 'answered', value: 'to the first' },
+    { kind: 'answered', value: 'to the second' },
+  ]);
 });

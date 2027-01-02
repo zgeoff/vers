@@ -1,5 +1,6 @@
 import { Field, Heading, StatusButton, Text } from '@vers/design-system';
 import { css } from '@vers/styled-system/css';
+import type { ReactNode } from 'react';
 import { Fragment, useState } from 'react';
 import type { NewAvatar, WayToPlay } from '../device/types';
 import { WAY_TITLES } from './constants';
@@ -59,6 +60,9 @@ interface AvatarCreateFormProps {
   readonly unavailable?: Readonly<Partial<Record<WayToPlay, string>>>;
   readonly initial?: NewAvatar | null;
   readonly onCreate: (avatar: NewAvatar) => void;
+
+  // what the page shows below the form
+  readonly children?: ReactNode;
 }
 
 const SERVER_WAYS: ReadonlyArray<WayToPlay> = ['trade', 'self-found'];
@@ -146,6 +150,7 @@ export function AvatarCreateForm(props: AvatarCreateFormProps) {
           Create Avatar
         </StatusButton>
       </form>
+      {props.children}
     </main>
   );
 }

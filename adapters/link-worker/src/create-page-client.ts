@@ -10,14 +10,19 @@ type PageClient<Calls> = {
     : never;
 };
 
-const replyTimeoutMs = 15_000;
+const REPLY_TIMEOUT_MS = 15_000;
 
 export function createPageClient<Calls>(
   port: MessagePort,
   names: Readonly<Record<keyof Calls, unknown>>,
+  replyTimeoutMs?: number,
 ): PageClient<Calls>;
 
-export function createPageClient(port: MessagePort, names: Readonly<Record<string, unknown>>) {
+export function createPageClient(
+  port: MessagePort,
+  names: Readonly<Record<string, unknown>>,
+  replyTimeoutMs: number = REPLY_TIMEOUT_MS,
+) {
   const send = createPortClient(port, replyTimeoutMs);
 
   return Object.fromEntries(

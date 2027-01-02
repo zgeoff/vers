@@ -88,6 +88,7 @@ export function createLocalServices(parts: LocalParts) {
     },
     createReleases: (release: Omit<Parameters<typeof createLocalReleases>[0], 'built'>) =>
       createLocalReleases({ ...release, built }),
+    saveEngine: engine,
     stop: () => {
       engine.close();
     },

@@ -296,6 +296,7 @@
       "dependencies": {
         "@sqlite.org/sqlite-wasm": "catalog:",
         "@vers/sqlite": "workspace:*",
+        "@zgeoff/std": "catalog:",
       },
       "devDependencies": {
         "typescript": "catalog:",
@@ -1556,6 +1557,7 @@
         "@vers/rules": "workspace:*",
         "@vers/shop": "workspace:*",
         "@vers/sqlite": "workspace:*",
+        "@zgeoff/std": "catalog:",
         "tiny-invariant": "catalog:",
         "ts-pattern": "catalog:",
         "zod": "catalog:",
@@ -1589,6 +1591,7 @@
         "@vers/sqlite": "workspace:*",
         "@vers/stats": "workspace:*",
         "@vers/worldmap": "workspace:*",
+        "@zgeoff/std": "catalog:",
         "tiny-invariant": "catalog:",
         "ts-pattern": "catalog:",
       },

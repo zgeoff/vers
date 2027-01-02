@@ -1,7 +1,9 @@
 // first so it runs before any imported module builds a schema
 import './disable-zod-jit';
-import { openBrowserFiles } from '@vers/sqlite-browser';
+import { createSavedName } from '@vers/device-browser';
+import { createBrowserSaveFolders, openBrowserFiles } from '@vers/sqlite-browser';
 import { OFFLINE_RELEASE, OFFLINE_SAVE } from './play/constants';
+import { readWorkerName } from './read-worker-name';
 import { startConsoleLog } from './start-console-log';
 import { startOfflineGame } from './start-offline-game';
 
@@ -19,6 +21,14 @@ if (!pagePort) {
   throw new Error('Missing port');
 }
 
-const files = await openBrowserFiles(`${OFFLINE_SAVE}/game`);
+// the device named this worker after the save that it opens
+const save = readWorkerName();
 
-await startOfflineGame({ files, pagePort, release: OFFLINE_RELEASE });
+const files = await openBrowserFiles(`${save}/game`);
+
+const folders = createBrowserSaveFolders({
+  root: OFFLINE_SAVE,
+  writeName: createSavedName(OFFLINE_SAVE).write,
+});
+
+await startOfflineGame({ files, folders, pagePort, release: OFFLINE_RELEASE });

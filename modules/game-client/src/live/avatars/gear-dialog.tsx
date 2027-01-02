@@ -1,5 +1,6 @@
 import { Button, Dialog, Spinner, Text } from '@vers/design-system';
 import { css } from '@vers/styled-system/css';
+import { useGameParts } from '../../device/use-game-parts';
 import { ItemEntry, ItemList } from '../../items';
 import { formatState } from '../items/format-state';
 import { GoodsFailure } from '../items/goods-failure';
@@ -32,6 +33,9 @@ export function GearDialog(props: Readonly<GearDialogProps>) {
   const choice = props.choice;
   const onClose = props.onClose;
   const slot = props.slot.slot;
+
+  // a completely offline game has every item at hand already
+  const isAccount = useGameParts().play.kind === 'account';
 
   const handleWear = (itemID: string) => {
     choice.submitChange({
@@ -74,18 +78,20 @@ export function GearDialog(props: Readonly<GearDialogProps>) {
             <ItemEntry item={item} mark={formatState(item.state)}>
               {(item.state === 'free' || item.state === 'ready') && (
                 <>
-                  <Button
-                    disabled={choice.isPending}
-                    onClick={() => {
-                      const handleKeep = item.state === 'free' ? handleReady : handleRelease;
+                  {(item.state === 'ready' || isAccount) && (
+                    <Button
+                      disabled={choice.isPending}
+                      onClick={() => {
+                        const handleKeep = item.state === 'free' ? handleReady : handleRelease;
 
-                      handleKeep(item.id);
-                    }}
-                    size="sm"
-                    type="button"
-                  >
-                    {item.state === 'free' ? 'Keep ready offline' : 'Release'}
-                  </Button>
+                        handleKeep(item.id);
+                      }}
+                      size="sm"
+                      type="button"
+                    >
+                      {item.state === 'free' ? 'Keep ready offline' : 'Release'}
+                    </Button>
+                  )}
                   <Button
                     disabled={choice.isPending}
                     onClick={() => {

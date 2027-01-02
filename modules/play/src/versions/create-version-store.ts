@@ -32,8 +32,13 @@ export function createVersionStore(file: SQLiteFile, playFormat: number) {
       return saved;
     }
 
+    // a downloaded save keeps the row of a file that it left out
     const [row] = file.read(
-      play.selectFrom('play_rules_files').selectAll().where('hash', '=', hash),
+      play
+        .selectFrom('play_rules_files')
+        .selectAll()
+        .where('hash', '=', hash)
+        .where('source', '!=', ''),
     );
 
     if (!row) {
@@ -240,7 +245,8 @@ export function createVersionStore(file: SQLiteFile, playFormat: number) {
           tx.all(
             play
               .insertInto('play_rules_files')
-              .values({ hash: next.fileHash, source: next.source }),
+              .values({ hash: next.fileHash, source: next.source })
+              .onConflict((row) => row.column('hash').doUpdateSet({ source: next.source })),
           );
         }
 

@@ -303,7 +303,8 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
 
       // what the game's own file says of the avatar, which no device has to hold
       readRow: () => services.readAvatarRow(id),
-      readTables: services.readTables,
+      findEngine: services.findEngine,
+      saveEngine: services.saveEngine,
       holds: services.holds,
       faults: services.faults,
     };

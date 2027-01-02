@@ -65,3 +65,23 @@ export type DeviceLink = {
   readonly watch: WatchCall;
   readonly server: ServerCalls;
 };
+
+// the file is a Blob in every app. The rules' own code knows no such type
+export type SaveDownload<File> =
+  | { readonly kind: 'ready'; readonly file: File }
+  | { readonly kind: 'refused' };
+
+export type SaveLoad =
+  | { readonly kind: 'loaded' }
+  | {
+      readonly kind: 'refused';
+      readonly why: 'cannot-open' | 'damaged' | 'newer' | 'no-room' | 'not-a-save';
+    };
+
+// How the player of a completely offline game takes the save to another browser or app.
+export interface LocalSave<File> {
+  readonly download: () => Promise<SaveDownload<File>>;
+
+  // the save that was there is gone after it, and the next start plays the new one
+  readonly load: (file: File) => Promise<SaveLoad>;
+}

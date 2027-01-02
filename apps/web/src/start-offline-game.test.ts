@@ -1,6 +1,6 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import assert from 'node:assert/strict';
-import { copyFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startFeatures } from '@vers/feature';
@@ -14,6 +14,7 @@ import {
   systemClock,
 } from '@vers/link-worker';
 import { soloFeatures } from '@vers/local-game/feature-list';
+import { createDiskFolders } from '@vers/local-game/test-utils';
 import type { CallsToGame, PlayerCalls } from '@vers/play/contract';
 import { openFile } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-test/bun';
@@ -49,7 +50,12 @@ function setupTest() {
     const featuresPage = new MessageChannel();
     const peers = new MessageChannel();
 
-    const files = { open: (name: string) => openBunEngine(join(folder, `${save}-${name}`)) };
+    const files = {
+      open: (name: string) => openBunEngine(join(folder, `${save}-${name}`)),
+      readBytes: (name: string) => readFileSync(join(folder, `${save}-${name}`)),
+    };
+
+    const folders = createDiskFolders(mkdtempSync(join(folder, 'saves-')));
 
     const page = createPageClient<GameCalls>(gamePage.port1, {
       createAvatar: true,
@@ -101,7 +107,8 @@ function setupTest() {
           gamePort: peers.port2,
           release: 'build-1',
         }),
-      startGame: () => startOfflineGame({ files, pagePort: gamePage.port2, release: 'build-1' }),
+      startGame: () =>
+        startOfflineGame({ files, folders, pagePort: gamePage.port2, release: 'build-1' }),
       closePorts: () => {
         for (const port of [gamePage.port1, featuresPage.port1, peers.port2]) {
           port.close();

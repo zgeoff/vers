@@ -6,6 +6,7 @@
     ".": "./src/index.ts",
     "./content-check": "./src/content-check/index.ts",
     "./contract": "./src/contract.ts",
+    "./copy": "./src/copy/index.ts",
     "./starting-content.json": "./starting-content.json",
     "./tables": "./src/tables/index.ts"
   },
@@ -28,6 +29,7 @@
     "@vers/sqlite": "workspace:*",
     "@vers/stats": "workspace:*",
     "@vers/worldmap": "workspace:*",
+    "@zgeoff/std": "catalog:",
     "tiny-invariant": "catalog:",
     "ts-pattern": "catalog:"
   },
