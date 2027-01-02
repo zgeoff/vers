@@ -19,6 +19,9 @@ interface CentredMessageProps {
   // where else the player can go
   readonly children?: ReactNode;
   readonly failure?: string | null;
+
+  // the last press is still at work
+  readonly isBusy?: boolean;
   readonly onAct: () => void;
   readonly text: string;
   readonly title: string;
@@ -30,7 +33,9 @@ export function CentredMessage(props: Readonly<CentredMessageProps>) {
     <main className={page}>
       <Heading level={1}>{props.title}</Heading>
       <Text>{props.text}</Text>
-      <Button onClick={props.onAct}>{props.action}</Button>
+      <Button disabled={props.isBusy === true} onClick={props.onAct}>
+        {props.action}
+      </Button>
       {typeof props.failure === 'string' && <Text role="alert">{props.failure}</Text>}
       {props.children}
     </main>

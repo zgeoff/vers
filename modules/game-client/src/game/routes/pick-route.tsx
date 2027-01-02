@@ -1,6 +1,8 @@
 import type { ComponentType } from 'react';
 import type { GamePath } from '../../address';
 import { CodexPanel } from '../../codex';
+import type { PlayKind } from '../../device/types';
+import { collectPlayFeatures } from '../../feature-host/collect-play-features';
 import { FeatureHost } from '../../feature-host/feature-host';
 import { listFeatures } from '../../feature-host/list-features';
 import { ScreenLayout } from '../../layout';
@@ -38,7 +40,7 @@ const EXPLORE: GameRoute = {
   Page: ExplorePage,
 };
 
-const ROUTES: ReadonlyArray<GameRoute> = [
+const OWN_ROUTES: ReadonlyArray<GameRoute> = [
   {
     path: '/activity',
     title: 'vers | Activity',
@@ -105,8 +107,13 @@ const ROUTES: ReadonlyArray<GameRoute> = [
     needsAvatar: true,
     Page: StashPage,
   },
-  ...listFeatures().map((feature) => buildFeatureRoute(feature)),
 ];
+
+// built once, because a page that changes its component between two draws starts again
+const ROUTES: Readonly<Record<PlayKind, ReadonlyArray<GameRoute>>> = {
+  account: buildRoutes('account'),
+  offline: buildRoutes('offline'),
+};
 
 const NO_SUCH_PAGE: GameRoute = {
   path: null,
@@ -117,14 +124,20 @@ const NO_SUCH_PAGE: GameRoute = {
 };
 
 // the route that a path of the game shows, or null for the way in, which leads on to a screen
-export function pickRoute(path: string): GameRoute | null {
+export function pickRoute(path: string, kind: PlayKind): GameRoute | null {
   if (path === '/') {
     return null;
   }
 
   return pickNodeID(path) === null
-    ? (ROUTES.find((route) => route.path === path) ?? NO_SUCH_PAGE)
+    ? (ROUTES[kind].find((route) => route.path === path) ?? NO_SUCH_PAGE)
     : EXPLORE;
+}
+
+function buildRoutes(kind: PlayKind): ReadonlyArray<GameRoute> {
+  const features = collectPlayFeatures(listFeatures(), kind);
+
+  return [...OWN_ROUTES, ...features.map((feature) => buildFeatureRoute(feature))];
 }
 
 function buildFeatureRoute(feature: ReturnType<typeof listFeatures>[number]): GameRoute {

@@ -40,7 +40,7 @@ function formatReason(reason: DeviceRefusal): string {
       'stage-version-differs',
       () => 'The game was updated during this fight. Choose again once the fight ends.',
     )
-    .with('update-needed', () => 'This needs newer rules. Connect, then reload to update the game.')
+    .with('update-needed', () => 'This needs newer rules. Update the game, then try again.')
     .with('waiting-for-server', () => 'Your last fights are being checked. Try again after that.')
     .with('other-tab-plays', () => 'The game plays in another tab. Make the change there.')
     .with('signed-out', () => 'Sign in to change this.')

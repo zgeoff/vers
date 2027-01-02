@@ -124,6 +124,7 @@ export interface Device extends GearCalls, OwnCalls {
   readonly dismissNotice: (noticeID: string) => Promise<StoreAnswer>;
   readonly writeName: (avatarID: string, name: string) => Promise<StoreAnswer>;
   readonly setOffline: (isOffline: boolean) => void;
+  readonly askToUpdate: () => void;
   readonly readStatus: () => DeviceStatus;
 }
 

@@ -78,7 +78,8 @@ The program opens the site's pages in the system's browser.
 ### Updates
 
 - The app checks for a newer build hourly and at each start. It downloads it whole, and shows a
-  button. The player's press installs it and restarts the app.
+  button. The player's press installs it and restarts the app. A press before the download ends
+  waits for it. When no newer build comes, the page says so.
 - The app keeps each downloaded build in `builds/` in its folder, and never changes the files that
   the player downloaded. When the player opens that first build, its window starts the newest
   installed one in its place.

@@ -121,15 +121,15 @@ mountGame(container, {
   copy: {
     read: copy.read,
     subscribe: copy.subscribe,
-    update: () => {
-      background.run('update the app', async () => {
-        const isChosen = await app.ask((program) => program.installUpdate(), false);
+    update: async () => {
+      const isChosen = await app.ask((program) => program.installUpdate(), false);
 
-        // the newer build opens in place of this page
-        if (isChosen) {
-          reload();
-        }
-      });
+      // the newer build opens in place of this page
+      if (isChosen) {
+        reload();
+      }
+
+      return isChosen;
     },
   },
 

@@ -16,8 +16,8 @@ export interface SavedGear {
   readonly records: RecordReader;
 }
 
-// The last two are no calls of a page. What the game answers to a screen ends in them
-export type PageCalls = DeviceCalls & Pick<Device, 'setOffline' | 'writeName'>;
+// The last three are no calls of a page. What the game answers to a screen ends in them
+export type PageCalls = DeviceCalls & Pick<Device, 'askToUpdate' | 'setOffline' | 'writeName'>;
 
 export interface Page {
   readonly calls: PageCalls;

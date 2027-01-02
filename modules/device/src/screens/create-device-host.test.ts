@@ -55,6 +55,35 @@ test('it tells a page nothing until it knows whether anyone is signed in', async
   });
 });
 
+test('it tells each page that the app is too old once a screen has heard so', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const host = createOneGameHost(ctx.ports);
+  const first = host.openPage().calls;
+  const items = host.openPage().calls.watch({ avatarID: 'a' });
+
+  ctx.run(host);
+
+  await items.next();
+
+  first.askToUpdate();
+
+  const told = await items.next();
+
+  expect(told.value).toStrictEqual({
+    kind: 'status',
+    status: {
+      mustSignIn: false,
+      mustUpdate: true,
+      isOffline: false,
+      playsUntilMs: null,
+      doing: { kind: 'idle' },
+    },
+  });
+});
+
 test('it answers a tap from before the device had started once it plays', async () => {
   const ctx = setupTest();
 

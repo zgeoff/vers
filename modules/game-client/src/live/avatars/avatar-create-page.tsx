@@ -159,7 +159,9 @@ function buildErrors(answer: Answer, way: WayToPlay): FormProps['errors'] {
       form: 'Making an avatar needs a connection. Try again once you are online.',
     }))
     .with({ kind: 'session-expired' }, () => ({ form: 'Sign in again to make an avatar.' }))
-    .with({ kind: 'app-outdated' }, () => ({ form: 'This game is too old. Reload to update it.' }))
+    .with({ kind: 'app-outdated' }, () => ({
+      form: 'This game is too old. Update the game, then try again.',
+    }))
     .with({ kind: 'not-found' }, () => ({ form: 'Something went wrong' }))
     .exhaustive();
 }

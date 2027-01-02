@@ -6,6 +6,7 @@ import { SAVE_KEY } from '../../device/constants';
 import { useGameParts } from '../../device/use-game-parts';
 import { CentredMessage } from '../../game/frame/centred-message';
 import { formatStop } from './format-stop';
+import { UpdateLine } from './update-line';
 
 // Play has ended on this device while the page was open. Another device took it, or another tab
 // signed out.
@@ -35,6 +36,7 @@ export function PlayHere() {
       text="Playing here brings your game back. Play that another device hasn’t sent yet is lost."
       title="Your game has left this device"
     >
+      <UpdateLine />
       <GameLink look="button" to="/settings">
         Open settings or log out
       </GameLink>

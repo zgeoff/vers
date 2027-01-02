@@ -2,7 +2,7 @@ import { pickCurrentRun } from '../../device/pick-current-run';
 import { useSavedAvatar } from '../../device/reads/use-saved-avatar';
 import type { CurrentRun } from '../../device/types';
 import { useGameParts } from '../../device/use-game-parts';
-import { collectMenuFeatures } from '../../feature-host/collect-menu-features';
+import { collectPlayFeatures } from '../../feature-host/collect-play-features';
 import { listFeatures } from '../../feature-host/list-features';
 import { NavRail } from '../../navigation';
 
@@ -16,7 +16,7 @@ export function LiveNavRail() {
   return (
     <NavRail
       avatarName={avatar?.identity.name ?? null}
-      features={collectMenuFeatures(FEATURES, kind).map((feature) => ({
+      features={collectPlayFeatures(FEATURES, kind).map((feature) => ({
         Glyph: feature.screen.Icon,
         label: feature.screen.title,
         to: feature.path,

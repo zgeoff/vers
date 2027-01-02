@@ -7,8 +7,10 @@ import type { CopyQuestion, CopyWorker } from './types';
 function setupTest() {
   const clock = createFakeClock();
   const reload = mock(() => {});
+  const readNewestPage = mock(() => Promise.resolve<string | null>(null));
 
   const builds = new Map<CopyWorker, string>();
+  const refusing = new Set<CopyWorker>();
 
   const asked: Array<CopyQuestion['kind']> = [];
   const running: Array<Promise<void>> = [];
@@ -28,10 +30,16 @@ function setupTest() {
     ask: (worker, question) => {
       asked.push(question.kind);
 
-      return Promise.resolve(question.kind === 'take-over' || builds.get(worker) === question.path);
+      const isGranted =
+        question.kind === 'take-over'
+          ? !refusing.has(worker)
+          : builds.get(worker) === question.path;
+
+      return Promise.resolve(isGranted);
     },
     ownFile: '/play/assets/own.js',
     clock,
+    readNewestPage,
     reload,
     runLater: (task) => {
       running.push(task());
@@ -40,6 +48,8 @@ function setupTest() {
 
   return {
     clock,
+    readNewestPage,
+    refusing,
     reload,
     copy,
     registration,
@@ -110,7 +120,7 @@ test('it reloads for an update only once the newer build has taken over', async 
 
   await ctx.copy.start();
 
-  ctx.copy.update();
+  const updating = ctx.copy.update();
 
   await waitFor(() => {
     expect(ctx.asked).toContain('take-over');
@@ -120,26 +130,71 @@ test('it reloads for an update only once the newer build has taken over', async 
 
   newer.dispatchEvent(new Event('statechange'));
 
-  await ctx.settle();
+  const isOpening = await updating;
 
-  expect({ reloadsBefore, reloads: ctx.reload.mock.calls.length }).toStrictEqual({
+  expect({ isOpening, reloadsBefore, reloads: ctx.reload.mock.calls.length }).toStrictEqual({
+    isOpening: true,
     reloadsBefore: 0,
     reloads: 1,
   });
 });
 
-test('it reloads at once for an update that only the server has', async () => {
+test.each([
+  { site: 'a newer page', page: '<script src="/play/assets/newer.js">', opens: true, reloads: 1 },
+  { site: 'its own page', page: '<script src="/play/assets/own.js">', opens: false, reloads: 0 },
+  { site: 'no page', page: null, opens: false, reloads: 0 },
+])('it reloads $reloads times for an update when the site gives $site', async (row) => {
   const ctx = setupTest();
+
+  ctx.readNewestPage.mockResolvedValue(row.page);
 
   ctx.registration.active = ctx.createWorker('/play/assets/own.js');
 
   await ctx.copy.start();
 
-  ctx.copy.update();
+  const isOpening = await ctx.copy.update();
 
-  await ctx.settle();
+  expect([isOpening, ctx.reload.mock.calls.length]).toStrictEqual([row.opens, row.reloads]);
+});
 
-  expect(ctx.reload).toHaveBeenCalledTimes(1);
+test.each([
+  { site: 'a newer page', page: '<script src="/play/assets/newest.js">', opens: true, reloads: 1 },
+  { site: 'no page', page: null, opens: false, reloads: 0 },
+])('it reloads $reloads times past a refusing build when the site gives $site', async (row) => {
+  const ctx = setupTest();
+  const stuck = ctx.createWorker('/play/assets/newer.js');
+
+  ctx.refusing.add(stuck);
+  ctx.readNewestPage.mockResolvedValue(row.page);
+
+  ctx.registration.active = ctx.createWorker('/play/assets/own.js');
+  ctx.registration.waiting = stuck;
+
+  await ctx.copy.start();
+
+  const isOpening = await ctx.copy.update();
+
+  expect([isOpening, ctx.reload.mock.calls.length]).toStrictEqual([row.opens, row.reloads]);
+});
+
+test('it opens nothing when the build that waits is its own, and the site gives no page', async () => {
+  const ctx = setupTest();
+
+  ctx.registration.active = ctx.createWorker('/play/assets/older.js');
+
+  await ctx.copy.start();
+
+  const own = ctx.createWorker('/play/assets/own.js');
+
+  ctx.registration.waiting = own;
+
+  const updating = ctx.copy.update();
+
+  own.dispatchEvent(new Event('statechange'));
+
+  const isOpening = await updating;
+
+  expect([isOpening, ctx.reload.mock.calls.length]).toStrictEqual([false, 0]);
 });
 
 test('it checks for a newer build each hour, with or without a connection', async () => {
@@ -166,6 +221,7 @@ test('it saves nothing in a browser with no service workers', async () => {
     ask: () => Promise.resolve(true),
     ownFile: '/play/assets/own.js',
     clock: createFakeClock(),
+    readNewestPage: () => Promise.resolve(null),
     reload: () => {},
     runLater: () => {},
   });

@@ -142,7 +142,10 @@ function formatFailure(answer: Exclude<SignAnswer, { kind: 'answered' }>): strin
   return match(answer.kind)
     .with('no-answer', () => 'This needs a connection. Nothing has moved. Try again once online.')
     .with('session-expired', () => 'Sign in again to agree. Nothing has moved.')
-    .with('app-outdated', () => 'This game is too old. Reload to update it. Nothing has moved.')
+    .with(
+      'app-outdated',
+      () => 'This game is too old. Nothing has moved. Update the game, then try again.',
+    )
     .with('not-found', () => 'This avatar was deleted. Nothing has moved.')
     .exhaustive();
 }
