@@ -22,6 +22,9 @@ interface TradingOptions {
   readonly economy?: string;
   readonly gear?: ReadonlyArray<OwnedRow>;
 
+  // what the game says of the player's gold each time, in turn. The last one stays
+  readonly gold?: ReadonlyArray<number>;
+
   // what the features service answers to each call by its name, in turn. The last one stays
   readonly answers: Readonly<Record<string, ReadonlyArray<FeatureAnswer>>>;
 }
@@ -42,6 +45,8 @@ function setupTest(options: TradingOptions) {
     });
   });
 
+  const gold = [...(options.gold ?? [100])];
+
   const stub = createStubDevice(buildMockAvatar(), {
     server: {
       callFeature,
@@ -58,18 +63,21 @@ function setupTest(options: TradingOptions) {
             avatars: [],
           },
         }),
-      readGoods: () =>
-        Promise.resolve({
+      readGoods: () => {
+        const amount = (gold.length > 1 ? gold.shift() : gold[0]) ?? 0;
+
+        return Promise.resolve({
           kind: 'answered',
           value: {
             account: {
               economy: options.economy ?? 'trade',
-              counts: [{ name: 'gold', amount: 100, grantID: 'grant' }],
+              counts: [{ name: 'gold', amount, grantID: 'grant' }],
               changeNumber: 1,
             },
             gear: [...(options.gear ?? [])],
           },
-        }),
+        });
+      },
     },
   });
 
@@ -195,6 +203,35 @@ test('it names the seller before the player agrees to buy', async () => {
     { listingID: 'rowan/axe/1', yes: null },
     { listingID: 'rowan/axe/1', yes: { by: 'sage', untilMs: 1, signature: 'signed' } },
   ]);
+});
+
+test('it takes the way to buy back once the game refuses a purchase for too little gold', async () => {
+  const axe = buildMockItem({ id: 'axe', rarity: 'rare' });
+
+  const ctx = setupTest({
+    gold: [100, 40],
+    answers: {
+      readMine: [{ kind: 'answered', answer: { listings: [] } }],
+      browse: [
+        {
+          kind: 'answered',
+          answer: {
+            offers: [{ listingID: 'rowan/axe/1', item: axe, price: 60, endsAtMs: 8_200_000 }],
+            nextID: null,
+          },
+        },
+      ],
+      buy: [{ kind: 'answered', answer: { kind: 'refused', why: 'too-little' } }],
+    },
+  });
+
+  const buy = await ctx.page.findByRole('button', { name: 'Buy rare Rusty sword' });
+
+  await userEvent.click(buy);
+  await ctx.page.findByText("You don't have enough gold for rare Rusty sword.");
+  await ctx.page.findByText('You need more gold');
+
+  expect(ctx.page.queryByRole('button', { name: /^Buy/u })).not.toBeInTheDocument();
 });
 
 test('it lists an item at the price that the player types', async () => {

@@ -79,8 +79,9 @@ export function useFeature(feature: string, contract: Contract) {
               answer !== null &&
               typeof answer === 'object' &&
               'kind' in answer &&
-              answer.kind === 'done'
+              (answer.kind === 'done' || answer.kind === 'refused')
             ) {
+              // another tab can have spent what the page still shows, and the game refuses it then
               screen.askForNews();
             }
 

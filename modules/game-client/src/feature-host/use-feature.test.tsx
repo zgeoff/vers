@@ -6,7 +6,7 @@ import { ScreenContext, useFeature } from './use-feature';
 
 function setupTest(connected: boolean) {
   const contract = {
-    collect: oc.input(z.string()).output(z.strictObject({ kind: z.literal('done') })),
+    collect: oc.input(z.string()).output(z.strictObject({ kind: z.enum(['done', 'refused']) })),
   };
 
   const askForNews = mock(() => {});
@@ -44,6 +44,17 @@ test('it gives the answer of a call, and asks for news once it is done', async (
     [{ avatarID: 'sage', feature: 'counter', name: 'collect', input: 'first' }],
   ]);
 
+  expect(ctx.askForNews).toHaveBeenCalledTimes(1);
+});
+
+test('it asks for news after a refusal, because the page showed goods that are gone', async () => {
+  const ctx = setupTest(true);
+
+  ctx.call.mockResolvedValue({ kind: 'answered', answer: { kind: 'refused' } });
+
+  const answer = await ctx.feature.collect('first');
+
+  expect(answer).toStrictEqual({ kind: 'refused' });
   expect(ctx.askForNews).toHaveBeenCalledTimes(1);
 });
 

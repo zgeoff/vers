@@ -51,7 +51,7 @@ await device.endRun({ avatarID }); // or gives it up
 await device.dismissNotice(noticeID); // a screen has shown it
 device.readStatus(); // → DeviceStatus, the first item that a screen's watch gets
 
-await device.askForNews(); // a screen calls it when a feature's call was done. An empty delivery gets the news
+await device.askForNews(); // a screen calls it when a feature's call was done or refused. An empty delivery gets the news
 await device.sendAll(); // → { kind: 'sent' } once the game has all play through the tap, or { kind: 'no-answer' }
 
 await device.signIn(); // the screens' side calls it after every login. → { kind: 'signed-in' | 'later-sign-in-won' } | { kind: 'stopped', reason }
