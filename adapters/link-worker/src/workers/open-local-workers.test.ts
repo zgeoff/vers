@@ -1,4 +1,4 @@
-import { expect, onTestFinished, test } from 'bun:test';
+import { expect, jest, onTestFinished, test } from 'bun:test';
 import { servePortCalls } from '../ports/serve-port-calls';
 import { openLocalWorkers } from './open-local-workers';
 
@@ -11,30 +11,34 @@ interface FeatureCalls {
 }
 
 function setupTest() {
-  const answers = new Map<string, unknown>([
-    ['listAvatars', ['Sage']],
-    ['call', 'sold'],
-    ['readFile', new Uint8Array([1])],
-    ['loadSave', { kind: 'loaded' }],
-  ]);
-
   const errors = new EventTarget();
 
-  return {
-    openWorker: (service: 'features' | 'game') => ({
+  const openings = { game: 0, features: 0 };
+
+  jest.useFakeTimers();
+
+  onTestFinished(() => {
+    jest.useRealTimers();
+  });
+
+  // each answers a call with its own name, its turn among the workers of its service, and the call
+  const openWorker = (service: 'features' | 'game', isSilent = false) => {
+    openings[service] += 1;
+
+    const turn = openings[service];
+
+    return {
       addEventListener: errors.addEventListener.bind(errors),
       postMessage: (_message: unknown, [port]: Array<MessagePort>) => {
         if (!port) {
           return;
         }
 
-        const served = servePortCalls(port, (name) => {
-          const answer = answers.get(name);
-
-          return answer === undefined
+        const served = servePortCalls(port, (name) =>
+          name === 'loadSave'
             ? Promise.reject(new Error('NOT_FOUND'))
-            : Promise.resolve(answer);
-        });
+            : Promise.resolve(`${service} ${turn} ${name}`),
+        );
 
         onTestFinished(served.stop);
 
@@ -42,55 +46,101 @@ function setupTest() {
           port.postMessage({ kind: 'account', accountID: 'account-1' });
         }
 
-        port.postMessage({ service, release: 'build-1', startedAtMs: 1 });
+        if (!isSilent) {
+          port.postMessage({ service, release: 'build-1', startedAtMs: 1 });
+        }
       },
       terminate: () => {},
-    }),
+    };
+  };
+
+  const parts = {
+    openWorker,
+    onChange: () => {},
+    gameCalls: { listAvatars: true },
+    featureCalls: { call: true },
+  };
+
+  return {
+    parts,
+    openings,
+    openWorker,
     failWorkers: () => errors.dispatchEvent(new ErrorEvent('error', { message: 'broken' })),
   };
 }
 
-test('it gives the calls of both workers and of the save, and null for a call with no answer', async () => {
+test('it names the account, and sends the calls of the screens and of the save to each worker', async () => {
   const ctx = setupTest();
 
-  const workers = await openLocalWorkers<GameCalls, FeatureCalls>({
-    openWorker: ctx.openWorker,
-    onChange: () => {},
-    gameCalls: { listAvatars: true },
-    featureCalls: { call: true },
-  });
+  const workers = await openLocalWorkers<GameCalls, FeatureCalls>(ctx.parts);
 
-  const answers = await Promise.all([
+  const answers: Array<unknown> = await Promise.all([
     workers.game.listAvatars(),
     workers.findFeatures()?.call('sell'),
     workers.save.readFeatures(),
-    workers.save.loadSave(new Blob()),
     workers.save.makeCopy(new Uint8Array()),
   ]);
 
   expect({ accountID: workers.accountID, answers }).toStrictEqual({
     accountID: 'account-1',
     answers: [
-      { kind: 'answered', value: ['Sage'] },
-      { kind: 'answered', value: 'sold' },
-      new Uint8Array([1]),
-      { kind: 'loaded' },
-      null,
+      { kind: 'answered', value: 'game 1 listAvatars' },
+      { kind: 'answered', value: 'features 1 call' },
+      'features 1 readFile',
+      'game 1 makeCopy',
     ],
   });
 });
 
-test('it throws when the game fails to start', async () => {
+test('it answers null when the worker does not answer a call about the save', async () => {
   const ctx = setupTest();
 
-  const opening = openLocalWorkers<GameCalls, FeatureCalls>({
-    openWorker: ctx.openWorker,
-    onChange: () => {},
-    gameCalls: { listAvatars: true },
-    featureCalls: { call: true },
+  const workers = await openLocalWorkers<GameCalls, FeatureCalls>(ctx.parts);
+  const answer = await workers.save.loadSave(new Blob());
+
+  expect(answer).toBeNull();
+});
+
+test('it asks the worker that took the place of a silent one', async () => {
+  const ctx = setupTest();
+
+  const workers = await openLocalWorkers<GameCalls, FeatureCalls>({
+    ...ctx.parts,
+    openWorker: (service) =>
+      ctx.openWorker(service, service === 'features' && ctx.openings.features === 0),
   });
+
+  jest.advanceTimersByTime(10_000);
+
+  const answers: Array<unknown> = await Promise.all([
+    workers.findFeatures()?.call('sell'),
+    workers.save.readFeatures(),
+  ]);
+
+  expect(answers).toStrictEqual([
+    { kind: 'answered', value: 'features 2 call' },
+    'features 2 readFile',
+  ]);
+});
+
+test('it rejects when the game fails to start', async () => {
+  const ctx = setupTest();
+  const opening = openLocalWorkers<GameCalls, FeatureCalls>(ctx.parts);
 
   ctx.failWorkers();
 
   await expect(opening).rejects.toThrow();
+});
+
+test('it throws at once when the worker of the game cannot be opened', () => {
+  const ctx = setupTest();
+
+  expect(() =>
+    openLocalWorkers<GameCalls, FeatureCalls>({
+      ...ctx.parts,
+      openWorker: () => {
+        throw new Error('The browser refuses it');
+      },
+    }),
+  ).toThrow();
 });

@@ -14,16 +14,15 @@ import {
 } from '@vers/device-browser';
 import type { LocalSave } from '@vers/device-contract';
 import type { FeatureCalls } from '@vers/feature';
-import { pickTrouble } from '@vers/game-client/kinds';
-import type { TroubleMessage } from '@vers/game-client/kinds';
 import {
   acceptPages,
   openLocalWorkers,
+  pickTrouble,
   randomBytes,
   serveDevice,
   servePortCalls,
 } from '@vers/link-worker';
-import type { WorkerStates } from '@vers/link-worker';
+import type { TroubleMessage, WorkerStates } from '@vers/link-worker';
 import { createLocalServer } from '@vers/local-game';
 import { playerCalls } from '@vers/local-game/player-calls';
 import { createLocalSave } from '@vers/local-game/save';
@@ -54,14 +53,15 @@ async function playHere() {
   // nothing makes a new folder until it is over, because it would take that one too
   const clearing = clearOtherSaves(name);
 
-  const opening = await toSettledResult(
-    openLocalWorkers<PlayerCalls, FeatureCalls>({
-      openWorker: (service) => openWorker(service, name),
-      onChange: reportStates,
-      gameCalls: playerCalls,
-      featureCalls: { call: true },
-    }),
-  );
+  // a worker that the browser refuses throws here, and ends this one, which the page hears of
+  const starting = openLocalWorkers<PlayerCalls, FeatureCalls>({
+    openWorker: (service) => openWorker(service, name),
+    onChange: reportStates,
+    gameCalls: playerCalls,
+    featureCalls: { call: true },
+  });
+
+  const opening = await toSettledResult(starting);
 
   // the page already says why, and nothing can play until it loads again
   if (opening.status === 'rejected') {

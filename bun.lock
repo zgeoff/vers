@@ -191,6 +191,7 @@
         "@vers/caller": "workspace:*",
         "@vers/device-contract": "workspace:*",
         "@zgeoff/std": "catalog:",
+        "ts-pattern": "catalog:",
         "zod": "catalog:",
       },
       "devDependencies": {

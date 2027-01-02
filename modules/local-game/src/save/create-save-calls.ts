@@ -13,7 +13,7 @@ interface SaveCallsParts extends LoadParts {
 const bytes = z.instanceof(Uint8Array);
 const file = z.instanceof(Blob);
 
-// What the device asks the game about the save itself, each with one value.
+// A browser's worker and the desktop's each serve them to their device.
 export function createSaveCalls(parts: SaveCallsParts) {
   const readFile = (name: SavedFile['name']): SavedFile => ({
     name,

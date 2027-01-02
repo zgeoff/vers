@@ -17,7 +17,6 @@ import type { LocalSave } from '@vers/device-contract';
 import { createPageAddress } from '@vers/game-client/address';
 import { mountGame } from '@vers/game-client/game';
 import {
-  TroubleMessageSchema,
   createAvatarChoice,
   createPlay,
   createSaveFiles,
@@ -25,7 +24,12 @@ import {
   readPlayKind,
   writePlayKind,
 } from '@vers/game-client/kinds';
-import { connectDevice, createPageClient, openWorkerPort } from '@vers/link-worker';
+import {
+  TroubleMessageSchema,
+  connectDevice,
+  createPageClient,
+  openWorkerPort,
+} from '@vers/link-worker';
 import { createBackgroundWork, ignoreRejection, systemClock } from '@zgeoff/std';
 import invariant from 'tiny-invariant';
 import { SAVE } from './play/constants';

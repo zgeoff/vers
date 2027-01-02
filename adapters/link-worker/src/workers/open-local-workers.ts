@@ -1,16 +1,12 @@
 import type { SaveLoad } from '@vers/device-contract';
 import { createPageClient } from '../create-page-client';
-import type { PageClient } from '../create-page-client';
 import { readPortAccount } from '../read-port-account';
+import type { PageClient } from '../types';
 import { startWorkers } from './start-workers';
 
-type OpenWorker = Parameters<typeof startWorkers>[0];
-
 interface LocalWorkersParts<GameCalls, FeatureCalls> {
-  readonly openWorker: OpenWorker;
+  readonly openWorker: Parameters<typeof startWorkers>[0];
   readonly onChange: Parameters<typeof startWorkers>[1];
-
-  // the names of the calls that each worker answers
   readonly gameCalls: Readonly<Record<keyof GameCalls, unknown>>;
   readonly featureCalls: Readonly<Record<keyof FeatureCalls, unknown>>;
 }
@@ -20,7 +16,7 @@ interface LocalWorkers<GameCalls, FeatureCalls> {
   readonly accountID: string;
   readonly game: PageClient<GameCalls>;
 
-  // null until that worker has started
+  // null when that worker could not be opened
   readonly findFeatures: () => PageClient<FeatureCalls> | null;
 
   // each answers null when the worker gave no answer
@@ -31,15 +27,16 @@ interface LocalWorkers<GameCalls, FeatureCalls> {
   };
 }
 
-// Starts the two workers of a completely offline game, and answers once the game plays. It throws
-// when the game can't start, and onChange has said why.
-export async function openLocalWorkers<GameCalls, FeatureCalls>(
+// Starts the two workers of a completely offline game, and answers once the game plays. It rejects
+// when the game can't start, and onChange has said why. It throws at once when the game's worker
+// can't be opened, and onChange has said nothing.
+export function openLocalWorkers<GameCalls, FeatureCalls>(
   parts: LocalWorkersParts<GameCalls, FeatureCalls>,
 ): Promise<LocalWorkers<GameCalls, FeatureCalls>> {
   const gameOpened = Promise.withResolvers<ReturnType<typeof openGame<GameCalls>>>();
   let features: ReturnType<typeof openFeatures<FeatureCalls>> | null = null;
 
-  await startWorkers(parts.openWorker, parts.onChange, (service, port) => {
+  const starting = startWorkers(parts.openWorker, parts.onChange, (service, port) => {
     if (service === 'game') {
       gameOpened.resolve(openGame(port, parts.gameCalls));
     } else {
@@ -48,31 +45,37 @@ export async function openLocalWorkers<GameCalls, FeatureCalls>(
     }
   });
 
-  const game = await gameOpened.promise;
-  const accountID = await game.account;
+  const finish = async () => {
+    await starting;
 
-  return {
-    accountID,
-    game: game.calls,
-    findFeatures: () => features?.calls ?? null,
-    save: {
-      readFeatures: async () => {
-        const answer = await features?.save.readFile();
+    const game = await gameOpened.promise;
+    const accountID = await game.account;
 
-        return readValue(answer);
+    return {
+      accountID,
+      game: game.calls,
+      findFeatures: () => features?.calls ?? null,
+      save: {
+        readFeatures: async () => {
+          const answer = await features?.save.readFile();
+
+          return readValue(answer);
+        },
+        makeCopy: async (copied: Uint8Array) => {
+          const answer = await game.save.makeCopy(copied);
+
+          return readValue(answer);
+        },
+        loadSave: async (file: Blob) => {
+          const answer = await game.save.loadSave(file);
+
+          return readValue(answer);
+        },
       },
-      makeCopy: async (copied) => {
-        const answer = await game.save.makeCopy(copied);
-
-        return readValue(answer);
-      },
-      loadSave: async (file) => {
-        const answer = await game.save.loadSave(file);
-
-        return readValue(answer);
-      },
-    },
+    };
   };
+
+  return finish();
 }
 
 // the first value of each is the player, which the worker adds itself
