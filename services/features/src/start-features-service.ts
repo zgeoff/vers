@@ -10,7 +10,9 @@ import { statNames } from '@vers/stats/names';
 import { features } from './features.generated';
 import { startFeaturesLink } from './start-features-link';
 
-export function startFeaturesService(boot: Boot, askEveryMs?: FeaturesParts['askEveryMs']) {
+type Options = Partial<Pick<FeaturesParts, 'askEveryMs' | 'features' | 'removals'>>;
+
+export function startFeaturesService(boot: Boot, options: Options = {}) {
   const settings = boot.settings;
 
   boot.beginStep?.('file');
@@ -27,8 +29,8 @@ export function startFeaturesService(boot: Boot, askEveryMs?: FeaturesParts['ask
         link: startFeaturesLink(link),
         file: opened.file,
         features,
+        ...options,
         clock: boot.clock,
-        askEveryMs,
         reportError: (error) => {
           boot.reportError?.(error);
         },

@@ -104,6 +104,9 @@ export interface FeaturesParts {
   // how long to wait before asking the game for reports again. A test waits for them in real time
   readonly askEveryMs?: number | undefined;
 
+  // how many times each name has lost its feature, when a test removes one of its own
+  readonly removals?: Readonly<Record<string, number>> | undefined;
+
   // tells an agent of a fault that no caller sees
   readonly reportError: (error: unknown) => void;
 }

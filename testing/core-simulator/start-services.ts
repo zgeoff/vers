@@ -443,7 +443,13 @@ export async function startServices(
   };
 
   const GAME_URL = await (local ? start('game', () => Promise.resolve(local.game)) : startOnline());
-  const origin = await start('features', () => loadFeatures(local), { GAME_URL });
+
+  // only a service that runs here takes the test's list
+  assert.ok(!controls.registration || (!local && !home));
+
+  const origin = await start('features', () => loadFeatures(local, controls.registration), {
+    GAME_URL,
+  });
 
   const session = signer.startSession(local?.accountID ?? 'simulator');
 

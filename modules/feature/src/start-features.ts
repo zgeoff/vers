@@ -6,11 +6,13 @@ import type { DueHandler } from './due/types';
 import { dueHandlers, reportSubscriptions } from './list-feature';
 import { clearRemovedFeatures } from './registration/clear-removed-features';
 import { createHoldReleaser } from './registration/create-hold-releaser';
-import { removals } from './registration/removals.generated';
+import { removals as listedRemovals } from './registration/removals.generated';
 import { startLoop } from './reports/start-loop';
 import type { FeatureCalls, FeaturesParts } from './types';
 
 export async function startFeatures(parts: FeaturesParts) {
+  const removals = parts.removals ?? listedRemovals;
+
   clearRemovedFeatures(parts.file, removals);
 
   const reader = createReportReader(parts.file, parts.askEveryMs);

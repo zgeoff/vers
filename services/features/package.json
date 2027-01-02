@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./src/main.ts",
+    "./list": "./src/features.generated.ts",
     "./link": "./src/start-features-link.ts",
     "./start": "./src/start-features-service.ts"
   },

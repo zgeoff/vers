@@ -32,6 +32,13 @@ export interface ProcessHome {
   readonly track: (work: Promise<void>) => void;
 }
 
+// The features that run, and how many times each name has lost one. Each start of the features
+// service reads it again, so a test removes a feature here and then restarts the service.
+export interface Registration {
+  names: ReadonlyArray<string>;
+  removals: Readonly<Record<string, number>>;
+}
+
 export interface Controls {
   // online when nothing says so
   kind?: WorldKind;
@@ -39,6 +46,9 @@ export interface Controls {
 
   // runs each service as a process on a file of its own
   hasProcesses?: boolean;
+
+  // every registered feature runs when nothing says so
+  registration?: Registration | undefined;
 
   // a run that jumps minutes ahead would time out each call in flight, so a test asks for them
   hasDeadlines?: boolean;
