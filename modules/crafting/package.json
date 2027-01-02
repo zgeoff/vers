@@ -1,0 +1,26 @@
+{
+  "name": "@vers/crafting",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "bun test --randomize"
+  },
+  "dependencies": {
+    "@vers/crafting-contract": "workspace:*",
+    "@vers/feature": "workspace:*",
+    "@vers/item": "workspace:*",
+    "@vers/ledger-contract": "workspace:*",
+    "ts-pattern": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "@vers/caller": "workspace:*",
+    "@zgeoff/bun-test-extended": "catalog:",
+    "typescript": "catalog:"
+  }
+}

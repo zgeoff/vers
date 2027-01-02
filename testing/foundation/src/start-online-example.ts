@@ -111,7 +111,7 @@ export async function startOnlineExample() {
       throw new Error('No item after 40 more fights');
     };
 
-    // the examples name the first item that the avatar wins
+    // the examples name the first sword with room for a line that the avatar wins
     const resolveDrop = async (sent: Json): Promise<Json> => {
       if (!isRecord(sent) || !Object.values(sent).includes('drop-0')) {
         return sent;

@@ -38,15 +38,16 @@ test('it opens the screen that the player presses while another one still opens'
 
   await ctx.startFight();
 
-  const codex = await ctx.page.getByRole('link', { name: 'Codex' }).boundingBox();
-  const shop = await ctx.page.getByRole('link', { name: 'Shop' }).boundingBox();
+  // each feature adds a button below these two, which can push the ones after it out of the window
+  const avatar = await ctx.page.getByRole('link', { name: 'Avatar', exact: true }).boundingBox();
+  const stash = await ctx.page.getByRole('link', { name: 'Stash' }).boundingBox();
 
-  invariant(codex && shop, 'The navigation shows no links');
+  invariant(avatar && stash, 'The navigation shows no links');
 
   // the mouse presses at once, where a click of a link would wait until it can be reached
-  await ctx.page.mouse.click(codex.x + 10, codex.y + 10);
-  await ctx.page.mouse.click(shop.x + 10, shop.y + 10);
-  await ctx.page.getByRole('heading', { name: 'Shop' }).waitFor();
+  await ctx.page.mouse.click(avatar.x + 10, avatar.y + 10);
+  await ctx.page.mouse.click(stash.x + 10, stash.y + 10);
+  await ctx.page.getByRole('heading', { name: 'Stash' }).waitFor();
 
   expect(ctx.faults).toStrictEqual([]);
 });

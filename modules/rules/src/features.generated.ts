@@ -1,1 +1,1 @@
-export const soloFeatureNames = ['quests', 'shop'] as const;
+export const soloFeatureNames = ['crafting', 'quests', 'shop'] as const;

@@ -17,6 +17,7 @@
     "test": "bun test --randomize"
   },
   "dependencies": {
+    "@vers/crafting": "workspace:*",
     "@vers/device": "workspace:*",
     "@vers/device-contract": "workspace:*",
     "@vers/feature": "workspace:*",

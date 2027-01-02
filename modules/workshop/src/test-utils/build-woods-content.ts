@@ -53,6 +53,7 @@ export function buildWoodsContent() {
           line: { stat: 'fight/life', least: 1000, most: 10_000 },
         },
       ],
+      crafts: [],
     },
     gear: {
       slots: startingContent.gear.slots.map((slot) => ({
