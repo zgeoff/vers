@@ -20,7 +20,7 @@ export function formatAnswer(quest: ShownQuest, answer: QuestAnswer): string {
     )
     .with({ kind: 'unknown' }, () =>
       isTaking
-        ? `No answer came. While “${title}” still has its Take button, you don't have it, so press it again.`
+        ? `No answer came. If “${title}” still shows its Take button in a moment, press it again.`
         : `No answer came. “${title}” is paid once it shows Done. Until then, press its button again. It can't pay twice.`,
     )
     .with(

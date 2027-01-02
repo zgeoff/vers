@@ -5,7 +5,7 @@ import { buildMockQuest } from './test-utils/build-mock-quest';
 test.each([
   { answer: { kind: 'taken' }, text: /^You took “Kill 5 wolves”/u },
   { answer: { kind: 'done', moved: [] }, text: /^You took “Kill 5 wolves”/u },
-  { answer: { kind: 'unknown' }, text: /still has its Take button.*press it again/u },
+  { answer: { kind: 'unknown' }, text: /still shows its Take button.*press it again/u },
   { answer: { kind: 'no-such-quest' }, text: /is gone/u },
 ] as const)('it says $text for $answer to a take', (row) => {
   expect(formatAnswer(buildMockQuest(), row.answer)).toMatch(row.text);

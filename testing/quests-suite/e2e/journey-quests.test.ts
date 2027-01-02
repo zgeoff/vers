@@ -58,7 +58,19 @@ test('it pays a claim that is sent twice once', async () => {
   const rules = await ctx.world.rest();
 
   expect(early).toStrictEqual({ kind: 'not-finished' });
-  expect(first).toMatchObject({ kind: 'done' });
+
+  expect(first).toStrictEqual({
+    kind: 'done',
+    moved: [
+      {
+        kind: 'count',
+        count: { name: 'gold', amount: 25 },
+        from: null,
+        to: { kind: 'avatar', avatarID: expect.any(String) },
+      },
+    ],
+  });
+
   expect(second).toStrictEqual(first);
   expect(gold).toBe(25);
   expect(rules).toStrictEqual([]);
@@ -86,7 +98,19 @@ test('it pays once when the reply to a claim is lost', async () => {
   const gold = await ctx.readCount('gold');
 
   expect(lost).toBeNull();
-  expect(again).toMatchObject({ kind: 'done' });
+
+  expect(again).toStrictEqual({
+    kind: 'done',
+    moved: [
+      {
+        kind: 'count',
+        count: { name: 'gold', amount: 25 },
+        from: null,
+        to: { kind: 'avatar', avatarID: expect.any(String) },
+      },
+    ],
+  });
+
   expect(gold).toBe(25);
 });
 
@@ -110,9 +134,20 @@ test('it drops a head only for a fight that starts on the hunt, and burns both a
   const hunt = await ctx.readCount('wolf-hunt');
   const gold = await ctx.readCount('gold');
 
+  const player = { kind: 'avatar', avatarID: expect.any(String) };
+
   expect(before).toBe(0);
   expect(during).toBe(1);
-  expect(paid).toMatchObject({ kind: 'done' });
+
+  expect(paid).toStrictEqual({
+    kind: 'done',
+    moved: [
+      { kind: 'count', count: { name: 'wolf-head', amount: 1 }, from: player, to: null },
+      { kind: 'count', count: { name: 'wolf-hunt', amount: 1 }, from: player, to: null },
+      { kind: 'count', count: { name: 'gold', amount: 100 }, from: null, to: player },
+    ],
+  });
+
   expect(after).toBe(0);
   expect([hunt, gold]).toStrictEqual([0, 100]);
 });
