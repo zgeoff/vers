@@ -244,17 +244,17 @@ failed to deliver and those that expired before they were sent, and alert on eit
 
 ## Attacks
 
-| Attacker                                 | What stops them, or what they can do                                                                                  |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Another website                          | The `Origin` check and the same-site cookie                                                                           |
-| A player who names someone else's avatar | The game checks its own file                                                                                          |
-| Somebody with a stolen play token        | Can read and send play for up to 5 minutes. Can't take over, delete or leave. **Accepted**                            |
-| A replaced session with a call under way | That one call can finish, within 5 seconds. **Accepted:** the same device could have made it 5 seconds earlier        |
-| Somebody at an unlocked computer         | Can sell. **Accepted**                                                                                                |
-| Script injected into the page            | Could ask for a yes unseen. **Accepted,** while the game page keeps [its strict policy](./web-app.md#one-static-page) |
-| Whoever controls the web service         | Can act as visiting players. **Accepted**                                                                             |
-| Whoever controls the game                | Can't make sessions, tokens or yeses                                                                                  |
-| Another program on the player's computer | PKCE makes a stolen code useless. One that runs as the player is **accepted**                                         |
+| Attacker                                 | What stops them, or what they can do                                                                                                                                                      |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Another website                          | The `Origin` check and the same-site cookie                                                                                                                                               |
+| A player who names someone else's avatar | The game checks its own file                                                                                                                                                              |
+| Somebody with a stolen play token        | Can read and send play for up to 5 minutes. Can't take over, delete or leave. **Accepted**                                                                                                |
+| A replaced session with a call under way | That one call can finish, within 5 seconds. **Accepted:** the same device could have made it 5 seconds earlier                                                                            |
+| Somebody at an unlocked computer         | Can sell. **Accepted**                                                                                                                                                                    |
+| Script injected into the page            | Could ask for a yes unseen, or sign in an app of its own until the player changes the password. **Accepted,** while the game page keeps [its strict policy](./web-app.md#one-static-page) |
+| Whoever controls the web service         | Can act as visiting players. **Accepted**                                                                                                                                                 |
+| Whoever controls the game                | Can't make sessions, tokens or yeses                                                                                                                                                      |
+| Another program on the player's computer | PKCE makes a stolen code useless. One that runs as the player is **accepted**                                                                                                             |
 
 ## Tests
 

@@ -92,7 +92,15 @@ test('it leaves one app session when two programs swap their codes at once', asy
     }),
   );
 
-  expect(tokens.map((token) => token.kind)).toIncludeSameMembers(['token', 'signed-out']);
+  expect(tokens).toIncludeSameMembers([
+    {
+      kind: 'token',
+      token: expect.any(String),
+      accountID: ctx.user.id,
+      expiresAtMs: expect.any(Number),
+    },
+    { kind: 'signed-out' },
+  ]);
 });
 
 test("it keeps the app's session when the account signs in on another browser", async () => {

@@ -114,7 +114,10 @@ function readSwapped(tx: Tx, sessionID: string): SwapAnswer {
     queries.selectFrom('accounts_sessions').selectAll().where('id', '=', sessionID),
   );
 
-  invariant(session?.refresh_token, "the code goes with the app's session");
+  invariant(
+    session !== undefined && session.refresh_token !== null,
+    "the code goes with the app's session",
+  );
 
   return {
     kind: 'session',
