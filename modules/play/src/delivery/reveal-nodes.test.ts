@@ -2,6 +2,7 @@ import { expect, onTestFinished, test } from 'bun:test';
 import assert from 'node:assert/strict';
 import { openFile } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
+import { waitFor } from '@zgeoff/testing';
 import { createAvatar } from '../create-avatar';
 import { gameShape } from '../tables';
 import { seedNodeRecord } from '../test-utils/seed-node-record';
@@ -127,8 +128,10 @@ test('it gives two calls that race for one node the roll that was stored first',
   const first = ctx.revealWith(readKeyOf(1), ['1_0']);
   const second = ctx.revealWith(readKeyOf(2), ['1_0']);
 
-  // both calls found the node missing, because each asked for its key
-  expect(ctx.asked).toStrictEqual(['1_0', '1_0']);
+  // each call asks for the key only after it found the node missing
+  await waitFor(() => {
+    expect(ctx.asked).toStrictEqual(['1_0', '1_0']);
+  });
 
   gate.resolve();
 

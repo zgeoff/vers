@@ -380,7 +380,7 @@ test('it reveals one node to two calls at once, and pays a fight there', async (
     ]);
 
     expect(second).toStrictEqual(first);
-    expect(paid).toHaveLength(2);
+    expect(paid.map((row) => row.xp)).toStrictEqual([45, 45]);
     expect(opened.news.isHeld).toBe(false);
   } finally {
     await world.stop();
