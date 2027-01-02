@@ -1,7 +1,7 @@
 import type { GameClient } from '@vers/device';
 import type { ServerCalls } from '@vers/device-contract';
 import type { GameParts } from '@vers/play/contract';
-import { buildYes } from './build-yes';
+import { buildYes } from '../build-yes';
 
 type SentFeatureCall = Parameters<ServerCalls['callFeature']>[0]['input'];
 

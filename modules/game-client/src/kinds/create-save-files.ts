@@ -1,17 +1,12 @@
 import type { LocalSave } from '@vers/device-contract';
 import type { Clock } from '@zgeoff/std';
 import type { Play } from '../device/types';
+import { createSaveLoader } from './create-save-loader';
 
-interface SaveFilesParts {
+interface SaveFilesParts extends Omit<Parameters<typeof createSaveLoader>[0], 'load'> {
   readonly clock: Pick<Clock, 'now'>;
   readonly save: LocalSave<Blob>;
   readonly writeDownload: (name: string, file: Blob) => void;
-
-  // forgets the avatar that was chosen in the replaced save
-  readonly forgetAvatar: () => void;
-
-  // loads another page of the game, by its path
-  readonly openPage: (path: string) => void;
 }
 
 // The player's side of a save: a file in the browser's downloads, and a page that opens what was
@@ -31,15 +26,10 @@ export function createSaveFiles(parts: SaveFilesParts): NonNullable<Play['localS
 
       return true;
     },
-    load: async (file) => {
-      const answer = await parts.save.load(file);
-
-      if (answer.kind === 'loaded') {
-        parts.forgetAvatar();
-        parts.openPage('/play/avatars');
-      }
-
-      return answer;
-    },
+    load: createSaveLoader({
+      load: parts.save.load,
+      forgetAvatar: parts.forgetAvatar,
+      openPage: parts.openPage,
+    }),
   };
 }

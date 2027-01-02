@@ -4,11 +4,10 @@ import type { PlayPorts } from '@vers/device';
 import type { LocalSave } from '@vers/device-contract';
 import { createFolderLock, createFolderSavedName } from '@vers/device-desktop';
 import type { FeatureCalls } from '@vers/feature';
-import { openLocalWorkers, pickTrouble, randomBytes } from '@vers/link-worker';
-import type { TroubleMessage, WorkerState, WorkerStates } from '@vers/link-worker';
-import { createLocalServer } from '@vers/local-game';
+import { openLocalWorkers, randomBytes } from '@vers/link-worker';
+import type { TroubleMessage, WorkerStates } from '@vers/link-worker';
+import { createLocalPlay } from '@vers/local-game';
 import { playerCalls } from '@vers/local-game/player-calls';
-import { createLocalSave } from '@vers/local-game/save';
 import type { PlayerCalls } from '@vers/play/contract';
 import { createBackgroundWork } from '@zgeoff/std';
 import { startFolderDevice } from './start-folder-device';
@@ -120,9 +119,8 @@ async function openSave(parts: OfflinePlayParts, name: string) {
 
   const workers = await openLocalWorkers<PlayerCalls, FeatureCalls>({
     openWorker: (service) => openWorker(service, folder),
-    onChange: (states) => {
-      reportStates(parts, states);
-    },
+    writeTrouble: parts.writeTrouble,
+    recordFault: parts.recordFault,
     gameCalls: playerCalls,
     featureCalls: { call: true },
   });
@@ -149,26 +147,14 @@ async function openSave(parts: OfflinePlayParts, name: string) {
     },
   });
 
-  const own = device.openPage();
+  const play = createLocalPlay({
+    clock: parts.clock,
+    random: randomBytes,
+    workers,
+    openPage: device.openPage,
+  });
 
-  return {
-    device,
-    server: createLocalServer({
-      accountID,
-      game: workers.game,
-      callFeature: (sent) =>
-        workers.findFeatures()?.call(sent) ?? Promise.resolve({ kind: 'no-answer' }),
-      clock: parts.clock,
-      random: randomBytes,
-    }),
-    save: createLocalSave({
-      clock: parts.clock,
-      sendAll: () => own.calls.sendAll(),
-      readFeatures: workers.save.readFeatures,
-      makeCopy: workers.save.makeCopy,
-      loadSave: workers.save.loadSave,
-    }),
-  };
+  return { device, ...play };
 }
 
 // Bun tells a worker no name, so each reads from its arguments which save to open
@@ -178,28 +164,4 @@ function openWorker(service: keyof WorkerStates, folder: string) {
   return service === 'game'
     ? new Worker(new URL('start-game-worker.ts', import.meta.url), options)
     : new Worker(new URL('start-features-worker.ts', import.meta.url), options);
-}
-
-function reportStates(
-  parts: Pick<OfflinePlayParts, 'recordFault' | 'writeTrouble'>,
-  states: WorkerStates,
-) {
-  parts.writeTrouble(pickTrouble(pickErrorLine(states.game)));
-
-  for (const service of ['game', 'features'] as const) {
-    const state = states[service];
-
-    if (state.kind === 'failed' || state.kind === 'silent') {
-      parts.recordFault(
-        new Error(`The offline ${service} worker is ${state.kind}`, { cause: state.why }),
-      );
-    }
-  }
-}
-
-// Bun puts some of the worker's code around the error that it stopped with
-function pickErrorLine(state: WorkerState): WorkerState {
-  const line = state.why?.split('\n').find((text) => text.startsWith('error: '));
-
-  return { kind: state.kind, why: line ?? state.why };
 }
