@@ -80,10 +80,11 @@ for (const [elapsedMs, expected] of [
 
 test('a tab can start without Promise.withResolvers', async ({ context }) => {
   const page = await openTrialPage(context, '/trial.html', {
-    prepare: (fresh) =>
-      fresh.addInitScript(() => {
+    prepare: async (fresh) => {
+      await fresh.addInitScript(() => {
         Reflect.deleteProperty(Promise, 'withResolvers');
-      }),
+      });
+    },
   });
 
   await expect(page.getByRole('status')).toHaveText('Ready');
