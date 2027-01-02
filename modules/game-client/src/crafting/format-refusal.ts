@@ -19,6 +19,10 @@ export function formatRefusal(
     return `${name} already has every kind of line that ${choice.recipe.title} adds.`;
   }
 
+  if (choice.item.state === 'in-use') {
+    return `${name} is set aside, such as for a sale. Take it back to change it.`;
+  }
+
   if (choice.item.state === 'worn') {
     return `You are wearing ${name}. Take it off on the Avatar page to change it.`;
   }

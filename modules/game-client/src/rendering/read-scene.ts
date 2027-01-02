@@ -1,30 +1,24 @@
-interface Browser {
-  readonly createCanvas: () => Pick<HTMLCanvasElement, 'getContext'>;
+import { match } from 'ts-pattern';
 
-  // undefined in a browser with no WebGPU
-  readonly gpu: { readonly requestAdapter: () => Promise<object | null> } | undefined;
+type CreateCanvas = () => Pick<HTMLCanvasElement, 'getContext'>;
+
+// Whether the 3D scene can be drawn here, for a player whose setting leaves it on. WebGL2 alone
+// decides: the renderer falls back to it when WebGPU fails, and throws without it.
+export function readScene(
+  setting: 'off' | 'on',
+  createCanvas: CreateCanvas,
+): 'off' | 'on' | 'unsupported' {
+  return match(setting)
+    .with('off', () => 'off' as const)
+    .with('on', () => (probeWebGL2(createCanvas) ? ('on' as const) : ('unsupported' as const)))
+    .exhaustive();
 }
 
-// Whether the 3D scene can be drawn here, for a player whose setting leaves it on. The renderer
-// draws with WebGPU or WebGL2, and throws without either.
-export async function readScene(
-  setting: 'off' | 'on',
-  browser: Browser,
-): Promise<'off' | 'on' | 'unsupported'> {
-  if (setting === 'off') {
-    return 'off';
-  }
+function probeWebGL2(createCanvas: CreateCanvas): boolean {
+  const context = createCanvas().getContext('webgl2');
 
-  const context = browser.createCanvas().getContext('webgl2');
+  // a browser keeps only so many contexts, and drops the oldest past that
+  context?.getExtension('WEBGL_lose_context')?.loseContext();
 
-  if (context) {
-    // a browser keeps only so many contexts, and drops the oldest past that
-    context.getExtension('WEBGL_lose_context')?.loseContext();
-
-    return 'on';
-  }
-
-  const adapter = await browser.gpu?.requestAdapter();
-
-  return adapter ? 'on' : 'unsupported';
+  return context !== null;
 }

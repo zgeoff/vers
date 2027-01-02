@@ -12,7 +12,6 @@ interface LiveNodePanelProps {
   readonly node: Pick<WorldMapNode, 'difficulty' | 'id'>;
 }
 
-// the run on the node that the player picked, in the card that the map shows for it
 export function LiveNodePanel(props: Readonly<LiveNodePanelProps>) {
   const device = useGameParts().device;
   const isChecked = props.avatar.play.plan?.afterDefeat === 'retry';

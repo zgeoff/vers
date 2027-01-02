@@ -294,6 +294,27 @@ test.each([
   expect(ctx.page.getByRole('button', { name: 'Sharpen Common Rusty sword' })).toBeDisabled();
 });
 
+test('it keeps an item in the list that is up for sale, and says how to change it', async () => {
+  const ctx = setupTest({ answers: [buildMockOffers()] });
+
+  ctx.gear.splice(0, 1, {
+    kind: 'held',
+    item: buildMockItem(),
+    holdID: 'listing',
+    feature: 'trading',
+  });
+
+  const button = await ctx.page.findByRole('button', { name: 'Sharpen Common Rusty sword' });
+
+  expect(button).toBeDisabled();
+
+  expect(
+    ctx.page.getByText(
+      'Common Rusty sword is set aside, such as for a sale. Take it back to change it.',
+    ),
+  ).toBeInTheDocument();
+});
+
 test('it shows a price that went down to a player who comes back to the page', async () => {
   const repricedOffers = buildMockOffers({
     revision: 'new',

@@ -12,8 +12,6 @@ export type Recipe = InferContractRouterOutputs<typeof contract>['listOffers']['
 export interface CraftOffer {
   readonly recipe: Recipe;
   readonly revision: string;
-
-  // whether the item has an empty slot
   readonly hasRoom: boolean;
 
   // none when the recipe can't change the item as it is

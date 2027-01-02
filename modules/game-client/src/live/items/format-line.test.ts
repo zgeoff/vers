@@ -8,6 +8,12 @@ test.each([
   { title: 'nothing as nothing', stat: 'fight/damage', amount: 0, text: '+0 damage' },
   { title: 'a loss', stat: 'fight/damage', amount: -3000, text: '-3 damage' },
   { title: 'a chance in percent', stat: 'bleed', amount: 67_000, text: '+7% chance to bleed' },
+  {
+    title: 'a chance just short of certain',
+    stat: 'bleed',
+    amount: 996_000,
+    text: '+99% chance to bleed',
+  },
   { title: 'a stat with no title', stat: 'fight/luck', amount: 4000, text: '+4 fight/luck' },
 ])('it words $title', (row) => {
   const text = formatLine({ stat: row.stat, amount: row.amount }, [

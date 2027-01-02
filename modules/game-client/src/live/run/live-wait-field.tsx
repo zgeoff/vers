@@ -3,7 +3,6 @@ import { useGameParts } from '../../device/use-game-parts';
 import { WaitAtBreakField } from '../../explore';
 
 interface LiveWaitFieldProps {
-  // whether the runs of this avatar wait between stages now
   readonly isWaiting: boolean;
 }
 

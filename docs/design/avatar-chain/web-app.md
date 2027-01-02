@@ -128,8 +128,8 @@ avatar.
   cookie needs no change.
 - Set `PLAY_SCENE=off` on the web app to leave the 3D scene out. The saved copy is checked by its
   hash, so the HTML never changes, and the server tells the page in a cookie.
-- In a browser with neither WebGL2 nor WebGPU, the page leaves the 3D scene out by itself. Explore
-  says so, and still starts fights.
+- In a browser with no WebGL2, the page leaves the 3D scene out by itself. Explore says so, and
+  still starts fights.
 - Each load of the page counts as one page view in Umami.
 
 ### The device in a worker
