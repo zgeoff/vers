@@ -697,6 +697,21 @@
         "typescript": "catalog:",
       },
     },
+    "libs/crafting-contract": {
+      "name": "@vers/crafting-contract",
+      "dependencies": {
+        "@orpc/contract": "catalog:",
+        "@vers/ledger-contract": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@vers/contract-snapshot": "workspace:*",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "libs/design-system": {
       "name": "@vers/design-system",
       "version": "0.0.0",
@@ -980,6 +995,24 @@
         "typescript": "catalog:",
       },
     },
+    "modules/crafting": {
+      "name": "@vers/crafting",
+      "dependencies": {
+        "@vers/crafting-contract": "workspace:*",
+        "@vers/feature": "workspace:*",
+        "@vers/item": "workspace:*",
+        "@vers/ledger-contract": "workspace:*",
+        "ts-pattern": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@vers/caller": "workspace:*",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "modules/device": {
       "name": "@vers/device",
       "dependencies": {
@@ -1071,6 +1104,7 @@
         "@react-spring/rafz": "catalog:",
         "@react-three/fiber": "catalog:",
         "@tanstack/react-query": "catalog:",
+        "@vers/crafting-contract": "workspace:*",
         "@vers/design-system": "workspace:*",
         "@vers/device-contract": "workspace:*",
         "@vers/feature-contract": "workspace:*",
@@ -1173,6 +1207,7 @@
     "modules/local-game": {
       "name": "@vers/local-game",
       "dependencies": {
+        "@vers/crafting": "workspace:*",
         "@vers/device": "workspace:*",
         "@vers/device-contract": "workspace:*",
         "@vers/feature": "workspace:*",
@@ -1457,6 +1492,7 @@
       "name": "@vers/features",
       "dependencies": {
         "@orpc/server": "catalog:",
+        "@vers/crafting": "workspace:*",
         "@vers/feature": "workspace:*",
         "@vers/feature-contract": "workspace:*",
         "@vers/file-copies-litestream": "workspace:*",
@@ -1591,6 +1627,7 @@
         "@opentelemetry/api": "catalog:",
         "@opentelemetry/sdk-metrics": "catalog:",
         "@vers/caller": "workspace:*",
+        "@vers/canonical-json": "workspace:*",
         "@vers/chain": "workspace:*",
         "@vers/device": "workspace:*",
         "@vers/device-http": "workspace:*",
@@ -3188,6 +3225,10 @@
     "@vers/contract-snapshot": ["@vers/contract-snapshot@workspace:testing/contract-snapshot"],
 
     "@vers/core-simulator": ["@vers/core-simulator@workspace:testing/core-simulator"],
+
+    "@vers/crafting": ["@vers/crafting@workspace:modules/crafting"],
+
+    "@vers/crafting-contract": ["@vers/crafting-contract@workspace:libs/crafting-contract"],
 
     "@vers/design-system": ["@vers/design-system@workspace:libs/design-system"],
 

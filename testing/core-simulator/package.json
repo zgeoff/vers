@@ -25,6 +25,7 @@
     "@opentelemetry/api": "catalog:",
     "@opentelemetry/sdk-metrics": "catalog:",
     "@vers/caller": "workspace:*",
+    "@vers/canonical-json": "workspace:*",
     "@vers/chain": "workspace:*",
     "@vers/device": "workspace:*",
     "@vers/device-http": "workspace:*",

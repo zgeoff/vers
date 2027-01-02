@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@orpc/server": "catalog:",
+    "@vers/crafting": "workspace:*",
     "@vers/feature": "workspace:*",
     "@vers/feature-contract": "workspace:*",
     "@vers/file-copies-litestream": "workspace:*",

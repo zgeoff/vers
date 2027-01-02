@@ -1,0 +1,115 @@
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { Button, Spinner, Text } from '@vers/design-system';
+import type { DeviceOutputs, ShownAvatar } from '@vers/device-contract';
+import { css } from '@vers/styled-system/css';
+import { useScreen } from '../feature-host/use-feature';
+import { ItemEntry, ItemList } from '../items';
+import { collectOwnedItems } from '../live/items/collect-owned-items';
+import { CountList } from '../live/items/count-list';
+import { formatState } from '../live/items/format-state';
+import { useGoods } from '../live/items/use-goods';
+import { formatPossibleLine } from './format-possible-line';
+import { formatPrice } from './format-price';
+import { formatRefusal } from './format-refusal';
+import { readOffers } from './read-offers';
+import type { CraftingClient } from './read-offers';
+import type { CraftChoice } from './types';
+
+interface OfferListProps {
+  readonly avatar: ShownAvatar;
+  readonly content: NonNullable<DeviceOutputs['readContent']>;
+  readonly crafting: CraftingClient;
+
+  // the item that the last craft made, or null
+  readonly madeID: string | null;
+  readonly onCraft: (choice: CraftChoice, refusal: string | null) => void;
+}
+
+const ASK_AGAIN_MS = 10_000;
+const possible = css({ color: 'text.muted', fontSize: 'sm' });
+
+export function OfferList(props: Readonly<OfferListProps>) {
+  const screen = useScreen();
+  const read = useGoods(props.avatar);
+  const goods = read?.goods ?? null;
+  const words = props.content;
+
+  // asked for again each time that the player's goods change, such as after a craft
+  const offers = useQuery({
+    queryKey: ['crafting', 'listOffers', screen.avatarID, goods?.account.changeNumber],
+    enabled: goods !== null,
+    networkMode: 'always',
+    placeholderData: keepPreviousData,
+    retry: false,
+    throwOnError: true,
+    refetchInterval: (asked) => (asked.state.data === null ? ASK_AGAIN_MS : false),
+    queryFn: () => readOffers(props.crafting),
+  });
+
+  const byItem = offers.data;
+  const counts = goods && <CountList goods={goods} titles={words.titles} />;
+
+  if ((read?.hasFailed === true && !goods) || byItem === null) {
+    return (
+      <>
+        {counts}
+        <output>The recipes could not be reached. The page asks again by itself.</output>
+      </>
+    );
+  }
+
+  if (!goods || !byItem) {
+    return <Spinner />;
+  }
+
+  const owned = collectOwnedItems({
+    rows: goods.gear,
+    gear: props.avatar.gear,
+    words,
+    slots: words.slots,
+  });
+
+  const offered = owned.filter((item) => byItem.has(item.id));
+  const made = owned.find((item) => item.id === props.madeID);
+
+  return (
+    <>
+      {counts}
+      {made && <ItemEntry item={made} mark="Just made" />}
+      {offered.length === 0 && (
+        <Text>Nothing to craft on. Win a fight to find gear with room for another line.</Text>
+      )}
+      <ItemList
+        items={offered}
+        renderItem={(item) => (
+          <ItemEntry item={item} mark={formatState(item.state)}>
+            {(byItem.get(item.id) ?? []).map((offer) => (
+              <div key={offer.recipe.craft}>
+                <Text>{`${offer.recipe.title} adds one line:`}</Text>
+                {offer.adds.map((line) => (
+                  <Text key={line.affix} className={possible}>
+                    {formatPossibleLine(line, words.stats)}
+                  </Text>
+                ))}
+                <Button
+                  aria-label={`${offer.recipe.title} ${item.name}`}
+                  onClick={() => {
+                    const choice = { item, recipe: offer.recipe, revision: offer.revision };
+
+                    props.onCraft(
+                      choice,
+                      formatRefusal(choice, goods.account.counts, words.titles),
+                    );
+                  }}
+                  type="button"
+                >
+                  {`${offer.recipe.title} for ${formatPrice(offer.recipe.price, words.titles)}`}
+                </Button>
+              </div>
+            ))}
+          </ItemEntry>
+        )}
+      />
+    </>
+  );
+}

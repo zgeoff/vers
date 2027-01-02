@@ -1,10 +1,20 @@
+import { soloFeatureNames } from '../../features.generated';
 import type { ContentDocument } from '../../types';
 import { buildContent } from './build-content';
 
-// The shared chains' content with what the features pay and ask for. Each wolf gives its head to an
-// avatar on the hunt.
+// The shared chains' content with what the features pay and ask for. Each feature that may have
+// recipes gets one, whose price every wolf can drop. Each wolf gives its head to an avatar on the
+// hunt.
 export function buildGoldContent(): ContentDocument {
   const content = buildContent();
+
+  const crafts = soloFeatureNames.map((feature) => ({
+    name: `${feature}/sharpen`,
+    title: 'Sharpen',
+    fits: ['sword', 'body-armour'],
+    price: [{ name: 'wolf-claw', amount: 1 }],
+    change: { kind: 'add' as const, affixes: ['keen', 'sturdy'] },
+  }));
 
   const head = {
     kind: 'count' as const,
@@ -17,6 +27,7 @@ export function buildGoldContent(): ContentDocument {
 
   return {
     ...content,
+    items: { ...content.items, crafts },
     contentVersion: 'gold',
     counted: [
       ...content.counted,

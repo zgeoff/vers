@@ -1,3 +1,4 @@
+import { hashCanonical } from '@vers/canonical-json';
 import type { CommittedBatch } from '@vers/ledger-checks';
 import { match } from 'ts-pattern';
 import { z } from 'zod';
@@ -21,6 +22,7 @@ const featureMove = z.discriminatedUnion('kind', [
     to: party,
     goods: goodsSchema,
   }),
+  z.object({ kind: z.literal('craft'), by: z.string(), itemID: z.string() }),
   z.object({
     kind: z.literal('hold'),
     holdID: z.string(),
@@ -150,6 +152,15 @@ function collectMoves(move: FeatureMove, hold: ObservedHold | undefined): Moves 
 
       return collectGoodsMoves(give.goods, from, give.to.avatarID);
     })
+    .with({ kind: 'craft' }, (craft) => [
+      { kind: 'item', itemID: craft.itemID, from: craft.by, to: null },
+      {
+        kind: 'item',
+        itemID: hashCanonical('crafted-item', { madeFrom: [craft.itemID] }),
+        from: null,
+        to: craft.by,
+      },
+    ])
     .with({ kind: 'hold' }, (set) => [
       { kind: 'hold', itemID: set.itemID, from: set.owner.avatarID },
     ])
