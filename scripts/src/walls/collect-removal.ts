@@ -32,27 +32,21 @@ const manifest = z.object({
   optionalDependencies: section,
 });
 
-// Takes `shop`, `bleeding`, `effect-bleeding` or a folder such as `modules/shop`. Returns null when
-// that is no feature or effect, or could be either.
-export function collectRemoval(asked: string, tree: Tree): Removal | null {
-  const sought = asked.replace(/^modules\//u, '').replace(/\/$/u, '');
-  const folders = tree.features.filter((feature) => getLeaf(feature) === sought);
+// Takes what goes together, each as `shop`, `bleeding`, `effect-bleeding` or a folder such as
+// `modules/shop`. Returns null when one of them is no feature or effect, or could be either.
+export function collectRemoval(asked: ReadonlyArray<string>, tree: Tree): Removal | null {
+  const targets = asked.flatMap((name) => findTarget(name, tree.features) ?? []);
 
-  // a folder is never ambiguous, where a bare name can be a feature's and an effect's
-  const named = asked.startsWith('modules/')
-    ? []
-    : tree.features.filter((feature) => feature.name === sought);
-
-  const [target, second] = new Set([...folders, ...named]);
-
-  if (!target || second) {
+  if (targets.length === 0 || targets.length < asked.length) {
     return null;
   }
 
+  const leaves = targets.map((target) => getLeaf(target));
+
   const removed = tree.features.filter(
     (feature) =>
-      feature === target ||
-      (feature.kind !== 'effect' && isJoined(getLeaf(feature), getLeaf(target))),
+      targets.includes(feature) ||
+      (feature.kind !== 'effect' && leaves.some((leaf) => isJoined(getLeaf(feature), leaf))),
   );
 
   const doomed = new Set(
@@ -80,7 +74,7 @@ export function collectRemoval(asked: string, tree: Tree): Removal | null {
 
       if (
         removed.some((feature) => name === `${getLeaf(feature)}-suite`) ||
-        isJoined(suite, getLeaf(target))
+        leaves.some((leaf) => isJoined(suite, leaf))
       ) {
         doomed.add(`testing/${name}/`);
       }
@@ -123,6 +117,20 @@ export function collectRemoval(asked: string, tree: Tree): Removal | null {
     packages,
     links,
   };
+}
+
+function findTarget(asked: string, features: ReadonlyArray<FeatureFolder>): FeatureFolder | null {
+  const sought = asked.replace(/^modules\//u, '').replace(/\/$/u, '');
+  const folders = features.filter((feature) => getLeaf(feature) === sought);
+
+  // a folder is never ambiguous, where a bare name can be a feature's and an effect's
+  const named = asked.startsWith('modules/')
+    ? []
+    : features.filter((feature) => feature.name === sought);
+
+  const [target, second] = new Set([...folders, ...named]);
+
+  return target && !second ? target : null;
 }
 
 function getLeaf(feature: FeatureFolder) {

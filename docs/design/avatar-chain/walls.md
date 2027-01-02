@@ -19,16 +19,16 @@ flowchart LR
   N["every night"] --> D["each feature deleted"]
 ```
 
-| Command                                 | What it does                                                                                    |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `bun run lint`                          | Runs the [import rules](#import-rules) and the rules for the fight's code                       |
-| `bunx turbo boundaries`                 | Refuses an import that the importer's `package.json` doesn't declare                            |
-| `bun run walls`                         | Runs [vers's own checks](#the-checks-that-vers-keeps)                                           |
-| `bun run walls --write`                 | Writes the generated lists, the packages that need each feature or effect, and `walls.json`     |
-| `bun run walls --delete <name>`         | [Removes one feature or effect](#take-each-feature-out) from a copy of the repo, and tests that |
-| `bun run walls --delete <name> --apply` | Removes it from your working copy, and lists the content lines still to edit                    |
-| `bun run walls --delete-each`           | Removes and tests every feature and effect in turn, each from a copy of its own                 |
-| `bun run walls --add-kind`              | [Adds a kind of fight](#add-a-kind-of-fight) to a copy of the repo, and pays for such a fight   |
+| Command                                     | What it does                                                                                             |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `bun run lint`                              | Runs the [import rules](#import-rules) and the rules for the fight's code                                |
+| `bunx turbo boundaries`                     | Refuses an import that the importer's `package.json` doesn't declare                                     |
+| `bun run walls`                             | Runs [vers's own checks](#the-checks-that-vers-keeps)                                                    |
+| `bun run walls --write`                     | Writes the generated lists, the packages that need each feature or effect, and `walls.json`              |
+| `bun run walls --delete <name>…`            | [Removes each feature or effect named](#take-each-feature-out) from one copy of the repo, and tests that |
+| `bun run walls --delete <name>… --journeys` | Plays the copy in a browser, in the app's window and on the workshop page too                            |
+| `bun run walls --delete <name>… --apply`    | Removes them from your working copy, and lists the content lines still to edit                           |
+| `bun run walls --add-kind`                  | [Adds a kind of fight](#add-a-kind-of-fight) to a copy of the repo, and pays for such a fight            |
 
 ## Import rules
 
@@ -173,12 +173,18 @@ export const examples: ReadonlyArray<FeatureExample> = [
 
 ## Take each feature out
 
-Every night, CI [removes each feature](./features.md#remove-a-feature) and each effect in a copy of
-the repo, one at a time. It installs from a clean lockfile, records the example fights again, checks
-the generated lists, runs the type check and every `bun test` suite, and pays for a test fight. It
-fails when another feature or the core needs an edit. It runs no browser suite. When you ask for it,
-the command removes the feature or effect from your working copy, and lists the content lines still
-to edit.
+Every night, CI [removes each feature](./features.md#remove-a-feature) and each effect, in a job and
+a copy of the repo of its own. It installs from a clean lockfile, records the example fights again,
+checks the generated lists, runs the type check and every `bun test` suite, and pays for a test
+fight. Then it plays what is left in Chromium, in the desktop app's window on Linux and on the
+workshop page. It fails when another feature or the core needs an edit. When you ask for it, the
+command removes the feature or effect from your working copy, and lists the content lines still to
+edit.
+
+Without `--journeys` the command plays nothing on a screen, and says so. With it, run the command on
+Linux with a display, and install Chromium and what the `removal` job of
+[`main.yml`](../../../.github/workflows/main.yml) installs. To prove that two features don't need
+each other, name both, such as `bun run walls --delete guild trading`.
 
 The tests need Docker, and the command starts the database that they use.
 

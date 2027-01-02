@@ -352,18 +352,54 @@ jobs:
       - name: Check the workshop page
         run: bun run --cwd apps/workshop-web test:page
 
-  # Removes each feature and each effect from a copy of the repo, one at a time, and runs every test
-  # that is left. It installs Litestream by itself. Then it adds
-  # a kind of fight to another copy, and plays and pays one fight of it.
-  removal:
+  # Lists the removals below from the folders, so a new toy gets a job of its own with no edit here.
+  # chex-allow main-run-shape: it tests nothing, and runs whenever the removal job does
+  list-removals:
     needs: [pick-tests, checks, checks-web]
     if: ${{ fromJSON(needs.pick-tests.outputs.runs)['removal'] }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 5
+    concurrency:
+      group: ${{ github.workflow }}-list-removals-${{ github.sha }}
+      cancel-in-progress: false
+    outputs:
+      removals: ${{ steps.list.outputs.removals }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+
+      - name: Install Dependencies
+        run: bun install --frozen-lockfile
+
+      - name: List the removals
+        id: list
+        run: echo "removals=$(bun run --silent ci:list-removals)" >> "$GITHUB_OUTPUT"
+
+  # Removes each feature and each effect from a copy of the repo of its own, and runs every test that
+  # is left, with the journeys in Chromium and in the app's window. It installs Litestream by itself.
+  # One more job adds a kind of fight to a copy, and plays and pays one fight of it.
+  removal:
+    needs: [pick-tests, checks, checks-web, list-removals]
+    if: ${{ fromJSON(needs.pick-tests.outputs.runs)['removal'] }}
+    strategy:
+      fail-fast: false
+      matrix:
+        walls: ${{ fromJSON(needs.list-removals.outputs.removals) }}
+    name: removal (${{ matrix.walls }})
+    runs-on: ubuntu-24.04
+    # the tests, the app's build and the journeys take about 25 minutes
+    timeout-minutes: 45
     env:
       LEFTHOOK: 0
     concurrency:
-      group: ${{ github.workflow }}-removal-${{ github.sha }}
+      group: ${{ github.workflow }}-removal-${{ matrix.walls }}-${{ github.sha }}
       cancel-in-progress: false
     steps:
       - name: Checkout
@@ -384,11 +420,24 @@ jobs:
       - name: Install Dependencies
         run: bun install --frozen-lockfile
 
-      - name: Remove each feature and effect in turn
-        run: bun run walls --delete-each
+      - name: Refresh package lists
+        run: sudo apt-get update
 
-      - name: Add a kind of fight and pay one
-        run: bun run walls --add-kind
+      - name: Install the web view, its driver and a display
+        run: >-
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev
+          libayatana-appindicator3-dev webkit2gtk-driver xvfb dbus
+
+      - name: Install Chromium
+        run: bun run verify:install-browser --with-deps
+
+      # the display and the bus are as in the desktop job
+      - name: Change a copy of the repo and test it
+        env:
+          WALLS: ${{ matrix.walls }}
+        run: >-
+          xvfb-run -a --server-args='-screen 0 1280x1024x24 -noreset' dbus-run-session -- bun run
+          walls $WALLS
 
   e2e:
     needs: [pick-tests, checks, checks-web]
@@ -637,6 +686,7 @@ jobs:
         simulator,
         blast,
         workshop-page,
+        list-removals,
         removal,
         images,
         images-check,
@@ -723,6 +773,7 @@ jobs:
         simulator,
         blast,
         workshop-page,
+        list-removals,
         removal,
         images,
         images-check,
@@ -788,6 +839,7 @@ jobs:
         simulator,
         blast,
         workshop-page,
+        list-removals,
         removal,
         images,
         images-check,
@@ -877,6 +929,7 @@ jobs:
         simulator,
         blast,
         workshop-page,
+        list-removals,
         removal,
         images,
         images-check,
@@ -961,6 +1014,7 @@ jobs:
         simulator,
         blast,
         workshop-page,
+        list-removals,
         removal,
         images,
         images-check,
@@ -1025,6 +1079,7 @@ jobs:
         simulator,
         blast,
         workshop-page,
+        list-removals,
         removal,
         images,
         images-check,
@@ -1128,6 +1183,7 @@ jobs:
         simulator,
         blast,
         workshop-page,
+        list-removals,
         removal,
         images,
         images-check,
@@ -1205,6 +1261,7 @@ jobs:
         simulator,
         blast,
         workshop-page,
+        list-removals,
         removal,
         images,
         images-check,
@@ -1328,6 +1385,7 @@ jobs:
         simulator,
         blast,
         workshop-page,
+        list-removals,
         removal,
         images,
         images-check,
@@ -1375,12 +1433,13 @@ jobs:
             checks-web=${{ needs.checks-web.result }}, python=${{ needs.python.result }}, e2e=${{
             needs.e2e.result }}, offline=${{ needs.offline.result }}, desktop=${{
             needs.desktop.result }}, simulator=${{ needs.simulator.result }}, blast=${{
-            needs.blast.result }}, workshop-page=${{ needs.workshop-page.result }}, removal=${{
-            needs.removal.result }}, images=${{ needs.images.result }}, images-check=${{
-            needs.images-check.result }}, manifest=${{ needs.manifest.result }}, preflight=${{
-            needs.preflight.result }}, full-stack-e2e=${{ needs.full-stack-e2e.result }}, deploy=${{
-            needs.deploy.result }}, rules=${{ needs.rules.result }}, verify=${{ needs.verify.result
-            }}, desktop-release=${{ needs.desktop-release.result }}, infra=${{ needs.infra.result }}
+            needs.blast.result }}, workshop-page=${{ needs.workshop-page.result }},
+            list-removals=${{ needs.list-removals.result }}, removal=${{ needs.removal.result }},
+            images=${{ needs.images.result }}, images-check=${{ needs.images-check.result }},
+            manifest=${{ needs.manifest.result }}, preflight=${{ needs.preflight.result }},
+            full-stack-e2e=${{ needs.full-stack-e2e.result }}, deploy=${{ needs.deploy.result }},
+            rules=${{ needs.rules.result }}, verify=${{ needs.verify.result }}, desktop-release=${{
+            needs.desktop-release.result }}, infra=${{ needs.infra.result }}
           CANCELLED_NEED: ${{ contains(needs.*.result, 'cancelled') }}
           GITHUB_TOKEN: ${{ github.token }}
         run: bun run ci:discord-alert

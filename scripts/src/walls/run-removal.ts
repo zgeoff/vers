@@ -9,7 +9,7 @@ import type { CopyCheck, Fault } from './types';
 
 export async function runRemoval(
   root: string,
-  asked: string,
+  asked: ReadonlyArray<string>,
   data: Parameters<typeof buildLists>[0],
   verify: CopyCheck,
 ): Promise<Array<Fault>> {

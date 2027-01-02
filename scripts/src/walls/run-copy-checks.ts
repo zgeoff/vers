@@ -9,9 +9,22 @@ interface Step {
 
 const recording = 'modules/rules/chains/results.json';
 
+// What plays the whole game on a screen. The window's tests update an older app, so the app that
+// they get is not the first build.
+const journeys: Array<Step> = [
+  { command: ['run', '--cwd', 'apps/workshop-web', 'test:page'] },
+  { command: ['run', 'build:desktop', '2'] },
+  { command: ['run', '--cwd', 'testing/device-suite', 'test:host'] },
+  { command: ['run', '--cwd', 'testing/device-suite', 'test:browser', 'chromium'] },
+];
+
 // Runs every check and test that is left in a copy, then plays and pays one fight there. It stops at
-// the first that fails.
-export async function runCopyChecks(copy: string, run: RunInCopy): Promise<Array<Fault>> {
+// the first that fails. The journeys need a display, Chromium and what the desktop app builds with.
+export async function runCopyChecks(
+  copy: string,
+  run: RunInCopy,
+  hasJourneys: boolean,
+): Promise<Array<Fault>> {
   const git = (...args: ReadonlyArray<string>) => {
     const result = Bun.spawnSync(['git', ...args], readRemovalOptions(copy));
 
@@ -37,7 +50,9 @@ export async function runCopyChecks(copy: string, run: RunInCopy): Promise<Array
     { command: ['run', 'litestream:install'] },
     { command: ['run', 'test', `--concurrency=${tasks}`] },
     { command: ['run', '--cwd', 'testing/core-simulator', 'test:slow'] },
+    { command: ['run', '--cwd', 'testing/core-simulator', 'guards'] },
     { command: ['testing/foundation/src/bin/pay-fight.ts'] },
+    ...(hasJourneys ? journeys : []),
   ];
 
   for (const step of steps) {

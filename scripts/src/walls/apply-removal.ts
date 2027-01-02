@@ -17,7 +17,7 @@ interface Applied {
 
 export async function applyRemoval(
   root: string,
-  asked: string,
+  asked: ReadonlyArray<string>,
   data: Parameters<typeof buildLists>[0],
 ): Promise<Applied> {
   const plan = await readRemoval(root, asked, data);

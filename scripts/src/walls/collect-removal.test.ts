@@ -38,7 +38,7 @@ test.each(['stall', 'modules/stall', 'modules/stall/'])(
   'it takes what joins a feature to another along with it, asked as %s',
   (asked) => {
     const ctx = setupTest();
-    const removal = collectRemoval(asked, ctx.tree);
+    const removal = collectRemoval([asked], ctx.tree);
 
     expect(removal).toStrictEqual({
       removed: ctx.tree.features.slice(0, 2),
@@ -59,7 +59,7 @@ test.each(['flame', 'effect-flame', 'modules/effect-flame'])(
       'testing/device-suite/e2e/flame/burn.test.ts',
     ];
 
-    const removal = collectRemoval(asked, {
+    const removal = collectRemoval([asked], {
       ...ctx.tree,
       paths: [...ctx.tree.paths, ...journeys],
     });
@@ -84,7 +84,7 @@ test.each([
     JSON.stringify({ name: '@vers/rules', [section]: { '@vers/effect-flame': version } }),
   );
 
-  const removal = collectRemoval('flame', ctx.tree);
+  const removal = collectRemoval(['flame'], ctx.tree);
 
   expect(removal?.links).toStrictEqual([
     'modules/rules/package.json depends on @vers/effect-flame',
@@ -95,8 +95,8 @@ test('it takes the feature of a folder when an effect has its name', () => {
   const ctx = setupTest();
   const guild = { name: 'guild', kind: 'solo' as const, exports: 1, figures: [], stats: [] };
   const features = [guild, { ...guild, kind: 'effect' as const }];
-  const named = collectRemoval('guild', { ...ctx.tree, features });
-  const folder = collectRemoval('modules/guild', { ...ctx.tree, features });
+  const named = collectRemoval(['guild'], { ...ctx.tree, features });
+  const folder = collectRemoval(['modules/guild'], { ...ctx.tree, features });
 
   expect(named).toBeNull();
   expect(folder?.removed).toStrictEqual([guild]);
@@ -110,7 +110,30 @@ test('it lists each package that stays and depends on what goes', () => {
     '{"name":"@vers/guild","devDependencies":{"@vers/stall":"workspace:*"}}',
   );
 
-  const removal = collectRemoval('stall', ctx.tree);
+  const removal = collectRemoval(['stall'], ctx.tree);
 
   expect(removal?.links).toStrictEqual(['modules/guild/package.json depends on @vers/stall']);
+});
+
+test('it takes two features at once, and what joins them', () => {
+  const ctx = setupTest();
+  const removal = collectRemoval(['stall', 'guild'], ctx.tree);
+
+  expect(removal).toStrictEqual({
+    removed: ctx.tree.features.slice(0, 3),
+    folders: [
+      'modules/stall/',
+      'modules/stall-and-guild/',
+      'modules/guild/',
+      'testing/stall-suite/',
+    ],
+    packages: ['@vers/stall', '@vers/stall-and-guild', '@vers/guild', '@vers/stall-suite'],
+    links: [],
+  });
+});
+
+test.each([[[]], [['stall', 'gone']]])('it refuses to take %j', (asked) => {
+  const ctx = setupTest();
+
+  expect(collectRemoval(asked, ctx.tree)).toBeNull();
 });
