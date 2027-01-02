@@ -12,6 +12,10 @@ fails the run before the apply. An apply overwrites a change someone made by han
 [`infra-drift`](../../.github/workflows/infra-drift.yml) checks `main` for drift weekly or on manual
 dispatch. Both jobs use the `release` environment.
 
+For the resources that the program declares, read the [infra README](../../infra/README.md). For
+each job's exact steps, read its workflow file. To rebuild after losing the Fly apps or the
+trackers' databases, follow [Rebuild production](./provisioning.md).
+
 ## Prerequisites
 
 Install Bun, Pulumi and the workspace dependencies. Use `gh` to record a manual apply. Use 1Password
@@ -45,8 +49,7 @@ and dashboards and to query the datasets used by monitors.
 
 ## Apply by hand
 
-Apply by hand only when a step in this runbook or in [provisioning](./provisioning.md) sends you
-here.
+Apply by hand only to follow a step in this runbook or in [provisioning](./provisioning.md).
 
 1. Start from a clean checkout of the latest `main`.
    [Check for other stack operations](#check-for-other-stack-operations) and run the local preview

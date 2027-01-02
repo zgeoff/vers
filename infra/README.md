@@ -17,20 +17,13 @@ before you change or deploy the program.
 - `.env` — `op://` references resolved by `op run`; `.env.example` is the copyable full set. Keep
   every value in it an `op://` reference, so no secret lands on disk.
 
-`neon.ts` protects the live database with `protect: true`, so Pulumi refuses a plan that deletes it.
-The owner approves a change to that file on its pull request.
+To change the program, open a pull request, follow the
+[infra runbook](../docs/runbooks/infra.md#preview-a-change-before-you-merge) to preview the change
+locally, and merge. When a merge to `main` changes this program, the `infra` job of the `Main`
+workflow applies it with no stop. `neon.ts` protects the live database with `protect: true`, so
+Pulumi refuses a plan that deletes it. The owner approves a change to that file on its pull request.
 
-To change the program, open a pull request, preview the change locally as the infra runbook shows,
-and merge. When a merge to `main` changes this program, the `infra` job of the `Main` workflow
-applies it. Read the [infra runbook](../docs/runbooks/infra.md) for what stays outside code in each
-resource set, the prerequisites, the one-time setup, and the commands you run by hand. Run
-`bun run up` yourself only when a step in that runbook or in
-[provisioning](../docs/runbooks/provisioning.md) sends you to
-[Apply by hand](../docs/runbooks/infra.md#apply-by-hand), and follow that section:
-
-```sh
-bun run preview   # op run --env-file=.env -- pulumi preview
-bun run up        # op run --env-file=.env -- pulumi up
-```
-
-For the apply job and the weekly drift check, see [Infra deploys](../docs/runbooks/infra.md).
+Read the [infra runbook](../docs/runbooks/infra.md) for the prerequisites, recovery from a failed
+apply and the weekly drift check. Run an apply yourself only to follow a step in that runbook or in
+[provisioning](../docs/runbooks/provisioning.md). Use the command in
+[Apply by hand](../docs/runbooks/infra.md#apply-by-hand), because it sets the state backend.
