@@ -1,4 +1,5 @@
 import { expect, onTestFinished, test } from 'bun:test';
+import { buildGoldContent } from '@vers/rules/fixtures';
 import { waitFor } from '@zgeoff/testing';
 import invariant from 'tiny-invariant';
 import { startPlayPage } from '../src/play-page/start-play-page';
@@ -53,10 +54,21 @@ test('it opens the screen that the player presses while another one still opens'
 test('it tells the site of a fight as it starts and once it is won, and never twice', async () => {
   const ctx = await setupTest();
 
+  const content = buildGoldContent();
+  const [waves] = content.activities;
+
+  invariant(waves, 'The content has no fight');
+
+  // the test watches two fights, and would spend ten seconds on their starts alone
+  await ctx.world.services.releaseContent({
+    ...content,
+    activities: [{ ...waves, startCostMs: 1000 }],
+  });
+
   await ctx.startFight();
   await ctx.page.getByText('server has every finished fight').waitFor();
 
-  // the run repeats, so the page has seen the end of the first fight by the second
+  // the run repeats, so the page has seen the end of the first fight by the end of the second
   await waitFor(
     () => {
       expect(ctx.world.events.length).toBeGreaterThanOrEqual(5);
