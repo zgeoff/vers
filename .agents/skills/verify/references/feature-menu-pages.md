@@ -22,8 +22,12 @@ asks the player the same question.
   price. A listing that nobody buys ends after a day, and its item comes back. `Your listings` shows
   for a week how each one ended.
 - Self-found avatar: the market says that the avatar can't trade, and shows no list.
+- Guild: `/play/guild` shows a form that creates a guild, or the player's own guild with its members
+  and its `Leader`. The leader invites an avatar by name, and can press `Make leader` beside another
+  member or `Disband guild`, which asks again. Any other member can press `Leave guild`. An avatar
+  that someone invited sees `Invitations`, with `Accept` and `Decline`.
 - No connection: in place of its list, each page says that it needs a connection. Completely offline
-  play needs none, and its menu has no `Market`.
+  play needs none, and its menu has no `Market` or `Guild`.
 
 ## How a user reaches it
 
@@ -85,10 +89,30 @@ hold:
 bun verify action query-file --service game --query "select id, owner, ended_at_ms from ledger_holds where feature = 'trading'"
 ```
 
+To invite another player, make an avatar on each of two accounts. As the first, create a guild and
+invite the second by name:
+
+```wringer
+bun verify browser goto /play/guild
+bun verify browser type --role textbox --name "Guild name" --value "Iron Oak"
+bun verify browser click --role button --name "Create guild"
+bun verify browser snapshot --until-text "Invite an avatar"
+bun verify browser type --role textbox --name "Avatar name" --value "<avatar_name>"
+bun verify browser click --role button --name "Invite"
+bun verify browser snapshot --until-text "Invited:"
+```
+
+Log in as the second, open the same page and press `Accept Iron Oak`. To see the guild as the
+features service stored it:
+
+```wringer
+bun verify action query-file --service features --query "select id, row from feature_rows where feature = 'guild'"
+```
+
 ## Gotchas
 
 - An open market page reads the offers again once a minute. Load it again to see a new listing at
-  once.
+  once. An open guild page reads the guild again every 10 seconds.
 - When two items have the same name, a click by that name fails. Click one by the `--ref` that the
   snapshot gave it.
 - Only fights that you start after you take a quest count for it. A fight counts once the game has
