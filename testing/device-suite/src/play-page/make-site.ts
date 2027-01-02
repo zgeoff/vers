@@ -12,8 +12,11 @@ interface Site {
 }
 
 // the page as one build of the web server gives it
-export function makeSite(site: Site) {
-  return makePlayPage({
+export function makeSite(site: Site): ReturnType<typeof makePlayPage> {
+  const findEdit = (request: Request) =>
+    [...site.edits].find(([script]) => request.url.includes(`/${script}-`))?.[1];
+
+  const servePage = makePlayPage({
     sentryOrigin: null,
     savedCopy: site.savedCopy,
     scene: 'on',
@@ -26,7 +29,7 @@ export function makeSite(site: Site) {
         return next();
       }
 
-      const edit = [...site.edits].find(([script]) => request.url.includes(`/${script}-`))?.[1];
+      const edit = findEdit(request);
 
       if (edit === undefined) {
         return new Response(file);
@@ -37,4 +40,18 @@ export function makeSite(site: Site) {
       return new Response(edit(script), { headers: { 'content-type': file.type } });
     },
   });
+
+  return async (request, next) => {
+    const isChanged = findEdit(request) !== undefined;
+
+    const response = await servePage(request, next);
+
+    // A build's script never changes at its address, so browsers keep it for a year. A changed one
+    // is at the same address as the script that takes its place.
+    if (isChanged) {
+      response.headers.set('Cache-Control', 'no-store');
+    }
+
+    return response;
+  };
 }
