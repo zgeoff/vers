@@ -4,7 +4,9 @@
   "type": "module",
   "exports": {
     "./start-desktop": "./src/start-desktop.ts",
+    "./create-wakes": "./src/app-calls/create-wakes.ts",
     "./start-folder-device": "./src/start-folder-device.ts",
+    "./start-offline-play": "./src/start-offline-play.ts",
     "./start-program": "./src/start-program.ts",
     "./window-settings": "./src-tauri/tauri.conf.json"
   },

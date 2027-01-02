@@ -7,29 +7,22 @@ import { z } from 'zod';
 const RELEASE = join(import.meta.dir, '../../../apps/desktop/src-tauri/target/release');
 const PORT = 4545;
 
-// a drop comes after a few fights, in the time that they take
-const WAIT_MS = 120_000;
+// under the limit of a test, so a wait that fails says what it waited for
+const WAIT_MS = 10_000;
 const sessionSchema = z.object({ value: z.object({ sessionId: z.string() }) });
 const textSchema = z.object({ value: z.string() });
 const elementSchema = z.object({ value: z.record(z.string(), z.string()) });
 const pictureSchema = z.object({ value: z.base64() });
 
-interface WindowParts {
-  // holds the app, and the files that it keeps in `data`
-  readonly folder: string;
-
-  // stands in for the app's own program
-  readonly program: string;
-}
-
-// The app's own window. WebKit's driver starts it, reads its page and uses it as a person does.
-export async function openWindow(parts: WindowParts) {
-  const app = join(parts.folder, 'vers-desktop');
-  const program = join(parts.folder, 'vers-program');
+// The app's own window, from a folder that holds the app and the `data` that it keeps. WebKit's driver
+// starts it, reads its page and uses it as a person does.
+export async function openWindow(folder: string) {
+  const app = join(folder, 'vers-desktop');
+  const program = join(folder, 'vers-program');
 
   const env = {
     ...process.env,
-    XDG_DATA_HOME: join(parts.folder, 'data'),
+    XDG_DATA_HOME: join(folder, 'data'),
     TAURI_WEBVIEW_AUTOMATION: 'true',
   };
 
@@ -37,7 +30,7 @@ export async function openWindow(parts: WindowParts) {
   rmSync(app, { force: true });
   rmSync(program, { force: true });
   copyFileSync(join(RELEASE, 'vers-desktop'), app);
-  copyFileSync(parts.program, program);
+  copyFileSync(join(RELEASE, 'vers-program'), program);
 
   const driver = Bun.spawn(['WebKitWebDriver', `--port=${PORT}`], {
     env,
@@ -122,7 +115,7 @@ export async function openWindow(parts: WindowParts) {
     killProgram: () => $`pkill -9 -f ${program}`.quiet(),
     waitUntilClosed: () =>
       waitFor(async () => {
-        const left = await $`pgrep -f ${parts.folder}/vers-`.nothrow().text();
+        const left = await $`pgrep -f ${folder}/vers-`.nothrow().text();
 
         if (left !== '') {
           throw new Error(`The app still runs as ${left}`);

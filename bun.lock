@@ -1544,6 +1544,7 @@
         "@vers/device-contract": "workspace:*",
         "@vers/device-desktop": "workspace:*",
         "@vers/device-http": "workspace:*",
+        "@vers/game-client": "workspace:*",
         "@vers/ledger-contract": "workspace:*",
         "@vers/link-worker": "workspace:*",
         "@vers/play": "workspace:*",
