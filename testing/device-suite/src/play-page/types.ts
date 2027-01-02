@@ -12,6 +12,9 @@ export interface DeviceOptions {
 
   // it can hold the files of an offline game, and draws no 3D map, which a test host does slowly
   readonly canPlayOffline?: boolean;
+
+  // the browser gives the page neither a canvas to draw on nor WebGPU
+  readonly canDraw?: boolean;
 }
 
 // The game as a player has it, in a browser on the site or in the window of the desktop app.
