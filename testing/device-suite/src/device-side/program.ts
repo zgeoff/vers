@@ -7,6 +7,7 @@ import { importRules } from '@vers/scripts/import-rules';
 import { StorageError } from '@vers/sqlite';
 import type { Engine } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
+import invariant from 'tiny-invariant';
 import { z } from 'zod';
 import type { Control } from '../types';
 import { startControl } from './start-control';
@@ -43,6 +44,8 @@ const device = await startFolderDevice({
   // the page's own port tells this device that the connection is back
   wakes: { subscribe: () => () => {} },
 });
+
+invariant(device, 'A newer version of the game wrote this save');
 
 await startProgram({
   play: Promise.resolve({

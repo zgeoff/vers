@@ -2,24 +2,29 @@ import type { PlayPorts } from '@vers/device';
 import { createServers } from '@vers/device-http';
 import { statNames } from '@vers/stats/names';
 import type { SiteRoute } from './app-calls/types';
+import { createPlayTrouble } from './create-play-trouble';
+import type { TroubleParts } from './create-play-trouble';
 import { startFolderDevice } from './start-folder-device';
 import type { FolderDeviceParts } from './start-folder-device';
-import type { RunningPlay } from './start-program';
+import type { ProgramPlay, RunningPlay } from './start-program';
 
 interface AccountPlayParts
   extends
     SiteRoute,
+    TroubleParts,
     Pick<FolderDeviceParts, 'clock' | 'folder' | 'importRules' | 'openEngine' | 'wakes'> {
   readonly session: PlayPorts['session'] & {
     readonly read: () => { readonly isNew: boolean } | null;
     readonly markTaken: () => void;
   };
   readonly sendWithSession: SiteRoute['send'];
-  readonly recordFault: (fault: unknown) => void;
 }
 
 // The avatars of whoever is signed in, which the site's services hold.
-export async function startAccountPlay(parts: AccountPlayParts): Promise<RunningPlay> {
+export function startAccountPlay(parts: AccountPlayParts): RunningPlay {
+  const play = Promise.withResolvers<ProgramPlay>();
+  const trouble = createPlayTrouble(parts);
+
   const servers = createServers({
     origin: parts.site,
     clock: parts.clock,
@@ -29,37 +34,40 @@ export async function startAccountPlay(parts: AccountPlayParts): Promise<Running
     sendWithSession: parts.sendWithSession,
   });
 
-  const device = await startFolderDevice({
-    clock: parts.clock,
-    folder: parts.folder,
-    importRules: parts.importRules,
-    openEngine: parts.openEngine,
-    openGame: servers.openGame,
-    session: parts.session,
-    wakes: parts.wakes,
-    faults: {
-      recordFault: (fault) => {
-        parts.recordFault(new Error(`The device reported ${fault.kind}`, { cause: fault }));
+  trouble.run('play with the account', async () => {
+    const device = await startFolderDevice({
+      clock: parts.clock,
+      folder: parts.folder,
+      importRules: parts.importRules,
+      openEngine: parts.openEngine,
+      openGame: servers.openGame,
+      session: parts.session,
+      wakes: parts.wakes,
+      faults: {
+        recordFault: (fault) => {
+          parts.recordFault(new Error(`The device reported ${fault.kind}`, { cause: fault }));
+        },
       },
-    },
+    });
+
+    if (device === null) {
+      trouble.write('newer');
+    } else {
+      play.resolve({ openPage: device.openPage, server: servers.server, stop: device.stop });
+    }
   });
 
-  const own = device.openPage();
-
   return {
-    play: Promise.resolve({
-      openPage: device.openPage,
-      server: servers.server,
-      stop: device.stop,
-    }),
+    play: play.promise,
     save: null,
-    isOver: () => false,
+    isOver: trouble.isOver,
     takeSignIn: async () => {
       if (parts.session.read()?.isNew !== true) {
         return;
       }
 
-      const answer = await own.calls.signIn();
+      const opened = await play.promise;
+      const answer = await opened.openPage().calls.signIn();
 
       // the next start asks again after one that stopped
       if (answer.kind !== 'stopped') {

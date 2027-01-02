@@ -30,14 +30,14 @@ if (readyFolder === undefined) {
   await writePlayPages(folder);
 }
 
-// No browser lets a test fill its disk, so the page's worker gets this before its own script. From
-// the first message on, each put of a play row fails as it does on a full disk.
+// No browser lets a test fill its disk, so the page's worker gets this before its own script. While
+// the last message says so, each put of a play row fails as it does on a full disk.
 const FULL_DISK = `{
   const put = IDBObjectStore.prototype.put;
   let isFull = false;
 
-  new BroadcastChannel('full-disk').onmessage = () => {
-    isFull = true;
+  new BroadcastChannel('full-disk').onmessage = (event) => {
+    isFull = event.data;
   };
 
   IDBObjectStore.prototype.put = function (...args) {
@@ -116,10 +116,10 @@ export async function startBrowserPage(): Promise<BrowserPage> {
         await context.setOffline(!value);
       }
     },
-    fillDisk: (page) =>
-      page.evaluate(() => {
-        new BroadcastChannel('full-disk').postMessage(null);
-      }),
+    setDiskFull: (page, value) =>
+      page.evaluate((isFull) => {
+        new BroadcastChannel('full-disk').postMessage(isFull);
+      }, value),
 
     // the content came with the page, so no release of the test's own content reaches it
     dropEverything: () => {
@@ -174,6 +174,19 @@ export async function startBrowserPage(): Promise<BrowserPage> {
       await next.goto(new URL('/play', world.url).href);
 
       return next;
+    },
+    closeGame: async (page) => {
+      const context = page.context();
+
+      await page.close();
+
+      return async () => {
+        const next = await context.newPage();
+
+        await next.goto(new URL('/play', world.url).href);
+
+        return next;
+      };
     },
     installNewer: () => {
       site = makeSite({ built: join(folder, 'newer'), savedCopy: 'on', edits });

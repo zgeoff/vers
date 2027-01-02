@@ -108,8 +108,14 @@ export async function startAppPage(): Promise<PlayPage> {
         }
       }
     },
-    fillDisk: (page) => {
-      writeFileSync(join(findDevice(page).folder, 'save/disk-is-full'), '');
+    setDiskFull: (page, value) => {
+      const mark = join(findDevice(page).folder, 'save/disk-is-full');
+
+      if (value) {
+        writeFileSync(mark, '');
+      } else {
+        rmSync(mark);
+      }
 
       return Promise.resolve();
     },
@@ -155,6 +161,23 @@ export async function startAppPage(): Promise<PlayPage> {
       await findDevice(page).window.killProgram();
 
       return page;
+    },
+    closeGame: async (page) => {
+      const device = findDevice(page);
+
+      const open = await device.window.closeProgram();
+
+      await page.close();
+
+      return async () => {
+        open();
+
+        const next = await device.context.newPage();
+
+        await next.goto(new URL('/play', device.window.url).href);
+
+        return next;
+      };
     },
     stop: async () => {
       for (const device of devices) {

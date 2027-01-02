@@ -16,11 +16,11 @@ function setupTest() {
 
   return {
     gameFile: join(folder, name, 'game.db'),
-    start: async () => {
+    start: () => {
       const troubles: Array<string | null> = [];
       const faults: Array<unknown> = [];
 
-      const running = await startOfflinePlay({
+      const running = startOfflinePlay({
         clock: systemClock,
         folder,
         importRules,
@@ -44,7 +44,7 @@ test('it says that a damaged game cannot play, and asks for another run', async 
 
   writeFileSync(ctx.gameFile, 'no database has this text in it, whatever its size is');
 
-  const started = await ctx.start();
+  const started = ctx.start();
 
   await waitFor(() => {
     expect(started.troubles.at(-1)).toBe('failed');
@@ -59,7 +59,7 @@ test('it plays once the damage is gone', async () => {
 
   writeFileSync(ctx.gameFile, 'no database has this text in it, whatever its size is');
 
-  const broken = await ctx.start();
+  const broken = ctx.start();
 
   await waitFor(() => {
     expect(broken.troubles.at(-1)).toBe('failed');
@@ -67,7 +67,8 @@ test('it plays once the damage is gone', async () => {
 
   rmSync(ctx.gameFile);
 
-  const next = await ctx.start();
+  const next = ctx.start();
+
   const play = await next.running.play;
 
   onTestFinished(play.stop);

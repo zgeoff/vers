@@ -19,6 +19,9 @@ interface WindowNow {
 
   // null while the next one waits to start
   program: Bun.Subprocess<'pipe', 'pipe', 'pipe'> | null;
+
+  // pending while the player has the app closed
+  opening: Promise<void>;
   isStopped: boolean;
 }
 
@@ -64,7 +67,12 @@ globalThis.__TAURI__ = {
 // Stands in for the window's Rust side in a browser that Playwright drives: it gives the page, carries
 // its lines, and starts the program again whenever it ends.
 export function startAppWindow(parts: AppWindowParts) {
-  const now: WindowNow = { page: null, program: null, isStopped: false };
+  const now: WindowNow = {
+    page: null,
+    program: null,
+    opening: Promise.resolve(),
+    isStopped: false,
+  };
 
   const sendToPage = (line: string) => {
     now.page?.send(`>${line}`);
@@ -90,6 +98,8 @@ export function startAppWindow(parts: AppWindowParts) {
 
       now.program = null;
       now.page?.send('ended');
+
+      await now.opening;
 
       if (exitCode !== 0) {
         await Bun.sleep(RESTART_AFTER_MS);
@@ -186,8 +196,23 @@ export function startAppWindow(parts: AppWindowParts) {
 
       await child?.exited;
     },
+
+    // the program ends with its window, and the next one starts once the answer is called
+    closeProgram: async () => {
+      const opening = Promise.withResolvers<void>();
+      const child = now.program;
+
+      now.opening = opening.promise;
+
+      await child?.stdin.end();
+
+      await child?.exited;
+
+      return opening.resolve;
+    },
     stop: async () => {
       now.isStopped = true;
+      now.opening = Promise.resolve();
 
       await now.program?.stdin.end();
 

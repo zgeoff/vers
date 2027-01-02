@@ -27,14 +27,19 @@ interface FolderDevice {
   readonly stop: () => Promise<void>;
 }
 
-// The device, on the files of one folder, which plays until it is stopped.
-export async function startFolderDevice(parts: FolderDeviceParts): Promise<FolderDevice> {
+// The device, on the files of one folder, which plays until it is stopped. Null for a save that only a
+// newer version of the game opens.
+export async function startFolderDevice(parts: FolderDeviceParts): Promise<FolderDevice | null> {
   const rulesFolder = join(parts.folder, 'rules');
 
   await mkdir(rulesFolder, { recursive: true });
 
   const play = parts.openEngine(join(parts.folder, 'play.db'));
   const opened = openFile(play, playShape);
+
+  if (opened.kind === 'newer') {
+    return null;
+  }
 
   if (opened.kind !== 'opened') {
     throw new Error(`play.db can't open: ${opened.kind}`);

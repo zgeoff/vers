@@ -21,7 +21,7 @@ test('it waits in a second tab, and opens there once the first one closes', asyn
   const second = await page.context().newPage();
 
   await second.goto(new URL('/play', ctx.world.url).href);
-  await second.getByText('Your offline game is open in another tab').waitFor();
+  await second.getByText('Your game is open in another tab').waitFor();
   await page.close();
   await second.getByRole('heading', { name: 'Respite' }).waitFor();
 
@@ -38,7 +38,7 @@ test('it says that the game did not start, and plays after a reload that mends i
   const page = await ctx.openDevice({ isSignedIn: false, canPlayOffline: true });
 
   await page.getByRole('button', { name: 'Play completely offline' }).click();
-  await page.getByText('Your offline game didn’t start').waitFor();
+  await page.getByText('Your game didn’t start').waitFor();
 
   ctx.editScript('start-game-worker', null);
 

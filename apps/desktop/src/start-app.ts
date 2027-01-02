@@ -9,6 +9,7 @@ import {
 import { readPlayKind, writePlayKind } from '@vers/game-client/kinds';
 import { createBackgroundWork } from '@zgeoff/std';
 import type { Clock } from '@zgeoff/std';
+import type { AppState } from './app-calls/app-contract';
 import { createAppState } from './app-calls/create-app-state';
 import { createWakes } from './app-calls/create-wakes';
 import { probeSite } from './app-calls/probe-site';
@@ -91,12 +92,15 @@ export async function startApp(parts: DesktopParts): Promise<void> {
     openEngine: parts.openEngine,
     importRules: parts.importRules,
     recordFault: parts.recordFault,
+    writeTrouble: (trouble: AppState['trouble']) => {
+      state.write({ trouble });
+    },
     wakes,
   };
 
   const running =
     kind === 'account'
-      ? await startAccountPlay({
+      ? startAccountPlay({
           ...shared,
           folder: join(parts.folder, 'account'),
           session,
@@ -104,13 +108,7 @@ export async function startApp(parts: DesktopParts): Promise<void> {
           send: parts.send,
           sendWithSession: site.send,
         })
-      : await startOfflinePlay({
-          ...shared,
-          folder: join(parts.folder, 'offline'),
-          writeTrouble: (trouble) => {
-            state.write({ trouble });
-          },
-        });
+      : startOfflinePlay({ ...shared, folder: join(parts.folder, 'offline') });
 
   // a sign-in that the last run didn't finish goes on here
   background.run('sign in', running.takeSignIn);

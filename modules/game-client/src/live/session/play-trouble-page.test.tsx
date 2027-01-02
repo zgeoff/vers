@@ -8,9 +8,9 @@ import { createStubDevice } from '../../test-utils/create-stub-device';
 import { openGame } from '../../test-utils/open-game';
 
 test.each([
-  { trouble: 'other-tab', title: 'Your offline game is open in another tab' },
-  { trouble: 'silent', title: 'Your offline game stopped answering' },
-  { trouble: 'failed', title: 'Your offline game didn’t start' },
+  { trouble: 'other-tab', title: 'Your game is open in another tab' },
+  { trouble: 'silent', title: 'Your game stopped answering' },
+  { trouble: 'failed', title: 'Your game didn’t start' },
 ] as const)('it says "$title" in place of the game for $trouble', async (row) => {
   const retry = mock<Play['trouble']['retry']>();
   const stub = createStubDevice(buildMockAvatar());
@@ -53,7 +53,7 @@ test('it updates the game for a save that only a newer version opens, and says w
 
   const failure = await game.findByRole('alert');
 
-  expect(heading).toHaveTextContent('Your offline game needs a newer version');
+  expect(heading).toHaveTextContent('Your game needs a newer version');
   expect(failure).toHaveTextContent(/^No newer version came/u);
   expect(update).toHaveBeenCalledTimes(1);
 });
@@ -91,7 +91,7 @@ test('it offers a newer version beside the trouble', async () => {
     }),
   });
 
-  await game.findByRole('heading', { name: 'Your offline game didn’t start' });
+  await game.findByRole('heading', { name: 'Your game didn’t start' });
 
   expect(game.getByRole('button', { name: 'Update' })).toBeInTheDocument();
 });
@@ -121,7 +121,7 @@ test('it opens the game by itself once the trouble is over', async () => {
     }),
   });
 
-  await game.findByRole('heading', { name: 'Your offline game is open in another tab' });
+  await game.findByRole('heading', { name: 'Your game is open in another tab' });
 
   act(() => {
     trouble = null;

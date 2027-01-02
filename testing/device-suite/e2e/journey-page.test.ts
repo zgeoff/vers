@@ -3,6 +3,7 @@ import { buildGoldContent } from '@vers/rules/fixtures';
 import { waitFor } from '@zgeoff/testing';
 import invariant from 'tiny-invariant';
 import { openScreen } from '../src/play-page/open-screen';
+import { readWaitingFights } from '../src/play-page/read-waiting-fights';
 import { startPlayPage } from '../src/play-page/start-play-page';
 
 async function setupTest() {
@@ -252,7 +253,7 @@ test('it says that play stopped because the device could not save, and what to d
   const ctx = await setupTest();
 
   await ctx.startFight();
-  await ctx.fillDisk(ctx.page);
+  await ctx.setDiskFull(ctx.page, true);
   await ctx.page.getByRole('heading', { name: 'This device could not save' }).waitFor();
   await ctx.page.getByRole('button', { name: 'Close' }).last().click();
 
@@ -262,6 +263,46 @@ test('it says that play stopped because the device could not save, and what to d
 
   expect(news).toBe(
     'This device could not save, so play has stopped. Free up storage on this device, then open the game again.',
+  );
+});
+
+// 10
+test('it keeps each fight won before the disk was full, and pays for it once the game opens again', async () => {
+  const ctx = await setupTest();
+
+  await ctx.startFight();
+
+  ctx.world.setConnected(false);
+
+  // this device alone has these fights, and too little time passes to win as many again
+  await ctx.page.getByText(/^This device: saved · [3-9] fights wait/u).waitFor();
+
+  const won = await readWaitingFights(ctx.page);
+
+  await ctx.setDiskFull(ctx.page, true);
+  await ctx.page.getByRole('heading', { name: 'This device could not save' }).waitFor();
+  await ctx.setDiskFull(ctx.page, false);
+
+  const open = await ctx.closeGame(ctx.page);
+  const page = await open();
+
+  // the server takes a later fight only after each one before it
+  const kept = await readWaitingFights(page);
+
+  ctx.world.setConnected(true);
+
+  await page.getByText('server has every finished fight').waitFor();
+
+  expect(kept).toBeGreaterThanOrEqual(won);
+
+  // the game plays each fight again before it pays
+  await waitFor(
+    async () => {
+      const avatars = await ctx.world.readGame((game) => game.listAvatars());
+
+      expect(avatars[0]?.xp).toBeGreaterThanOrEqual(kept * 20);
+    },
+    { timeoutMs: 20_000 },
   );
 });
 

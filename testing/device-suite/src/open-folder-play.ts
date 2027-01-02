@@ -10,7 +10,7 @@ import invariant from 'tiny-invariant';
 // Opens the completely offline play in the files of a desktop app, with a clock that is behind. The
 // save stays locked until this process ends.
 export async function openFolderPlay(folder: string, awayMs: number) {
-  const running = await startOfflinePlay({
+  const running = startOfflinePlay({
     clock: { ...systemClock, now: () => systemClock.now() - awayMs },
     folder: join(folder, 'offline'),
     importRules,

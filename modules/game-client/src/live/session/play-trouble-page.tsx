@@ -43,7 +43,7 @@ function NewerSavePage() {
         update.open();
       }}
       text={update.progress ?? `A newer version of the game saved it. It stays saved. ${next}`}
-      title="Your offline game needs a newer version"
+      title="Your game needs a newer version"
     >
       <OtherPlay />
     </CentredMessage>
@@ -53,16 +53,16 @@ function NewerSavePage() {
 function formatTrouble(trouble: Exclude<PlayTrouble, 'newer'>) {
   return match(trouble)
     .with('other-tab', () => ({
-      title: 'Your offline game is open in another tab',
+      title: 'Your game is open in another tab',
       text: 'Play there, or close that tab. The game then opens here by itself.',
     }))
     .with('silent', () => ({
-      title: 'Your offline game stopped answering',
+      title: 'Your game stopped answering',
       text: 'Everything it finished is saved. Reload to go on.',
     }))
     .with('failed', () => ({
-      title: 'Your offline game didn’t start',
-      text: 'What you played before is still saved. Reload to try again.',
+      title: 'Your game didn’t start',
+      text: 'This device couldn’t open your game. If its storage is full, free some up. Then reload to try again.',
     }))
     .exhaustive();
 }

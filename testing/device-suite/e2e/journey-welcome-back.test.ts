@@ -1,9 +1,9 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { buildGoldContent } from '@vers/rules/fixtures';
-import { startBrowserPage } from '../src/play-page/start-browser-page';
+import { startPlayPage } from '../src/play-page/start-play-page';
 
 async function setupTest() {
-  const ctx = await startBrowserPage();
+  const ctx = await startPlayPage();
 
   onTestFinished(ctx.stop);
 
@@ -45,16 +45,12 @@ test('it keeps the way out of the welcome back in its place while the rewards ar
 
   ctx.world.setConnected(false);
 
-  const browser = ctx.page.context();
+  const open = await ctx.closeGame(ctx.page);
 
-  await ctx.page.close();
-
-  // fault: the page is gone for longer than the fight lasts
+  // fault: the game is closed for longer than the fight lasts
   await Bun.sleep(20_000);
 
-  const reopened = await browser.newPage();
-
-  await reopened.goto(ctx.page.url());
+  const reopened = await open();
 
   const dialog = reopened.getByRole('dialog', { name: 'Welcome back' });
   const close = dialog.getByRole('button', { name: 'Close' });

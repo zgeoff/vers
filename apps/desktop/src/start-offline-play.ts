@@ -5,44 +5,31 @@ import type { LocalSave } from '@vers/device-contract';
 import { createFolderLock, createFolderSavedName } from '@vers/device-desktop';
 import type { FeatureCalls } from '@vers/feature';
 import { openLocalWorkers, randomBytes } from '@vers/link-worker';
-import type { TroubleMessage, WorkerStates } from '@vers/link-worker';
+import type { WorkerStates } from '@vers/link-worker';
 import { createLocalPlay } from '@vers/local-game';
 import { playerCalls } from '@vers/local-game/player-calls';
 import type { PlayerCalls } from '@vers/play/contract';
-import { createBackgroundWork } from '@zgeoff/std';
+import { createPlayTrouble } from './create-play-trouble';
+import type { TroubleParts } from './create-play-trouble';
 import { startFolderDevice } from './start-folder-device';
 import type { FolderDeviceParts } from './start-folder-device';
 import type { ProgramPlay, RunningPlay } from './start-program';
 
-type Trouble = TroubleMessage['trouble'];
-
-interface OfflinePlayParts extends Pick<
-  FolderDeviceParts,
-  'clock' | 'folder' | 'importRules' | 'openEngine' | 'wakes'
-> {
-  // why the game can't play, and null when it can
-  readonly writeTrouble: (trouble: Trouble) => void;
-  readonly recordFault: (fault: unknown) => void;
-}
+interface OfflinePlayParts
+  extends
+    TroubleParts,
+    Pick<FolderDeviceParts, 'clock' | 'folder' | 'importRules' | 'openEngine' | 'wakes'> {}
 
 // A completely offline game: its device, and a worker each for its game and its features.
-export async function startOfflinePlay(parts: OfflinePlayParts): Promise<RunningPlay> {
-  await mkdir(parts.folder, { recursive: true });
-
+export function startOfflinePlay(parts: OfflinePlayParts): RunningPlay {
   const play = Promise.withResolvers<ProgramPlay>();
   const save = Promise.withResolvers<LocalSave<Blob>>();
   const savedName = createFolderSavedName(parts.folder);
+  const trouble = createPlayTrouble(parts);
   let played: string | null = null;
-  let trouble: Trouble = null;
-
-  const writeTrouble = (next: Trouble) => {
-    trouble = next;
-
-    parts.writeTrouble(next);
-  };
 
   const playHere = async () => {
-    writeTrouble(null);
+    trouble.write(null);
 
     const name = savedName.open();
 
@@ -50,7 +37,13 @@ export async function startOfflinePlay(parts: OfflinePlayParts): Promise<Running
 
     removeOtherSaves(savedName, name, parts.recordFault);
 
-    const opened = await openSave({ ...parts, writeTrouble }, name);
+    const opened = await openSave({ ...parts, writeTrouble: trouble.write }, name);
+
+    if (opened === null) {
+      trouble.write('newer');
+
+      return;
+    }
 
     const stopped = Promise.withResolvers<void>();
 
@@ -69,35 +62,24 @@ export async function startOfflinePlay(parts: OfflinePlayParts): Promise<Running
     await stopped.promise;
   };
 
-  const background = createBackgroundWork({
-    onError: (error) => {
-      parts.recordFault(error);
+  trouble.run('play offline', async () => {
+    await mkdir(parts.folder, { recursive: true });
 
-      // the worker that failed may have said more
-      if (trouble === null) {
-        writeTrouble('failed');
-      }
-    },
+    // the game and its features hold their files for as long as they run
+    const lock = createFolderLock(parts.openEngine(join(parts.folder, 'lock.db')), parts.clock);
+
+    await lock.runAsWriter(new AbortController().signal, playHere, () => {
+      trouble.write('other-tab');
+    });
   });
-
-  // the game and its features hold their files for as long as they run
-  const lock = createFolderLock(parts.openEngine(join(parts.folder, 'lock.db')), parts.clock);
-
-  background.run('play offline', () =>
-    lock.runAsWriter(new AbortController().signal, playHere, () => {
-      writeTrouble('other-tab');
-    }),
-  );
 
   return {
     play: play.promise,
     save: save.promise,
     takeSignIn: () => Promise.resolve(),
 
-    // a load has put another save in place of this one, or this one stopped
-    isOver: () =>
-      (played !== null && savedName.open() !== played) ||
-      (trouble !== null && trouble !== 'other-tab'),
+    // this save stopped, or a load has put another one in its place
+    isOver: () => trouble.isOver() || (played !== null && savedName.open() !== played),
   };
 }
 
@@ -146,6 +128,10 @@ async function openSave(parts: OfflinePlayParts, name: string) {
       },
     },
   });
+
+  if (device === null) {
+    return null;
+  }
 
   const play = createLocalPlay({
     clock: parts.clock,
