@@ -17,7 +17,7 @@ asks the player the same question.
   never do.
 - Refusal: when the shop can't buy an item, a line above the list says why and what to do. The shop
   refuses an item that the avatar wears before it asks the question.
-- Market: `/play/trading` shows the player's gold, what other players sell with a `Buy` button, the
+- Market: `/play/trading` shows the player's gold, each item that others sell with its `Buy`, the
   player's own listings with `Take back`, and the player's free items with `Sell`, which asks for a
   price. A listing that nobody buys ends after a day, and its item comes back. `Your listings` shows
   for a week how each one ended.
@@ -88,7 +88,6 @@ bun verify action query-file --service game --query "select id, owner, ended_at_
 
 - An open market page reads the offers again once a minute. Load it again to see a new listing at
   once.
-
 - When two items have the same name, a click by that name fails. Click one by the `--ref` that the
   snapshot gave it.
 - Only fights that you start after you take a quest count for it. A fight counts once the game has
