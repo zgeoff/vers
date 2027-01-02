@@ -85,8 +85,8 @@ metadata:
   `bun x playwright install --with-deps <browser>` for another.
 - Run the [game page's suite](../../../testing/device-suite/e2e/), which also holds the toys'
   journeys, with `bun run --cwd testing/device-suite test:browser <name>`. Pass `chromium`,
-  `firefox` or `webkit` as the name. Pass `desktop` to play the journeys that both apps share on the
-  desktop app's program, in Chromium.
+  `firefox` or `webkit` as the name. Pass `desktop` to play the journeys that both apps share on a
+  test build of the desktop app's program, in Chromium.
 - Before the first run, run `bun run codegen:styles`, which also generates the files that the
   services start with. Put `xvfb-run -a` before the command for `firefox`, which draws the map only
   on a display.

@@ -20,9 +20,9 @@ its two-factor sign-in, each on a page of its own.
   the clipboard.
 - Failed send: when "Change email" or "Change password" can't reach the server, the form shows an
   error above the submit button, and you can send it again.
-- Settings tabs: Game says whether this device can play with no connection yet, and holds the save
-  file of a completely offline avatar, in the [roster map](feature-avatar-roster.md). Audio and
-  Interface are placeholders, with nothing to drive.
+- Settings tabs: Game says whether this device can play with no connection yet, and has the controls
+  for a completely offline save, in the [roster map](feature-avatar-roster.md). Audio and Interface
+  are placeholders, with nothing to drive.
 
 ## How a user reaches it
 

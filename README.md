@@ -13,7 +13,8 @@
 </div>
 
 **vers** is an idle RPG for the browser and the desktop, and an excuse to over-engineer one. Your
-own computer runs the game, and the server pays for a fight only after it plays that fight again.
+own computer runs the game, and the server pays for an online fight only after it plays that fight
+again.
 
 It's a very slow work in progress.
 
