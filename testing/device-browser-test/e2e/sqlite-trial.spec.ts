@@ -3,6 +3,15 @@ import { test } from './test';
 
 test.use({ baseURL: 'http://127.0.0.1:23168' });
 
+test('the trial page comes without the header that stalls WebKit', async ({ request }) => {
+  const response = await request.get('/trial.html');
+
+  expect({
+    status: response.status(),
+    opener: response.headers()['cross-origin-opener-policy'],
+  }).toStrictEqual({ status: 200, opener: undefined });
+});
+
 test('the next tab checks all answered writes after the first closes during a save', async ({
   page,
   context,

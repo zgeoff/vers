@@ -77,7 +77,7 @@ export function openTrial(engine: Engine, id: string) {
     return { id, answered: count, durationMs };
   };
 
-  const arm = (publish: (receipt: ReturnType<typeof write> & { inFlight: number }) => void) => {
+  const arm = (hold: (receipt: ReturnType<typeof write> & { inFlight: number }) => void) => {
     const receipt = write();
     const sequence = count + 1;
     const first = queries.insertInto('probe').values({ id, sequence, part: 1 });
@@ -86,10 +86,9 @@ export function openTrial(engine: Engine, id: string) {
     file.run((tx) => {
       tx.all(first);
 
-      publish({ ...receipt, inFlight: sequence });
-
       // Only the test process or worker is killed. The transaction stays open until then.
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0);
+      hold({ ...receipt, inFlight: sequence });
+
       tx.all(second);
     });
 

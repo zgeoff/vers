@@ -38,6 +38,7 @@ if (mode === 'processes') {
 
   openTrial(engine, id).arm((receipt) => {
     console.log(JSON.stringify(receipt));
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0);
   });
 } else {
   const id = z.uuid().parse(values.id);
