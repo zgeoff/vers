@@ -48,12 +48,12 @@ the data it serves.
 
 5. Merge any required Pulumi program changes, such as the web Sentry DSN.
    [Preview each one](./infra.md#preview-a-change-before-you-merge) first, because a merge applies
-   at once. CI applies nothing while the program matches the last recorded apply, so a lost resource
-   needs an apply by hand. Preview the full stack from the updated `main`. Get the owner's approval
-   for any deletion, replacement or change that points public DNS at the rebuilt app. Apply and
-   record that revision as described in [Apply by hand](./infra.md#apply-by-hand). Attach any
-   missing Fly certificates for the public hostnames. Once the datasets and token exist, stage
-   `SENTRY_DSN` and the `OTEL_` settings on the web app and on every service except replay.
+   at once. CI applies only after a merge touches the program, so a lost resource needs an apply by
+   hand. Preview the full stack from the updated `main`. Get the owner's approval for any deletion,
+   replacement or change that points public DNS at the rebuilt app. Apply and record that revision
+   as described in [Apply by hand](./infra.md#apply-by-hand). Attach any missing Fly certificates
+   for the public hostnames. Once the datasets and token exist, stage `SENTRY_DSN` and the `OTEL_`
+   settings on the web app and on every service except replay.
 
 6. Before you start the release, check that the GitHub `release` environment has the variable
    `VITE_SENTRY_DSN` and the secrets `FLY_API_TOKEN`, `SENTRY_AUTH_TOKEN`, `DISCORD_WEBHOOK_URL`,

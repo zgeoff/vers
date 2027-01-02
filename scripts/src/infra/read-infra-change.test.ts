@@ -93,6 +93,21 @@ test('it finds no change for a commit that is the last applied one or older', as
   expect(change).toStrictEqual({ base: applied, changed: false });
 });
 
+test('it finds a change when the program was changed and reverted since the last apply', async () => {
+  const ctx = await setupTest();
+
+  await ctx.commitFile('README.md');
+
+  const applied = await ctx.git(['rev-parse', 'HEAD']);
+
+  await ctx.commitFile('infra/dns.ts');
+  await ctx.git(['revert', '--no-edit', 'HEAD']);
+
+  const change = await readInfraChange({ beforeSHA: 'unused', cwd: ctx.cwd, appliedSHA: applied });
+
+  expect(change).toStrictEqual({ base: applied, changed: true });
+});
+
 test('it applies on every push while no apply is recorded, so a failed change stays pending', async () => {
   const ctx = await setupTest();
   const first = await ctx.commitFile('README.md');

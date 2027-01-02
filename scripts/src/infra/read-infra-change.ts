@@ -1,4 +1,4 @@
-import { readChangedPathsSince } from '../deploy/read-changed-paths-since';
+import { $ } from 'bun';
 import { readCommitRelation } from '../deploy/read-commit-relation';
 
 interface InfraChangeOptions {
@@ -49,10 +49,21 @@ export async function readInfraChange(options: Readonly<InfraChangeOptions>): Pr
   }
 
   if (relation === 'ancestor') {
-    const paths = await readChangedPathsSince(base, gitOptions);
+    const paths = await readTouchedPathsSince(base, options.cwd ?? process.cwd());
 
     return { base, changed: hasInfraChange(paths) };
   }
 
   return { base: options.beforeSHA, changed: true };
+}
+
+// each commit's own paths, not the difference between the two trees: a failed apply can leave the
+// stack half changed, so a revert of that change has to apply too
+async function readTouchedPathsSince(baseSHA: string, cwd: string): Promise<ReadonlyArray<string>> {
+  // rename detection reads file contents, which a blobless CI checkout lacks
+  const args = ['log', '--format=', '--name-only', '--no-renames', '--diff-merges=first-parent'];
+
+  const log = await $`git ${args} ${`${baseSHA}..HEAD`}`.cwd(cwd).text();
+
+  return log.split('\n').filter((path) => path !== '');
 }
