@@ -165,7 +165,7 @@ test('it names the item of another player and its seller before it takes a yes',
 
   await waitFor(() => {
     expect(readNames.mock.calls).toStrictEqual([
-      [{ accountID: 'ada', input: { itemIDs: ['axe'], avatarIDs: [] } }],
+      [{ accountID: 'ada', input: { itemIDs: ['axe'], avatarIDs: [], crafts: [] } }],
     ]);
   });
 
@@ -173,7 +173,11 @@ test('it names the item of another player and its seller before it takes a yes',
 
   names.resolve({
     kind: 'answered',
-    value: { items: [{ item: buildMockItem({ id: 'axe' }), ownerName: 'Rowan' }], avatars: [] },
+    value: {
+      items: [{ item: buildMockItem({ id: 'axe' }), ownerName: 'Rowan' }],
+      avatars: [],
+      crafts: [],
+    },
   });
 
   await ctx.page.findByText('Rowan sells Common Rusty sword.');
@@ -189,7 +193,11 @@ test('it takes no yes on the names of an earlier question, because an item chang
 
   readNames.mockResolvedValueOnce({
     kind: 'answered',
-    value: { items: [{ item: buildMockItem(), ownerName: 'Rowan' }], avatars: [] },
+    value: {
+      items: [{ item: buildMockItem(), ownerName: 'Rowan' }],
+      avatars: [],
+      crafts: [],
+    },
   });
 
   const ctx = setupTest({
@@ -207,7 +215,7 @@ test('it takes no yes on the names of an earlier question, because an item chang
   await ctx.page.findByRole('region', { name: 'Leaves Sage' });
   await userEvent.click(ctx.page.getByRole('button', { name: 'Cancel' }));
   await userEvent.click(melt);
-  await ctx.page.findByText(/^The game can't say whose goods these are/u);
+  await ctx.page.findByText(/^The game can't say yet what you would agree to/u);
 
   expect(ctx.page.getByRole('button', { name: 'Agree' })).toBeDisabled();
 });
@@ -219,7 +227,7 @@ test.each<{
   { title: 'the game gives no names', answer: { kind: 'no-answer' } },
   {
     title: 'the game leaves out a name',
-    answer: { kind: 'answered', value: { items: [], avatars: [] } },
+    answer: { kind: 'answered', value: { items: [], avatars: [], crafts: [] } },
   },
 ])('it says so, and takes no yes, while $title', async (row) => {
   const ctx = setupTest({
@@ -237,7 +245,7 @@ test.each<{
 
   const alert = await ctx.page.findByRole('alert');
 
-  expect(alert).toHaveTextContent(/^The game can't say whose goods these are/u);
+  expect(alert).toHaveTextContent(/^The game can't say yet what you would agree to/u);
   expect(ctx.page.getByRole('button', { name: 'Agree' })).toBeDisabled();
 });
 

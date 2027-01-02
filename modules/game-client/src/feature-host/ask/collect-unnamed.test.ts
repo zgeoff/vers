@@ -2,8 +2,9 @@ import { expect, test } from 'bun:test';
 import type { Move } from '@vers/ledger-contract';
 import { buildMockItem } from '../../test-utils/build-mock-item';
 import { collectUnnamed } from './collect-unnamed';
+import type { Unnamed } from './types';
 
-test.each<{ title: string; move: Move; itemIDs: Array<string>; avatarIDs: Array<string> }>([
+test.each<{ title: string; move: Move; asked: Partial<Unnamed> }>([
   {
     title: 'nothing in a move of their own goods',
     move: {
@@ -11,8 +12,7 @@ test.each<{ title: string; move: Move; itemIDs: Array<string>; avatarIDs: Array<
       from: { kind: 'avatar', avatarID: 'sage' },
       goods: { items: ['sword'], counts: [] },
     },
-    itemIDs: [],
-    avatarIDs: [],
+    asked: {},
   },
   {
     title: 'the item that they buy',
@@ -23,8 +23,7 @@ test.each<{ title: string; move: Move; itemIDs: Array<string>; avatarIDs: Array<
       to: 'sage',
       price: { name: 'gold', amount: 5 },
     },
-    itemIDs: ['axe'],
-    avatarIDs: [],
+    asked: { itemIDs: ['axe'] },
   },
   {
     title: 'the avatar that they give to',
@@ -34,8 +33,7 @@ test.each<{ title: string; move: Move; itemIDs: Array<string>; avatarIDs: Array<
       to: { kind: 'avatar', avatarID: 'rowan' },
       goods: { items: ['sword'], counts: [] },
     },
-    itemIDs: [],
-    avatarIDs: ['rowan'],
+    asked: { avatarIDs: ['rowan'] },
   },
   {
     title: 'the one buyer of a listing',
@@ -46,8 +44,18 @@ test.each<{ title: string; move: Move; itemIDs: Array<string>; avatarIDs: Array<
       itemID: 'sword',
       terms: [{ kind: 'sell', to: ['rowan'], for: { name: 'gold', amount: 5 } }],
     },
-    itemIDs: [],
-    avatarIDs: ['rowan'],
+    asked: { avatarIDs: ['rowan'] },
+  },
+  {
+    title: 'what a craft of their own item may add',
+    move: {
+      kind: 'craft',
+      by: 'sage',
+      itemID: 'sword',
+      craft: 'smith/sharpen',
+      revision: 'seen',
+    },
+    asked: { crafts: [{ itemID: 'sword', craft: 'smith/sharpen', revision: 'seen' }] },
   },
 ])('it asks the game to name $title', (row) => {
   const unnamed = collectUnnamed({
@@ -56,5 +64,5 @@ test.each<{ title: string; move: Move; itemIDs: Array<string>; avatarIDs: Array<
     owned: [{ kind: 'free', item: buildMockItem() }],
   });
 
-  expect(unnamed).toStrictEqual({ itemIDs: row.itemIDs, avatarIDs: row.avatarIDs });
+  expect(unnamed).toStrictEqual({ itemIDs: [], avatarIDs: [], crafts: [], ...row.asked });
 });

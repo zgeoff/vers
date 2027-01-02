@@ -24,7 +24,7 @@ export async function readGuildView(parts: GuildViewParts): Promise<GuildView | 
 
   const named = await parts.server.readNames({
     accountID: parts.accountID,
-    input: { itemIDs: [], avatarIDs },
+    input: { itemIDs: [], avatarIDs, crafts: [] },
   });
 
   if (named.kind !== 'answered') {

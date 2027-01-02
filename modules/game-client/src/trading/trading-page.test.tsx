@@ -61,6 +61,7 @@ function setupTest(options: TradingOptions) {
           value: {
             items: [{ item: buildMockItem({ id: 'axe', rarity: 'rare' }), ownerName: 'Rowan' }],
             avatars: [],
+            crafts: [],
           },
         }),
       readGoods: () => {

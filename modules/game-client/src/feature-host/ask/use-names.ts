@@ -13,11 +13,15 @@ interface NamesRead {
 
 const ASK_AGAIN_MS = 10_000;
 
-// What the game calls the items and the avatars in a question that aren't the player's own. It asks
-// nothing when there are none, and nothing while `unnamed` is null.
+// What the game says of a question beyond the player's own goods: the items and the avatars of
+// others, and what each craft may add. It asks nothing when there is none of these, and nothing
+// while `unnamed` is null.
 export function useNames(accountID: string, unnamed: Unnamed | null): NamesRead {
   const device = useGameParts().device;
-  const isEmpty = unnamed?.itemIDs.length === 0 && unnamed.avatarIDs.length === 0;
+
+  const isEmpty =
+    unnamed !== null &&
+    unnamed.itemIDs.length + unnamed.avatarIDs.length + unnamed.crafts.length === 0;
 
   const query = useQuery({
     queryKey: [SERVER_KEY, 'readNames', accountID, unnamed],
@@ -30,6 +34,7 @@ export function useNames(accountID: string, unnamed: Unnamed | null): NamesRead 
         input: {
           itemIDs: [...(unnamed?.itemIDs ?? [])],
           avatarIDs: [...(unnamed?.avatarIDs ?? [])],
+          crafts: [...(unnamed?.crafts ?? [])],
         },
       });
 
@@ -42,7 +47,7 @@ export function useNames(accountID: string, unnamed: Unnamed | null): NamesRead 
   });
 
   if (isEmpty) {
-    return { named: { items: [], avatars: [] }, hasFailed: false };
+    return { named: { items: [], avatars: [], crafts: [] }, hasFailed: false };
   }
 
   // an item changes owners, so the answer to an earlier question never stands for this one
@@ -59,9 +64,11 @@ function hasEveryName(unnamed: Unnamed | null, named: NamedGoods): boolean {
   );
 
   const avatarIDs = new Set(named.avatars.map((avatar) => avatar.avatarID));
+  const craftedIDs = new Set(named.crafts.map((craft) => craft.itemID));
 
   return (
     (unnamed?.itemIDs ?? []).every((itemID) => itemIDs.has(itemID)) &&
-    (unnamed?.avatarIDs ?? []).every((avatarID) => avatarIDs.has(avatarID))
+    (unnamed?.avatarIDs ?? []).every((avatarID) => avatarIDs.has(avatarID)) &&
+    (unnamed?.crafts ?? []).every((craft) => craftedIDs.has(craft.itemID))
   );
 }

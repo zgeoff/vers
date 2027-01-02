@@ -3,6 +3,7 @@ import {
   consentSchema,
   countSchema,
   countsSchema,
+  craftLineSchema,
   ledgerAnswerSchema,
   nameSchema,
   partySchema,
@@ -47,20 +48,15 @@ const recipe = z.strictObject({
   price: z.array(countSchema).min(1),
 });
 
-// one line that the craft may add, with its chance in millionths
-const possible = z.strictObject({
-  affix: nameSchema,
-  title: nameSchema,
-  stat: nameSchema,
-  least: z.int(),
-  most: z.int(),
-  chance: z.int().min(0).max(1_000_000),
-});
-
 const offer = z.strictObject({
   itemID: nameSchema,
   craft: nameSchema,
-  adds: z.array(possible).min(1),
+
+  // whether the item has an empty slot
+  hasRoom: z.boolean(),
+
+  // none when the recipe can't change the item as it is
+  adds: z.array(craftLineSchema),
 });
 
 export const contract = {

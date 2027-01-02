@@ -36,7 +36,7 @@ export async function readOffers(crafting: CraftingClient): Promise<Offers | nul
 
       byItem.set(offer.itemID, [
         ...(byItem.get(offer.itemID) ?? []),
-        { recipe, revision: page.revision, adds: offer.adds },
+        { recipe, revision: page.revision, hasRoom: offer.hasRoom, adds: offer.adds },
       ]);
     }
 

@@ -12,6 +12,7 @@ export { writeYes } from './batch/write-yes';
 export { buildItemSchema } from './goods/build-item-schema';
 export { countSchema } from './goods/count-schema';
 export { countsSchema } from './goods/counts-schema';
+export { craftLineSchema } from './goods/craft-line-schema';
 export { nameSchema } from './goods/name-schema';
 export { partySchema } from './goods/party-schema';
 export { toListSchema } from './goods/to-list-schema';

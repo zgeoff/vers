@@ -47,6 +47,7 @@ function setupTest(scripted: Answers) {
               { avatarID: 'rowan', name: 'Rowan' },
               { avatarID: 'fern', name: 'Fern' },
             ],
+            crafts: [],
           },
         }),
     },

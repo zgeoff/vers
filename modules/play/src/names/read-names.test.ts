@@ -1,5 +1,6 @@
 import { expect, onTestFinished, test } from 'bun:test';
-import type { Item } from '@vers/item';
+import { hashItemContent } from '@vers/item';
+import type { Item, ItemContent } from '@vers/item';
 import { createLedger } from '@vers/ledger';
 import { openFile } from '@vers/sqlite';
 import type { Tx } from '@vers/sqlite';
@@ -9,6 +10,7 @@ import { createAvatar } from '../create-avatar';
 import { deleteAvatar } from '../delete-avatar';
 import { gameShape } from '../tables';
 import { readNames } from './read-names';
+import type { ReadNamesInput } from './types';
 
 function setupTest() {
   const opened = openFile(openBunEngine(':memory:'), gameShape);
@@ -52,7 +54,7 @@ function setupTest() {
     baseLines: [],
     class: 'sword',
     rarity: 'rare',
-    slots: 0,
+    slots: 1,
     affixes: [],
     madeFrom: [],
   };
@@ -63,10 +65,41 @@ function setupTest() {
       moves: [{ kind: 'mint', to, items: [sword], counts: [] }],
     });
 
-  const read = (tx: Tx, itemIDs: ReadonlyArray<string>, avatarIDs: ReadonlyArray<string>) =>
-    readNames(tx, { itemIDs, avatarIDs }, ledger.transaction(tx).readOwnedItems);
+  const content: ItemContent = {
+    rarities: [],
+    bases: [],
+    affixes: [
+      {
+        name: 'keen',
+        title: 'Keen',
+        group: 'damage',
+        weight: 1,
+        fits: ['sword'],
+        line: { stat: 'fight/damage', least: 2000, most: 4000 },
+      },
+    ],
+    crafts: [
+      {
+        name: 'smith/sharpen',
+        title: 'Sharpen',
+        fits: ['sword'],
+        price: [{ name: 'gold', amount: 50 }],
+        change: { kind: 'add', affixes: ['keen'] },
+      },
+    ],
+  };
 
-  return { file, ledger, sword, create, mintSword, read };
+  const read = (tx: Tx, input: Partial<ReadNamesInput>) =>
+    readNames(
+      tx,
+      { itemIDs: [], avatarIDs: [], crafts: [], ...input },
+      {
+        readOwnedItems: ledger.transaction(tx).readOwnedItems,
+        readItemContent: () => content,
+      },
+    );
+
+  return { file, ledger, sword, content, create, mintSword, read };
 }
 
 test("it names another account's item, its owner and an avatar", () => {
@@ -77,20 +110,56 @@ test("it names another account's item, its owner and an avatar", () => {
 
     ctx.mintSword(tx, avatarID);
 
-    return { avatarID, names: ctx.read(tx, ['sword-1'], [avatarID]) };
+    return { avatarID, names: ctx.read(tx, { itemIDs: ['sword-1'], avatarIDs: [avatarID] }) };
   });
 
   expect(found.names).toStrictEqual({
     items: [{ item: ctx.sword, ownerName: 'Karnak' }],
     avatars: [{ avatarID: found.avatarID, name: 'Karnak' }],
+    crafts: [],
   });
+});
+
+test('it says what a craft may add under the live recipe, and nothing under an older one', () => {
+  const ctx = setupTest();
+
+  const live = {
+    itemID: 'sword-1',
+    craft: 'smith/sharpen',
+    revision: hashItemContent(ctx.content),
+  };
+
+  const older = { ...live, revision: 'older' };
+
+  const names = ctx.file.run((tx) => {
+    ctx.mintSword(tx, ctx.create(tx, 'ada', 'Karnak'));
+
+    return ctx.read(tx, { crafts: [live, older, { ...live, itemID: 'no-item' }] });
+  });
+
+  expect(names.crafts).toStrictEqual([
+    {
+      ...live,
+      adds: [
+        {
+          affix: 'keen',
+          title: 'Keen',
+          stat: 'fight/damage',
+          least: 2000,
+          most: 4000,
+          chance: 1_000_000,
+        },
+      ],
+    },
+    { ...older, adds: [] },
+  ]);
 });
 
 test('it leaves out an item and an avatar that the game does not know', () => {
   const ctx = setupTest();
-  const names = ctx.file.run((tx) => ctx.read(tx, ['no-item'], ['nobody']));
+  const names = ctx.file.run((tx) => ctx.read(tx, { itemIDs: ['no-item'], avatarIDs: ['nobody'] }));
 
-  expect(names).toStrictEqual({ items: [], avatars: [] });
+  expect(names).toStrictEqual({ items: [], avatars: [], crafts: [] });
 });
 
 test('it gives no name for an avatar that was deleted', () => {
@@ -108,8 +177,12 @@ test('it gives no name for an avatar that was deleted', () => {
       { now: () => 43, observed: 0, endAvatar: ctx.ledger.transaction(tx).endAvatar },
     );
 
-    return ctx.read(tx, ['sword-1'], [avatarID]);
+    return ctx.read(tx, { itemIDs: ['sword-1'], avatarIDs: [avatarID] });
   });
 
-  expect(names).toStrictEqual({ items: [{ item: ctx.sword, ownerName: null }], avatars: [] });
+  expect(names).toStrictEqual({
+    items: [{ item: ctx.sword, ownerName: null }],
+    avatars: [],
+    crafts: [],
+  });
 });

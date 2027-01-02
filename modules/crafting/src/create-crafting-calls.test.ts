@@ -192,6 +192,7 @@ test('it lists its own recipes, and what each can add to each free item', async 
       {
         itemID: 'blade',
         craft: 'crafting/sharpen',
+        hasRoom: true,
         adds: [
           {
             affix: 'jagged',
@@ -211,6 +212,7 @@ test('it lists its own recipes, and what each can add to each free item', async 
           },
         ],
       },
+      { itemID: 'full', craft: 'crafting/sharpen', hasRoom: false, adds: [] },
     ],
     nextID: null,
   });

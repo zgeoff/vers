@@ -11,6 +11,14 @@ export function formatRefusal(
 ): string | null {
   const name = choice.item.name;
 
+  if (!choice.hasRoom) {
+    return `${name} has no room for another line.`;
+  }
+
+  if (choice.adds.length === 0) {
+    return `${name} already has every kind of line that ${choice.recipe.title} adds.`;
+  }
+
   if (choice.item.state === 'worn') {
     return `You are wearing ${name}. Take it off on the Avatar page to change it.`;
   }

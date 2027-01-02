@@ -14,6 +14,7 @@ export function buildMockOffers(overrides: Partial<Page> = {}): Page {
       {
         itemID: 'sword',
         craft: 'crafting/sharpen',
+        hasRoom: true,
         adds: [
           {
             affix: 'keen',

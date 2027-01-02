@@ -94,8 +94,8 @@
                             "minLength": 1,
                             "pattern": "^[^\\uD800-\\uDFFF]+$"
                           },
+                          "hasRoom": { "type": "boolean" },
                           "adds": {
-                            "minItems": 1,
                             "type": "array",
                             "items": {
                               "type": "object",
@@ -132,7 +132,7 @@
                             }
                           }
                         },
-                        "required": ["itemID", "craft", "adds"],
+                        "required": ["itemID", "craft", "hasRoom", "adds"],
                         "additionalProperties": false
                       }
                     },
