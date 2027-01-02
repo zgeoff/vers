@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
-import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createFolderSettings } from '@vers/device-desktop';
-import { registerTestCleanup } from '@zgeoff/testing';
+import { registerTestCleanup, waitFor } from '@zgeoff/testing';
 import { createTempDir } from '@zgeoff/testing/fs';
 import { $ } from 'bun';
 import { createAppProcesses } from './create-app-processes';
@@ -29,11 +29,15 @@ function setupTest() {
 
   registerTestCleanup(() => site.stop());
 
-  // An app that a failed test leaves open takes the next test's start for a second one. Windows
-  // removes no folder of a program that still runs.
+  // An app that a failed test leaves open takes the next test's start for a second one. Windows lets
+  // go of a program's files a moment after it has ended.
   registerTestCleanup(async () => {
     await processes.kill(/vers-/u);
     await processes.waitUntilClosed();
+
+    await waitFor(() => {
+      rmSync(folder, { recursive: true, force: true });
+    });
   });
 
   cpSync(unpacked.folder, join(folder, 'vers'), { recursive: true });
