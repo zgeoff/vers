@@ -6,6 +6,16 @@ const PORT = 4545;
 const textSchema = z.object({ value: z.string() });
 const elementSchema = z.object({ value: z.record(z.string(), z.string()) });
 const pictureSchema = z.object({ value: z.base64() });
+const movesSchema = z.object({ value: z.boolean() });
+
+// whether an animation still runs on the element or on one that holds it
+const MOVES_SCRIPT = `
+  for (let holder = arguments[0]; holder !== null; holder = holder.parentElement) {
+    if (holder.getAnimations().some((animation) => animation.playState === 'running')) return true;
+  }
+
+  return false;
+`;
 
 // Opens the window through WebKit's own driver, which starts the app.
 export async function openLinuxDriver(parts: WindowParts): Promise<WindowDriver> {
@@ -24,21 +34,20 @@ export async function openLinuxDriver(parts: WindowParts): Promise<WindowDriver>
     throw error;
   });
 
-  let lastPlace: unknown = null;
-
-  // a drawer that still opens carries its buttons along
+  // A drawer that still opens carries its buttons along. Its place alone can't tell: a slow screen
+  // draws no new one for a while.
   const readStill = async (path: string) => {
     const found = await sendToDriver('POST', `${session}/element`, { using: 'xpath', value: path });
 
-    const [id] = Object.values(elementSchema.parse(found).value);
+    const element = elementSchema.parse(found).value;
+    const [id] = Object.values(element);
 
-    const place = await sendToDriver('GET', `${session}/element/${id}/rect`);
+    const moves = await sendToDriver('POST', `${session}/execute/sync`, {
+      script: MOVES_SCRIPT,
+      args: [element],
+    });
 
-    const isStill = Bun.deepEquals([path, place], lastPlace);
-
-    lastPlace = [path, place];
-
-    if (!isStill) {
+    if (movesSchema.parse(moves).value) {
       throw new Error(`${path} still moves`);
     }
 
