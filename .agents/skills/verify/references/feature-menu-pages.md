@@ -15,8 +15,11 @@ asks the player the same question.
   shows its count, and `Claim` or `Hand in`. A paid quest shows `Done`, and can't be taken again.
 - Hunt: once you take "Bring back a wolf's head", wolves can drop a head. Without the quest, they
   never do.
-- Refusal: when the shop can't buy an item, a line above the list says why and what to do. The shop
-  refuses an item that the avatar wears before it asks the question.
+- Crafting: `/play/crafting` lists each sword with room for another line, each line that the recipe
+  can add with its chance, and a `Sharpen` button with the price. The changed item shows
+  `Just made`.
+- Refusal: when the shop can't buy an item, or crafting can't change one, a line above the list says
+  why and what to do. Both refuse an item that the avatar wears before they ask the question.
 - Market: `/play/trading` shows the player's gold, each item that others sell with its `Buy`, the
   player's own listings with `Take back`, and the player's free items with `Sell`, which asks for a
   price. A listing that nobody buys ends after a day, and its item comes back. `Your listings` shows
@@ -31,7 +34,7 @@ asks the player the same question.
 
 ## How a user reaches it
 
-- The feature's button in the game's navigation, such as `Shop` or `Quests`.
+- The feature's button in the game's navigation, such as `Shop` or `Crafting`.
 
 ## How to drive it
 
@@ -62,7 +65,18 @@ bun verify browser snapshot --until-text "5 of 5"
 bun verify browser click --role button --name "Claim: Kill 5 wolves"
 ```
 
-To show that the game paid, read the gold before and after the sale or the claim:
+Sharpen a sword, then wear it, as in the [gear map](feature-gear.md):
+
+```wringer
+bun verify browser goto /play/crafting
+bun verify browser snapshot --until-text "adds one line"
+bun verify browser click --role button --name "Sharpen Common Rusty sword"
+bun verify browser click --role button --name "Agree"
+bun verify browser snapshot --until-text "Just made"
+```
+
+To show what the game paid or took, read the counts before and after the sale, the claim or the
+craft:
 
 ```wringer
 bun verify action query-file --service game --query "select owner, name, amount from ledger_balances"
