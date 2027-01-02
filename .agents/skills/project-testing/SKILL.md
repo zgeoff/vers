@@ -89,7 +89,8 @@ metadata:
 - Expect no lint to check a Playwright timeout. The lint rule `zgeoff/max-test-timeout` checks only
   tests that import from `bun:test`.
 - Set the `timeout` in each `playwright*.config.ts` to twice the slowest test in the last 5 green CI
-  runs, rounded up to a whole second. The `list` reporter prints each test's time in the CI log.
+  runs, rounded up to a whole second. Leave out a test that sets a timeout of its own. The `list`
+  reporter prints each test's time in the CI log.
 - When one test runs far slower than the rest, remove each fixed wait in it, or wait on a condition.
   When it is still slow, give that test its own `test.setTimeout`, with its measured time in a
-  comment. Never raise the config's timeout for one slow test.
+  comment.

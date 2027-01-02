@@ -7,9 +7,9 @@ origin it runs. The server stores no map shape. The client computes the shape on
 server rolls what each place holds, and the wire carries only the nodes a player has revealed.
 
 The map's shape is public and any client can compute it, while a node's contents are sealed and only
-the server can roll them. The two derive from different inputs, so knowing the whole shape tells a
-player nothing about what a node holds. A public shape over sealed contents is what makes a
-client-computed world of that size safe to ship.
+the holder of its key can roll them. In online play, that is the server alone. The two derive from
+different inputs, so knowing the whole shape tells a player nothing about what a node holds. A
+public shape over sealed contents is what makes a client-computed world of that size safe to ship.
 
 The [economy modes note](../../game-design/economy-modes.md#perfect-foresight) owns the threat model
 those rules answer. [The avatar's rules](./avatar-rules.md#open-stage) own what happens once an

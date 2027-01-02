@@ -123,8 +123,8 @@ Repo scripts:
 
 - Rerun the test files you're working on with `bun test <file>`. Leave `bun run test:related` to the
   pre-push hook. For a new suite, name its files in the parallel run required by `project-testing`.
-  Leave folder, package and repo-wide runs to CI because unrelated tests can time out on a small
-  host. CI runs `bun run test`, `bun run build` and `bun run e2e` through turbo.
+  Leave folder, package and repo-wide runs of `bun test` to CI because unrelated tests can time out
+  on a small host. CI runs `bun run test`, `bun run build` and `bun run e2e` through turbo.
 - Run unit and integration tests in every JS and TS package with `bun test`. Run the suites in
   `apps/web/e2e/` and `testing/device-browser-test/e2e/` with Playwright. Never add vitest.
 - CI fails a run when any `bun test` test takes longer than 5 s, whatever timeout the test sets. On
@@ -158,8 +158,8 @@ Repo scripts:
 ## Error handling
 
 - Throw a fault, and let it reach the error backend by itself: a service's `runService`, the web
-  app's server and the game's page each report what nothing caught. Add no try/catch for logging or
-  reporting.
+  app's server and the game's page each report what nothing caught. The replay service sends nothing
+  there, and writes its faults to its log. Add no try/catch for logging or reporting.
 - Call the Sentry SDK in `adapters/telemetry-otel` alone. LogTape is a log sink only, so never wire
   a log transport to the error backend.
 - In `libs/accounts-contract`, build every `.errors({…})` map with `defineErrors` from
