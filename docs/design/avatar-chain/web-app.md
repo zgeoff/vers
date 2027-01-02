@@ -199,7 +199,7 @@ Show the progress, the levels, the drops and the kills of the time away, once.
 - The new build opens the same save, finishes an open fight with
   [the rules file that it started on](./rules-versions.md#constraints), and starts the next on the
   newest.
-- A page that meets a save from a newer build changes nothing, and says to connect and reload.
+- A page that meets a save from a newer build changes nothing, and offers the update.
 - A navigation asks the server first, and uses the saved page after 5 seconds with no answer. A late
   answer is dropped. A page and its workers get files from the set of their own build alone. The
   service worker never saves an answer from `/api/`.

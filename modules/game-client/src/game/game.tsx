@@ -36,15 +36,15 @@ const GameWorld = memo(
 
 export function Game() {
   const parts = useGameParts();
-  const address = useLiveAddress(parts.address);
   const play = parts.play;
+  const address = useLiveAddress(parts.address, play.kind);
   const trouble = usePlayTrouble();
   const accountID = useAccountID();
   const list = useAvatarList();
   const activeAvatarID = usePlayStore((state) => state.activeAvatarID);
   const signOut = usePlayStore((state) => state.signOut);
   const hasLeft = usePlayStore((state) => state.hasLeft);
-  const route = pickRoute(address.current);
+  const route = pickRoute(address.current, play.kind);
   const avatars = list.avatars;
   const isComplete = list.isComplete;
   const avatarCount = avatars ? avatars.length + play.others.length : null;

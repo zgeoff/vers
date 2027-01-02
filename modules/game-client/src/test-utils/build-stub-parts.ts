@@ -24,7 +24,7 @@ export function buildStubParts(
     openAccount: () => Promise.resolve(true),
     takeSignOut: () => null,
     endSession: () => Promise.resolve(true),
-    copy: { read: () => copy, subscribe: () => () => {}, update: () => {} },
+    copy: { read: () => copy, subscribe: () => () => {}, update: () => Promise.resolve(true) },
     readStorage: () => Promise.resolve('kept'),
     scene: 'on',
     recordFault: () => {},

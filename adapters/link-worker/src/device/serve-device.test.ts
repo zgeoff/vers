@@ -1,4 +1,4 @@
-import { expect, onTestFinished, test } from 'bun:test';
+import { expect, mock, onTestFinished, test } from 'bun:test';
 import type { ServerCalls, ShownItem } from '@vers/device-contract';
 import { waitFor } from '@zgeoff/testing';
 import { connectDevice } from './connect-device';
@@ -185,6 +185,28 @@ test("it hears from a screen's call to the game whether there is a connection", 
   await device.server.listAvatars({ accountID: 'ada' });
 
   expect(heard).toStrictEqual([true, false]);
+});
+
+test("it hears from a screen's calls to the game and to a feature that the app is too old", async () => {
+  const ctx = setupTest(openLineLink);
+  const askToUpdate = mock(() => {});
+
+  const device = ctx.connect(
+    { askToUpdate },
+    {
+      listAvatars: () => Promise.resolve({ kind: 'app-outdated' }),
+      callFeature: () => Promise.resolve({ kind: 'app-outdated' }),
+    },
+  );
+
+  await device.server.listAvatars({ accountID: 'ada' });
+
+  await device.server.callFeature({
+    accountID: 'ada',
+    input: { feature: 'shop', name: 'buy', avatarID: 'a', input: null },
+  });
+
+  expect(askToUpdate).toHaveBeenCalledTimes(2);
 });
 
 test("it answers no-answer to a screen's call when the device died before it", async () => {

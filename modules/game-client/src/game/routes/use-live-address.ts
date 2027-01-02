@@ -1,12 +1,13 @@
 import { ignoreRejection } from '@zgeoff/std';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GameAddress, GameAddressSource } from '../../address';
+import type { PlayKind } from '../../device/types';
 import { pickRoute } from './pick-route';
 import { repeatPress } from './repeat-press';
 import { runSceneTransition } from './run-scene-transition';
 
 // the app's address as the screens read it, which changes with the screen in one transition
-export function useLiveAddress(source: GameAddressSource): GameAddress {
+export function useLiveAddress(source: GameAddressSource, kind: PlayKind): GameAddress {
   const [current, setCurrent] = useState(source.read);
   const shownPath = useRef(current);
   const transition = useRef<ViewTransition | null>(null);
@@ -21,7 +22,7 @@ export function useLiveAddress(source: GameAddressSource): GameAddress {
 
       shownPath.current = next;
 
-      transition.current = runSceneTransition(pickRoute(next) ?? {}, () => {
+      transition.current = runSceneTransition(pickRoute(next, kind) ?? {}, () => {
         setCurrent(next);
       });
     };
@@ -32,7 +33,7 @@ export function useLiveAddress(source: GameAddressSource): GameAddress {
     follow();
 
     return unsubscribe;
-  }, [source]);
+  }, [kind, source]);
 
   useEffect(() => {
     // a press that ends just after the last transition has begun in it

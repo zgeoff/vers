@@ -6,7 +6,7 @@ export function formatRefusal(reason: DeviceRefusal): string | null {
   return match(reason)
     .with('needs-connection', () => 'Connect to the network to resume play on this device.')
     .with('no-time-left', () => 'Progress is paused — reconnect to continue.')
-    .with('update-needed', () => 'This game needs newer rules. Connect, then reload to update it.')
+    .with('update-needed', () => 'This game needs newer rules. Update the game to play on.')
     .with(
       'waiting-for-server',
       () => 'Your last fights are being checked. Play goes on after that.',

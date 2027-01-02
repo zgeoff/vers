@@ -687,9 +687,7 @@ test('it says that a game too old for the newest rules has to update', async () 
 
   await userEvent.click(start);
 
-  const reason = await game.findByText(
-    'This game needs newer rules. Connect, then reload to update it.',
-  );
+  const reason = await game.findByText('This game needs newer rules. Update the game to play on.');
 
   expect(reason).toBeInTheDocument();
 });

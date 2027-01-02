@@ -31,6 +31,7 @@ export function buildMockDeviceCalls(overrides: Partial<DeviceCalls> = {}): Devi
     dismissNotice: refuse,
     writeName: refuse,
     setOffline: () => {},
+    askToUpdate: () => {},
     ...overrides,
   };
 }

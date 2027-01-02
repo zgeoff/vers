@@ -15,6 +15,9 @@ const line = css({
 interface SessionLineProps {
   readonly action: string;
   readonly failure?: string | null;
+
+  // the last press is still at work
+  readonly isBusy?: boolean;
   readonly onAct: () => void;
   readonly text: string;
 }
@@ -24,7 +27,9 @@ export function SessionLine(props: Readonly<SessionLineProps>) {
   return (
     <div className={line}>
       <Text>{props.text}</Text>
-      <Button onClick={props.onAct}>{props.action}</Button>
+      <Button disabled={props.isBusy === true} onClick={props.onAct}>
+        {props.action}
+      </Button>
       {typeof props.failure === 'string' && <Text role="alert">{props.failure}</Text>}
     </div>
   );

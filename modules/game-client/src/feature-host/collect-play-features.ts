@@ -1,11 +1,11 @@
 import type { PlayKind } from '../device/types';
 
-interface MenuFeature {
+interface PlayFeature {
   readonly needsServer: boolean;
 }
 
-// The features that the menu offers. A completely offline avatar sees none that needs a server.
-export function collectMenuFeatures<Feature extends MenuFeature>(
+// The features that this kind of play has. A completely offline avatar has none that needs a server.
+export function collectPlayFeatures<Feature extends PlayFeature>(
   features: ReadonlyArray<Feature>,
   kind: PlayKind,
 ): ReadonlyArray<Feature> {

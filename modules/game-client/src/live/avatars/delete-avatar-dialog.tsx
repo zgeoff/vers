@@ -110,7 +110,7 @@ function formatFailure(answer: DeviceOutputs['server']['deleteAvatar']): string 
       () => 'Deleting an avatar needs a connection. Try again once you are online.',
     )
     .with({ kind: 'session-expired' }, () => 'Sign in again to delete an avatar.')
-    .with({ kind: 'app-outdated' }, () => 'This game is too old. Reload to update it.')
+    .with({ kind: 'app-outdated' }, () => 'This game is too old. Update the game, then try again.')
     .with({ kind: 'not-found' }, () => 'This avatar was deleted already.')
     .exhaustive();
 }

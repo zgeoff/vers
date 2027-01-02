@@ -7,6 +7,7 @@ import type { CopyQuestion, CopyWorker } from './types';
 function setupTest() {
   const clock = createFakeClock();
   const reload = mock(() => {});
+  const site = { isReached: true };
 
   const builds = new Map<CopyWorker, string>();
 
@@ -32,6 +33,7 @@ function setupTest() {
     },
     ownFile: '/play/assets/own.js',
     clock,
+    probeSite: () => Promise.resolve(site.isReached),
     reload,
     runLater: (task) => {
       running.push(task());
@@ -40,6 +42,7 @@ function setupTest() {
 
   return {
     clock,
+    site,
     reload,
     copy,
     registration,
@@ -110,7 +113,10 @@ test('it reloads for an update only once the newer build has taken over', async 
 
   await ctx.copy.start();
 
-  ctx.copy.update();
+  // it is on the device already
+  ctx.site.isReached = false;
+
+  const updating = ctx.copy.update();
 
   await waitFor(() => {
     expect(ctx.asked).toContain('take-over');
@@ -120,26 +126,29 @@ test('it reloads for an update only once the newer build has taken over', async 
 
   newer.dispatchEvent(new Event('statechange'));
 
-  await ctx.settle();
+  const isOpening = await updating;
 
-  expect({ reloadsBefore, reloads: ctx.reload.mock.calls.length }).toStrictEqual({
+  expect({ isOpening, reloadsBefore, reloads: ctx.reload.mock.calls.length }).toStrictEqual({
+    isOpening: true,
     reloadsBefore: 0,
     reloads: 1,
   });
 });
 
-test('it reloads at once for an update that only the server has', async () => {
+test.each([
+  { isReached: true, reloads: 1 },
+  { isReached: false, reloads: 0 },
+])('it reloads $reloads times for an update of a site that answers: $isReached', async (row) => {
   const ctx = setupTest();
 
+  ctx.site.isReached = row.isReached;
   ctx.registration.active = ctx.createWorker('/play/assets/own.js');
 
   await ctx.copy.start();
 
-  ctx.copy.update();
+  const isOpening = await ctx.copy.update();
 
-  await ctx.settle();
-
-  expect(ctx.reload).toHaveBeenCalledTimes(1);
+  expect([isOpening, ctx.reload.mock.calls.length]).toStrictEqual([row.isReached, row.reloads]);
 });
 
 test('it checks for a newer build each hour, with or without a connection', async () => {
@@ -166,6 +175,7 @@ test('it saves nothing in a browser with no service workers', async () => {
     ask: () => Promise.resolve(true),
     ownFile: '/play/assets/own.js',
     clock: createFakeClock(),
+    probeSite: () => Promise.resolve(true),
     reload: () => {},
     runLater: () => {},
   });

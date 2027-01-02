@@ -197,6 +197,7 @@ export function createDeviceHost(given: Omit<PlayPorts, 'screens'>): DeviceHost 
         dismissNotice: callAfterStart((input) => device.dismissNotice(input.noticeID)),
         writeName: callAfterStart(device.writeName),
         setOffline: device.setOffline,
+        askToUpdate: device.askToUpdate,
       },
       close: () => {
         if (!isOpen) {

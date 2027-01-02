@@ -22,6 +22,7 @@ interface SavedCopyParts {
   // the path of the page's own script, which one build alone has
   readonly ownFile: string;
   readonly clock: Pick<Clock, 'schedule'>;
+  readonly probeSite: () => Promise<boolean>;
   readonly reload: () => void;
   readonly runLater: (task: () => Promise<void>) => void;
 }
@@ -100,13 +101,7 @@ export function createSavedCopy(parts: SavedCopyParts): SavedCopy {
 
   // With no connection, a reload opens the build of the active worker, so the newer one takes over
   // first. It refuses while another page of the game is open.
-  const giveWay = async () => {
-    const waiting = registered?.waiting;
-
-    if (!waiting) {
-      return;
-    }
-
+  const giveWay = async (waiting: CopyWorker) => {
     const changed = Promise.withResolvers<void>();
 
     waiting.addEventListener('statechange', () => {
@@ -129,12 +124,23 @@ export function createSavedCopy(parts: SavedCopyParts): SavedCopy {
         listeners.delete(onChange);
       };
     },
-    update: () => {
-      parts.runLater(async () => {
-        await giveWay();
+    update: async () => {
+      const waiting = registered?.waiting ?? null;
 
-        parts.reload();
-      });
+      if (waiting) {
+        await giveWay(waiting);
+      } else {
+        // a newer version can come only from the site, and a reload without it opens this one again
+        const isReached = await parts.probeSite();
+
+        if (!isReached) {
+          return false;
+        }
+      }
+
+      parts.reload();
+
+      return true;
     },
     start: async () => {
       if (parts.register === null) {

@@ -21,7 +21,7 @@ interface OpenGameOptions {
   readonly scene?: GameParts['scene'];
   readonly play?: GameParts['play'];
   readonly copy?: CopyState;
-  readonly update?: () => void;
+  readonly update?: GameParts['copy']['update'];
 }
 
 // the whole game over a stub device, at a path, with no app around it
@@ -84,7 +84,11 @@ export function openGame(options: OpenGameOptions) {
       'scene',
       'play',
     ]),
-    copy: { read: () => copy, subscribe: () => () => {}, update: options.update ?? (() => {}) },
+    copy: {
+      read: () => copy,
+      subscribe: () => () => {},
+      update: options.update ?? (() => Promise.resolve(true)),
+    },
     recordEvent: (event) => {
       events.push(event);
     },

@@ -7,6 +7,9 @@ import type { LinkPort } from './types';
 interface ServedCalls extends DeviceCalls {
   readonly writeName: (avatarID: string, name: string) => Promise<unknown>;
   readonly setOffline: (isOffline: boolean) => void;
+
+  // the game or a feature answered that this app is too old
+  readonly askToUpdate: () => void;
 }
 
 export interface ServedPage {
@@ -21,11 +24,21 @@ export function serveDevice(port: LinkPort, page: ServedPage): void {
   const calls = page.calls;
   const server = page.server;
 
+  const hearOutdated = async <Answer extends { readonly kind: string }>(asked: Promise<Answer>) => {
+    const answer = await asked;
+
+    if (answer.kind === 'app-outdated') {
+      calls.askToUpdate();
+    }
+
+    return answer;
+  };
+
   // A screen's call to the game says whether there is a connection, as a delivery does. A feature is
   // another service, whose silence says nothing about the game. Neither does a refusal, because a
   // call for an account that has signed out never goes out.
   const askGame = async <Answer extends { readonly kind: string }>(asked: Promise<Answer>) => {
-    const answer = await asked;
+    const answer = await hearOutdated(asked);
 
     if (answer.kind === 'answered' || answer.kind === 'no-answer') {
       calls.setOffline(answer.kind === 'no-answer');
@@ -90,8 +103,10 @@ export function serveDevice(port: LinkPort, page: ServedPage): void {
       readRewards: os.server.readRewards.handler((call) => askGame(server.readRewards(call.input))),
       readGoods: os.server.readGoods.handler((call) => askGame(server.readGoods(call.input))),
       readNames: os.server.readNames.handler((call) => askGame(server.readNames(call.input))),
-      callFeature: os.server.callFeature.handler((call) => server.callFeature(call.input)),
-      signYes: os.server.signYes.handler((call) => server.signYes(call.input)),
+      callFeature: os.server.callFeature.handler((call) =>
+        hearOutdated(server.callFeature(call.input)),
+      ),
+      signYes: os.server.signYes.handler((call) => hearOutdated(server.signYes(call.input))),
     },
   });
 

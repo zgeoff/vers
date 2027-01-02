@@ -120,8 +120,9 @@ export interface GameParts {
     readonly read: () => CopyState;
     readonly subscribe: (onChange: () => void) => () => void;
 
-    // opens the newest version that this device can get, in place of this one
-    readonly update: () => void;
+    // Opens the newest version that this device can get, in place of this one, and may download it
+    // first. False when none came, and the game stays.
+    readonly update: () => Promise<boolean>;
   };
 
   readonly readStorage: () => Promise<StorageAnswer>;

@@ -14,6 +14,7 @@ import './styled-system/styles.css';
 import './play/loading.css';
 import { createBrowserSession, writeBrowserSession } from '@vers/device-browser';
 import type { LocalSave } from '@vers/device-contract';
+import { probeSite } from '@vers/device-http';
 import { createPageAddress } from '@vers/game-client/address';
 import { mountGame, readScene } from '@vers/game-client/game';
 import {
@@ -95,6 +96,7 @@ const copy = createSavedCopy({
   ask: (worker, question) => askServiceWorker(systemClock, worker, question),
   ownFile: new URL(import.meta.url).pathname,
   clock: systemClock,
+  probeSite: () => probeSite({ site: location.origin, send: (request) => fetch(request) }),
   reload: () => {
     location.reload();
   },

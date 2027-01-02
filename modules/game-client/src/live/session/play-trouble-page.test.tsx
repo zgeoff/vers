@@ -9,7 +9,6 @@ import { openGame } from '../../test-utils/open-game';
 
 test.each([
   { trouble: 'other-tab', title: 'Your offline game is open in another tab' },
-  { trouble: 'newer', title: 'Your offline game needs a newer version' },
   { trouble: 'silent', title: 'Your offline game stopped answering' },
   { trouble: 'failed', title: 'Your offline game didn’t start' },
 ] as const)('it says "$title" in place of the game for $trouble', async (row) => {
@@ -32,6 +31,49 @@ test.each([
   expect(heading).toHaveTextContent(row.title);
   expect(retry).toHaveBeenCalledTimes(1);
   expect(game.getByRole('button', { name: 'Play with your account' })).toBeInTheDocument();
+});
+
+test('it updates the game for a save that only a newer version opens, and says when none came', async () => {
+  const update = mock(() => Promise.resolve(false));
+  const stub = createStubDevice(buildMockAvatar());
+
+  const game = openGame({
+    device: stub.device,
+    path: '/explore',
+    play: buildStubPlay({
+      kind: 'offline',
+      trouble: { read: () => 'newer', subscribe: () => () => {}, retry: () => {} },
+    }),
+    update,
+  });
+
+  const heading = await game.findByRole('heading', { level: 1 });
+
+  await userEvent.click(game.getByRole('button', { name: 'Update' }));
+
+  const failure = await game.findByRole('alert');
+
+  expect(heading).toHaveTextContent('Your offline game needs a newer version');
+  expect(failure).toHaveTextContent(/^The new version couldn’t be downloaded/u);
+  expect(update).toHaveBeenCalledTimes(1);
+});
+
+test('it offers a newer version beside the trouble', async () => {
+  const stub = createStubDevice(buildMockAvatar());
+
+  const game = openGame({
+    device: stub.device,
+    path: '/explore',
+    copy: { isSaved: true, hasUpdate: true },
+    play: buildStubPlay({
+      kind: 'offline',
+      trouble: { read: () => 'failed', subscribe: () => () => {}, retry: () => {} },
+    }),
+  });
+
+  await game.findByRole('heading', { name: 'Your offline game didn’t start' });
+
+  expect(game.getByRole('button', { name: 'Update' })).toBeInTheDocument();
 });
 
 test('it opens the game by itself once the trouble is over', async () => {
