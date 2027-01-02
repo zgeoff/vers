@@ -1,7 +1,11 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { createWorld } from '../../create-world';
 
-test('it pays a fight whose game process died just before a save', async () => {
+// it starts four real service processes and a fifth after the kill, which takes up to 5 s on a
+// shared CI host, so only the simulator job's test:slow runs it
+const slow = process.env['VERS_SLOW_SIMULATOR'] === '1';
+
+test.skipIf(!slow)('it pays a fight whose game process died just before a save', async () => {
   const world = await createWorld({ seed: 5, hasProcesses: true });
 
   onTestFinished(() => world.stop());

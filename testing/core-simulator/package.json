@@ -19,7 +19,7 @@
     "guards": "bun guards/run-guards.ts",
     "replay": "bun replay.ts",
     "test": "bun test --randomize",
-    "test:slow": "VERS_SLOW_SIMULATOR=1 bun test ./create-world.test.ts"
+    "test:slow": "VERS_SLOW_SIMULATOR=1 bun test ./create-world.test.ts ./src/processes/launch-service.test.ts"
   },
   "dependencies": {
     "@opentelemetry/api": "catalog:",
