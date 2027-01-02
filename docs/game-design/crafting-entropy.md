@@ -17,10 +17,12 @@ offline avatar crafts at once, on its own save.
 
 ## What keeps the roll sealed
 
-- The craft's key comes from a root that only the keys service holds. A label on a value that the
-  player can see would leave the result computable.
-- The roll depends on the item that the craft burns. Sending the same craft again gives the same
-  result, so a lost reply never costs a second payment and never gives a second roll.
+- Online, the craft's key comes from a root that only the keys service holds. A label on a value
+  that the player can see would leave the result computable. A completely offline save holds a root
+  of its own, so nothing is sealed from its player.
+- The roll depends on the item that the craft burns. After a lost reply, sending the craft again
+  never costs a second payment and never gives a second roll. When the recipe has changed before the
+  craft went through, the game refuses it and burns nothing.
 - A player can't craft the same item twice, because the first craft burns it. The new item keeps the
   burnt one's ID, so its history can be followed back to the drop.
 

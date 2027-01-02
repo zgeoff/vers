@@ -27,6 +27,8 @@ the data it serves.
    game, with their volumes, keys and secrets. Recover `game-loot-root` from the `vers` vault
    instead of making a new one. If you change the root, the game rolls other items for the play that
    it has yet to check. When no accounts machine runs, skip the step that copies settings from it.
+   In that runbook's last step, expect the settings that you stage below and in step 5 to be
+   missing.
 
    That runbook also stages the keys that the accounts service and the web app sign with. Stage the
    rest of their secrets yourself. For the accounts service, set each required key of its

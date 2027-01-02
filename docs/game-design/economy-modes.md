@@ -101,8 +101,8 @@ mechanic:
   jackpot combinations, never coupled to a reward tail. A tail-free distribution is client-trustable
   and works anywhere, offline included, rerolls and all. Keeping rolled modifiers tail-free is a
   standing content constraint, the same obligation as roll density.
-- **Item crafting** — affix rolls are the tail; shaping items is the point. The server rolls each
-  craft, online, and the player sees the result only after the price is paid
+- **Item crafting** — affix rolls are the tail; shaping items is the point. For an avatar that has a
+  server, the server rolls each craft, and the player sees the result only after the price is paid
   ([crafting entropy](./crafting-entropy.md)).
 
 Base drops fall everywhere; juice is deliberate investment layered on top. Item crafting is the
