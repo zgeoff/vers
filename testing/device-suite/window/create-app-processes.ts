@@ -1,5 +1,6 @@
 import { waitFor } from '@zgeoff/testing';
 import { listAppProcesses } from './list-app-processes';
+import { probeAppName } from './probe-app-name';
 
 interface AppProcesses {
   // ends each one whose path matches at once, as a crash does
@@ -32,6 +33,14 @@ export function createAppProcesses(folder: string): AppProcesses {
 
         if (found.length > 0) {
           throw new Error(`The app still runs: ${JSON.stringify(found)}`);
+        }
+
+        // A start that finds the name taken asks its owner to come forward. An owner that is gone
+        // can't answer, and the start then fails and opens nothing.
+        const isNameTaken = await probeAppName();
+
+        if (isNameTaken) {
+          throw new Error('The app is gone, and its name is still taken');
         }
       }),
   };
