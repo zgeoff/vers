@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type { BrowserContext } from '@playwright/test';
 import invariant from 'tiny-invariant';
 import { startSuiteWorld } from '../start-suite-world';
+import { damageBrowserSave } from './damage-browser-save';
 import { makeSite } from './make-site';
 import { openContext } from './open-context';
 import { removeGraphics } from './remove-graphics';
@@ -120,6 +121,8 @@ export async function startBrowserPage(): Promise<BrowserPage> {
       page.evaluate((isFull) => {
         new BroadcastChannel('full-disk').postMessage(isFull);
       }, value),
+
+    damageSave: (page) => damageBrowserSave(page.context(), world.url),
 
     // the content came with the page, so no release of the test's own content reaches it
     dropEverything: () => {

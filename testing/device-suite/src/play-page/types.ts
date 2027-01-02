@@ -31,6 +31,10 @@ export interface PlayPage {
   // while the disk is full, no save of this page's device works
   readonly setDiskFull: (page: Page, value: boolean) => Promise<void>;
 
+  // Damages the account's save so that no game opens it. Call it while the game is closed. It answers
+  // with the way to remove the damage, which leaves no save.
+  readonly damageSave: (page: Page) => Promise<() => Promise<void>>;
+
   // the enemies of a completely offline game drop each item that they can, on each later device
   readonly dropEverything: () => void;
 

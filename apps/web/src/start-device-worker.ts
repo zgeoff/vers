@@ -10,7 +10,7 @@ import {
   openBrowserPlayStore,
 } from '@vers/device-browser';
 import { createServers } from '@vers/device-http';
-import { acceptPages, serveDevice } from '@vers/link-worker';
+import { acceptPages, servePages } from '@vers/link-worker';
 import { statNames } from '@vers/stats/names';
 import { systemClock } from '@zgeoff/std';
 import { importRules } from './import-rules';
@@ -44,25 +44,25 @@ const ports = {
   faults,
 };
 
-// a worker whose save is gone can play no more, so its pages connect to a new one
-const opened = await openBrowserPlayStore(SAVE, () => {
-  globalThis.close();
-});
-
-const host = createDeviceHost({
-  ...ports,
-  store: opened.store,
-  writer: createBrowserLock(`${SAVE}-writer`, navigator.locks),
-  rulesFiles: createBrowserRulesFiles({
-    name: SAVE,
-    importRules,
-    readSource: createRulesSource(ports),
-  }),
-  wakes: createBrowserWakes(globalThis),
-});
-
-pages.start((port) => {
-  serveDevice(port, { ...host.openPage(), server: servers.server });
-});
+const host = await servePages({ pages, openDevice, server: servers.server, recordFault });
 
 await host.run(new AbortController().signal);
+
+async function openDevice() {
+  // a worker whose save is gone can play no more, so its pages connect to a new one
+  const opened = await openBrowserPlayStore(SAVE, () => {
+    globalThis.close();
+  });
+
+  return createDeviceHost({
+    ...ports,
+    store: opened.store,
+    writer: createBrowserLock(`${SAVE}-writer`, navigator.locks),
+    rulesFiles: createBrowserRulesFiles({
+      name: SAVE,
+      importRules,
+      readSource: createRulesSource(ports),
+    }),
+    wakes: createBrowserWakes(globalThis),
+  });
+}

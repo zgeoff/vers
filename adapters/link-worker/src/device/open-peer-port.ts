@@ -1,4 +1,4 @@
-import { createBackgroundWork } from '@zgeoff/std';
+import { createBackgroundWork, isRecord } from '@zgeoff/std';
 import type { LinkPort, Locks } from './types';
 
 interface PeerMessage {
@@ -39,6 +39,12 @@ export function openPeerPort(port: MessagePort, locks: Locks): LinkPort {
   port.addEventListener('close', close);
 
   port.addEventListener('message', (event: MessageEvent<unknown>) => {
+    if (isTroubleNews(event.data)) {
+      events.dispatchEvent(new MessageEvent('trouble', { data: event.data }));
+
+      return;
+    }
+
     if (!isPeerMessage(event.data)) {
       if (early) {
         early.push(event.data);
@@ -87,6 +93,11 @@ export function openPeerPort(port: MessagePort, locks: Locks): LinkPort {
       port.postMessage(message);
     },
   };
+}
+
+// whoever listens for it reads the rest
+function isTroubleNews(message: unknown): boolean {
+  return isRecord(message) && message['kind'] === 'trouble';
 }
 
 function isPeerMessage(message: unknown): message is PeerMessage {

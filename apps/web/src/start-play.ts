@@ -28,9 +28,10 @@ import {
   TroubleMessageSchema,
   connectDevice,
   createPageClient,
+  hearTrouble,
   openWorkerPort,
 } from '@vers/link-worker';
-import { createBackgroundWork, ignoreRejection, systemClock } from '@zgeoff/std';
+import { createBackgroundWork, ignoreRejection, systemClock, toSettledResult } from '@zgeoff/std';
 import invariant from 'tiny-invariant';
 import { SAVE } from './play/constants';
 import { askServiceWorker } from './play/copy/ask-service-worker';
@@ -79,6 +80,7 @@ const kind = readPlayKind(localStorage);
 
 // the worker of a completely offline game sends it once the save is open
 const savePort = Promise.withResolvers<MessagePort>();
+let canReadSession = true;
 const openDevicePort = kind === 'offline' ? openLocalPort : openPort;
 const device = connectDevice(openDevicePort);
 
@@ -142,14 +144,25 @@ ignoreRejection(
 );
 
 if (kind === 'account') {
-  await prepareSignIn({
-    device,
-    session,
-    readAccount,
-    runLater: (task) => {
-      background.run('sign in', task);
-    },
-  });
+  const prepared = await toSettledResult(
+    prepareSignIn({
+      device,
+      session,
+      readAccount,
+      runLater: (task) => {
+        background.run('sign in', task);
+      },
+    }),
+  );
+
+  // the storage that holds who is signed in can't open, whatever the worker says of its own
+  if (prepared.status === 'rejected') {
+    canReadSession = false;
+
+    trouble.write('failed');
+
+    recordFault(prepared.reason);
+  }
 }
 
 const localSave: LocalSave<Blob> = {
@@ -271,17 +284,20 @@ background.run('save the game on this device', copy.start);
 
 // every tab shares one worker, and a browser with no shared workers gives each tab its own
 function openPort() {
-  if ('SharedWorker' in globalThis) {
-    return openWorkerPort(
-      new SharedWorker(new URL('start-device-worker.ts', import.meta.url), { type: 'module' }),
-      navigator.locks,
-    );
-  }
+  const worker =
+    'SharedWorker' in globalThis
+      ? new SharedWorker(new URL('start-device-worker.ts', import.meta.url), { type: 'module' })
+      : new Worker(new URL('start-device-worker.ts', import.meta.url), { type: 'module' });
 
-  return openWorkerPort(
-    new Worker(new URL('start-device-worker.ts', import.meta.url), { type: 'module' }),
-    navigator.locks,
-  );
+  const port = openWorkerPort(worker, navigator.locks);
+
+  hearTrouble(port, (next) => {
+    if (canReadSession) {
+      trouble.write(next);
+    }
+  });
+
+  return port;
 }
 
 // Each tab has a worker of its own, because no shared worker can start the workers that hold the
