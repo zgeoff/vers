@@ -45,7 +45,7 @@ test('it opens the screen that the player presses while another one still opens'
   // the mouse presses at once, where a click of a link would wait until it can be reached
   await ctx.page.mouse.click(codex.x + 10, codex.y + 10);
   await ctx.page.mouse.click(shop.x + 10, shop.y + 10);
-  await ctx.page.waitForURL('**/play/shop', { timeout: 5000 });
+  await ctx.page.getByRole('heading', { name: 'Shop' }).waitFor();
 
   expect(ctx.faults).toStrictEqual([]);
 });

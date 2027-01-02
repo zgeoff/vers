@@ -20,9 +20,11 @@ function setupTest() {
     types: new Set<string>(),
     updateCallbackDone: Promise.resolve(undefined),
     skipTransition: mock(() => {
-      isCovered = false;
+      queueMicrotask(() => {
+        isCovered = false;
 
-      finished.resolve(undefined);
+        finished.resolve(undefined);
+      });
     }),
   };
 
@@ -81,7 +83,7 @@ test('it drops the second press of a double click', async () => {
   expect(ctx.handlePress).not.toHaveBeenCalled();
 });
 
-test('it presses nothing where the page has no element', async () => {
+test('it presses nothing where only the root element lies, as under a dialog', async () => {
   const ctx = setupTest();
   const handleRootPress = mock<() => void>();
 

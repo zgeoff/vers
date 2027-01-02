@@ -3,7 +3,6 @@ import { z } from 'zod';
 import type { WindowDriver, WindowParts } from './types';
 
 const PORT = 4545;
-const sessionSchema = z.object({ value: z.object({ sessionId: z.string() }) });
 const textSchema = z.object({ value: z.string() });
 const elementSchema = z.object({ value: z.record(z.string(), z.string()) });
 const pictureSchema = z.object({ value: z.base64() });
@@ -16,15 +15,12 @@ export async function openLinuxDriver(parts: WindowParts): Promise<WindowDriver>
     stderr: 'inherit',
   });
 
-  await waitFor(() => sendToDriver('GET', '/status'));
-
-  const opened = await sendToDriver('POST', '/session', {
-    capabilities: {
-      alwaysMatch: { 'webkitgtk:browserOptions': { binary: parts.app, args: [] } },
-    },
+  const session = await openSession(parts.app).catch((error: unknown) => {
+    // it would answer the next test on the same port
+    driver.kill();
+    throw error;
   });
 
-  const session = `/session/${sessionSchema.parse(opened).value.sessionId}`;
   let lastPlace: unknown = null;
 
   // a drawer that still opens carries its buttons along
@@ -77,6 +73,20 @@ export async function openLinuxDriver(parts: WindowParts): Promise<WindowDriver>
       return driver.exited;
     },
   };
+}
+
+const sessionSchema = z.object({ value: z.object({ sessionId: z.string() }) });
+
+async function openSession(app: string): Promise<string> {
+  await waitFor(() => sendToDriver('GET', '/status'));
+
+  const opened = await sendToDriver('POST', '/session', {
+    capabilities: {
+      alwaysMatch: { 'webkitgtk:browserOptions': { binary: app, args: [] } },
+    },
+  });
+
+  return `/session/${sessionSchema.parse(opened).value.sessionId}`;
 }
 
 async function sendToDriver(method: string, path: string, body?: unknown): Promise<unknown> {

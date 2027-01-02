@@ -16,7 +16,7 @@ export function createAppProcesses(folder: string): AppProcesses {
       const found = await listAppProcesses(folder);
 
       for (const one of found.filter((running) => wanted.test(running.path))) {
-        process.kill(one.id, 'SIGKILL');
+        killProcess(one.id);
       }
     },
     waitUntilRuns: (wanted) =>
@@ -44,4 +44,15 @@ export function createAppProcesses(folder: string): AppProcesses {
         }
       }),
   };
+}
+
+function killProcess(id: number) {
+  try {
+    process.kill(id, 'SIGKILL');
+  } catch (error) {
+    // the program ends by itself once its window is gone
+    if (!(error instanceof Error && 'code' in error && error.code === 'ESRCH')) {
+      throw error;
+    }
+  }
 }

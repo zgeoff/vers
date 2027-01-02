@@ -57,9 +57,7 @@ function setupTest() {
   const open = async (app = first) => {
     const opened = await openWindow({ app, env });
 
-    registerTestCleanup(() => opened.stop());
-
-    return opened;
+    return { ...opened, stop: registerTestCleanup(() => opened.stop()) };
   };
 
   return {
@@ -121,6 +119,7 @@ test('it keeps the gold of a sale through the death of its program', async () =>
   const sold = await first.waitForText(/Gold\s+[1-9][\d,]*/iu);
 
   await ctx.writePicture(first, 'sale');
+  await ctx.processes.waitUntilRuns(/vers-program/u);
   await ctx.processes.kill(/vers-program/u);
   await first.close();
   await ctx.processes.waitUntilClosed();
