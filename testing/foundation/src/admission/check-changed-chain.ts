@@ -55,6 +55,7 @@ export async function checkChangedChain(
     replay,
     signer: { isSigned: unbuilt },
     limits: {},
+    retired: [],
     dayLimitMs: null,
     clock: { now: Date.now },
     random: unbuilt,

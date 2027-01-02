@@ -18,6 +18,7 @@ export const serverContract = {
   deleteAvatar: buildCall(screenCalls.deleteAvatar.input, screenCalls.deleteAvatar.output),
   readRewards: buildCall(screenCalls.readRewards.input, screenCalls.readRewards.output),
   readGoods: buildCall(screenCalls.readGoods.input, screenCalls.readGoods.output),
+  readNames: buildCall(screenCalls.readNames.input, screenCalls.readNames.output),
   callFeature: buildCall(featureCallSchema, featureAnswerSchema),
   signYes: buildCall(playerCalls.signYes.input, consentSchema),
 };

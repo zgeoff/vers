@@ -61,6 +61,7 @@ export async function startRecoveryGame(
           file: opened.file,
           clock,
           limits,
+          retired: [],
           link: { open: (calls) => link.open(service.createGameRoutes(calls)) },
           random: unbuilt,
           dayLimitMs: null,

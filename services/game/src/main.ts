@@ -12,7 +12,7 @@ import { statNames } from '@vers/stats/names';
 import { reportUnexpectedError, startTelemetry } from '@vers/telemetry-otel';
 import { image } from '../tmp/image';
 import { createConsentVerifier } from './create-consent-verifier';
-import { faucets } from './faucets.generated';
+import { faucets, retired } from './faucets.generated';
 import { startGameLink } from './start-game-link';
 
 const DAY_LIMIT_MS = 86_400_000;
@@ -52,6 +52,7 @@ export function main(
         },
         signer,
         limits: { ...faucets, ...trialLimits },
+        retired,
         dayLimitMs: DAY_LIMIT_MS,
         clock: boot.clock,
         random,

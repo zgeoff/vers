@@ -22,11 +22,7 @@ export function buildLists(data: Lists) {
   const all = [...solo, ...online];
 
   const features = (folders: Array<FeatureFolder>) =>
-    [
-      folders.length > 0 ? "import { listFeature } from '@vers/feature'" : '',
-      imports(folders),
-      folders.length > 0 ? `\n${soloLine}` : soloLine,
-    ]
+    [buildKitImport(folders), imports(folders), folders.length > 0 ? `\n${soloLine}` : soloLine]
       .filter(Boolean)
       .join('\n');
 
@@ -35,7 +31,10 @@ export function buildLists(data: Lists) {
     (digits) => digits.replaceAll(/\B(?=(?:\d{3})+$)/gu, '_'),
   );
 
-  const limits = `export const faucets = ${faucets} as const\n`;
+  const live = new Set(all.map((folder) => folder.name));
+
+  const retired = Object.keys(data.removals).filter((name) => !live.has(name));
+  const limits = `export const faucets = ${faucets} as const\nexport const retired = ${JSON.stringify(retired)} as const\n`;
   const stats = effects.flatMap((folder) => folder.stats);
   const figures = ['fight/kills', 'play/xp', ...data.features.flatMap((folder) => folder.figures)];
 
@@ -66,7 +65,20 @@ export function buildLists(data: Lists) {
 }
 
 function calls(folders: Array<FeatureFolder>) {
-  return folders.map((folder) => `listFeature('${folder.name}', ${getFactory(folder.name)})`);
+  return folders.map((folder) => {
+    const list = folder.kind === 'online' ? 'listOnlineFeature' : 'listFeature';
+
+    return `${list}('${folder.name}', ${getFactory(folder.name)})`;
+  });
+}
+
+function buildKitImport(folders: ReadonlyArray<FeatureFolder>) {
+  const names = [
+    ...(folders.some((folder) => folder.kind === 'solo') ? ['listFeature'] : []),
+    ...(folders.some((folder) => folder.kind === 'online') ? ['listOnlineFeature'] : []),
+  ];
+
+  return names.length > 0 ? `import { ${names.join(', ')} } from '@vers/feature'` : '';
 }
 
 function imports(folders: ReadonlyArray<Pick<FeatureFolder, 'name'>>) {

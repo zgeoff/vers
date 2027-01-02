@@ -212,6 +212,16 @@ interface OwnGoods {
 
 `Account` and `GearRow` are [the ledger's](./ledger.md#reading).
 
+```ts
+// libs/game-contract. What any player may know of another's goods, for the question before a yes
+
+await game.readNames({ itemIDs: [axe], avatarIDs: [bo] }); // 500 of each at most
+// → { items: [{ item, ownerName: 'Karnak' }], avatars: [{ avatarID: bo, name: 'Rowan' }] }
+```
+
+The game leaves out an ID that it doesn't know, and an avatar that was deleted. An item that is
+burnt, or whose owner was deleted, has a null `ownerName`.
+
 ### Who is calling
 
 ```ts

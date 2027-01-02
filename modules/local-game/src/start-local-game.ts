@@ -2,7 +2,7 @@ import { startGame } from '@vers/play';
 import type { ContentInput, RunningGame } from '@vers/play';
 import type { AddVersion, GameParts } from '@vers/play/contract';
 import { gameShape } from '@vers/play/tables';
-import { faucets } from './faucets.generated';
+import { faucets, retired } from './faucets.generated';
 import { startFile } from './files/start-file';
 import { openSavedAccount } from './open-saved-account';
 import { saveShape } from './tables';
@@ -37,6 +37,7 @@ export async function startLocalGame(parts: LocalGameParts) {
     replay: parts.replay,
     random: parts.random,
     limits: faucets,
+    retired,
     dayLimitMs: null,
     clock: parts.clock,
     reportError: parts.reportError,

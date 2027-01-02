@@ -82,6 +82,9 @@ export function createPlayersRouter(
     readGoods: os.readGoods.handler((options) =>
       game.readGoods(options.context.player, options.input),
     ),
+    readNames: os.readNames.handler((options) =>
+      game.readNames(options.context.player, options.input),
+    ),
     prepareGear: os.prepareGear.handler((options) =>
       game.prepareGear(options.context.player, options.input),
     ),

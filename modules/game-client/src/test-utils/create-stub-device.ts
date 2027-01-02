@@ -91,6 +91,7 @@ export function createStubDevice(avatar: ShownAvatar, options: StubDeviceOptions
       deleteAvatar: () => Promise.resolve(NO_ANSWER),
       readRewards: () => Promise.resolve(NO_ANSWER),
       readGoods: () => Promise.resolve(NO_ANSWER),
+      readNames: () => Promise.resolve(NO_ANSWER),
       callFeature: () => Promise.resolve(NO_ANSWER),
       signYes: () => Promise.resolve(NO_ANSWER),
       ...server,

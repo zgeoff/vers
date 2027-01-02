@@ -41,6 +41,7 @@ async function setupTest() {
     },
     signer: { isSigned: unbuilt },
     limits: { giver: [{ name: 'wolf-hunt', amount: 1 }] },
+    retired: ['market'],
     dayLimitMs: null,
     clock: {
       now: () => 42,
@@ -81,6 +82,13 @@ async function setupTest() {
 
   return { addVersion, calls, faults, fireTimers, replies };
 }
+
+test('it lets a removed feature read its holds, so the kit can give them back', async () => {
+  const ctx = await setupTest();
+  const holds = await ctx.calls.services.openLedger('market').listHolds(null);
+
+  expect(holds).toStrictEqual([]);
+});
 
 test.each([
   {

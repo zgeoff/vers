@@ -8,7 +8,9 @@ import { useGameParts } from '../../device/use-game-parts';
 import { ItemEntry } from '../../items';
 import type { ItemWords } from '../../items';
 import type { ContentWords, OwnedRow } from '../../live/items/types';
+import { collectUnnamed } from './collect-unnamed';
 import { describeAsk } from './describe-ask';
+import { useNames } from './use-names';
 
 export interface Question {
   readonly ask: Ask;
@@ -47,14 +49,21 @@ export function AskDialog(props: Readonly<AskDialogProps>) {
   const device = useGameParts().device;
   const avatar = props.avatar;
   const question = props.question;
+  const asked = { moves: question.ask.moves, avatarID: avatar.avatarID };
+
+  const names = useNames(
+    avatar.accountID,
+    props.owned && collectUnnamed({ ...asked, owned: props.owned }),
+  );
 
   const described =
     props.owned &&
+    names.named &&
     describeAsk({
-      moves: question.ask.moves,
-      avatarID: avatar.avatarID,
+      ...asked,
       feature: props.feature.name,
       owned: props.owned,
+      named: names.named,
       words: props.words,
     });
 
@@ -103,7 +112,14 @@ export function AskDialog(props: Readonly<AskDialogProps>) {
             ))}
           </>
         ) : (
-          <Spinner />
+          <>
+            {names.hasFailed && (
+              <Text role="alert">
+                The game can&apos;t say whose goods these are. It is asked again in a moment.
+              </Text>
+            )}
+            <Spinner />
+          </>
         )}
       </div>
       {failure !== null && <Text role="alert">{failure}</Text>}

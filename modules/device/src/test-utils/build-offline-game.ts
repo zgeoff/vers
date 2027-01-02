@@ -11,6 +11,7 @@ export function buildOfflineGame(): GameClient {
     readRulesFile: readOffline,
     readRewards: readOffline,
     readGoods: readOffline,
+    readNames: readOffline,
     prepareGear: readOffline,
     returnGear: readOffline,
     createAvatar: readOffline,

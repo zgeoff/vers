@@ -14,16 +14,25 @@ export interface FeatureDeps {
   readonly clock: Clock;
 }
 
-export interface Feature<ID extends string, Row, Contract extends FeatureContract> {
+export interface Feature<
+  ID extends string,
+  Row,
+  Contract extends FeatureContract,
+  Caller = CallingAvatar<Row>,
+> {
   readonly id: ID;
   readonly contract: Contract;
   readonly rowSchema: RowSchema<Row>;
   readonly faucetPerDay: ReadonlyArray<Count>;
   readonly figures: ReadonlyArray<`${ID}/${string}`>;
   readonly onReport?: (report: Report, avatar: ReportedAvatar<Row, ID>) => undefined;
+
+  // the kit hands over each row whose time has come, and again a minute later until its time is
+  // cleared or changed
+  readonly onDue?: (id: string, row: Row, owner: DueAvatar<Row>) => Promise<void>;
   readonly calls: {
     readonly [Name in keyof Contract]: (
-      player: CallingAvatar<Row>,
+      player: Caller,
       input: InputOf<Contract[Name]>,
     ) => Promise<OutputOf<Contract[Name]>>;
   };
@@ -34,6 +43,26 @@ export interface CallingAvatar<Row> {
   readonly avatarID: AvatarID;
   readonly rows: AvatarRows<Row>;
   readonly goods: AvatarLedger;
+}
+
+// what a feature with the tag `online` gets, whose players share rows
+export interface OnlineAvatar<Row> extends CallingAvatar<Row> {
+  readonly shared: AvatarRows<Row>;
+}
+
+export type OnlineFeature<ID extends string, Row, Contract extends FeatureContract> = Feature<
+  ID,
+  Row,
+  Contract,
+  OnlineAvatar<Row>
+>;
+
+export interface DueAvatar<Row> {
+  // null for a row that the players share
+  readonly avatarID: AvatarID | null;
+
+  // the rows that the due one is among
+  readonly rows: AvatarRows<Row>;
 }
 
 export interface ReportedAvatar<Row, ID extends string> {
@@ -48,8 +77,13 @@ export interface FeatureCalls {
 export interface AvatarRows<Row> {
   readonly read: (id: string) => Row | null;
   readonly list: (afterID: string | null) => ReadonlyArray<{ id: string; row: Row }>;
-  readonly update: (id: string, change: (row: Row | null) => Row | null) => void;
+  readonly update: (id: string, change: (row: Row | null) => Row | null, at?: SetTime) => void;
   readonly updateAll: (change: (row: Row, id: string) => Row | null) => undefined;
+}
+
+// when the feature must act on a row. A row that is updated without one has no time
+export interface SetTime {
+  readonly dueAtMs: number;
 }
 
 export type PayAnswer = LedgerAnswer | { readonly kind: 'needs-yes'; readonly ask: Ask };

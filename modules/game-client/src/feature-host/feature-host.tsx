@@ -86,6 +86,7 @@ function OpenHost(props: Readonly<OpenHostProps>) {
         <AskDialog
           avatar={identity}
           feature={props.feature}
+          key={asking.question.ask.key}
           owned={goods?.gear ?? null}
           question={asking.question}
           words={props.content}

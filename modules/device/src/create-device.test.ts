@@ -69,6 +69,7 @@ function setupTest() {
       readRulesFile: offline,
       readRewards: offline,
       readGoods: offline,
+      readNames: offline,
       prepareGear: offline,
       returnGear: offline,
       createAvatar: offline,

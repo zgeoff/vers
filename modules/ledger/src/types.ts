@@ -46,6 +46,11 @@ export interface LedgerTransaction {
   readonly readBatch: (
     key: string,
   ) => { readonly items: ReadonlyArray<Item>; readonly counts: ReadonlyArray<Count> } | null;
+
+  // whoever has them, in any order. A burnt item has no owner
+  readonly readOwnedItems: (
+    itemIDs: ReadonlyArray<ItemID>,
+  ) => ReadonlyArray<{ readonly item: Item; readonly owner: AvatarID | null }>;
   readonly readRight: (avatarID: AvatarID, itemID: ItemID) => { readonly item: Item } | null;
 }
 

@@ -87,6 +87,7 @@ export function serveDevice(port: LinkPort, page: ServedPage): void {
       deleteAvatar: os.server.deleteAvatar.handler((call) => deleteAvatar(call.input)),
       readRewards: os.server.readRewards.handler((call) => askGame(server.readRewards(call.input))),
       readGoods: os.server.readGoods.handler((call) => askGame(server.readGoods(call.input))),
+      readNames: os.server.readNames.handler((call) => askGame(server.readNames(call.input))),
       callFeature: os.server.callFeature.handler((call) => server.callFeature(call.input)),
       signYes: os.server.signYes.handler((call) => server.signYes(call.input)),
     },

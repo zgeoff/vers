@@ -5,10 +5,15 @@ interface Snapshot {
   readonly counts: ReadonlyArray<{ owner: string; name: string; amount: number }>;
 }
 
-type Move = { from: string | null; to: string | null } & (
-  | { kind: 'item'; itemID: string }
-  | { kind: 'count'; name: string; amount: number }
-);
+// `isOnTerms` is a sale on the terms that the seller agreed to earlier, which needs no yes from them
+type Move =
+  | ({ from: string | null; to: string | null } & (
+      | { kind: 'item'; itemID: string; isOnTerms?: true }
+      | { kind: 'count'; name: string; amount: number }
+    ))
+
+  // an item that its owner sets aside, and still has
+  | { kind: 'hold'; itemID: string; from: string };
 
 export interface CommittedBatch {
   readonly before: Snapshot;
@@ -43,11 +48,20 @@ export function checkCommittedBatch(batch: CommittedBatch) {
   for (const move of batch.moves) {
     if (
       move.from !== null &&
+      !(move.kind === 'item' && move.isOnTerms) &&
       !batch.consents.some(
         (entry) => entry.owner === move.from && isDeepStrictEqual(entry.moves, batch.moves),
       )
     ) {
       errors.add(`consent ${move.from}`);
+    }
+
+    if (move.kind === 'hold') {
+      if (owners.get(move.itemID) !== move.from) {
+        errors.add(`item ${move.itemID}`);
+      }
+
+      continue;
     }
 
     if (move.kind === 'item') {

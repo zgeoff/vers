@@ -18,7 +18,7 @@ export function startLoop(loop: Loop) {
   let active: Promise<void> | undefined;
 
   const report = (error: unknown) => {
-    getLogger(['vers', 'features']).error('Report reader failed', { loop: loop.name, error });
+    getLogger(['vers', 'features']).error('Feature loop failed', { loop: loop.name, error });
 
     if (!reported) {
       loop.reportError(error);

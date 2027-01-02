@@ -60,6 +60,7 @@ export function createServers(options: ServersOptions): Servers {
       deleteAvatar: (sent) => callAs(sent.accountID, (id) => openGame(id).deleteAvatar(sent.input)),
       readRewards: (sent) => callAs(sent.accountID, (id) => openGame(id).readRewards(sent.input)),
       readGoods: (sent) => callAs(sent.accountID, (id) => openGame(id).readGoods(sent.input)),
+      readNames: (sent) => callAs(sent.accountID, (id) => openGame(id).readNames(sent.input)),
       callFeature: (sent) => callAs(sent.accountID, (id) => openFeatures(id).call(sent.input)),
       signYes: (sent) => callAs(sent.accountID, () => signYes(accounts, sent.input)),
     },

@@ -1,7 +1,15 @@
 import { z } from 'zod';
-import { createAvatarRows } from './create-avatar-rows';
+import { SHARED, createAvatarRows } from './create-avatar-rows';
 import type { createReportReader } from './create-report-reader';
-import type { Feature, FeatureContract, FeatureDeps, InputOf, ListedFeature } from './types';
+import type { DueHandler } from './due/types';
+import type {
+  Feature,
+  FeatureContract,
+  FeatureDeps,
+  InputOf,
+  ListedFeature,
+  OnlineFeature,
+} from './types';
 
 type Instance = ReturnType<ListedFeature['create']>;
 
@@ -10,9 +18,19 @@ export const reportSubscriptions = new WeakMap<
   (reader: ReturnType<typeof createReportReader>) => () => number
 >();
 
+export const dueHandlers = new WeakMap<Instance, DueHandler>();
+
+// a feature that a completely offline game runs too, so its type leaves out the shared rows
 export function listFeature<const ID extends string, Row, Contract extends FeatureContract>(
   folder: ID,
   create: (deps: FeatureDeps) => Feature<NoInfer<ID>, Row, Contract>,
+): ListedFeature {
+  return listOnlineFeature(folder, create);
+}
+
+export function listOnlineFeature<const ID extends string, Row, Contract extends FeatureContract>(
+  folder: ID,
+  create: (deps: FeatureDeps) => OnlineFeature<NoInfer<ID>, Row, Contract>,
 ): ListedFeature {
   return {
     id: folder,
@@ -50,7 +68,8 @@ export function listFeature<const ID extends string, Row, Contract extends Featu
           }
 
           const rows = createAvatarRows(file, folder, sent.avatarID, feature.rowSchema);
-          const player = { avatarID: sent.avatarID, goods, rows, readCompletion };
+          const shared = createAvatarRows(file, folder, SHARED, feature.rowSchema);
+          const player = { avatarID: sent.avatarID, goods, rows, shared, readCompletion };
 
           const answer = await call(player, parsed.data);
 
@@ -69,6 +88,19 @@ export function listFeature<const ID extends string, Row, Contract extends Featu
             onReport,
           }),
         );
+      }
+
+      const onDue = feature.onDue;
+
+      if (onDue) {
+        dueHandlers.set(instance, async (owner, id) => {
+          const rows = createAvatarRows(file, folder, owner, feature.rowSchema);
+          const row = rows.read(id);
+
+          if (row !== null) {
+            await onDue(id, row, { avatarID: owner === SHARED ? null : owner, rows });
+          }
+        });
       }
 
       return instance;

@@ -9,7 +9,7 @@ import { removeRulesFiles } from './remove-rules-files';
 
 type CopyParts = Pick<
   GameParts,
-  'clock' | 'file' | 'keys' | 'limits' | 'random' | 'replay' | 'signer'
+  'clock' | 'file' | 'keys' | 'limits' | 'random' | 'replay' | 'retired' | 'signer'
 >;
 
 // Turns a copy of a game's file into one that another device can take up. It pays every fight that

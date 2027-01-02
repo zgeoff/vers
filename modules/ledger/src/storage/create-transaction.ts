@@ -54,6 +54,7 @@ export function createTransaction(tx: Tx, ports: LedgerPorts, context: Context) 
 
       return collectGear({ items: rows.items(ids), holds }, avatarID, afterID);
     },
+    readOwnedItems: (itemIDs) => rows.items([...itemIDs]),
     readRight(avatarID, itemID) {
       return findRight(
         {

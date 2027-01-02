@@ -3,7 +3,7 @@ import { finishCopy } from '@vers/play/copy';
 import { gameShape } from '@vers/play/tables';
 import { openFile } from '@vers/sqlite';
 import { toSettledResult } from '@zgeoff/std';
-import { faucets } from '../faucets.generated';
+import { faucets, retired } from '../faucets.generated';
 import { startFile } from '../files/start-file';
 import { openSavedAccount } from '../open-saved-account';
 import { saveShape } from '../tables';
@@ -55,6 +55,7 @@ async function fillCopy(parts: CopyParts, folder: SaveFolder, live: ReadonlyArra
     replay: parts.replay,
     random: parts.random,
     limits: faucets,
+    retired,
     clock: parts.clock,
   });
 

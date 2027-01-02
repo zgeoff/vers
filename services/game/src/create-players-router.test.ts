@@ -21,6 +21,7 @@ function setupTest() {
     readRulesFile: unbuilt,
     readRewards: unbuilt,
     readGoods: unbuilt,
+    readNames: unbuilt,
     prepareGear: unbuilt,
     returnGear: unbuilt,
     createAvatar: unbuilt,

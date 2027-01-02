@@ -1,4 +1,10 @@
-import { accountSchema, buildGearRowSchema, nameSchema, toListSchema } from '@vers/ledger-contract';
+import {
+  accountSchema,
+  buildGearRowSchema,
+  buildItemSchema,
+  nameSchema,
+  toListSchema,
+} from '@vers/ledger-contract';
 import { z } from 'zod';
 import { rewardsPageSchema } from './rewards-page-schema';
 
@@ -29,6 +35,16 @@ const goodsSchema = z.strictObject({
   gear: toListSchema(z.array(gearRowSchema).max(500)),
 });
 
+const ids = toListSchema(z.array(id).max(500));
+const itemSchema = buildItemSchema(nameSchema);
+const ownedItemSchema = z.strictObject({ item: itemSchema, ownerName: name.nullable() });
+const namedAvatarSchema = z.strictObject({ avatarID, name });
+
+const namesSchema = z.strictObject({
+  items: toListSchema(z.array(ownedItemSchema)),
+  avatars: toListSchema(z.array(namedAvatarSchema)),
+});
+
 // what a screen asks of the game itself. The device's contract carries the same calls to the device
 export const screenCalls = {
   readRewards: {
@@ -39,6 +55,7 @@ export const screenCalls = {
     input: z.strictObject({ avatarID, afterID: id.nullable() }),
     output: goodsSchema,
   },
+  readNames: { input: z.strictObject({ itemIDs: ids, avatarIDs: ids }), output: namesSchema },
   createAvatar: { input: z.strictObject({ requestID: id, name, way }), output: createdSchema },
   listAvatars: { output: toListSchema(z.array(listedAvatarSchema)) },
   renameAvatar: {

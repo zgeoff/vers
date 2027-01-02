@@ -1,12 +1,16 @@
 import { createQueries } from '@vers/sqlite';
 import type { SQLiteFile, Tx } from '@vers/sqlite';
+import type { FeatureTables } from './tables/feature.generated';
 import type { AvatarRows, RowSchema } from './types';
 
-interface Tables {
-  feature_rows: { feature: string; avatar_id: string; id: string; row: string };
-}
+const queries = createQueries<Pick<FeatureTables, 'feature_rows'>>();
 
-const queries = createQueries<Tables>();
+// the owner of the rows that all players of a feature share. No avatar has an empty ID
+export const SHARED = '';
+
+interface StoredTime {
+  readonly due_at_ms?: number | null;
+}
 
 export function createAvatarRows<Row>(
   file: Pick<SQLiteFile, 'read' | 'run'>,
@@ -22,7 +26,7 @@ export function createAvatarRows<Row>(
 
   const parseRow = (stored: string) => schema.parse(JSON.parse(stored));
 
-  const writeRow = (tx: Tx, id: string, value: Row | null) => {
+  const writeRow = (tx: Tx, id: string, value: Row | null, time: StoredTime) => {
     if (value === null) {
       tx.all(
         queries
@@ -58,9 +62,9 @@ export function createAvatarRows<Row>(
     tx.all(
       queries
         .insertInto('feature_rows')
-        .values({ id, feature, avatar_id: avatarID, row })
+        .values({ id, feature, avatar_id: avatarID, row, ...time })
         .onConflict((conflict) =>
-          conflict.columns(['feature', 'avatar_id', 'id']).doUpdateSet({ row }),
+          conflict.columns(['feature', 'avatar_id', 'id']).doUpdateSet({ row, ...time }),
         ),
     );
   };
@@ -75,7 +79,7 @@ export function createAvatarRows<Row>(
       file
         .read((afterID === null ? rows : rows.where('id', '>', afterID)).orderBy('id').limit(500))
         .map((entry) => ({ id: entry.id, row: parseRow(entry.row) })),
-    update: (id, change) => {
+    update: (id, change, at) => {
       file.run((tx) => {
         if (!id || id.length > 200) {
           throw new RangeError('Invalid row ID');
@@ -84,13 +88,13 @@ export function createAvatarRows<Row>(
         const [stored] = tx.all(rows.where('id', '=', id));
         const current = stored ? parseRow(stored.row) : null;
 
-        writeRow(tx, id, change(current));
+        writeRow(tx, id, change(current), { due_at_ms: at?.dueAtMs ?? null });
       });
     },
     updateAll: (change) => {
       file.run<undefined>((tx) => {
         for (const entry of tx.all(rows.orderBy('id'))) {
-          writeRow(tx, entry.id, change(parseRow(entry.row), entry.id));
+          writeRow(tx, entry.id, change(parseRow(entry.row), entry.id), {});
         }
       });
     },

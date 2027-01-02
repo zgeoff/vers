@@ -257,7 +257,7 @@ export async function checkWorld(world: World, when: 'now' | 'at-rest') {
 
     if (
       !Bun.deepEquals(counts, row.counts) ||
-      batch?.moves.some((move) => move.to !== avatarID) === true
+      batch?.moves.some((move) => move.kind === 'hold' || move.to !== avatarID) === true
     ) {
       broken.push({ rule: 'fight-half-paid', detail: 'mint recipient or counts' });
     }

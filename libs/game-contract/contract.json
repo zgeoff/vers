@@ -1929,6 +1929,234 @@
         }
       }
     },
+    "/players/readNames": {
+      "post": {
+        "operationId": "players.readNames",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "itemIDs": {
+                    "maxItems": 500,
+                    "type": "array",
+                    "items": { "type": "string", "minLength": 1 }
+                  },
+                  "avatarIDs": {
+                    "maxItems": 500,
+                    "type": "array",
+                    "items": { "type": "string", "minLength": 1 }
+                  }
+                },
+                "required": ["itemIDs", "avatarIDs"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "item": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "pattern": "^[^\\uD800-\\uDFFF]+$"
+                              },
+                              "base": {
+                                "type": "string",
+                                "minLength": 1,
+                                "pattern": "^[^\\uD800-\\uDFFF]+$"
+                              },
+                              "baseLines": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "stat": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                    },
+                                    "amount": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": ["stat", "amount"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "class": {
+                                "type": "string",
+                                "minLength": 1,
+                                "pattern": "^[^\\uD800-\\uDFFF]+$"
+                              },
+                              "rarity": {
+                                "type": "string",
+                                "minLength": 1,
+                                "pattern": "^[^\\uD800-\\uDFFF]+$"
+                              },
+                              "slots": { "type": "integer", "minimum": 0, "maximum": 10 },
+                              "affixes": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "affix": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                    },
+                                    "group": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                    },
+                                    "roll": { "type": "integer", "minimum": 0, "maximum": 999 },
+                                    "line": {
+                                      "type": "object",
+                                      "properties": {
+                                        "stat": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                        },
+                                        "amount": {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "required": ["stat", "amount"],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "required": ["affix", "group", "roll", "line"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "madeFrom": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "base",
+                              "baseLines",
+                              "class",
+                              "rarity",
+                              "slots",
+                              "affixes",
+                              "madeFrom"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "ownerName": {
+                            "anyOf": [
+                              { "type": "string", "pattern": "^[A-Za-z]{3,16}$" },
+                              { "type": "null" }
+                            ]
+                          }
+                        },
+                        "required": ["item", "ownerName"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "avatars": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "avatarID": { "type": "string", "minLength": 1 },
+                          "name": { "type": "string", "pattern": "^[A-Za-z]{3,16}$" }
+                        },
+                        "required": ["avatarID", "name"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["items", "avatars"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/AppOutdated" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/Unauthorized" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/NotFound" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "503",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/ServiceUnavailable" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/players/createAvatar": {
       "post": {
         "operationId": "players.createAvatar",
