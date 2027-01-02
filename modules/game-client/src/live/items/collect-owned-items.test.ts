@@ -61,9 +61,36 @@ test.each([
     {
       id: 'sword',
       name: 'Weapon',
-      lines: [{ id: 'fight/damage', text: '+2 damage' }],
+      lines: [{ id: '0 fight/damage', text: '+2 damage' }],
       class: 'sword',
       state: 'ready',
     },
+  ]);
+});
+
+test('it tells two lines of one stat apart on an item that the device keeps', () => {
+  const items = collectOwnedItems({
+    rows: undefined,
+    gear: {
+      worn: { weapon: 'sword' },
+      skillID: null,
+      ready: [
+        {
+          itemID: 'sword',
+          class: 'sword',
+          lines: [
+            { stat: 'fight/damage', amount: 2000 },
+            { stat: 'fight/damage', amount: 1000 },
+          ],
+        },
+      ],
+    },
+    words: { titles: [], stats: [{ stat: 'fight/damage', title: 'damage', unit: 'points' }] },
+    slots: [{ slot: 'weapon', title: 'Weapon', takes: ['sword'] }],
+  });
+
+  expect(items[0]?.lines).toStrictEqual([
+    { id: '0 fight/damage', text: '+2 damage' },
+    { id: '1 fight/damage', text: '+1 damage' },
   ]);
 });

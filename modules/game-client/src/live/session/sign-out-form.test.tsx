@@ -48,7 +48,14 @@ function setupTest() {
     stub.send({ kind: 'changed' });
   };
 
-  return { device: stub.device, signOut, setFights, endFight };
+  // as the device does when the server has taken fights
+  const sendFights = (count: number) => {
+    fights -= count;
+
+    stub.send({ kind: 'changed' });
+  };
+
+  return { device: stub.device, signOut, setFights, endFight, sendFights };
 }
 
 test('it ends the session of the app after the device has left', async () => {
@@ -155,6 +162,48 @@ test('it counts the fights that end while the player reads the question', async 
   });
 
   expect(ctx.signOut.mock.calls).toStrictEqual([[{ accountID: 'ada', unsentFights: 2 }]]);
+});
+
+test('it takes the fights that the server has by now off the question', async () => {
+  const ctx = setupTest();
+
+  ctx.setFights(5);
+
+  const game = openGame({ device: ctx.device, path: '/settings' });
+
+  const button = await game.findByRole('button', { name: 'Log out' });
+
+  await userEvent.click(button);
+  await game.findByText(/holding 5 fights/u);
+
+  ctx.sendFights(3);
+
+  await expect(game.findByText(/holding 2 fights/u)).resolves.toBeInTheDocument();
+});
+
+test('it says that nothing is lost once the server has every fight', async () => {
+  const ctx = setupTest();
+
+  ctx.setFights(5);
+
+  const endSession = mock((_: string) => Promise.resolve(true));
+  const game = openGame({ device: ctx.device, path: '/settings', endSession });
+
+  const button = await game.findByRole('button', { name: 'Log out' });
+
+  await userEvent.click(button);
+  await game.findByText(/holding 5 fights/u);
+
+  ctx.sendFights(5);
+
+  await game.findByText(/you lose nothing/u);
+  await userEvent.click(game.getByRole('button', { name: 'Log out now' }));
+
+  await waitFor(() => {
+    expect(endSession).toHaveBeenCalledTimes(1);
+  });
+
+  expect(ctx.signOut.mock.calls).toStrictEqual([[{ accountID: 'ada', unsentFights: 0 }]]);
 });
 
 test('it keeps the player signed in when they cancel', async () => {

@@ -9,8 +9,8 @@ account this one makes for each feature that needs a login.
 - Email step: `/signup` takes an email address, and moves to `/verify-otp`, which asks for the code.
 - Welcome email: the accounts service sends a code, which the local stub captures.
 - Code step: six code boxes. A code typed into the first box fills all six.
-- Profile: `/onboarding` takes a username, a name, a password twice, the terms checkbox and
-  "Remember me", which starts ticked. "Create an Account" stores the user and signs in.
+- Profile: `/onboarding` takes a username, a name, a password twice and "Remember me", which starts
+  ticked. "Create an Account" stores the user and signs in.
 - After the profile: the sign-up ends at `/play`, or at the page that `redirect` names.
 - First avatar: `/play` opens on a form that takes a name and an economy mode, Trade or Self-Found.
   "Create Avatar" opens the map, with a `Switch avatar (<name>)` link in the game's navigation.
@@ -36,14 +36,13 @@ bun verify browser click --role button --name Verify
 bun verify browser snapshot --until-url /onboarding
 ```
 
-On `/onboarding`, fill the profile, tick the terms, and wait for the game to open:
+On `/onboarding`, fill the profile, and wait for the game to open:
 
 ```wringer
 bun verify browser type --role textbox --name Username --value wv_heron
 bun verify browser type --role textbox --name Name --value "Heron Wren"
 bun verify browser type --role textbox --name Password --value Verify-pass-123
 bun verify browser type --role textbox --name "Confirm Password" --value Verify-pass-123
-bun verify browser check --label "Agree to terms"
 bun verify browser click --role button --name "Create an Account"
 bun verify browser snapshot --until-text "Create Avatar"
 ```
@@ -70,8 +69,6 @@ bun verify action query-file --service game --query "select account_id, name, wa
   note that the account exists, so `read-email` times out. Pick another name.
 - The form refuses a Signup click within 1.5 s of `browser goto`, as in the conventions. Click it
   again.
-- The terms `browser check` takes about 15 s and then succeeds, because a styled box covers the
-  input, and the check waits out its timeout before it clicks the input itself.
 - `read-email` reads the last email to the address. After a second Signup click, it waits for the
   new email, and the older code no longer works.
 - With a digit or a space in the avatar name, you stay on the form, and it marks the Name field

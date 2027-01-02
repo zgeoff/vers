@@ -16,7 +16,6 @@ test('it redirects to signup with the lapse reason when there is no pending onbo
   const promise = withRequestContext({}, () =>
     runOnboarding(
       buildFormData({
-        agreeToTerms: 'on',
         confirmPassword: 'password123',
         name: 'John Smith',
         password: 'password123',
@@ -32,7 +31,6 @@ test('it redirects to signup with the lapse reason when there is no pending onbo
 
 test('it rejects a submission with a filled-in honeypot field', async () => {
   const formData = buildFormData({
-    agreeToTerms: 'on',
     confirmPassword: 'password123',
     name: 'John Smith',
     password: 'password123',
@@ -65,7 +63,6 @@ test('it reports field errors for a mismatched password confirmation', async () 
     () =>
       runOnboarding(
         buildFormData({
-          agreeToTerms: 'on',
           confirmPassword: 'not-the-same-password',
           name: 'John Smith',
           password: 'password123',
@@ -93,7 +90,6 @@ test('it reports a field error for a username already in use', async () => {
     () =>
       runOnboarding(
         buildFormData({
-          agreeToTerms: 'on',
           confirmPassword: 'password123',
           name: 'John Smith',
           password: 'password123',
@@ -132,7 +128,6 @@ test('it reports a generic form-level error when account creation fails', async 
     () =>
       runOnboarding(
         buildFormData({
-          agreeToTerms: 'on',
           confirmPassword: 'password123',
           name: 'John Smith',
           password: 'password123',
@@ -156,7 +151,6 @@ test('it creates the account, signs the caller in, and clears the onboarding ses
     async () => {
       const promise = runOnboarding(
         buildFormData({
-          agreeToTerms: 'on',
           confirmPassword: 'password123',
           name: 'John Smith',
           password: 'password123',
@@ -190,7 +184,6 @@ test('it ends at the game when the sign-up began there', async () => {
     () =>
       runOnboarding(
         buildFormData({
-          agreeToTerms: 'on',
           confirmPassword: 'password123',
           name: 'John Smith',
           password: 'password123',
@@ -215,7 +208,6 @@ test('it signs in an already-created account when the retry carries its password
     async () => {
       const promise = runOnboarding(
         buildFormData({
-          agreeToTerms: 'on',
           confirmPassword: 'password123',
           name: 'John Smith',
           password: 'password123',
@@ -266,7 +258,6 @@ test('it refuses the old password when a reset lands before the session is creat
     () =>
       runOnboarding(
         buildFormData({
-          agreeToTerms: 'on',
           confirmPassword: 'password123',
           name: 'John Smith',
           password: 'password123',
@@ -303,7 +294,6 @@ test('it tells the player the account exists when the retry carries a different 
     () =>
       runOnboarding(
         buildFormData({
-          agreeToTerms: 'on',
           confirmPassword: 'password123',
           name: 'John Smith',
           password: 'password123',
