@@ -150,7 +150,7 @@ export async function runWalls(
 
       if (!request.hasJourneys) {
         console.log(
-          'Played no browser, window or workshop page journey. Add --journeys to play them.',
+          "Ran no browser, window or workshop page journey, and not the simulator's guards. Add --journeys to run them.",
         );
       }
     }
