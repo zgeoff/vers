@@ -16,6 +16,7 @@ import { formatState } from '../live/items/format-state';
 import type { OwnedItem } from '../live/items/types';
 import { useGoods } from '../live/items/use-goods';
 import { MARKET_KEY } from './constants';
+import { hasNewEnd } from './has-new-end';
 import { PriceDialog } from './price-dialog';
 import { readMarket } from './read-market';
 import type { Market, OwnListing, Trade, TradingClient } from './types';
@@ -55,7 +56,7 @@ export function MarketLists(props: Readonly<MarketListsProps>) {
       const after = await readMarket(props.trading);
 
       // another player paid, or an item came back, so the goods on the page are out of date
-      if (before && after && countEnded(after) > countEnded(before)) {
+      if (hasNewEnd(before, after)) {
         screen.askForNews();
       }
 
@@ -208,10 +209,6 @@ export function MarketLists(props: Readonly<MarketListsProps>) {
       )}
     </>
   );
-}
-
-function countEnded(market: Market): number {
-  return market.listings.filter((listing) => listing.state !== 'open').length;
 }
 
 // where a listing of the player's own stands, in words
