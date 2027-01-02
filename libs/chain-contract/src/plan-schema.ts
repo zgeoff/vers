@@ -11,8 +11,6 @@ const repeatsSchema = z.strictObject({
 export const planSchema = z.strictObject({
   number: z.int().nonnegative(),
   afterDefeat: z.enum(['retry', 'stop']),
-
-  // whether the next stage of a run opens by itself, or waits for the player
   atBreak: z.enum(['go-on', 'wait']),
   repeats: repeatsSchema.nullable(),
 });

@@ -27,7 +27,6 @@ interface RunBreakProps {
   readonly stagesWon: number;
 }
 
-// a run that waits for the player between two of its stages
 export function RunBreak(props: Readonly<RunBreakProps>) {
   const device = useGameParts().device;
   const activities = useContent().data?.activities ?? [];

@@ -25,7 +25,6 @@ export type Built =
   | { readonly kind: 'built'; readonly write: LinksWrite }
   | { readonly kind: 'refused'; readonly reason: DeviceRefusal };
 
-// what an entry makes of the avatar by one version of the rules, before anything is saved
 export async function applyDraft(
   turn: DraftTurn,
   avatar: SavedAvatar,

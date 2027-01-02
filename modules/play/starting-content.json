@@ -16,7 +16,7 @@
         },
         {
           "kind": "waves",
-          "waveCountMin": 3,
+          "waveCountMin": 4,
           "waveCountMax": 4,
           "waveSizeMin": 2,
           "waveSizeMax": 2

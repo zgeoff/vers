@@ -303,10 +303,10 @@ back by the same hour, so play goes on at once.
   selection, writer, sign-in and history again at the save. If the save returns `moved`, retry only
   with the original writer, sign-in and history.
 - A start sets the plan to repeat its run. Leaving a stage sets it to repeat nothing. The plan and
-  the link are one write. Between two fights no stage is open, so a leave writes the plan alone.
-  When the leave names a stage on another node, return `another-fight-is-open`. An avatar's first
-  plan stops after a defeat, and each later one keeps the player's choice. A defeat that stops the
-  plan sets it to repeat nothing, and so does new content without the activity that it repeats.
+  the link are one write. Between two runs no stage is open, so a leave writes the plan alone. When
+  the leave names a stage on another node, return `another-fight-is-open`. An avatar's first plan
+  stops after a defeat, and each later one keeps the player's choice. A defeat that stops the plan
+  sets it to repeat nothing, and so does new content without the activity that it repeats.
 - At a break of a run, the plan's `atBreak` decides. `go-on`, which an avatar's first plan has,
   opens the next stage by itself. `wait` opens nothing until the player taps, and the time until
   then is never played. Leaving at a break ends the run. So does a start over a run that goes on by

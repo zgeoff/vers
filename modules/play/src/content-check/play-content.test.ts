@@ -25,6 +25,19 @@ test('it passes the starting content', () => {
   expect(ctx.play(ctx.content)).toStrictEqual({ document: ctx.content, failures: [] });
 });
 
+test('it has more wolves in each stage of the starting run than any before it can roll', () => {
+  const ctx = setupTest();
+  const [run] = ctx.content.activities;
+
+  const sizes = run.stages.flatMap((stage) =>
+    stage.kind === 'waves'
+      ? [stage.waveCountMin * stage.waveSizeMin, stage.waveCountMax * stage.waveSizeMax]
+      : [],
+  );
+
+  expect(sizes).toStrictEqual([2, 6, 8, 8, 9, 12]);
+});
+
 test('it names the field that no fight can use', () => {
   const ctx = setupTest();
   const play = ctx.play({ ...ctx.content, drops: 'none' });

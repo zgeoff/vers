@@ -396,5 +396,5 @@ made no effect calls. The second processed 187,500 queue entries.
 
 ## Out of scope
 
-- What an avatar's effects and life carry from one stage of a run to the next. Longer runs add it to
-  `StageCondition`.
+- Carrying an avatar's effects and life from one stage of a run to the next. Each stage starts with
+  full life and no effects.

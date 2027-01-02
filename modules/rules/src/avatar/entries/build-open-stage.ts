@@ -82,9 +82,10 @@ export function buildOpenStage(): Entries['open-stage'] {
     },
     apply(context, core, entry) {
       const stage = pickStage(core, entry.run);
+      const isStart = entry.run.kind === 'start';
 
-      // a next stage while no run waits for one
-      if (!stage) {
+      // a next stage needs a break, and a start can't pass one
+      if (!stage || (isStart && core.runBreak)) {
         return { kind: 'refused', reason: 'run-at-break' };
       }
 
@@ -114,12 +115,6 @@ export function buildOpenStage(): Entries['open-stage'] {
 
       if (!isNodeSelectable(context.mapSeed, new Set(cleared), nodeID)) {
         return { kind: 'refused', reason: 'not-reachable' };
-      }
-
-      const isStart = entry.run.kind === 'start';
-
-      if (isStart && core.runBreak) {
-        return { kind: 'refused', reason: 'run-at-break' };
       }
 
       const build = parseBuildRecord(context.records.read(buildKey));

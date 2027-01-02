@@ -1097,6 +1097,70 @@ test.each([
   },
 );
 
+test('it ends a run on rules that the game still takes, when the fight before it closes on older ones', async () => {
+  const ctx = setupTest();
+  const content = withStages(buildContent(), [1, 2, 3]);
+
+  await ctx.writePlay();
+  await ctx.store.writeContent('one', content);
+  await ctx.store.writeContent('two', content);
+
+  const seeded = await ctx.store.readAvatar('a');
+
+  const news = seeded?.sent.news;
+  const version = news?.versions[0];
+
+  invariant(news && version);
+
+  const device = createOneGameDevice({
+    ...ctx.ports,
+    game: {
+      ...ctx.ports.game,
+      deliver: () =>
+        Promise.resolve({
+          kind: 'answered',
+          value: {
+            lastStoredID: null,
+            planNumber: 0,
+            news: { ...news, versions: [{ ...version, number: 8, contentVersion: 'two' }] },
+            outcome: { kind: 'landed' },
+          },
+        }),
+    },
+  });
+
+  const done = device.run(ctx.controller.signal);
+
+  onTestFinished(async () => {
+    ctx.controller.abort();
+
+    await done;
+  });
+
+  await ctx.ready;
+
+  await device.startStage(ctx.tap);
+  await device.sendAll();
+
+  ctx.elapse(8000);
+
+  const answer = await device.startStage({ ...ctx.tap, leavesStageID: '0_0:0:0' });
+  const links = await ctx.store.readUnsent('a');
+
+  const entries = links.flatMap((link) =>
+    link.kind === 'entry' ? [[link.entry.kind, link.entry.version]] : [],
+  );
+
+  expect(answer).toStrictEqual({ kind: 'written' });
+
+  expect(entries).toStrictEqual([
+    ['open-stage', 7],
+    ['close-stage', 7],
+    ['end-run', 8],
+    ['open-stage', 8],
+  ]);
+});
+
 test('it ends its run when the newest content no longer has the next stage', async () => {
   const ctx = setupTest();
 

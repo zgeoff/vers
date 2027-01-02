@@ -45,30 +45,30 @@ test.each([
       playedMs: 7501,
       runBreak: { activityID: 'map-fight', nodeID: '0_0', nextStage: 1 },
     },
-    starts: 1,
     isCleared: false,
-    kills: 2,
+    drops: [{ enemy: 'wolf', count: 2 }],
+    figures: [{ name: 'fight/kills', subject: 'wolf', amount: 2 }],
   },
   {
     name: 'run-won',
     core: { xp: 195, playedMs: 30_003, runBreak: null },
-    starts: 1,
     isCleared: true,
-    kills: 6,
+    drops: [{ enemy: 'wolf', count: 6 }],
+    figures: [{ name: 'fight/kills', subject: 'wolf', amount: 6 }],
   },
   {
     name: 'second-stage-lost',
     core: { xp: 40, playedMs: 13_502, runBreak: null },
-    starts: 1,
     isCleared: false,
-    kills: 0,
+    drops: [],
+    figures: [],
   },
   {
     name: 'second-stage-left',
     core: { xp: 55, playedMs: 14_001, runBreak: null },
-    starts: 1,
     isCleared: false,
-    kills: 1,
+    drops: [{ enemy: 'wolf', count: 1 }],
+    figures: [{ name: 'fight/kills', subject: 'wolf', amount: 1 }],
   },
 ])('it keeps what $name earned, and where its run is', (row) => {
   const input = buildChains().find((chain) => chain.name === row.name);
@@ -82,14 +82,10 @@ test.each([
     puts: [
       {
         key: { kind: 'node', id: '0_0' },
-        value: { shape: 7, starts: row.starts, isCleared: row.isCleared },
+        value: { shape: 7, starts: 1, isCleared: row.isCleared },
       },
     ],
-    pay: {
-      marks: [],
-      drops: row.kills === 0 ? [] : [{ enemy: 'wolf', count: row.kills }],
-      figures: row.kills === 0 ? [] : [{ name: 'fight/kills', subject: 'wolf', amount: row.kills }],
-    },
+    pay: { marks: [], drops: row.drops, figures: row.figures },
   });
 });
 

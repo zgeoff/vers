@@ -260,7 +260,8 @@ export async function playStage(
   const startsOver = start?.run.kind === 'start' && saved.plan?.atBreak !== 'wait';
 
   if (isEnding || (pickRunBreak(current.play.core) && (leave || startsOver))) {
-    const versions = open ? [open.version] : collectVersions(avatar, nowMs);
+    // the fight is closed, so the game takes its version only while that is still good
+    const versions = [...collectVersions(avatar, nowMs), ...(open ? [open.version] : [])];
 
     const ended = await applyEndRun(turn, current, versions);
 
