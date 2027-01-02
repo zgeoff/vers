@@ -90,7 +90,8 @@ test('it opens and plays with no connection, and sends the play later', async ()
 });
 
 test('it opens a newer version once the player asks, and the fight goes on', async () => {
-  const ctx = await setupTest();
+  // the newer version opens the map with no connection, so its copy must hold the map's files
+  const ctx = await setupTest({ drawsMap: true });
   const before = await ctx.readBuild(ctx.page);
 
   await ctx.startFight();
