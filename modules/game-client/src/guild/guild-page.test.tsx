@@ -257,6 +257,7 @@ test('it says that an invitation waits, until the avatar has joined', async () =
           invitations: [],
         },
       },
+      { kind: 'unknown' },
     ],
     invite: [{ kind: 'answered', answer: { kind: 'done' } }],
   });
@@ -264,13 +265,13 @@ test('it says that an invitation waits, until the avatar has joined', async () =
   const field = await ctx.page.findByRole('textbox', { name: 'Avatar name' });
 
   await userEvent.type(field, 'Fern{Enter}');
-
-  const said = await ctx.page.findByText(/^You invited Fern/u);
-
+  await ctx.page.findByText(/^You invited Fern/u);
   await ctx.readAgain();
   await ctx.page.findByRole('button', { name: 'Make Fern the leader' });
+  await ctx.readAgain();
+  await ctx.page.findByText(/^The guilds could not be reached/u);
 
-  expect(said).not.toBeInTheDocument();
+  expect(ctx.page.queryByText(/^You invited Fern/u)).not.toBeInTheDocument();
 });
 
 test('it lets the leader hand over the lead', async () => {

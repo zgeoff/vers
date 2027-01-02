@@ -98,7 +98,10 @@ function subscribeToResize(onChange: () => void): () => void {
 }
 
 function readRailSlots(): number {
-  return countRailSlots({ height: window.innerHeight, width: window.innerWidth });
+  // every size in the menu follows the font size that the player set in the browser
+  const scale = Number(getComputedStyle(document.documentElement).fontSize.replace('px', '')) / 16;
+
+  return countRailSlots({ height: window.innerHeight / scale, width: window.innerWidth / scale });
 }
 
 interface RailButtonProps {

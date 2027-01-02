@@ -60,7 +60,7 @@ test('it gives a screen the whole width of a phone, above the menu', async () =>
   await ctx.page.getByRole('button', { name: 'Create Avatar' }).click();
   await ctx.page.getByRole('link', { name: 'Clear the waves' }).waitFor();
   await ctx.page.setViewportSize({ width: 390, height: 844 });
-  await ctx.page.getByRole('button', { name: 'More' }).waitFor();
+  await ctx.page.getByRole('link', { name: 'Stash' }).waitFor({ state: 'hidden' });
 
   await openScreen(ctx.page, 'Stash');
 
@@ -77,16 +77,23 @@ test('it gives a screen the whole width of a phone, above the menu', async () =>
 });
 
 test.each([
-  { width: 1440, height: 900 },
-  { width: 1280, height: 720 },
-  { width: 390, height: 844 },
-])('it keeps each menu button whole in a window of $width by $height', async (size) => {
+  { width: 1440, height: 900, fontPx: 16 },
+  { width: 1280, height: 720, fontPx: 16 },
+  { width: 390, height: 844, fontPx: 16 },
+  { width: 390, height: 844, fontPx: 20 },
+])('it keeps each menu button whole at $width by $height and $fontPx px letters', async (size) => {
   const ctx = await setupTest();
 
   await ctx.page.getByRole('textbox', { name: 'Name' }).fill('Sage');
   await ctx.page.getByRole('button', { name: 'Create Avatar' }).click();
   await ctx.page.getByRole('link', { name: 'Clear the waves' }).waitFor();
-  await ctx.page.setViewportSize(size);
+
+  // a player can choose larger letters in the browser
+  await ctx.page.evaluate((fontPx) => {
+    document.documentElement.style.fontSize = `${fontPx}px`;
+  }, size.fontPx);
+
+  await ctx.page.setViewportSize({ width: size.width, height: size.height });
 
   // the settings stay on screen, and a screen that folds is still one press further
   await ctx.page.getByRole('link', { name: 'Settings' }).click();
@@ -120,7 +127,7 @@ test('it closes the rest of the menu alone when the player presses Escape', asyn
   await ctx.page.getByRole('button', { name: 'Create Avatar' }).click();
   await ctx.page.getByRole('link', { name: 'Clear the waves' }).waitFor();
   await ctx.page.setViewportSize({ width: 390, height: 844 });
-  await ctx.page.getByRole('button', { name: 'More' }).waitFor();
+  await ctx.page.getByRole('link', { name: 'Stash' }).waitFor({ state: 'hidden' });
 
   await openScreen(ctx.page, 'Stash');
 
@@ -162,8 +169,8 @@ test('it draws each life bar at the number above it, in every frame', async () =
 
               shown.add(label.textContent);
 
-              // the number is rounded up, and the bar is not
-              if (Math.abs(width - due) > 3) {
+              // the browser rounds a width to a part of a pixel
+              if (Math.abs(width - due) > 0.5) {
                 wrong.push(`${label.textContent} at ${Math.round(width)}%`);
               }
             }

@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Text } from '@vers/design-system';
 import { contract } from '@vers/guild-contract';
 import { css } from '@vers/styled-system/css';
+import { useEffect } from 'react';
 import { match } from 'ts-pattern';
 import { useSavedAvatar } from '../device/reads/use-saved-avatar';
 import { useFeature, useScreen } from '../feature-host/use-feature';
@@ -53,8 +54,18 @@ export function GuildPage() {
     },
   });
 
-  const answered = press.data && !isOutdated(press.data, view) ? press.data : undefined;
-  const message = answered && formatAnswer(answered.asked, answered.kind);
+  const forget = press.reset;
+  const isOld = press.data !== undefined && isOutdated(press.data, view);
+
+  const message =
+    press.data && !isOld ? formatAnswer(press.data.asked, press.data.kind) : undefined;
+
+  // a later read can fail, and would show the line again
+  useEffect(() => {
+    if (isOld) {
+      forget();
+    }
+  }, [forget, isOld]);
 
   return (
     <>
