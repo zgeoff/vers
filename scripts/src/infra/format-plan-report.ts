@@ -7,7 +7,9 @@ export function formatPlanReport(steps: ReadonlyArray<PulumiPlanStep>): string {
 }
 
 function formatSteps(steps: ReadonlyArray<PulumiPlanStep>): string {
-  const changes = steps.filter((step) => step.op !== 'same');
+  // a preview with a refresh lists a `refresh` step for every resource, and plans what it found
+  // changed as a step of its own
+  const changes = steps.filter((step) => step.op !== 'same' && step.op !== 'refresh');
 
   if (changes.length === 0) {
     return 'The plan changes no resource.';
