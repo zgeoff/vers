@@ -328,7 +328,7 @@ export type SavedPlay = ShownAvatar['play'];
 
 export type SavedIdentity = ShownAvatar['identity'];
 
-export interface SavedSent extends Omit<ShownAvatar['sent'], 'settledID'> {
+export interface SavedSent extends Omit<ShownAvatar['sent'], 'marks' | 'settledID'> {
   readonly news: News | null;
 }
 

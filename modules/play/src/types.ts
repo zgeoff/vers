@@ -12,7 +12,7 @@ import type {
   LedgerPorts,
 } from '@vers/ledger';
 import type { AccountID, AvatarID, Count, ItemID, Mark } from '@vers/ledger-contract';
-import type { Figure, Report, Worn } from '@vers/report';
+import type { Figure, PlayReport, Worn } from '@vers/report';
 import type {
   ContentDocument,
   Drop,
@@ -284,10 +284,6 @@ export interface ReportPage {
   readonly kind: 'reports';
   readonly reports: ReadonlyArray<PlayReport>;
   readonly last: number;
-}
-
-export interface PlayReport extends Report {
-  readonly stream: 'play';
 }
 
 export type AccountAnswer =

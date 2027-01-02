@@ -225,6 +225,7 @@ test('it reads the avatar, its level, its build and its map from the save alone'
     sent: {
       lastStoredID: null,
       settledID: 'paid',
+      marks: ['wolf-hunt'],
       newsAtMs: 1_000_000,
       endedBy: null,
       planNumber: 0,

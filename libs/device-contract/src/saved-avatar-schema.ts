@@ -60,6 +60,9 @@ const playSchema = z.strictObject({
 const sentSchema = z.strictObject({
   lastStoredID: id.nullable(),
   settledID: id.nullable(),
+
+  // what the next start names of the things that a drop can need
+  marks: toListSchema(z.array(id)),
   planNumber: z.int().nonnegative(),
   newsAtMs: z.int(),
   endedBy: id.nullable(),

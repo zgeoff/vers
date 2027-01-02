@@ -64,6 +64,7 @@ export function listFeature<const ID extends string, Row, Contract extends Featu
         reportSubscriptions.set(instance, (reader) =>
           reader.register({
             id: feature.id,
+            figures: feature.figures,
             rowSchema: feature.rowSchema,
             onReport,
           }),

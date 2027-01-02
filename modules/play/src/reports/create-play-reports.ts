@@ -1,9 +1,9 @@
 import { MAX_WORN } from '@vers/report';
-import type { Report } from '@vers/report';
+import type { PlayReport } from '@vers/report';
 import { createQueries } from '@vers/sqlite';
 import type { SQLiteFile, Tx } from '@vers/sqlite';
 import type { ReportsTables } from '../tables/reports.generated';
-import type { PlayReport, ReportPage } from '../types';
+import type { ReportPage } from '../types';
 import { buildPlayReport } from './build-play-report';
 
 interface Tables extends ReportsTables {
@@ -131,7 +131,7 @@ function isWorn(value: unknown) {
   );
 }
 
-function isFigure(value: unknown): value is Report['figures'][number] {
+function isFigure(value: unknown): value is PlayReport['figures'][number] {
   return (
     typeof value === 'object' &&
     value !== null &&

@@ -35,6 +35,7 @@ export function buildMockAvatar(overrides: AvatarOverrides = {}): ShownAvatar {
     sent: {
       lastStoredID: null,
       settledID: null,
+      marks: [],
       planNumber: 0,
       newsAtMs: 0,
       endedBy: null,

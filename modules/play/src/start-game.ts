@@ -38,6 +38,7 @@ import type {
   SessionCheck,
 } from './types';
 import { checkVersion } from './versions/check-version';
+import { collectMarks } from './versions/collect-marks';
 import { createContentStore } from './versions/create-content-store';
 import { createVersionAdmission } from './versions/create-version-admission';
 import { createVersionStore } from './versions/create-version-store';
@@ -192,7 +193,21 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
   const readNews = (tx: Tx, avatar: NewsAvatar) => {
     const versions = store.readVersions(avatar, readTipVersion(tx, avatar), parts.clock.now());
 
-    return { versions, marks: [], askAgainMs: versions.length === 0 ? 1000 : null };
+    const contents = versions.map((version) => {
+      const content = store.readContent(version.contentVersion);
+
+      invariant(content, 'Missing content');
+
+      return content;
+    });
+
+    const account = ledger.transaction(tx).readAccount(avatar.id);
+
+    return {
+      versions,
+      marks: collectMarks(contents, account.counts),
+      askAgainMs: versions.length === 0 ? 1000 : null,
+    };
   };
 
   const runAccount = <Answer>(player: Player, work: (tx: Tx) => NotAPromise<Answer>) => {
