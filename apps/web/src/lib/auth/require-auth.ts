@@ -3,13 +3,9 @@ import { getLoginPathForRequest } from './get-login-path-for-request';
 import { readAuthSession } from './read-auth-session';
 import { runLogout } from './run-logout';
 
-interface AuthResult {
-  readonly accessToken: string;
-  readonly refreshToken: string;
-  readonly sessionID: string;
-}
-
-export async function requireAuth(): Promise<AuthResult> {
+// Answers nothing, because a page's loader sends the answer to the browser, and a script there must
+// never read the session's tokens.
+export async function requireAuth(): Promise<void> {
   const session = await readAuthSession();
 
   if (
@@ -20,13 +16,5 @@ export async function requireAuth(): Promise<AuthResult> {
     await runLogout({
       redirectTo: getLoginPathForRequest(getRequestUrl(), getRequestHeader('referer')),
     });
-
-    throw new Error('unreachable: logout always throws a redirect');
   }
-
-  return {
-    accessToken: session.accessToken,
-    refreshToken: session.refreshToken,
-    sessionID: session.sessionID,
-  };
 }

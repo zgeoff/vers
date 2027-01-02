@@ -118,8 +118,10 @@ test('it tells a rejected call how many seconds remain until its window resets',
 
   const response = await rateLimit(request, () => Promise.resolve(new Response('ok')));
 
-  expect(response.status).toBe(429);
-  expect(response.headers.get('retry-after')).toBe('40');
+  expect({
+    retryAfter: response.headers.get('retry-after'),
+    status: response.status,
+  }).toStrictEqual({ retryAfter: '40', status: 429 });
 });
 
 test('it admits a call again once its window has reset', async () => {
