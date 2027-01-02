@@ -4,9 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { oc } from '@orpc/contract';
 import { unbuilt } from '@vers/caller';
-import type { PlayReport } from '@vers/play/contract';
 import { sumFigures } from '@vers/report';
-import type { Report } from '@vers/report';
+import type { PlayReport, Report } from '@vers/report';
 import { z } from 'zod';
 import { createAvatarRows } from './create-avatar-rows';
 import { createReportReader } from './create-report-reader';
@@ -170,7 +169,7 @@ test('it keeps no report that nobody reads, also after the avatars were wiped', 
   expect(ctx.engine.all('SELECT position FROM feature_reports', [])).toStrictEqual([]);
 });
 
-test('it sends a report of its own once, with the time and gear of the fight behind it', () => {
+test('it sends reports to every other feature, with the time and gear of the fight behind each', () => {
   const ctx = setupTest();
   const received: Array<Report> = [];
 
@@ -179,10 +178,8 @@ test('it sends a report of its own once, with the time and gear of the fight beh
     id: 'fight',
     figures: ['fight/kills'],
     rowSchema: z.number(),
-    onReport(report, avatar) {
-      if (report.number === 2) {
-        avatar.sendReport([{ name: 'fight/kills', subject: 'finished', amount: 1 }]);
-      }
+    onReport(_report, avatar) {
+      avatar.sendReport([{ name: 'fight/kills', subject: 'finished', amount: 1 }]);
     },
   });
 
@@ -195,27 +192,43 @@ test('it sends a report of its own once, with the time and gear of the fight beh
     },
   });
 
-  const reports = [ctx.report(1), { ...ctx.report(2), playedAtMs: 20, worn: [] }, ctx.report(3)];
+  const sword = [{ itemID: 'sword', class: 'sword' }] as const;
+  const reports = [ctx.report(1), { ...ctx.report(2), playedAtMs: 20, worn: sword }];
+  const figures = [{ name: 'fight/kills', subject: 'finished', amount: 1 }];
 
-  ctx.reader.copy(0, { kind: 'reports', reports, last: 3 }, 10);
+  ctx.reader.copy(0, { kind: 'reports', reports, last: 2 }, 10);
 
   sending();
   sending();
   reading();
 
-  ctx.reader.prune();
-
   expect(received).toStrictEqual([
     ...reports,
-    {
-      stream: 'fight',
-      avatarID: 'ada',
-      number: 1,
-      playedAtMs: 20,
-      worn: [],
-      figures: [{ name: 'fight/kills', subject: 'finished', amount: 1 }],
-    },
+    { ...ctx.report(1), stream: 'fight', figures },
+    { ...ctx.report(2), stream: 'fight', playedAtMs: 20, worn: sword, figures },
   ]);
+});
+
+test('it removes a sent report once every feature has passed it', () => {
+  const ctx = setupTest();
+
+  const sending = ctx.reader.register({
+    id: 'fight',
+    figures: ['fight/kills'],
+    rowSchema: z.number(),
+    onReport(_report, avatar) {
+      avatar.sendReport([{ name: 'fight/kills', subject: 'finished', amount: 1 }]);
+    },
+  });
+
+  ctx.reader.copy(0, { kind: 'reports', reports: [ctx.report(1)], last: 1 }, 10);
+
+  sending();
+  sending();
+
+  ctx.reader.prune();
+
+  expect(ctx.engine.all('SELECT position FROM feature_reports', [])).toStrictEqual([]);
 });
 
 test('it keeps no report of its own from a pass that failed', () => {

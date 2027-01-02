@@ -192,7 +192,15 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
 
   const readNews = (tx: Tx, avatar: NewsAvatar) => {
     const versions = store.readVersions(avatar, readTipVersion(tx, avatar), parts.clock.now());
-    const contents = versions.flatMap((version) => store.readContent(version.contentVersion) ?? []);
+
+    const contents = versions.map((version) => {
+      const content = store.readContent(version.contentVersion);
+
+      invariant(content, 'Missing content');
+
+      return content;
+    });
+
     const account = ledger.transaction(tx).readAccount(avatar.id);
 
     return {

@@ -255,7 +255,7 @@ interface Report {
   readonly stream: string; // 'play', or the feature's folder
   readonly avatarID: AvatarID;
   readonly number: number; // 1, 2, 3… for each stream and avatar
-  readonly playedAtMs: number; // never before the last report's, or after the play arrived
+  readonly playedAtMs: number; // when the fight was played. In 'play', never before the last one
   readonly figures: ReadonlyArray<Figure>;
   readonly worn: ReadonlyArray<Worn>; // gear at stage start, as in the reports design
 }

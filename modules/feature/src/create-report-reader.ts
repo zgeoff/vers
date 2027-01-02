@@ -3,7 +3,7 @@ import { metrics } from '@opentelemetry/api';
 import type { BatchObservableCallback } from '@opentelemetry/api';
 import type { CallsToGame, ReportPage } from '@vers/play/contract';
 import { MAX_WORN } from '@vers/report';
-import type { FigureName, Report } from '@vers/report';
+import type { Report } from '@vers/report';
 import { ReplacedError, StorageError, createQueries } from '@vers/sqlite';
 import type { SQLiteFile, Tx } from '@vers/sqlite';
 import { z } from 'zod';
@@ -49,10 +49,8 @@ const wornSchema = z.strictObject({
   class: z.string().min(1),
 });
 
-// A stored report may hold a figure of a feature that has since gone, so any name passes here.
-const storedFigureSchema = figureSchema.extend({
-  name: z.custom<FigureName>((name) => typeof name === 'string'),
-});
+// a stored report may hold a figure of a feature that has since gone
+const storedFigureSchema = figureSchema.extend({ name: z.string().min(1) });
 
 const storedReportSchema = z.strictObject({
   stream: z.string().min(1),

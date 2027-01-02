@@ -44,19 +44,18 @@ interface Report {
   readonly avatarID: AvatarID;
   readonly number: number; // 1, 2, 3… for each stream and avatar, with no gap
   readonly playedAtMs: number;
-  readonly figures: ReadonlyArray<StoredFigure>; // 1 to 200, including settled XP on play reports
+  readonly figures: ReadonlyArray<NamedFigure<string>>; // 1 to 200. The feature of one can be gone
   readonly worn: ReadonlyArray<Worn>; // what the stage was opened with
 }
 
-interface Figure extends StoredFigure {
-  readonly name: Exclude<FigureName, 'play/xp'>;
-}
-
-interface StoredFigure {
-  readonly name: FigureName; // 'fight/kills'. A generated list, so a misspelt one won't compile
+interface NamedFigure<Name extends string> {
+  readonly name: Name; // from the generated `FigureName`, so a misspelt one won't compile
   readonly subject: string; // what was counted, such as the kind of enemy. '' when there is one thing
   readonly amount: number; // a whole number from 0 up
 }
+
+// what a fight counts. A play report ends with the XP that it settled, as 'play/xp'
+type Figure = NamedFigure<Extract<FigureName, `fight/${string}`>>;
 
 interface Worn {
   readonly itemID: ItemID;
@@ -64,7 +63,9 @@ interface Worn {
 }
 
 // libs/report. A figure that a feature may send, under its own name alone
-type OwnFigure<ID extends string> = Figure & { readonly name: `${ID}/${string}` };
+type OwnFigure<ID extends string> = NamedFigure<Exclude<FigureName, 'play/xp'>> & {
+  readonly name: `${ID}/${string}`;
+};
 ```
 
 A figure records one number. A quest adds kills across reports.
