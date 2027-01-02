@@ -38,44 +38,37 @@ test('it marks a beaten enemy without covering its name', async () => {
   const ctx = await setupTest();
 
   const page = ctx.page;
-  const beaten = page.getByText('DEFEATED', { exact: true });
 
   await page.getByRole('textbox', { name: 'Name' }).fill('Sage');
   await page.getByRole('button', { name: 'Create Avatar' }).click();
   await page.getByRole('link', { name: 'Clear the waves' }).click();
-  await beaten.first().waitFor();
 
-  // one read of the page, because the next wave takes the card away
-  const boxes = await beaten.or(page.getByText('Wolf', { exact: true })).evaluateAll((elements) =>
-    elements.map((element) => {
-      const box = element.getBoundingClientRect();
+  // it waits and reads in one step, because the next wave takes the card away
+  const card = await page.waitForFunction(() => {
+    const boxes = [...document.querySelectorAll('div, span')].map((element) => ({
+      text: element.textContent,
+      box: element.getBoundingClientRect(),
+    }));
 
-      return {
-        text: element.textContent,
-        left: box.left,
-        right: box.right,
-        top: box.top,
-        bottom: box.bottom,
-      };
-    }),
-  );
+    const marks = boxes.filter((entry) => entry.text === 'DEFEATED').map((entry) => entry.box);
+    const names = boxes.filter((entry) => entry.text === 'Wolf').map((entry) => entry.box);
 
-  const marks = boxes.filter((box) => box.text === 'DEFEATED');
-  const names = boxes.filter((box) => box.text === 'Wolf');
+    const covered = names.filter((name) =>
+      marks.some(
+        (mark) =>
+          mark.left < name.right &&
+          name.left < mark.right &&
+          mark.top < name.bottom &&
+          name.top < mark.bottom,
+      ),
+    );
 
-  const covered = names.filter((name) =>
-    marks.some(
-      (mark) =>
-        mark.left < name.right &&
-        name.left < mark.right &&
-        mark.top < name.bottom &&
-        name.top < mark.bottom,
-    ),
-  );
+    return marks.length > 0 && { hasName: names.length > 0, covered: covered.length };
+  });
 
-  expect(marks).not.toBeEmpty();
-  expect(names).not.toBeEmpty();
-  expect(covered).toBeEmpty();
+  const seen = await card.jsonValue();
+
+  expect(seen).toStrictEqual({ hasName: true, covered: 0 });
 });
 
 test('it plays both kinds of fight on one node, and shows what each is and how it ended', async () => {
