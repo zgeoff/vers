@@ -79,7 +79,6 @@ export const soloFeatures = [listFeature('stall', createStall)] as const;
 import { screen as rareStall } from './rare-stall';
 
 export const screens = { stall, 'rare-stall': rareStall } as const;
-
 export const onlineScreens = [] as const;
 `,
     faucets,

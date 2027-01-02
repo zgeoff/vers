@@ -59,7 +59,7 @@ export function buildLists(data: Lists) {
       .map((name) => `import { screen as ${toName(name)} } from './${name}'\n`)
       .join('')}\nexport const screens = {${data.screens
       .map((name) => (name === toName(name) ? name : `${JSON.stringify(name)}: ${toName(name)}`))
-      .join(', ')}} as const\n\nexport const onlineScreens = ${JSON.stringify(
+      .join(', ')}} as const\nexport const onlineScreens = ${JSON.stringify(
       data.screens.filter((name) => online.some((folder) => folder.name === name)),
     )} as const\n`,
   };
