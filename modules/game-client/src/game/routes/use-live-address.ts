@@ -36,7 +36,14 @@ export function useLiveAddress(source: GameAddressSource): GameAddress {
       current,
       buildHref: source.buildHref,
       open: source.open,
-      replace: source.replace,
+
+      // This screen still shows for a moment after the player has gone to another one, and then it no
+      // longer says where they go.
+      replace: (path) => {
+        if (source.read() === current) {
+          source.replace(path);
+        }
+      },
     }),
     [current, source],
   );

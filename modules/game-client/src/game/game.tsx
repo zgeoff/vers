@@ -76,9 +76,9 @@ export function Game() {
 
   useEffect(() => {
     if (typeof accountID === 'string' && redirect !== null) {
-      parts.address.replace(redirect);
+      address.replace(redirect);
     }
-  }, [accountID, parts, redirect]);
+  }, [accountID, address, redirect]);
 
   useEffect(() => {
     if (route) {

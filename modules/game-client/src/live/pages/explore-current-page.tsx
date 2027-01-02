@@ -103,13 +103,13 @@ function NodeVisit(props: Readonly<NodeVisitProps>) {
   }, [asked, hasBegun, startRun]);
 
   useEffect(() => {
-    // this screen still shows for a moment after the player has gone to another one
-    if (hasNothing && source.read() === '/explore/current') {
+    if (hasNothing) {
       address.replace('/explore');
     }
-  }, [address, hasNothing, source]);
+  }, [address, hasNothing]);
 
   useEffect(() => {
+    // this screen still shows for a moment after the player has gone to another one
     const isHere = source.read() === '/explore/current';
 
     // the run that a refused start left in place isn't the one that the player asked for

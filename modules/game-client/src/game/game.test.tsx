@@ -1,4 +1,4 @@
-import { expect, mock, test } from 'bun:test';
+import { expect, mock, onTestFinished, spyOn, test } from 'bun:test';
 import { act, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Play } from '../device/types';
@@ -22,6 +22,40 @@ test('it opens and goes from screen to screen with no connection', async () => {
   expect(heading).toBeInTheDocument();
   expect(document.title).toBe('vers | Avatar');
   expect(game.visited).toStrictEqual(['/respite', '/avatar']);
+});
+
+test('it stays where the player went before the game knew whose it is', async () => {
+  const unsent = Promise.withResolvers<{ accountID: string; fights: number; playedMs: number }>();
+  const writeKnown = mock<Play['writeKnown']>();
+
+  const stub = createStubDevice(buildMockAvatar(), {
+    readUnsent: () => unsent.promise,
+    server: { listAvatars: () => Promise.resolve({ kind: 'answered', value: [] }) },
+  });
+
+  const game = openGame({ device: stub.device, path: '/', play: buildStubPlay({ writeKnown }) });
+
+  // a browser that draws the change between two screens shows the old one until it has begun
+  const supports = spyOn(CSS, 'supports').mockReturnValue(true);
+
+  onTestFinished(() => {
+    supports.mockRestore();
+    Reflect.deleteProperty(document, 'startViewTransition');
+  });
+
+  Object.assign(document, {
+    startViewTransition: () => ({ ready: Promise.resolve(), finished: Promise.resolve() }),
+  });
+
+  await userEvent.click(game.getByRole('link', { name: 'Codex' }));
+
+  unsent.resolve({ accountID: 'account', fights: 0, playedMs: 0 });
+
+  await waitFor(() => {
+    expect(writeKnown).toHaveBeenCalled();
+  });
+
+  expect(game.visited).toStrictEqual(['/', '/codex']);
 });
 
 test('it says that an unknown address is no page, and leads back to the map', async () => {
