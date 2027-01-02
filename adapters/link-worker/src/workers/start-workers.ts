@@ -138,7 +138,8 @@ export function startWorkers(
   };
 
   const reportSilentGame = () => {
-    if (states.game.kind === 'ready') {
+    // a slow start may still answer, and is then ready
+    if (states.game.kind !== 'failed') {
       report('game', { kind: 'silent', why: null });
     }
   };

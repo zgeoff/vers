@@ -43,9 +43,8 @@ const features = await startLocalFeatures({ files, link, game: gameCalls, clock 
 - The game runs in one worker, and the features in another, so a feature that loops for ever stops
   no fight. When the features worker hasn't answered its health call for 10 seconds, and the game's
   has, end it and start another.
-- Only features without the `online` tag start. The client leaves out the page of each tagged
-  feature, from a [generated list](./walls.md#generated-lists), so an offline avatar never sees a
-  market.
+- Only features without the `online` tag start. A [generated list](./walls.md#generated-lists) names
+  the tagged ones, and the client leaves their pages out, so an offline avatar never sees a market.
 - [The trusting stand-in](./proving.md#constraints) for replay compares nothing.
 
 ### The save
@@ -101,8 +100,8 @@ await localSave.load(chosenFile); // → { kind: 'loaded' }, then the page reloa
 - An update to the app adds its rules version beside the old one. The new build
   [finishes an open fight](./rules-versions.md#constraints) with the rules file that it started on.
 - When a save can't open, say why, and never make an empty one over it.
-- Don't offer it in a browser window that can't keep SQLite's files, such as a private one in
-  Safari.
+- Don't offer completely offline play in a browser window that can't keep SQLite's files, such as a
+  private one in Safari.
 
 **Downloading:**
 

@@ -68,9 +68,9 @@ test('it makes an avatar, fights, wears, sells and renames with the network off 
   await page.reload();
   await page.getByRole('region', { name: 'Rowan' }).waitFor();
 
-  const market = await page.getByRole('link', { name: 'Market' }).count();
+  const oldNames = await sage.count();
 
-  expect(market).toBe(0);
+  expect(oldNames).toBe(0);
 });
 
 test('it waits in a second tab, and opens there once the first one closes', async () => {

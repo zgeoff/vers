@@ -63,7 +63,7 @@ A card's button name holds the avatar's name, its level and its mode, such as
 
 Every card has its own `Rename` and `Delete`, so `--role button --name Rename` finds more than one
 on a roster of two. Click by the `--ref` that the last `browser snapshot` gave the button inside the
-avatar's region, or drive them while the account has one avatar.
+avatar's region.
 
 To show what the game stored, read the avatars before and after:
 

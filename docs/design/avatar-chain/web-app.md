@@ -97,7 +97,8 @@ redirect to the same address under it.
 Each load of the page plays one kind of avatar: the account's, or the completely offline ones.
 Choosing an avatar of the other kind saves the choice and reloads the page, so the parts are picked
 once. Past `start-play.ts`, a screen reads the kind only to name and offer the ways to play, and to
-leave out what needs a server.
+leave out what needs a server. After a sign-in on the site, the next load plays the account's
+avatars: the site leaves a cookie, and the page removes it.
 
 ### The avatar list
 

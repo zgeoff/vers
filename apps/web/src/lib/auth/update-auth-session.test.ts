@@ -87,6 +87,24 @@ test('it drops the takeover marker and its expiry when a sign-in writes a new se
   });
 });
 
+test('it tells the game page of a sign-in, in a cookie that a script can read', async () => {
+  const outcome = await withRequestContext({}, () => updateAuthSession({ sessionID: 'session-1' }));
+
+  expect(outcome.setCookies.get('vers-new-sign-in')).toMatchObject({
+    value: '1',
+    options: { path: '/play', sameSite: 'lax' },
+  });
+});
+
+test('it tells the game page of no sign-in when the tokens of a session change', async () => {
+  const outcome = await withRequestContext(
+    { cookies: { en_session: { accessToken: 'access-1', sessionID: 'session-1' } } },
+    () => updateAuthSession({ accessToken: 'access-2' }),
+  );
+
+  expect(outcome.setCookies.has('vers-new-sign-in')).toBeFalse();
+});
+
 test('it lets a later commit move the expiry forward, as a rememberMe upgrade would', async () => {
   const firstExpiresAt = new Date(Date.now() + 60_000);
   const secondExpiresAt = new Date(Date.now() + 120_000);

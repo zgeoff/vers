@@ -287,7 +287,7 @@ export function createVerifyRegistry(options: VerifyRegistryOptions): Wringer {
         name: 'avatar-roster',
         area: 'Play',
         summary:
-          'Create avatars in either economy mode, switch the active one, and see its level and XP',
+          'Create avatars in any economy mode, play completely offline, switch the active one, and see its level and XP',
       },
       {
         name: 'fight',

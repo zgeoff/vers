@@ -1,4 +1,6 @@
+import { setCookie } from '@tanstack/react-start/server';
 import { getIronSession } from 'iron-session';
+import { NEW_SIGN_IN_COOKIE } from '../../play/constants';
 import { createSessionCookieJar } from './create-session-cookie-jar';
 import { parseAuthSessionData } from './parse-auth-session-data';
 import {
@@ -54,6 +56,11 @@ export async function updateAuthSession(
   }
 
   await writeSessionData(session, data, readAuthSessionConfig(ttl));
+
+  if (isNewSession) {
+    // the game's page reads it in a script, so that its next load opens the account's game
+    setCookie(NEW_SIGN_IN_COOKIE, '1', { path: '/play', sameSite: 'lax' });
+  }
 
   return data;
 }

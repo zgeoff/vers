@@ -31,6 +31,7 @@ import { createTrouble } from './play/kinds/create-trouble';
 import { readCanPlayOffline } from './play/kinds/read-can-play-offline';
 import { readPlayKind } from './play/kinds/read-play-kind';
 import { TroubleMessageSchema } from './play/kinds/trouble-message-schema';
+import { updateKindAfterSignIn } from './play/kinds/update-kind-after-sign-in';
 import { writePlayKind } from './play/kinds/write-play-kind';
 import { openSignIn } from './play/open-sign-in';
 import { pickScene } from './play/pick-scene';
@@ -56,6 +57,8 @@ let signOutAccountID = createSignOutRequest(sessionStorage).take();
 if (signOutAccountID !== null) {
   writePlayKind(localStorage, 'account');
 }
+
+updateKindAfterSignIn(document, localStorage);
 
 const kind = readPlayKind(localStorage);
 const openDevicePort = kind === 'offline' ? openLocalPort : openPort;

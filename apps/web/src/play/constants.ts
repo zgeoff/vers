@@ -10,3 +10,6 @@ export const OFFLINE_RELEASE = 'app';
 
 // the cookie that tells the page whether to draw the 3D scene
 export const SCENE_COOKIE = 'vers-scene';
+
+// the cookie that the site leaves for the page as a player signs in
+export const NEW_SIGN_IN_COOKIE = 'vers-new-sign-in';
