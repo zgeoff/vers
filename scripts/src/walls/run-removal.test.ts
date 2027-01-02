@@ -191,7 +191,7 @@ exec "$2" test "$3" -t 'it checks removal children|it rejects unexpected edits t
 test('it removes only the feature and joint registration in a copy', async () => {
   const ctx = setupTest();
 
-  const result = await runRemoval(ctx.root, 'counter', ctx.inventory, (copy) => {
+  const result = await runRemoval(ctx.root, ['counter'], ctx.inventory, (copy) => {
     expect(existsSync(join(copy, 'adapters/counter-file/package.json'))).toBe(false);
     expect(existsSync(join(copy, 'adapters/counter-other/package.json'))).toBe(true);
 
@@ -252,7 +252,7 @@ test.each([
 
   ctx.write('.git/info/exclude', 'unexpected.txt\n');
 
-  const result = await runRemoval(ctx.root, 'counter', ctx.inventory, (copy) => {
+  const result = await runRemoval(ctx.root, ['counter'], ctx.inventory, (copy) => {
     mkdirSync(join(copy, 'apps/web/generated-output'));
     writeFileSync(join(copy, 'apps/web/generated-output/bundle.js'), 'ignored');
     writeFileSync(join(copy, path), 'unexpected');
@@ -268,12 +268,12 @@ test.each(['feature', '../counter', 'missing'])(
   async (name) => {
     const ctx = setupTest();
 
-    const result = await runRemoval(ctx.root, name, ctx.inventory, () => {
+    const result = await runRemoval(ctx.root, ['badge', name], ctx.inventory, () => {
       throw new Error('unexpected copy');
     });
 
     expect(result).toStrictEqual([
-      { check: 8, message: `Choose one registered feature or effect. ${name} isn't one.` },
+      { check: 8, message: `Choose a registered feature or effect. ${name} isn't one.` },
     ]);
   },
 );
@@ -286,7 +286,7 @@ test('it refuses to unlink a dependency from another feature', async () => {
     JSON.stringify({ name: '@vers/badge', dependencies: { '@vers/counter': 'workspace:*' } }),
   );
 
-  const result = await runRemoval(ctx.root, 'counter', ctx.inventory, () => {
+  const result = await runRemoval(ctx.root, ['counter'], ctx.inventory, () => {
     throw new Error('unexpected copy');
   });
 
@@ -310,7 +310,7 @@ test('it restores committed service defaults with a locked source index', async 
   Bun.spawnSync(['git', 'add', 'apps/desktop/.env.example'], readRemovalOptions(ctx.root));
   ctx.write('.git/index.lock', 'held');
 
-  const result = await runRemoval(ctx.root, 'counter', ctx.inventory, (copy) => {
+  const result = await runRemoval(ctx.root, ['counter'], ctx.inventory, (copy) => {
     expect(readFileSync(join(copy, path), 'utf8')).toBe('SYNTHETIC=original');
     expect(existsSync(join(copy, 'apps/desktop/.env.example'))).toBe(false);
 
@@ -355,7 +355,7 @@ await Bun.write(process.argv[2], 'ok');`,
   ctx.commit();
   ctx.write('.git/index.lock', 'held');
 
-  const result = await runRemoval(ctx.root, 'counter', ctx.inventory, async (copy, run) => {
+  const result = await runRemoval(ctx.root, ['counter'], ctx.inventory, async (copy, run) => {
     expect(readFileSync(join(copy, 'services/game/.env.development'), 'utf8')).toBe(
       'SYNTHETIC=original',
     );

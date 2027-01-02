@@ -28,10 +28,11 @@ interface Refusal {
 
 const named = z.object({ name: z.string().default('') });
 
-// Reads what goes with a feature or an effect, and what the rest of the repo says without it.
+// Reads what goes with each feature or effect asked for, and what the rest of the repo says without
+// them.
 export async function readRemoval(
   root: string,
-  asked: string,
+  asked: ReadonlyArray<string>,
   data: Lists,
 ): Promise<Plan | Refusal> {
   const paths = readWorkingPaths(root);
@@ -46,16 +47,13 @@ export async function readRemoval(
   );
 
   const registrations = Object.keys(listRegistrations({ ...data, packages: new Set() }));
-
-  const removal = collectRemoval(asked, {
-    features: data.features,
-    paths,
-    manifests,
-    registrations,
-  });
+  const tree = { features: data.features, paths, manifests, registrations };
+  const removal = collectRemoval(asked, tree);
 
   if (removal === null) {
-    return refuse([`Choose one registered feature or effect. ${asked || 'Nothing'} isn't one.`]);
+    const wrong = asked.find((name) => collectRemoval([name], tree) === null);
+
+    return refuse([`Choose a registered feature or effect. ${wrong ?? 'Nothing'} isn't one.`]);
   }
 
   if (removal.links.length > 0) {

@@ -8,6 +8,7 @@ import { readFormattedList, removalsPath } from './build-lists';
 import { checkEffectExamples } from './check-effect-examples';
 import { checkWalls } from './check-walls';
 import { countRemovals } from './count-removals';
+import { parseDeleteArgs } from './parse-delete-args';
 import { pickEffectName } from './pick-effect-name';
 import { readCallFaults } from './read-call-faults';
 import { readFeatureExamples, readFeatures, readRegistered } from './read-features';
@@ -15,6 +16,7 @@ import { readPublicNames } from './read-public-names';
 import { readRegistration } from './read-registration';
 import { readSlotNames } from './read-slot-names';
 import { readTableFaults } from './read-table-faults';
+import { readToyFolders } from './read-toy-folders';
 import { readToyNames } from './read-toy-names';
 import { readWorkshopNames } from './read-workshop-names';
 import { runCopyChecks } from './run-copy-checks';
@@ -36,11 +38,7 @@ export async function runWalls(
   startOnline?: Parameters<typeof runFeatureExamples>[2],
 ) {
   const walls = schema.parse(JSON.parse(readFileSync('walls.json', 'utf8')));
-
-  const folders = listManifests('modules/*')
-    .map((path) => dirname(path))
-    .filter((path) => !walls.core.includes(path))
-    .toSorted();
+  const folders = readToyFolders('.');
 
   const metadata = await readFeatures(folders);
 
@@ -128,20 +126,15 @@ export async function runWalls(
 
   const data = { ...metadata, screens, removals };
 
-  if (args[0] === '--delete-each' && faults.length === 0) {
-    for (const path of folders) {
-      console.log(`Removing ${path}`);
-      faults.push(...(await runRemoval(process.cwd(), path, data, runCopyChecks)));
-    }
-  } else if (args[0] === '--add-kind' && faults.length === 0) {
+  if (args[0] === '--add-kind' && faults.length === 0) {
     faults.push(...(await runKindAddition(process.cwd())));
   } else if (args[0] === '--delete' && faults.length === 0) {
-    const [, asked = '', ...flags] = args;
+    const request = parseDeleteArgs(args.slice(1));
 
-    if (flags.length === 0) {
-      faults.push(...(await runRemoval(process.cwd(), asked, data, runCopyChecks)));
-    } else if (flags.length === 1 && flags[0] === '--apply') {
-      const applied = await applyRemoval(process.cwd(), asked, data);
+    if (request.kind === 'refused') {
+      faults.push({ check: 8, message: request.message });
+    } else if (request.isApplying) {
+      const applied = await applyRemoval(process.cwd(), request.asked, data);
 
       faults.push(...applied.faults);
 
@@ -149,7 +142,17 @@ export async function runWalls(
         console.log(line);
       }
     } else {
-      faults.push({ check: 8, message: `Expected --apply or nothing after ${asked}.` });
+      faults.push(
+        ...(await runRemoval(process.cwd(), request.asked, data, (copy, run) =>
+          runCopyChecks(copy, run, request.hasJourneys),
+        )),
+      );
+
+      if (!request.hasJourneys) {
+        console.log(
+          "Ran no browser, window or workshop page journey, and not the simulator's guards. Add --journeys to run them.",
+        );
+      }
     }
   } else if (faults.length === 0) {
     for (const path of folders.filter((folder) => pickEffectName(folder) === null)) {
@@ -164,10 +167,6 @@ export async function runWalls(
   }
 
   return faults.length > 0 ? 1 : 0;
-}
-
-function listManifests(pattern: string) {
-  return [...new Bun.Glob(`${pattern}/package.json`).scanSync('.')];
 }
 
 function readFolders(path: string) {
@@ -206,6 +205,10 @@ function readPackages() {
     .map((path) => named.parse(JSON.parse(readFileSync(path, 'utf8'))).name);
 
   return new Set(names);
+}
+
+function listManifests(pattern: string) {
+  return [...new Bun.Glob(`${pattern}/package.json`).scanSync('.')];
 }
 
 function readText(path: string) {

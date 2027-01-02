@@ -191,6 +191,7 @@
     "ci:infra-preview": "bun scripts/src/bin/infra-preview.ts",
     "ci:infra-step": "bun scripts/src/bin/infra-step.ts",
     "ci:install-e2e-browsers": "bun scripts/src/bin/install-e2e-browsers.ts",
+    "ci:list-removals": "bun scripts/src/bin/list-removals.ts",
     "ci:outdated-report": "bun scripts/src/bin/outdated-report.ts",
     "ci:run-e2e": "bun scripts/src/bin/run-e2e.ts",
     "deploy": "bun scripts/src/bin/deploy.ts",

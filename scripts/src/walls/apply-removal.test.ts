@@ -71,7 +71,7 @@ function setupTest() {
 test('it removes an effect in place, and lists the content that still names it', async () => {
   const ctx = setupTest();
 
-  const result = await applyRemoval(ctx.root, 'flame', ctx.inventory);
+  const result = await applyRemoval(ctx.root, ['flame'], ctx.inventory);
 
   expect(result).toStrictEqual({
     faults: [],
@@ -101,7 +101,7 @@ test.each([
   ctx.write('modules/effect-flame/node_modules/tool/index.js', '');
   ctx.write(path, 'export {}');
 
-  const result = await applyRemoval(ctx.root, 'flame', ctx.inventory);
+  const result = await applyRemoval(ctx.root, ['flame'], ctx.inventory);
 
   expect(result.faults).toStrictEqual([
     { check: 8, message: `Commit or remove your changes to ${path}.` },
