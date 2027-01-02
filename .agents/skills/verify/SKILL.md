@@ -115,7 +115,7 @@ These hold for every feature, so keep them here and out of each map. The help ma
 - Read what the game stored with `action query-file`, which opens one service's SQLite file to read.
   List its tables with `select name from sqlite_master where type = 'table'`.
 - Find a page element by its role and accessible name, by `--label`, or by `--text` it shows. Tick a
-  hidden checkbox, such as "Agree to terms", with `browser check --label`.
+  hidden checkbox, such as "Remember me", with `browser check --label`.
 - A form refuses a send within 1.5 s of its page loading, and shows "Something went wrong". Click
   its button again.
 - A click returns before the page moves, so its `data.url` can name the old page. Wait for the next

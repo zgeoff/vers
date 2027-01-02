@@ -36,7 +36,7 @@ test('it words each item with what it adds, and each counted thing by how many',
       id: 'sword',
       name: 'Magic Rusty sword',
       lines: [
-        { id: 'base fight/damage', text: '+2 damage' },
+        { id: 'base 0', text: '+2 damage' },
         { id: 'sharp', text: 'Sharp: +3 damage' },
       ],
     },

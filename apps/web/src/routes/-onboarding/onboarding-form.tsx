@@ -58,10 +58,6 @@ export function OnboardingForm(props: OnboardingFormProps) {
     { type: 'password' },
   );
 
-  const { key: _agreeToTermsKey, ...agreeToTermsProps } = getInputProps(fields.agreeToTerms, {
-    type: 'checkbox',
-  });
-
   const { key: _rememberMeKey, ...rememberMeProps } = getInputProps(fields.rememberMe, {
     type: 'checkbox',
   });
@@ -112,11 +108,6 @@ export function OnboardingForm(props: OnboardingFormProps) {
             placeholder: '********',
           }}
           labelProps={{ children: 'Confirm Password', htmlFor: confirmPasswordProps.id }}
-        />
-        <CheckboxField
-          checkboxProps={{ ...agreeToTermsProps }}
-          errors={fields.agreeToTerms.errors ?? []}
-          labelProps={{ children: 'Agree to terms', htmlFor: agreeToTermsProps.id }}
         />
         <CheckboxField
           checkboxProps={{ ...rememberMeProps }}

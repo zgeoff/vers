@@ -35,7 +35,6 @@ export async function runSignUp(page: Page, signUp: Readonly<SignUp>): Promise<v
   await page.getByLabel('Name', { exact: true }).fill('Journey Account');
   await page.getByLabel('Password', { exact: true }).fill(signUp.password);
   await page.getByLabel('Confirm Password').fill(signUp.password);
-  await page.getByText('Agree to terms').click();
 
   await waitForHoneypotWindow(page);
 

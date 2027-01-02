@@ -23,7 +23,6 @@ test('it renders every field the account-creation form collects', async () => {
       expect(screen.getByLabelText('Name')).toBeVisible();
       expect(screen.getByLabelText('Password')).toBeVisible();
       expect(screen.getByLabelText('Confirm Password')).toBeVisible();
-      expect(screen.getByLabelText('Agree to terms')).toBeVisible();
       expect(screen.getByLabelText('Remember me')).toBeChecked();
     },
   );
@@ -101,7 +100,6 @@ test('it shows a generic failure message when the server rejects the submission'
       await user.type(screen.getByLabelText('Name'), 'John Smith');
       await user.type(screen.getByLabelText('Password'), 'password123');
       await user.type(screen.getByLabelText('Confirm Password'), 'password123');
-      await user.click(screen.getByLabelText('Agree to terms'));
       await user.click(screen.getByRole('button', { name: 'Create an Account' }));
 
       const alert = await screen.findByRole('alert');
@@ -133,7 +131,6 @@ test('it disables the submit button while the account-creation request is pendin
       await user.type(screen.getByLabelText('Name'), 'John Smith');
       await user.type(screen.getByLabelText('Password'), 'password123');
       await user.type(screen.getByLabelText('Confirm Password'), 'password123');
-      await user.click(screen.getByLabelText('Agree to terms'));
       await user.click(screen.getByRole('button', { name: 'Create an Account' }));
 
       expect(screen.getByRole('button', { name: 'Create an Account' })).toBeDisabled();

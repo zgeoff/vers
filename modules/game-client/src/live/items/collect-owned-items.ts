@@ -77,8 +77,10 @@ function buildKeptItem(
   return {
     id: kept.itemID,
     name: input.slots.find((slot) => slot.takes.includes(kept.class))?.title ?? kept.class,
-    lines: kept.lines.map((line) => ({
-      id: line.stat,
+
+    // a base and an affix can both change one stat
+    lines: kept.lines.map((line, index) => ({
+      id: String(index),
       text: formatLine(line, input.words.stats),
     })),
     class: kept.class,
