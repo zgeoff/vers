@@ -223,7 +223,7 @@ and amount in a fresh object and put the lines in a fresh array. For each new af
 
 ```ts
 // the crafting feature, for a craft that costs 50 gold. The player's yes covers both moves
-const pay: Burn = { kind: 'burn', from: adasParty, goods: justGold(50) };
+const pay: Move = { kind: 'burn', from: adasParty, goods: justGold(50) };
 const craft: Craft = {
   kind: 'craft',
   by: ada,

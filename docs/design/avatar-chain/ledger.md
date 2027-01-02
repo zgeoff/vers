@@ -43,7 +43,7 @@ const answer = await ledger.submit({ key: 'order-81', consents: [bosYes], moves:
 //     { kind: 'count', count: gold(100), from: bo's party, to: ada's party }] }
 
 // a shop buys an item for new gold. The player's yes covers both moves
-const burn: Burn = { kind: 'burn', from: adasParty, goods: justItem(vest) };
+const burn: Move = { kind: 'burn', from: adasParty, goods: justItem(vest) };
 const fromShop: Faucet = { kind: 'faucet', reason: 'bought vest-9' };
 const pay: Give = { kind: 'give', from: fromShop, to: adasParty, goods: justGold(20) };
 await ledger.submit({ key: 'shop-12', consents: [adasYes], moves: [burn, pay] });

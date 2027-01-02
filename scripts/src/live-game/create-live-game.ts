@@ -8,9 +8,8 @@ type Proxy = NonNullable<Awaited<ReturnType<typeof startGameProxy>>>;
 
 type OpenGame = ServiceClientOptions & Pick<Proxy, 'isOpen' | 'stop'>;
 
-// Opens the live game at the first call that needs it, and again when its proxy has ended. It hands
-// over what a client of the game needs to call it as the operator. Each program that reaches the
-// game stops it, because an open proxy keeps the program running.
+// Opens the live game at the first call that needs it, and again when its proxy has ended. Each
+// program that reaches the game stops it, because an open proxy keeps the program running.
 export function createLiveGame() {
   let opening: Promise<OpenGame> | undefined;
 

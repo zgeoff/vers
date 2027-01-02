@@ -5,7 +5,7 @@ import { exportPKCS8, generateKeyPair } from 'jose';
 test('it sends nothing through a web proxy from the environment', async () => {
   const pair = await generateKeyPair('EdDSA', { extractable: true });
 
-  const reached = new Array<string>();
+  const reached = new Array<{ path: string; authorization: string | null }>();
 
   const game = Bun.serve({
     hostname: '127.0.0.1',
@@ -13,7 +13,7 @@ test('it sends nothing through a web proxy from the environment', async () => {
     fetch: (request) => {
       const path = new URL(request.url).pathname;
 
-      reached.push(path);
+      reached.push({ path, authorization: request.headers.get('authorization') });
 
       return path === '/health'
         ? Response.json({ service: 'game', release: 'unknown' })
@@ -48,13 +48,22 @@ test('it sends nothing through a web proxy from the environment', async () => {
         RELEASE_SIGNING_KEY: await exportPKCS8(pair.privateKey),
       },
       stdout: 'ignore',
-      stderr: 'ignore',
+      stderr: 'pipe',
     },
   );
 
-  await child.exited;
+  onTestFinished(() => {
+    child.kill();
+  });
+
+  const stderr = await new Response(child.stderr).text();
 
   expect(seen).toStrictEqual([]);
-  expect(reached).toIncludeAllMembers(['/health']);
-  expect(reached.length).toBeGreaterThan(1);
+
+  expect(reached).toStrictEqual([
+    { path: '/health', authorization: null },
+    { path: '/services/readLive', authorization: expect.stringMatching(/^Bearer /u) },
+  ]);
+
+  expect(stderr).toContain('game failed readLive (500)');
 });

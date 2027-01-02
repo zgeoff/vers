@@ -80,8 +80,12 @@ test('it puts the player who leaves each losing fight above the one who plays st
   // 25 such evenings, because the ranking leaves out an avatar with under 50 fights
   const ranking = rankLeavers(Array.from({ length: 25 }, () => fights).flat());
 
-  expect(ranking.avatars).toStrictEqual([
-    { avatarID: world.id, fights: 50, abandoned: 50, share: 1 },
-    { avatarID: straight, fights: 50, abandoned: 0, share: 0 },
-  ]);
+  expect(ranking).toStrictEqual({
+    avatars: [
+      { avatarID: world.id, fights: 50, abandoned: 50, share: 1 },
+      { avatarID: straight, fights: 50, abandoned: 0, share: 0 },
+    ],
+    shareOfAll: 0.5,
+    leftOut: 0,
+  });
 });
