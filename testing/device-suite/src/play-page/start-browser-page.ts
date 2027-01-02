@@ -122,7 +122,7 @@ export async function startBrowserPage(): Promise<BrowserPage> {
         new BroadcastChannel('full-disk').postMessage(isFull);
       }, value),
 
-    damageSave: (page) => damageBrowserSave(page.context(), world.url),
+    damageSave: (page) => damageBrowserSave(page.context(), world.url, 'vers-play'),
 
     // the content came with the page, so no release of the test's own content reaches it
     dropEverything: () => {

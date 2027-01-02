@@ -62,8 +62,13 @@ const JOURNEY_FILES = [
   ...new Bun.Glob('./e2e/*/*.test.ts').scanSync(),
 ];
 
-// only a site has tabs, and a copy that a browser saves of it
-const SITE_FILES = ['./e2e/journey-copy.test.ts', './e2e/journey-offline-tabs.test.ts'];
+// only a site has tabs, a copy that a browser saves of it, and a sign-in in the browser's storage
+const SITE_FILES = [
+  './e2e/journey-copy.test.ts',
+  './e2e/journey-offline-tabs.test.ts',
+  './e2e/journey-session-storage.test.ts',
+];
+
 const files = [...new Bun.Glob('./e2e/*.test.ts').scanSync()];
 
 const deviceFiles = files.filter(

@@ -88,7 +88,10 @@ test('it tells each page that the save cannot open, and records the fault', asyn
   const second = ctx.openTab();
 
   await waitFor(() => {
-    expect(second.troubles.at(-1)).toBe('failed');
+    expect({ first: first.troubles, second: second.troubles }).toStrictEqual({
+      first: ['failed', null, 'failed'],
+      second: [null, 'failed'],
+    });
   });
 
   expect(ctx.faults).toStrictEqual([new Error('the disk is full'), new Error('the disk is full')]);
@@ -113,9 +116,10 @@ test('it serves every page once a page connects after the save can open', async 
 
   const answers = await Promise.all([first.device.readNotices(), second.device.readNotices()]);
 
-  expect({ answers, troubles: [first.troubles.at(-1), second.troubles.at(-1)] }).toStrictEqual({
+  expect({ answers, first: first.troubles, second: second.troubles }).toStrictEqual({
     answers: [[], []],
-    troubles: [null, null],
+    first: ['failed', null, null],
+    second: [null, null],
   });
 });
 
