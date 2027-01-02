@@ -107,7 +107,7 @@ interface News {
 // the device alone acts on it. The server keeps it for the player's next device
 interface Plan {
   readonly number: number; // counts up by one for each change
-  readonly repeats: OpenStageTap['run'] | null; // what to start next; null with no run to repeat
+  readonly repeats: StartRun | null; // what to start next; null with no run to repeat
   readonly afterDefeat: 'retry' | 'stop';
   readonly atBreak: 'go-on' | 'wait'; // of a run: open the next stage, or wait for a tap
 }

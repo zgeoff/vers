@@ -159,12 +159,18 @@ function createSide(request: Input, errors: Options['errors'], fields = FIELDS) 
   const pool = request.pool;
   const difficulty = request.difficulty;
   const seed = request.seed;
+  const stage = request.stage;
   const selected = request.activity ?? content.activities[0]?.id;
+  const activity = content.activities.find((entry) => entry.id === selected);
 
-  if (selected === undefined || !content.activities.some((entry) => entry.id === selected)) {
+  if (selected === undefined || !activity) {
     throw errors.ACTIVITY_UNKNOWN({
       data: { activities: content.activities.map((entry) => entry.id) },
     });
+  }
+
+  if (!activity.stages[stage - 1]) {
+    throw errors.STAGE_UNKNOWN({ data: { stages: activity.stages.length } });
   }
 
   if (!content.encounter.pools.some((entry) => entry.id === pool)) {
@@ -181,10 +187,18 @@ function createSide(request: Input, errors: Options['errors'], fields = FIELDS) 
     pool,
     difficulty,
     activity: selected,
+    stage,
     seed,
   };
 
-  const playFight = createFighter(rules, { content, activity: selected, pool, difficulty, build });
+  const playFight = createFighter(rules, {
+    content,
+    activity: selected,
+    stage,
+    pool,
+    difficulty,
+    build,
+  });
 
   const play = (index: number, onMoment?: (moment: FightMoment) => void) => {
     const result = playFight(buildFightSeed(seed, index), onMoment);

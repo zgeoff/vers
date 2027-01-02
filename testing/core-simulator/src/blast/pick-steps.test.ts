@@ -36,11 +36,12 @@ test('it opens a tab, plays 8 to 30 steps, and ends with a fight that waits for 
   const ctx = setupTest();
   const runs = Array.from({ length: 300 }, (_, seed) => pickSteps(seed, ctx.drawn));
 
-  // the opening step and each fight that waits for its pay are no random steps
+  // The opening step and each fight that waits for its pay are no random steps. Nor is the content
+  // that half the runs start with.
   const lengths = runs.map((steps) => steps.filter((step) => step.kind !== 'earn-pay').length - 1);
 
   expect(Math.min(...lengths)).toBe(8);
-  expect(Math.max(...lengths)).toBe(30);
+  expect(Math.max(...lengths)).toBe(31);
   expect(new Set(runs.map((steps) => steps[0]?.kind))).toStrictEqual(new Set(['open-tab']));
   expect(new Set(runs.map((steps) => steps.at(-1)?.kind))).toStrictEqual(new Set(['earn-pay']));
 });
@@ -106,6 +107,9 @@ test('it draws for an offline world only the steps that one can play, and each o
       'close-tab',
       'start-fight',
       'leave-fight',
+      'go-on',
+      'end-run',
+      'set-at-break',
       'wear',
       'call',
       'pass-time',

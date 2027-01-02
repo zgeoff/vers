@@ -1,6 +1,7 @@
 import type { Entries } from '../types';
 import { buildChooseSkill } from './build-choose-skill';
 import { buildCloseStage } from './build-close-stage';
+import { buildEndRun } from './build-end-run';
 import { buildOpenStage } from './build-open-stage';
 import { buildWear } from './build-wear';
 
@@ -12,6 +13,7 @@ export function buildEntries(): EntryBuilders {
   return {
     'open-stage': buildOpenStage,
     'close-stage': buildCloseStage,
+    'end-run': buildEndRun,
     wear: buildWear,
     'choose-skill': buildChooseSkill,
   };

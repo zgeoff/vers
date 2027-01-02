@@ -9,6 +9,7 @@ import { wipeForGroups } from './wipe-for-groups';
 import { wipeForHits } from './wipe-for-hits';
 import { wipeForRights } from './wipe-for-rights';
 import { wipeForSlots } from './wipe-for-slots';
+import { wipeForStages } from './wipe-for-stages';
 import { wipeForTitles } from './wipe-for-titles';
 
 export type { FeatureTables } from './feature.generated';
@@ -39,6 +40,7 @@ export const featuresShape = {
     wipeForGroups,
     wipeForEffects,
     addSetTimes,
+    wipeForStages,
   ],
   onRestore: null,
 } as const satisfies FileShape;

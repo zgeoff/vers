@@ -104,11 +104,13 @@ export type StartTap = DeviceInputs['startStage'];
 
 export type LeaveTap = DeviceInputs['leaveStage'];
 
+export type EndRunTap = DeviceInputs['endRun'] & { readonly kind: 'end-run' };
+
 export type TapAnswer = DeviceOutputs['startStage'];
 
 type OwnCalls = Pick<
   DeviceCalls,
-  'askForNews' | 'leaveStage' | 'sendAll' | 'signIn' | 'signOut' | 'startStage'
+  'askForNews' | 'endRun' | 'leaveStage' | 'sendAll' | 'signIn' | 'signOut' | 'startStage'
 >;
 
 export interface Device extends GearCalls, OwnCalls {
@@ -118,6 +120,7 @@ export interface Device extends GearCalls, OwnCalls {
   readonly run: (signal: AbortSignal) => Promise<void>;
   readonly chooseAvatar: (avatarID: string) => Promise<DeviceOutputs['chooseAvatar']>;
   readonly setAfterDefeat: (afterDefeat: Plan['afterDefeat']) => Promise<StoreAnswer>;
+  readonly setAtBreak: (atBreak: Plan['atBreak']) => Promise<StoreAnswer>;
   readonly dismissNotice: (noticeID: string) => Promise<StoreAnswer>;
   readonly writeName: (avatarID: string, name: string) => Promise<StoreAnswer>;
   readonly setOffline: (isOffline: boolean) => void;
@@ -191,7 +194,13 @@ export interface PlayStore {
 
   readonly writeName: (avatarID: string, name: string) => Promise<StoreAnswer>;
 
-  readonly writePlan: (avatarID: string, historyID: string, plan: Plan) => Promise<StoreAnswer>;
+  // fromMs is set when play goes on from then, and not from where it stopped
+  readonly writePlan: (
+    avatarID: string,
+    historyID: string,
+    plan: Plan,
+    fromMs?: number,
+  ) => Promise<StoreAnswer>;
 
   readonly writeReply: (write: ReplyWrite) => Promise<StoreAnswer>;
 

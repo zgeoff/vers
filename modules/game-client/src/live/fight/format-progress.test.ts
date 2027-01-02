@@ -10,7 +10,15 @@ test.each([
     frame: { encounter: { progress: '0 of 2 waves cleared', enemiesLeft, win: null } },
   });
 
-  expect(formatProgress(frame, false)).toBe(text);
+  expect(formatProgress(frame, { isNextStarting: false, stages: 1 })).toBe(text);
+});
+
+test('it says which stage a fight is when the run has more than one', () => {
+  const frame = buildMockFrame({ stageID: '0_0:4:1' });
+
+  expect(formatProgress(frame, { isNextStarting: false, stages: 3 })).toBe(
+    'Stage 2 of 3 · 0 of 2 waves cleared · 4 enemies left',
+  );
 });
 
 test('it says that the next fight of a repeat is on its way, in place of the enemies left', () => {
@@ -21,5 +29,7 @@ test('it says that the next fight of a repeat is on its way, in place of the ene
     },
   });
 
-  expect(formatProgress(won, true)).toBe('2 of 2 waves cleared · The next fight is about to start');
+  expect(formatProgress(won, { isNextStarting: true, stages: 1 })).toBe(
+    '2 of 2 waves cleared · The next fight is about to start',
+  );
 });

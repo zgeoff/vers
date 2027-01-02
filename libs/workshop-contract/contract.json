@@ -60,6 +60,28 @@
         },
         "required": ["defined", "code", "message", "data"]
       },
+      "StageUnknown": {
+        "title": "STAGE_UNKNOWN",
+        "type": "object",
+        "properties": {
+          "defined": { "const": true },
+          "code": { "const": "STAGE_UNKNOWN" },
+          "message": { "type": "string" },
+          "data": {
+            "type": "object",
+            "properties": {
+              "stages": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": ["stages"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["defined", "code", "message", "data"]
+      },
       "FightRefused": {
         "title": "FIGHT_REFUSED",
         "type": "object",
@@ -156,6 +178,11 @@
                           "type": "object",
                           "properties": {
                             "activity": { "type": "string" },
+                            "stage": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
                             "pool": { "type": "string" },
                             "difficulty": {
                               "type": "integer",
@@ -163,7 +190,7 @@
                               "maximum": 9007199254740991
                             }
                           },
-                          "required": ["activity", "pool", "difficulty"],
+                          "required": ["activity", "stage", "pool", "difficulty"],
                           "additionalProperties": false
                         },
                         { "type": "null" }
@@ -323,6 +350,13 @@
                   "activity": {
                     "description": "Activity ID. Defaults to the first activity.",
                     "type": "string"
+                  },
+                  "stage": {
+                    "default": 1,
+                    "description": "Stage of the activity, from 1. Defaults to 1.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
                   },
                   "seed": {
                     "default": "1",
@@ -569,13 +603,14 @@
             }
           },
           "400": {
-            "description": "Choose a pool from the supplied content., Choose an activity present in the supplied content., Correct the build or the enemy numbers.",
+            "description": "Choose a pool from the supplied content., Choose an activity present in the supplied content., Choose a stage that the activity has., Correct the build or the enemy numbers.",
             "content": {
               "application/json": {
                 "schema": {
                   "oneOf": [
                     { "$ref": "#/components/schemas/PoolUnknown" },
                     { "$ref": "#/components/schemas/ActivityUnknown" },
+                    { "$ref": "#/components/schemas/StageUnknown" },
                     { "$ref": "#/components/schemas/FightRefused" },
                     { "$ref": "#/components/schemas/UndefinedError" }
                   ]
@@ -692,6 +727,13 @@
                   "activity": {
                     "description": "Activity ID. Defaults to the first activity.",
                     "type": "string"
+                  },
+                  "stage": {
+                    "default": 1,
+                    "description": "Stage of the activity, from 1. Defaults to 1.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
                   },
                   "seed": {
                     "default": "1",
@@ -1236,13 +1278,14 @@
             }
           },
           "400": {
-            "description": "Choose a pool from the supplied content., Choose an activity present in the supplied content., Correct the build or the enemy numbers., Supply a second build or second content.",
+            "description": "Choose a pool from the supplied content., Choose an activity present in the supplied content., Choose a stage that the activity has., Correct the build or the enemy numbers., Supply a second build or second content.",
             "content": {
               "application/json": {
                 "schema": {
                   "oneOf": [
                     { "$ref": "#/components/schemas/PoolUnknown" },
                     { "$ref": "#/components/schemas/ActivityUnknown" },
+                    { "$ref": "#/components/schemas/StageUnknown" },
                     { "$ref": "#/components/schemas/FightRefused" },
                     { "$ref": "#/components/schemas/SidesEqual" },
                     { "$ref": "#/components/schemas/UndefinedError" }
@@ -1360,6 +1403,13 @@
                   "activity": {
                     "description": "Activity ID. Defaults to the first activity.",
                     "type": "string"
+                  },
+                  "stage": {
+                    "default": 1,
+                    "description": "Stage of the activity, from 1. Defaults to 1.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
                   },
                   "seed": {
                     "default": "1",
@@ -1560,13 +1610,14 @@
             }
           },
           "400": {
-            "description": "Choose a pool from the supplied content., Choose an activity present in the supplied content., Correct the build or the enemy numbers.",
+            "description": "Choose a pool from the supplied content., Choose an activity present in the supplied content., Choose a stage that the activity has., Correct the build or the enemy numbers.",
             "content": {
               "application/json": {
                 "schema": {
                   "oneOf": [
                     { "$ref": "#/components/schemas/PoolUnknown" },
                     { "$ref": "#/components/schemas/ActivityUnknown" },
+                    { "$ref": "#/components/schemas/StageUnknown" },
                     { "$ref": "#/components/schemas/FightRefused" },
                     { "$ref": "#/components/schemas/UndefinedError" }
                   ]
@@ -1683,6 +1734,13 @@
                   "activity": {
                     "description": "Activity ID. Defaults to the first activity.",
                     "type": "string"
+                  },
+                  "stage": {
+                    "default": 1,
+                    "description": "Stage of the activity, from 1. Defaults to 1.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
                   },
                   "seed": {
                     "default": "1",
@@ -1919,13 +1977,14 @@
             }
           },
           "400": {
-            "description": "Choose a pool from the supplied content., Choose an activity present in the supplied content., Correct the build or the enemy numbers., Name a number that the content or the build holds.",
+            "description": "Choose a pool from the supplied content., Choose an activity present in the supplied content., Choose a stage that the activity has., Correct the build or the enemy numbers., Name a number that the content or the build holds.",
             "content": {
               "application/json": {
                 "schema": {
                   "oneOf": [
                     { "$ref": "#/components/schemas/PoolUnknown" },
                     { "$ref": "#/components/schemas/ActivityUnknown" },
+                    { "$ref": "#/components/schemas/StageUnknown" },
                     { "$ref": "#/components/schemas/FightRefused" },
                     { "$ref": "#/components/schemas/ChangeUnknown" },
                     { "$ref": "#/components/schemas/UndefinedError" }
@@ -2364,6 +2423,11 @@
                                 "type": "object",
                                 "properties": {
                                   "activity": { "type": "string" },
+                                  "stage": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
                                   "pool": { "type": "string" },
                                   "difficulty": {
                                     "type": "integer",
@@ -2371,7 +2435,7 @@
                                     "maximum": 9007199254740991
                                   }
                                 },
-                                "required": ["activity", "pool", "difficulty"],
+                                "required": ["activity", "stage", "pool", "difficulty"],
                                 "additionalProperties": false
                               },
                               { "type": "null" }
@@ -2392,6 +2456,11 @@
                             "type": "object",
                             "properties": {
                               "activity": { "type": "string" },
+                              "stage": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
                               "pool": { "type": "string" },
                               "difficulty": {
                                 "type": "integer",
@@ -2399,7 +2468,7 @@
                                 "maximum": 9007199254740991
                               }
                             },
-                            "required": ["activity", "pool", "difficulty"],
+                            "required": ["activity", "stage", "pool", "difficulty"],
                             "additionalProperties": false
                           },
                           "live": {

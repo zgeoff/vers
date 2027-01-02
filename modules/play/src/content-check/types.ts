@@ -24,6 +24,9 @@ export interface PublishedContent {
 
 export interface Place {
   readonly activity: string;
+
+  // of the activity's run, from 1
+  readonly stage: number;
   readonly pool: string;
   readonly difficulty: number;
 }

@@ -180,7 +180,7 @@ test('it checks the live content with no failures and no change in wins', async 
 
   expect(places).toIncludeSameMembers(
     ['map-fight', 'map-holdout'].flatMap((activity) =>
-      [1, 100].map((difficulty) => ({ activity, pool: 'woods', difficulty })),
+      [1, 100].map((difficulty) => ({ activity, stage: 1, pool: 'woods', difficulty })),
     ),
   );
 });
@@ -244,20 +244,14 @@ test('it fails a place whose fights reach the longest time, and shows no figures
     title: 'Short',
     startCostMs: 0,
     maximumMs: 10,
-    encounter: {
-      kind: 'waves',
-      waveCountMin: 1,
-      waveCountMax: 5,
-      waveSizeMin: 1,
-      waveSizeMax: 4,
-    },
+    stages: [{ kind: 'waves', waveCountMin: 1, waveCountMax: 5, waveSizeMin: 1, waveSizeMax: 4 }],
   };
 
   const content = { ...ctx.content, activities: [...ctx.content.activities, short] };
 
   const answer = await ctx.client.content.check({ content });
 
-  const where = { activity: 'short', pool: 'woods', difficulty: 1 };
+  const where = { activity: 'short', stage: 1, pool: 'woods', difficulty: 1 };
 
   expect(answer.failures).toContainEqual({
     where,
@@ -282,13 +276,7 @@ test('it lists the failed places in the order of the content, whatever failed in
     title: 'Short',
     startCostMs: 0,
     maximumMs: 10,
-    encounter: {
-      kind: 'waves',
-      waveCountMin: 1,
-      waveCountMax: 5,
-      waveSizeMin: 1,
-      waveSizeMax: 4,
-    },
+    stages: [{ kind: 'waves', waveCountMin: 1, waveCountMax: 5, waveSizeMin: 1, waveSizeMax: 4 }],
   };
 
   const content = { ...ctx.content, activities: [...ctx.content.activities, short] };

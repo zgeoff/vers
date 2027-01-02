@@ -60,8 +60,10 @@ test('it publishes an edited file as the next version', () => {
   const [vest, ...others] = content.counted;
   const counted = [{ ...vest, title: 'Sharp claw' }, ...others];
 
-  // the check plays each activity, and one is enough here
-  const edited = { ...content, counted, activities: content.activities.slice(0, 1) };
+  // the check plays each stage of each activity, and one is enough here
+  const [first] = content.activities;
+  const activities = [{ ...first, stages: first?.stages.slice(0, 1) }];
+  const edited = { ...content, counted, activities };
 
   const published = ctx.runGroup(
     'content',
@@ -181,6 +183,7 @@ test.each([
     'ACTIVITY_UNKNOWN',
     { activities: ['map-fight', 'map-holdout'] },
   ],
+  ['play', { stage: 4 }, 'STAGE_UNKNOWN', { stages: 3 }],
   ['compare', {}, 'SIDES_EQUAL', undefined],
   ['play', { build: { level: 1, skills: [] } }, 'FIGHT_REFUSED', { reason: expect.any(String) }],
   [

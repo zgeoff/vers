@@ -116,7 +116,14 @@ export function createStepRunner(
       return device ? leaveFight(device, world.id, stage) : player.refuse();
     }
 
-    if (step.kind !== 'call' && step.kind !== 'start-fight' && step.kind !== 'wear') {
+    if (
+      step.kind !== 'call' &&
+      step.kind !== 'start-fight' &&
+      step.kind !== 'wear' &&
+      step.kind !== 'go-on' &&
+      step.kind !== 'end-run' &&
+      step.kind !== 'set-at-break'
+    ) {
       return runSeatStep(player, step);
     }
 
@@ -128,6 +135,14 @@ export function createStepRunner(
       return callFeature(player, step);
     }
 
+    if (step.kind === 'set-at-break') {
+      return device.setAtBreak(step.to);
+    }
+
+    if (step.kind === 'end-run') {
+      return device.endRun({ avatarID: world.id });
+    }
+
     if (step.kind === 'start-fight') {
       return device.startStage({
         avatarID: world.id,
@@ -136,9 +151,17 @@ export function createStepRunner(
       });
     }
 
-    const rewards = step.item === 'none' ? [] : await readStable(world.scan, world.recover);
+    if (step.kind === 'wear') {
+      const rewards = step.item === 'none' ? [] : await readStable(world.scan, world.recover);
 
-    return wearItem(device, world.id, step, rewards);
+      return wearItem(device, world.id, step, rewards);
+    }
+
+    return device.startStage({
+      avatarID: world.id,
+      run: { kind: 'next' },
+      leavesStageID: null,
+    });
   };
 
   return (step: PlainStep) =>

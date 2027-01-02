@@ -14,7 +14,7 @@ import { createFighter } from './create-fighter';
 function setupTest() {
   const content = buildContent();
   const build = { level: 1, intoLevelPercent: 50, worn: [], lines: [] };
-  const setup = { content, activity: 'map-fight', pool: 'woods', difficulty: 1, build };
+  const setup = { content, activity: 'map-fight', stage: 1, pool: 'woods', difficulty: 1, build };
 
   const buildDen = (id: string, skill: string): ContentDocument => {
     const [wolf] = content.encounter.archetypes;
@@ -224,7 +224,7 @@ test('it plays enemies that keep arriving, and adds up what each of them did', (
         title: 'Hold out',
         maximumMs: 6000,
         startCostMs: 0,
-        encounter: { kind: 'arrivals', everyMs: 2000, lastsMs: 6000 },
+        stages: [{ kind: 'arrivals', everyMs: 2000, lastsMs: 6000 }],
       },
     ],
   });

@@ -162,7 +162,7 @@ export async function runJourney(journey: Journey) {
     const draft = rules.completeDraft(context, core, {
       kind: 'open-stage',
       body: {
-        run: { kind: 'start', activityID, nodeID },
+        run: core.runBreak ? { kind: 'next' } : { kind: 'start', activityID, nodeID },
         marks: [],
         worn: {},
       },

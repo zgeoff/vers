@@ -23,7 +23,7 @@ test('it settles every entry with the build it is given', () => {
     avatars: [{ settled_entry_id: start.entry.id, settled_open_entry_id: start.entry.id }],
     entries: [{ settled_at_ms: 50 }],
     records: [
-      { kind: 'build', value_json: '{"shape":6,"worn":{"weapon":"sword"},"skillID":null}' },
+      { kind: 'build', value_json: '{"shape":7,"worn":{"weapon":"sword"},"skillID":null}' },
     ],
   });
 });

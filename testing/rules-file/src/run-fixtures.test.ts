@@ -43,7 +43,7 @@ test('it derives the starter key from the actual closing entry', async () => {
   const starter = runFixtures(rules).starter;
 
   expect(starter.closing.id).toBe(
-    'e86577d0aa6c93afadcb3878a47597216f237978829d12dce5659e1950387ddf',
+    '1ddbe15ef2927ec20b64df51ae8e961f2e21caf3d7f714a4a6869d0df9ceee1f',
   );
 
   expect(starter.steps).toHaveLength(1);
@@ -57,9 +57,17 @@ test('it derives the starter key from the actual closing entry', async () => {
       base: 'rusty-sword',
       baseLines: [{ stat: 'fight/damage', amount: 2000 }],
       class: 'sword',
-      rarity: 'common',
+      rarity: 'magic',
       slots: 2,
-      affixes: [],
+      affixes: [
+        {
+          affix: 'jagged',
+          group: 'bleeding',
+          line: { stat: 'bleeding/chance', amount: 88_188 },
+          roll: 763,
+        },
+        { affix: 'keen', group: 'damage', line: { stat: 'fight/damage', amount: 688 }, roll: 375 },
+      ],
       madeFrom: [],
     },
   });

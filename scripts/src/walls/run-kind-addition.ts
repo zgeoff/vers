@@ -15,7 +15,7 @@ const activity = {
   title: 'Ambush',
   startCostMs: 1000,
   maximumMs: 1_800_000,
-  encounter: { kind: 'ambush', afterMs: 3000, size: 2 },
+  stages: [{ kind: 'ambush', afterMs: 3000, size: 2 }],
 };
 
 const contentSchema = z.looseObject({ activities: z.array(z.unknown()) });

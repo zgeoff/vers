@@ -126,6 +126,7 @@
                                                 "not-reachable",
                                                 "not-revealed",
                                                 "other-tab-plays",
+                                                "run-at-break",
                                                 "signed-out",
                                                 "stage-not-open",
                                                 "stage-not-over",
@@ -685,6 +686,7 @@
                                       "maximum": 9007199254740991
                                     },
                                     "afterDefeat": { "type": "string", "enum": ["retry", "stop"] },
+                                    "atBreak": { "type": "string", "enum": ["go-on", "wait"] },
                                     "repeats": {
                                       "anyOf": [
                                         {
@@ -701,7 +703,7 @@
                                       ]
                                     }
                                   },
-                                  "required": ["number", "afterDefeat", "repeats"],
+                                  "required": ["number", "afterDefeat", "atBreak", "repeats"],
                                   "additionalProperties": false
                                 },
                                 { "type": "null" }
@@ -850,9 +852,14 @@
                             "type": "object",
                             "properties": {
                               "activityID": { "type": "string", "minLength": 1 },
-                              "title": { "type": "string", "minLength": 1 }
+                              "title": { "type": "string", "minLength": 1 },
+                              "stages": {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              }
                             },
-                            "required": ["activityID", "title"],
+                            "required": ["activityID", "title", "stages"],
                             "additionalProperties": false
                           }
                         },
@@ -1146,6 +1153,7 @@
                             "not-reachable",
                             "not-revealed",
                             "other-tab-plays",
+                            "run-at-break",
                             "signed-out",
                             "stage-not-open",
                             "stage-not-over",
@@ -1179,14 +1187,24 @@
                 "properties": {
                   "avatarID": { "type": "string", "minLength": 1 },
                   "run": {
-                    "type": "object",
-                    "properties": {
-                      "kind": { "type": "string", "const": "start" },
-                      "activityID": { "type": "string", "minLength": 1 },
-                      "nodeID": { "type": "string", "minLength": 1 }
-                    },
-                    "required": ["kind", "activityID", "nodeID"],
-                    "additionalProperties": false
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": { "type": "string", "const": "start" },
+                          "activityID": { "type": "string", "minLength": 1 },
+                          "nodeID": { "type": "string", "minLength": 1 }
+                        },
+                        "required": ["kind", "activityID", "nodeID"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": { "kind": { "type": "string", "const": "next" } },
+                        "required": ["kind"],
+                        "additionalProperties": false
+                      }
+                    ]
                   },
                   "leavesStageID": {
                     "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
@@ -1228,6 +1246,7 @@
                             "not-reachable",
                             "not-revealed",
                             "other-tab-plays",
+                            "run-at-break",
                             "signed-out",
                             "stage-not-open",
                             "stage-not-over",
@@ -1307,6 +1326,84 @@
                             "not-reachable",
                             "not-revealed",
                             "other-tab-plays",
+                            "run-at-break",
+                            "signed-out",
+                            "stage-not-open",
+                            "stage-not-over",
+                            "stage-version-differs",
+                            "unknown-activity",
+                            "update-needed",
+                            "waiting-for-server"
+                          ]
+                        }
+                      },
+                      "required": ["kind", "reason"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": { "type": "string", "const": "stopped" },
+                        "reason": { "type": "string", "const": "cannot-save" }
+                      },
+                      "required": ["kind", "reason"],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/endRun": {
+      "post": {
+        "operationId": "endRun",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "avatarID": { "type": "string", "minLength": 1 } },
+                "required": ["avatarID"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": { "kind": { "type": "string", "const": "written" } },
+                      "required": ["kind"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": { "type": "string", "const": "refused" },
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "another-avatar-is-playing",
+                            "another-fight-is-open",
+                            "build-differs",
+                            "malformed",
+                            "needs-connection",
+                            "no-avatar-chosen",
+                            "no-time-left",
+                            "not-reachable",
+                            "not-revealed",
+                            "other-tab-plays",
+                            "run-at-break",
                             "signed-out",
                             "stage-not-open",
                             "stage-not-over",
@@ -1416,6 +1513,7 @@
                             "not-reachable",
                             "not-revealed",
                             "other-tab-plays",
+                            "run-at-break",
                             "signed-out",
                             "stage-not-open",
                             "stage-not-over",
@@ -1495,6 +1593,7 @@
                             "not-reachable",
                             "not-revealed",
                             "other-tab-plays",
+                            "run-at-break",
                             "signed-out",
                             "stage-not-open",
                             "stage-not-over",
@@ -1598,6 +1697,41 @@
         }
       }
     },
+    "/setAtBreak": {
+      "post": {
+        "operationId": "setAtBreak",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "atBreak": { "type": "string", "enum": ["go-on", "wait"] } },
+                "required": ["atBreak"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "kind": { "type": "string", "enum": ["cannot-save", "ended", "moved", "saved"] }
+                  },
+                  "required": ["kind"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/signIn": {
       "post": {
         "operationId": "signIn",
@@ -1633,6 +1767,7 @@
                             "not-reachable",
                             "not-revealed",
                             "other-tab-plays",
+                            "run-at-break",
                             "signed-out",
                             "stage-not-open",
                             "stage-not-over",

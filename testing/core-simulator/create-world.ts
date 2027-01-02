@@ -338,6 +338,8 @@ export async function createWorld(options: Options) {
         await resume();
         await run({ kind: 'leave-fight', device: player.seat.name });
         await resume();
+        await run({ kind: 'end-run', device: player.seat.name });
+        await resume();
         await run({ kind: 'settle' });
         await resume();
 

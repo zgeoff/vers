@@ -16,11 +16,8 @@ interface LiveEngagementProps {
 
 export function LiveEngagement(props: Readonly<LiveEngagementProps>) {
   const content = useContent().data;
-
-  const name =
-    content?.activities.find((activity) => activity.activityID === props.run.activityID)?.title ??
-    '';
-
+  const activity = content?.activities.find((entry) => entry.activityID === props.run.activityID);
+  const name = activity?.title ?? '';
   const watched = usePlayStore((state) => state.watched);
   const swings = usePlayStore((state) => state.swings);
   const hits = usePlayStore((state) => state.hits);
@@ -62,7 +59,7 @@ export function LiveEngagement(props: Readonly<LiveEngagementProps>) {
     <EngagementView
       fight={{
         name,
-        progress: formatProgress(shown, isNextStarting),
+        progress: formatProgress(shown, { isNextStarting, stages: activity?.stages ?? 1 }),
         xp: shown.frame.total.xp,
         elapsed: shown.frame.atMs,
         avatar: units.avatar,

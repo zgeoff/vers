@@ -46,6 +46,8 @@ bun verify simulator blast --minutes 5
 | --------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `open-tab`, `close-tab`                       | The same as a player                                                                      |
 | `start-fight`, `leave-fight`                  | The same as a player, and prints the device's answer, a refusal included                  |
+| `go-on`, `end-run`                            | Opens the next stage of a run at a break, or gives the run up                             |
+| `set-at-break --to wait`                      | Makes runs wait at each break, or go on by themselves with `go-on`                        |
 | `wear --slot weapon --item drop-0`            | Puts an item on, or takes it off with `--item none`                                       |
 | `call --feature shop --name sell`             | Makes a call of a feature's contract, with a yes when it needs one, and prints the answer |
 | `set-connection --to off`                     | Cuts the device's connection, or brings it back with `on`                                 |

@@ -6,24 +6,42 @@
       "title": "Clear the waves",
       "startCostMs": 1000,
       "maximumMs": 1800000,
-      "encounter": {
-        "kind": "waves",
-        "waveCountMin": 2,
-        "waveCountMax": 4,
-        "waveSizeMin": 1,
-        "waveSizeMax": 3
-      }
+      "stages": [
+        {
+          "kind": "waves",
+          "waveCountMin": 2,
+          "waveCountMax": 3,
+          "waveSizeMin": 1,
+          "waveSizeMax": 2
+        },
+        {
+          "kind": "waves",
+          "waveCountMin": 4,
+          "waveCountMax": 4,
+          "waveSizeMin": 2,
+          "waveSizeMax": 2
+        },
+        {
+          "kind": "waves",
+          "waveCountMin": 3,
+          "waveCountMax": 4,
+          "waveSizeMin": 3,
+          "waveSizeMax": 3
+        }
+      ]
     },
     {
       "id": "map-holdout",
       "title": "Hold out",
       "startCostMs": 1000,
       "maximumMs": 60000,
-      "encounter": {
-        "kind": "arrivals",
-        "everyMs": 4000,
-        "lastsMs": 60000
-      }
+      "stages": [
+        {
+          "kind": "arrivals",
+          "everyMs": 4000,
+          "lastsMs": 60000
+        }
+      ]
     }
   ],
   "encounter": {

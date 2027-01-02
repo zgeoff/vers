@@ -375,6 +375,7 @@ test.each(['wait', 'history-unknown', 'no-answer'])(
       await ctx.writer.store.writePlan('a', 'h', {
         number: 2,
         afterDefeat: 'retry',
+        atBreak: 'go-on',
         repeats: null,
       });
 

@@ -20,13 +20,15 @@ export function playPlace(
   fights = FIGHTS,
 ): PlacePlay {
   const activity = place.activity;
+  const stage = place.stage;
   const poolIndex = content.encounter.pools.findIndex((entry) => entry.id === place.pool);
+  const policy = content.activities.find((entry) => entry.id === activity);
 
-  if (poolIndex === -1 || !content.activities.some((entry) => entry.id === activity)) {
+  if (poolIndex === -1 || !policy?.stages[stage - 1]) {
     return { kind: 'no-place' };
   }
 
-  const run = { activity, poolIndex, difficulty: place.difficulty };
+  const run = { activity, stage, poolIndex, difficulty: place.difficulty };
   let playing = 'A fight';
 
   try {

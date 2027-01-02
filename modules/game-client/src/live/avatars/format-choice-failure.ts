@@ -55,6 +55,7 @@ function formatReason(reason: DeviceRefusal): string {
       'malformed',
       'no-time-left',
       'not-reachable',
+      'run-at-break',
       'stage-not-open',
       'stage-not-over',
       'unknown-activity',

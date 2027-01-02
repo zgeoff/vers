@@ -211,6 +211,10 @@ test('it dresses the avatar in a sword, and publishes a change that the next dro
 
   await ctx.publish();
   await ctx.move('finish-fight');
+
+  // what older numbers dropped, by chance
+  const earlier = await ctx.readPlayer();
+
   await ctx.move('start-fight');
   await damage.fill('40000');
   await ctx.publish();
@@ -224,10 +228,11 @@ test('it dresses the avatar in a sword, and publishes a change that the next dro
   const after = await ctx.readPlayer();
 
   const held = new Set(before.goods.gear.map((row) => row.item.id));
+  const older = new Set(earlier.goods.gear.map((row) => row.item.id));
 
   const oldSwords = before.goods.gear
     .map((row) => row.item)
-    .filter((item) => item.base === 'rusty-sword');
+    .filter((item) => item.base === 'rusty-sword' && !older.has(item.id));
 
   expect(oldSwords).not.toHaveLength(0);
 

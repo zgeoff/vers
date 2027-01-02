@@ -77,7 +77,13 @@ interface PlayStore {
   readonly writeLinks: (from: PlayPoint, write: LinksWrite) => Promise<StoreAnswer>;
   readonly writeName: (avatarID: string, name: string) => Promise<StoreAnswer>; // the game has taken it
   // these two check the history alone, because play goes on while a request is out
-  readonly writePlan: (avatarID: string, historyID: string, plan: Plan) => Promise<StoreAnswer>;
+  // fromMs is set when play goes on from then, and not from where it stopped
+  readonly writePlan: (
+    avatarID: string,
+    historyID: string,
+    plan: Plan,
+    fromMs?: number,
+  ) => Promise<StoreAnswer>;
   // moves lastStoredID on, or back for a 'resend'. Sets endedBy when play is lost, or when the link after the new lastStoredID is no longer here
   readonly writeReply: (write: ReplyWrite) => Promise<StoreAnswer>;
   // puts the server's state in place of unsent play, with the notices

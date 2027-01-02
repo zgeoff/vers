@@ -224,8 +224,14 @@ test('it pays a fight in the copy that the game had stored and not yet paid', as
 
   await opened.stop();
 
-  expect(unpaid).not.toMatchObject({ gear: paid.player.goods.gear });
-  expect(goods).toMatchObject({ gear: paid.player.goods.gear });
+  // each pay raises the change number, whatever it drops
+  const pay = {
+    gear: paid.player.goods.gear,
+    account: { changeNumber: paid.player.goods.account.changeNumber },
+  };
+
+  expect(unpaid).not.toMatchObject(pay);
+  expect(goods).toMatchObject(pay);
   expect(avatar).toMatchObject({ avatarID });
 });
 

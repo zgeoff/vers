@@ -17,12 +17,12 @@ import type {
   ContentDocument,
   Drop,
   FileResults,
-  OpenStageTap,
   RecordKey,
   RevealedNode,
   SentFact,
   SentWearFact,
   SharedChain,
+  StartRun,
 } from '@vers/rules';
 import type { SQLiteFile } from '@vers/sqlite';
 import type { Fights } from './fights/types';
@@ -92,8 +92,9 @@ export interface News {
 
 export interface Plan {
   readonly number: number;
-  readonly repeats: OpenStageTap['run'] | null;
+  readonly repeats: StartRun | null;
   readonly afterDefeat: 'retry' | 'stop';
+  readonly atBreak: 'go-on' | 'wait';
 }
 
 export interface OpenedAvatar {

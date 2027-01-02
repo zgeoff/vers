@@ -15,6 +15,7 @@ const fields = {
   pool: z.string().describe('Enemy pool ID, such as woods'),
   difficulty: z.int().min(1).max(100).describe('Whole number from 1 to 100'),
   activity: z.string().optional().describe('Activity ID. Defaults to the first activity.'),
+  stage: z.int().min(1).default(1).describe('Stage of the activity, from 1. Defaults to 1.'),
   seed: z
     .string()
     .refine((value) => value.isWellFormed())
@@ -78,6 +79,10 @@ const fight = oc.errors({
   ACTIVITY_UNKNOWN: {
     data: z.object({ activities: ids }),
     message: 'Choose an activity present in the supplied content.',
+  },
+  STAGE_UNKNOWN: {
+    data: z.object({ stages: z.int() }),
+    message: 'Choose a stage that the activity has.',
   },
   FIGHT_REFUSED: {
     data: z.object({ reason: z.string() }),

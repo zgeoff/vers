@@ -29,9 +29,10 @@ test('it checks content with the rules file that the local game holds', async ()
   const workshop = await ctx.start();
   const pulled = await workshop.content.pull({});
 
-  // A check plays 200 sample fights in each place of the checked content, so one activity keeps
-  // the test within its time on CI.
-  const activities = startingContent.activities.filter((activity) => activity.id === 'map-fight');
+  // A check plays 200 sample fights in each place of the checked content, so one stage keeps the test
+  // within its time on CI.
+  const mapFight = startingContent.activities.find((activity) => activity.id === 'map-fight');
+  const activities = [{ ...mapFight, stages: mapFight?.stages.slice(0, 1) }];
   const edited = { ...pulled, activities, drops: [] };
 
   const checked = await workshop.content.check({ content: edited });
@@ -48,10 +49,14 @@ test('it checks content with the rules file that the local game holds', async ()
     isLive: true,
     failures: [],
     places: [
-      { ...both, where: { activity: 'map-fight', pool: 'woods', difficulty: 1 } },
-      { ...both, where: { activity: 'map-fight', pool: 'woods', difficulty: 100 } },
-      { ...liveOnly, where: { activity: 'map-holdout', pool: 'woods', difficulty: 1 } },
-      { ...liveOnly, where: { activity: 'map-holdout', pool: 'woods', difficulty: 100 } },
+      { ...both, where: { activity: 'map-fight', stage: 1, pool: 'woods', difficulty: 1 } },
+      { ...both, where: { activity: 'map-fight', stage: 1, pool: 'woods', difficulty: 100 } },
+      { ...liveOnly, where: { activity: 'map-fight', stage: 2, pool: 'woods', difficulty: 1 } },
+      { ...liveOnly, where: { activity: 'map-fight', stage: 2, pool: 'woods', difficulty: 100 } },
+      { ...liveOnly, where: { activity: 'map-fight', stage: 3, pool: 'woods', difficulty: 1 } },
+      { ...liveOnly, where: { activity: 'map-fight', stage: 3, pool: 'woods', difficulty: 100 } },
+      { ...liveOnly, where: { activity: 'map-holdout', stage: 1, pool: 'woods', difficulty: 1 } },
+      { ...liveOnly, where: { activity: 'map-holdout', stage: 1, pool: 'woods', difficulty: 100 } },
     ],
   });
 });

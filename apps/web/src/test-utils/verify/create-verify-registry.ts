@@ -181,7 +181,7 @@ export function createVerifyRegistry(options: VerifyRegistryOptions): Wringer {
     })
     .action({
       name: 'second-device-click',
-      summary: 'Click the element with --role and the exact --name on the second device',
+      summary: 'Click the first element with --role and the exact --name on the second device',
       effect: 'write',
       targets: ['local'],
       input: z.strictObject({ role: z.string().min(1), name: z.string() }),

@@ -18,6 +18,7 @@ export function formatRefusal(reason: DeviceRefusal): string | null {
       () => 'Another avatar is out on an activity — finish or stop it first.',
     )
     .with('not-reachable', 'not-revealed', () => 'Clear a node beside this one first.')
+    .with('run-at-break', () => 'Your run waits between two stages. Go on with it or end it first.')
     .with(
       'another-fight-is-open',
       'build-differs',

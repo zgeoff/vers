@@ -1,3 +1,4 @@
+export { withStages } from '../../avatar/test-utils/with-stages';
 export { withWaves } from '../../avatar/test-utils/with-waves';
 export { LOWEST_APP_NUMBER, PLAY_FORMAT } from '../../constants';
 export { buildChains } from './build-chains';

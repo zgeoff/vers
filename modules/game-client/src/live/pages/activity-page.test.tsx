@@ -36,6 +36,7 @@ test('it shows the run of the fight on a step back after the page has loaded aga
     plan: {
       number: 1,
       afterDefeat: 'stop',
+      atBreak: 'go-on',
       // beyond the part of the map that a new page draws
       repeats: { kind: 'start', activityID: 'map-fight', nodeID: '25_0' },
     },
@@ -161,6 +162,98 @@ test('it says between two fights that the next one starts, and what the last one
   expect(check).not.toBeInTheDocument();
   expect(last.getByText('+15 XP')).toBeInTheDocument();
   expect(last.queryByText('3 × gold')).toBeNull();
+});
+
+test('it waits between stages, and goes on with the same run once the player says so', async () => {
+  const startStage = mock((_: DeviceInputs['startStage']) =>
+    Promise.resolve({ kind: 'written' } as const),
+  );
+
+  const stub = createStubDevice(
+    buildMockFightingAvatar({
+      openStage: null,
+      core: {
+        shape: 2,
+        xp: 0,
+        playedMs: 0,
+        openStage: null,
+        runBreak: { activityID: 'map-holdout', nodeID: '0_0', nextStage: 1 },
+      },
+      plan: { number: 1, afterDefeat: 'stop', atBreak: 'wait', repeats: null },
+    }),
+    { startStage },
+  );
+
+  const game = openGame({ device: stub.device, path: '/activity' });
+
+  await game.findByRole('heading', { name: 'Stage 1 of 3 won' });
+  await userEvent.click(game.getByRole('button', { name: 'Go on' }));
+
+  expect(startStage.mock.calls).toStrictEqual([
+    [{ avatarID: 'sage', run: { kind: 'next' }, leavesStageID: null }],
+  ]);
+
+  expect(game.getByRole('link', { name: 'Change gear' })).toBeVisible();
+});
+
+test('it goes back to the map once the player ends a run that waits', async () => {
+  const waiting = {
+    openStage: null,
+    core: {
+      shape: 2,
+      xp: 0,
+      playedMs: 0,
+      openStage: null,
+      runBreak: { activityID: 'map-holdout', nodeID: '0_0', nextStage: 2 },
+    },
+    plan: { number: 1, afterDefeat: 'stop', atBreak: 'wait', repeats: null },
+  } as const;
+
+  const endRun = mock((_: DeviceInputs['endRun']) => {
+    stub.writeSave(buildMockAvatar({ play: { tipEntryID: 'end-run' } }));
+
+    return Promise.resolve({ kind: 'written' } as const);
+  });
+
+  const stub = createStubDevice(buildMockFightingAvatar(waiting), { endRun });
+  const game = openGame({ device: stub.device, path: '/activity' });
+
+  const button = await game.findByRole('button', { name: 'End run' });
+
+  await userEvent.click(button);
+
+  await waitFor(() => {
+    expect(game.visited).toStrictEqual(['/explore']);
+  });
+
+  expect(endRun.mock.calls).toStrictEqual([[{ avatarID: 'sage' }]]);
+});
+
+test('it says why a run that waits cannot go on', async () => {
+  const stub = createStubDevice(
+    buildMockFightingAvatar({
+      openStage: null,
+      core: {
+        shape: 2,
+        xp: 0,
+        playedMs: 0,
+        openStage: null,
+        runBreak: { activityID: 'map-holdout', nodeID: '0_0', nextStage: 1 },
+      },
+      plan: { number: 1, afterDefeat: 'stop', atBreak: 'wait', repeats: null },
+    }),
+    { startStage: () => Promise.resolve({ kind: 'refused', reason: 'no-time-left' }) },
+  );
+
+  const game = openGame({ device: stub.device, path: '/activity' });
+
+  const button = await game.findByRole('button', { name: 'Go on' });
+
+  await userEvent.click(button);
+
+  const alert = await game.findByRole('alert');
+
+  expect(alert).toHaveTextContent('Progress is paused — reconnect to continue.');
 });
 
 test('it leaves the fight and goes back to the map when the player ends the run', async () => {
