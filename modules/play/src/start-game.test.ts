@@ -131,13 +131,19 @@ test('it gives a feature the live items and recipes, and no older ones', async (
 
   await ctx.addVersion();
 
-  const bases = content.items.bases.map((base) => ({ ...base, title: 'Renamed' }));
+  const craft = {
+    name: 'smith/edge',
+    title: 'Edge',
+    fits: ['sword'],
+    price: [{ name: 'wolf-claw', amount: 5 }],
+    change: { kind: 'add' as const, affixes: ['sturdy'] },
+  };
 
-  await ctx.addVersion({ ...content, items: { ...content.items, bases } });
+  await ctx.addVersion({ ...content, items: { ...content.items, crafts: [craft] } });
 
   const items = await ctx.calls.services.readItemContent();
 
-  expect(items).toStrictEqual({ ...content.items, bases });
+  expect(items).toStrictEqual({ ...content.items, crafts: [craft] });
 });
 
 test('it tells the device of a mark with the ID that the ledger gave it', async () => {
