@@ -106,7 +106,8 @@ These hold for every feature, so keep them here and out of each map. The help ma
 - Before the first run on `local`, `live` or `prod`, install Chromium with
   `bun run verify:install-browser`.
 - Each `bun verify up` starts with empty files and a signed-out browser. Drive the
-  [landing page](references/feature-landing-page.md) first, while no one is signed in. Then sign up,
+  [landing page](references/feature-landing-page.md) and completely offline play, in the
+  [roster map](references/feature-avatar-roster.md), first, while no one is signed in. Then sign up,
   as in the [signup map](references/feature-signup.md), and play every other feature as that
   account.
 - Name the account `wv-<name>@qa.versidle.com`, with a name of 3 to 6 lowercase letters, such as

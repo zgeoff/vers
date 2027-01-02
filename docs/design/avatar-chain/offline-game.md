@@ -73,13 +73,13 @@ interface SaveHeader {
 | `features.db` | Each feature's rows                                                        |
 | `save.db`     | One row that never changes: the save's account ID and its 32 random bytes  |
 
-Only one game holds a save at a time. In the browser, each save has a name of its own, which its
-folder, its device store and its session all share, and one IndexedDB write names the save that
-plays. The next start opens that one and removes the others.
+In the browser, each save has a name of its own, which its folder, its device store and its session
+all share, and one IndexedDB write names the save that plays. The next start opens that one and
+removes the others.
 
 The device's own store goes with the save. In the desktop app it is `play.db`, in the same folder.
-The store and `game.db` commit separately. When the device is ahead, it sends its links again, and
-the game skips those it holds. When the game is ahead, the device goes on from what the game holds.
+The two files commit separately. When the device is ahead, it sends its links again, and the game
+skips those it holds. When the game is ahead, the device goes on from what the game holds.
 
 ### Download and load
 
