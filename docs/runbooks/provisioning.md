@@ -46,12 +46,13 @@ the data it serves.
    Bugsink projects and update the apps' DSNs and the web build's `VITE_SENTRY_DSN`. Update the
    Umami website ID in the `Main` image build if it changed.
 
-5. Have the owner merge any required Pulumi program changes, such as the web Sentry DSN. Preview the
-   full stack from the updated `main`. Get the owner's approval for any deletion, replacement or
-   change that points public DNS at the rebuilt app. Apply and record that revision as described in
-   the [infra runbook](./infra.md#answer-a-held-apply). Attach any missing Fly certificates for the
-   public hostnames. Once the datasets and token exist, stage `SENTRY_DSN` and the `OTEL_` settings
-   on the web app and on every service except replay.
+5. Merge any required Pulumi program changes, such as the web Sentry DSN. A merge applies at once,
+   so [preview each change](./infra.md#preview-a-change-before-you-merge) before you merge it.
+   Preview the full stack from the updated `main`. Get the owner's approval for any deletion,
+   replacement or change that points public DNS at the rebuilt app. Apply and record that revision
+   as described in [Apply by hand](./infra.md#apply-by-hand). Attach any missing Fly certificates
+   for the public hostnames. Once the datasets and token exist, stage `SENTRY_DSN` and the `OTEL_`
+   settings on the web app and on every service except replay.
 
 6. Before you start the release, check that the GitHub `release` environment has the variable
    `VITE_SENTRY_DSN` and the secrets `FLY_API_TOKEN`, `SENTRY_AUTH_TOKEN`, `DISCORD_WEBHOOK_URL`,
