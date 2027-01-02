@@ -204,7 +204,6 @@ function formatButton(quest: ShownQuest) {
     .exhaustive();
 }
 
-// whether the player still lacks what the quest asks them to hand in
 function isShort(quest: ShownQuest, counts: Goods['account']['counts']) {
   const task = quest.task;
 
