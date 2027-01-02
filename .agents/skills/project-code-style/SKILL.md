@@ -30,9 +30,8 @@ metadata:
 - When one line has to break a rule, disable the rule for that line alone, with
   `// oxlint-disable-next-line <rule> -- <reason>` above it. Never turn the rule off in config for
   one line, because that stops lint checking every new line too.
-- Never disable a rule that the "Comments" section of `code-style` bans disabling, such as a
-  `zgeoff/*` rule. When generated output breaks one, add the output to `ignorePatterns` in
-  `.oxlintrc.json`.
+- Find the rules you can't disable in the "Comments" section of `code-style`. When generated output
+  breaks one, add the output to `ignorePatterns` in `.oxlintrc.json`.
 - Never disable `vers/no-unportable-math`. The simulation core must replay to the same bytes on
   every engine build. When the rule rejects an operation, read its error, and rewrite the operation
   with one the rule allows.

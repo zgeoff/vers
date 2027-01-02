@@ -382,7 +382,7 @@ the recording in every runtime below.
 ## Designer's calls and assumptions
 
 - **A replaced version takes new play for 3 days.** The number is one setting. A stage that opened
-  in time can still close after that.
+  in time still plays to its close after that.
 - **Content stays outside the file.** Publishing content then needs no build, and a content change
   is still a new version.
 - **The port returns functions, not bytes.** An app that can't load downloaded code can then answer
