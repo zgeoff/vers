@@ -16,7 +16,7 @@ test('it sends nothing through a web proxy from the environment', async () => {
       reached.push({ path, authorization: request.headers.get('authorization') });
 
       return path === '/health'
-        ? Response.json({ service: 'game', release: 'unknown' })
+        ? Response.json({ service: 'game', release: 'HEAD' })
         : new Response('Down', { status: 500 });
     },
   });
