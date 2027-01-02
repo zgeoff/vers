@@ -17,6 +17,7 @@ export type Worn = Readonly<
 export interface Setup {
   readonly pool: string;
   readonly activity: string;
+  readonly stage: number;
   readonly difficulty: number;
   readonly level: number;
   readonly worn: Worn;

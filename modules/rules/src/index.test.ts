@@ -149,7 +149,7 @@ test('it lets a player start exactly where the world map lets them travel', () =
       mapSeed,
       records: {
         read: (key) =>
-          key.kind === 'node' ? { shape: 6, starts: 0, isCleared: cleared.has(key.id) } : undefined,
+          key.kind === 'node' ? { shape: 7, starts: 0, isCleared: cleared.has(key.id) } : undefined,
       },
     };
 
@@ -172,7 +172,9 @@ test('it lets a player start exactly where the world map lets them travel', () =
 });
 
 test('it rejects a different stored shape', () => {
-  expect(() => rules.readCore({ ...rules.createCore(), shape: 1, openStage: null })).toThrow();
+  expect(() =>
+    rules.readCore({ shape: 1, xp: 0, playedMs: 0, openStage: null, runBreak: null }),
+  ).toThrow();
 
   expect(() =>
     rules.readRecord({ kind: 'node', id: '0_0' }, { shape: 1, starts: 1, isCleared: false }),
@@ -205,9 +207,9 @@ test('it pays once and uses the same outcome from a running stage and a fresh re
 
   expect(answer).toStrictEqual({
     kind: 'applied',
-    core: { shape: 6, xp: 45, playedMs: 7501, openStage: null },
+    core: { shape: 7, xp: 45, playedMs: 7501, openStage: null, runBreak: null },
     playedMs: 2501,
-    puts: [{ key: { kind: 'node', id: '0_0' }, value: { shape: 6, starts: 1, isCleared: true } }],
+    puts: [{ key: { kind: 'node', id: '0_0' }, value: { shape: 7, starts: 1, isCleared: true } }],
     pay: {
       marks: [],
       drops: [{ enemy: 'wolf', count: 2 }],
@@ -290,7 +292,7 @@ test('it never writes unreadable start counts or played time', () => {
   const max = Number.MAX_SAFE_INTEGER;
 
   const records: ApplyInput['records'] = {
-    read: (key) => (key.kind === 'node' ? { shape: 6, starts: max, isCleared: false } : undefined),
+    read: (key) => (key.kind === 'node' ? { shape: 7, starts: max, isCleared: false } : undefined),
   };
 
   expect(() => rules.applyEntry({ ...input, records }, core, body)).toThrow(RangeError);

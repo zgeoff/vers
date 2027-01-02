@@ -9,13 +9,9 @@ export function buildContent(): ContentDocument {
         title: 'Clear the waves',
         startCostMs: 5000,
         maximumMs: 1_800_000,
-        encounter: {
-          kind: 'waves',
-          waveCountMin: 2,
-          waveCountMax: 2,
-          waveSizeMin: 1,
-          waveSizeMax: 1,
-        },
+        stages: [
+          { kind: 'waves', waveCountMin: 2, waveCountMax: 2, waveSizeMin: 1, waveSizeMax: 1 },
+        ],
       },
     ],
     encounter: {

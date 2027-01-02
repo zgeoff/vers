@@ -14,6 +14,7 @@ export function buildShownContent(content: ContentDocument, next: ContentDocumen
     activities: next.activities.map((activity) => ({
       activityID: activity.id,
       title: activity.title,
+      stages: activity.stages.length,
     })),
     titles: [
       ...titles,

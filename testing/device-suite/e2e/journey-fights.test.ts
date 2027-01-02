@@ -25,7 +25,7 @@ async function setupTest() {
         title: 'Hold out',
         startCostMs: 1000,
         maximumMs: 60_000,
-        encounter: { kind: 'arrivals', everyMs: 2000, lastsMs: 9000 },
+        stages: [{ kind: 'arrivals', everyMs: 2000, lastsMs: 9000 }],
       },
     ],
     encounter: { ...content.encounter, archetypes },

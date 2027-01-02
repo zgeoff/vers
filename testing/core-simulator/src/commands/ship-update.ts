@@ -36,7 +36,7 @@ async function shipContent(world: UpdatedWorld, number: number) {
 
   assert.ok(answer.kind === 'found');
 
-  const live = answer.content.activities[0]?.encounter;
+  const live = answer.content.activities[0]?.stages[0];
 
   assert.ok(live?.kind === 'waves');
 

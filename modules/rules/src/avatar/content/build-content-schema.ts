@@ -139,12 +139,14 @@ export function buildContentSchema(
     change: z.strictObject({ kind: z.literal('add'), affixes: names }),
   });
 
+  const policy = z.union(buildEncounterKinds().map((kind) => kind.buildPolicy()));
+
   const activity = z.strictObject({
     id,
     title,
     startCostMs: buildRange(0),
     maximumMs: buildRange(1, 7_200_000),
-    encounter: z.union(buildEncounterKinds().map((kind) => kind.buildPolicy())),
+    stages: z.tuple([policy], policy),
   });
 
   const thing = z.strictObject({ name, title, trades: z.boolean(), most: count });
@@ -233,10 +235,12 @@ function isEncounterValid(content: ContentDocument) {
   // the most that the hardest difficulty multiplies a number by, rounded up
   const max = Math.ceil((100 + (MAX_DIFFICULTY - 1) * growthPercent) / 100);
 
-  const sizes = activities.map((activity) => ({
-    ...getEncounterKind(activity.encounter.kind).measure(activity.encounter),
-    maximumMs: activity.maximumMs,
-  }));
+  const sizes = activities.flatMap((activity) =>
+    activity.stages.map((policy) => ({
+      ...getEncounterKind(policy.kind).measure(policy),
+      maximumMs: activity.maximumMs,
+    })),
+  );
 
   const maxEnemyBytes = MAX_ENTRY_BYTES - START_BYTES - content.gear.slots.length * SLOT_BYTES;
   const mostEnemies = Math.max(0, ...sizes.map((size) => size.mostEnemies));

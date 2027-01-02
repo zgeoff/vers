@@ -8,7 +8,7 @@ export function buildEncounter(input: EncounterInput): EncounterDefinition {
   const archetypes = input.content.encounter.archetypes;
   const growthPercent = input.content.encounter.tuning.growthPercent;
   const rolls = buildEncounterStream(input.seed);
-  const policy = input.activity.encounter;
+  const policy = input.policy;
 
   const choices = input.pool.entries.map((entry) => {
     const enemy = archetypes.find((candidate) => candidate.id === entry.archetypeID);

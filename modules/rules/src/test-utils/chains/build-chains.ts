@@ -1,5 +1,6 @@
 import { buildChain } from '@vers/chain/fixtures';
 import { buildStarterContent } from '../../avatar/test-utils/build-starter-content';
+import { withStages } from '../../avatar/test-utils/with-stages';
 import { withWaves } from '../../avatar/test-utils/with-waves';
 import type { ContentDocument, EntryDraft, SharedChain, WearFact } from '../../types';
 import { buildContent } from './build-content';
@@ -53,7 +54,7 @@ export function buildChains(): ReadonlyArray<SharedChain> {
         title: 'Hold out',
         startCostMs: 5000,
         maximumMs: 60_000,
-        encounter: { kind: 'arrivals', everyMs: 2000, lastsMs: 9000 },
+        stages: [{ kind: 'arrivals', everyMs: 2000, lastsMs: 9000 }],
       },
     ],
   };
@@ -174,6 +175,11 @@ export function buildChains(): ReadonlyArray<SharedChain> {
   };
 
   const leave = (atMs: number) => ({ ...close, body: { ...close.body, end: 'left', atMs } });
+  const next = { kind: start.kind, body: { run: { kind: 'next' }, marks: [], worn: {} } };
+  const closeSecond = { ...close, body: { ...close.body, stageID: '0_0:0:1' } };
+  const closeThird = { ...close, body: { ...close.body, stageID: '0_0:0:2' } };
+  const endRun = { kind: 'end-run', body: {} };
+  const staged = withStages(content, [1, 2, 3]);
 
   const chain = (
     name: string,
@@ -374,15 +380,62 @@ export function buildChains(): ReadonlyArray<SharedChain> {
       from: ringedFrom,
       content: toughWolf,
     }),
+    chain('first-stage-won', [start, close], { content: staged }),
+    chain('run-won', [start, close, next, closeSecond, next, closeThird], { content: staged }),
+
+    // thirty wolves take all the life in one second
+    chain('second-stage-lost', [start, close, next, closeSecond], {
+      content: withStages(content, [1, 30, 1]),
+    }),
+    chain(
+      'second-stage-left',
+      [
+        start,
+        close,
+        next,
+        { ...closeSecond, body: { ...closeSecond.body, end: 'left', atMs: 1500 } },
+      ],
+      { content: staged },
+    ),
+    chain(
+      'run-ended',
+      [start, close, endRun, start, { ...close, body: { ...close.body, stageID: '0_0:1:0' } }],
+      { content: staged },
+    ),
+    chain(
+      'gear-at-a-break',
+      [
+        start,
+        close,
+        wearSword,
+        { ...next, body: { ...next.body, worn: { weapon: sword.id } } },
+        closeSecond,
+      ],
+      { facts: [fact, sword], content: staged },
+    ),
+    chain('start-at-a-break', [start, close, start], { content: staged }),
+    chain('next-with-no-break', [next], { content: staged }),
+    chain('end-with-no-break', [endRun], { content: staged }),
+    chain('next-stage-gone', [next], {
+      from: {
+        ...buildFrom(0),
+        core: {
+          ...buildFrom(0).core,
+          runBreak: { activityID: 'map-fight', nodeID: '0_0', nextStage: 1 },
+        },
+      },
+    }),
   ];
 }
 
 function buildFrom(xp: number) {
-  return { core: { shape: 6, xp, playedMs: 0, openStage: null }, puts: [], pay: null };
+  const core = { shape: 7, xp, playedMs: 0, openStage: null, runBreak: null };
+
+  return { core, puts: [], pay: null };
 }
 
 function buildWorn(worn: Readonly<Record<string, string>>) {
-  return { key: { kind: 'build', id: 'build' }, value: { shape: 6, worn, skillID: null } };
+  return { key: { kind: 'build', id: 'build' }, value: { shape: 7, worn, skillID: null } };
 }
 
 // a stage that version 7 opened
@@ -390,9 +443,10 @@ function buildFromStage(avatarID: string) {
   return {
     ...buildFrom(0),
     core: {
-      shape: 6,
+      shape: 7,
       xp: 0,
       playedMs: 5000,
+      runBreak: null,
       openStage: {
         id: '0_0:0:0',
         version: 7,

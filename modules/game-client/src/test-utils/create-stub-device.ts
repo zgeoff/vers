@@ -35,8 +35,8 @@ export function createStubDevice(avatar: ShownAvatar, options: StubDeviceOptions
       Promise.resolve({
         contentVersion: '1',
         activities: [
-          { activityID: 'map-fight', title: 'Clear the waves' },
-          { activityID: 'map-holdout', title: 'Hold out' },
+          { activityID: 'map-fight', title: 'Clear the waves', stages: 1 },
+          { activityID: 'map-holdout', title: 'Hold out', stages: 3 },
         ],
         titles: [
           { kind: 'enemy', name: 'wolf', title: 'Grey wolf' },
@@ -73,6 +73,8 @@ export function createStubDevice(avatar: ShownAvatar, options: StubDeviceOptions
     chooseAvatar: () => Promise.resolve({ kind: 'chosen' }),
     startStage: () => Promise.resolve({ kind: 'written' }),
     leaveStage: () => Promise.resolve({ kind: 'written' }),
+    endRun: () => Promise.resolve({ kind: 'written' }),
+    setAtBreak: () => Promise.resolve({ kind: 'saved' }),
     writeChoice: () => Promise.resolve({ kind: 'written' }),
     prepareGear: () => Promise.resolve({ kind: 'ready' }),
     releaseGear: () => Promise.resolve({ kind: 'saved' }),

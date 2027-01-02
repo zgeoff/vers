@@ -14,7 +14,14 @@ const live = z
 const game = z.string().describe('The game that this reached');
 const input = z.strictObject({ content, live });
 const ids = z.array(z.string());
-const place = z.object({ activity: z.string(), pool: z.string(), difficulty: z.int() });
+
+const place = z.object({
+  activity: z.string(),
+  stage: z.int(),
+  pool: z.string(),
+  difficulty: z.int(),
+});
+
 const failure = z.object({ where: place.nullable(), reason: z.string() });
 const failures = z.array(failure);
 
@@ -88,7 +95,7 @@ export const contentContract = {
     .meta(
       mcp.tool({
         description:
-          'Play each activity against each pool at difficulties 1 and 100 with the rules in this checkout. Get every failure, and the figures beside the live content, with the largest change in wins first. Nothing goes live.',
+          'Play each stage of each activity against each pool at difficulties 1 and 100 with the rules in this checkout. Get every failure, and the figures beside the live content, with the largest change in wins first. Nothing goes live.',
       }),
     )
     .input(input)

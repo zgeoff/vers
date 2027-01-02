@@ -26,6 +26,7 @@ test('it plays one thousand fights by default and lists numbers to replay', asyn
     input: {
       build: { level: 1, intoLevelPercent: 50, worn: {}, lines: [] },
       activity: 'map-fight',
+      stage: 1,
       difficulty: 1,
       pool: 'woods',
       fights: 1000,
@@ -142,9 +143,9 @@ test('it bounds win share and drop rate when every fight times out', async () =>
   const document = {
     ...ctx.content,
     activities: ctx.content.activities.slice(0, 1).map((activity) => {
-      const encounter = activity.encounter;
+      const stages = activity.stages;
 
-      return { id: 'short', title: 'Short', startCostMs: 990, maximumMs: 10, encounter };
+      return { id: 'short', title: 'Short', startCostMs: 990, maximumMs: 10, stages };
     }),
   };
 
@@ -209,6 +210,28 @@ test('it plays an activity where wolves keep arriving for one minute', async () 
   });
 });
 
+test('it plays the stage of a run that the call names, and refuses one that the run lacks', async () => {
+  const ctx = setupTest();
+  const wave = { kind: 'waves', waveSizeMin: 1, waveSizeMax: 1 };
+
+  const stages = [
+    { ...wave, waveCountMin: 1, waveCountMax: 1 },
+    { ...wave, waveCountMin: 3, waveCountMax: 3 },
+  ];
+
+  const activities = [{ ...ctx.content.activities[0], stages }];
+  const input = { ...ctx.input, content: { ...ctx.content, activities }, fight: 0 };
+
+  const answers = await Promise.all([1, 2].map((stage) => ctx.fight.explain({ ...input, stage })));
+
+  expect(answers.map((answer) => answer.arrivals.length)).toStrictEqual([1, 3]);
+
+  await expect(ctx.fight.explain({ ...input, stage: 3 })).rejects.toMatchObject({
+    code: 'STAGE_UNKNOWN',
+    data: { stages: 2 },
+  });
+});
+
 test('it keeps only the requested tail without losing arrivals and damage totals', async () => {
   const ctx = setupTest();
 
@@ -240,9 +263,9 @@ test('it withholds comparisons of winning figures when neither build won', async
   const document = {
     ...ctx.content,
     activities: ctx.content.activities.slice(0, 1).map((activity) => {
-      const encounter = activity.encounter;
+      const stages = activity.stages;
 
-      return { id: 'short', title: 'Short', startCostMs: 990, maximumMs: 10, encounter };
+      return { id: 'short', title: 'Short', startCostMs: 990, maximumMs: 10, stages };
     }),
   };
 

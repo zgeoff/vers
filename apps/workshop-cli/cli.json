@@ -49,9 +49,14 @@
                         },
                         "pool": {
                           "type": "string"
+                        },
+                        "stage": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
                         }
                       },
-                      "required": ["activity", "pool", "difficulty"],
+                      "required": ["activity", "stage", "pool", "difficulty"],
                       "type": "object"
                     },
                     {
@@ -524,9 +529,14 @@
                     },
                     "pool": {
                       "type": "string"
+                    },
+                    "stage": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
                     }
                   },
-                  "required": ["activity", "pool", "difficulty"],
+                  "required": ["activity", "stage", "pool", "difficulty"],
                   "type": "object"
                 },
                 "wonChange": {
@@ -973,6 +983,16 @@
           "repeated": false,
           "required": false,
           "type": "string"
+        },
+        {
+          "description": "Stage of the activity, from 1. Defaults to 1.",
+          "field": "stage",
+          "flag": "stage",
+          "fromFile": false,
+          "positional": false,
+          "repeated": false,
+          "required": false,
+          "type": "integer"
         },
         {
           "description": "Use the same text to replay the same luck. Defaults to 1.",
@@ -1608,7 +1628,7 @@
         "type": "object"
       },
       "path": "fight.compare",
-      "usage": "workshop fight compare (--content <json> | --content-file <path>) --build <json> --pool <string> --difficulty <integer> [--activity <string>] [--seed <string>] [--fights <integer>] [--second-content <json> | --second-content-file <path>] [--second-build <json>]"
+      "usage": "workshop fight compare (--content <json> | --content-file <path>) --build <json> --pool <string> --difficulty <integer> [--activity <string>] [--stage <integer>] [--seed <string>] [--fights <integer>] [--second-content <json> | --second-content-file <path>] [--second-build <json>]"
     },
     "fight explain": {
       "flags": [
@@ -1661,6 +1681,16 @@
           "repeated": false,
           "required": false,
           "type": "string"
+        },
+        {
+          "description": "Stage of the activity, from 1. Defaults to 1.",
+          "field": "stage",
+          "flag": "stage",
+          "fromFile": false,
+          "positional": false,
+          "repeated": false,
+          "required": false,
+          "type": "integer"
         },
         {
           "description": "Use the same text to replay the same luck. Defaults to 1.",
@@ -1982,7 +2012,7 @@
         "type": "object"
       },
       "path": "fight.explain",
-      "usage": "workshop fight explain (--content <json> | --content-file <path>) --build <json> --pool <string> --difficulty <integer> [--activity <string>] [--seed <string>] --fight <integer> [--moments <integer>]"
+      "usage": "workshop fight explain (--content <json> | --content-file <path>) --build <json> --pool <string> --difficulty <integer> [--activity <string>] [--stage <integer>] [--seed <string>] --fight <integer> [--moments <integer>]"
     },
     "fight play": {
       "flags": [
@@ -2035,6 +2065,16 @@
           "repeated": false,
           "required": false,
           "type": "string"
+        },
+        {
+          "description": "Stage of the activity, from 1. Defaults to 1.",
+          "field": "stage",
+          "flag": "stage",
+          "fromFile": false,
+          "positional": false,
+          "repeated": false,
+          "required": false,
+          "type": "integer"
         },
         {
           "description": "Use the same text to replay the same luck. Defaults to 1.",
@@ -2376,7 +2416,7 @@
         "type": "object"
       },
       "path": "fight.play",
-      "usage": "workshop fight play (--content <json> | --content-file <path>) --build <json> --pool <string> --difficulty <integer> [--activity <string>] [--seed <string>] [--fights <integer>]"
+      "usage": "workshop fight play (--content <json> | --content-file <path>) --build <json> --pool <string> --difficulty <integer> [--activity <string>] [--stage <integer>] [--seed <string>] [--fights <integer>]"
     },
     "fight sweep": {
       "flags": [
@@ -2429,6 +2469,16 @@
           "repeated": false,
           "required": false,
           "type": "string"
+        },
+        {
+          "description": "Stage of the activity, from 1. Defaults to 1.",
+          "field": "stage",
+          "flag": "stage",
+          "fromFile": false,
+          "positional": false,
+          "repeated": false,
+          "required": false,
+          "type": "integer"
         },
         {
           "description": "Use the same text to replay the same luck. Defaults to 1.",
@@ -2757,7 +2807,7 @@
         "type": "object"
       },
       "path": "fight.sweep",
-      "usage": "workshop fight sweep (--content <json> | --content-file <path>) --build <json> --pool <string> --difficulty <integer> [--activity <string>] [--seed <string>] [--fights <integer>] --change <json>"
+      "usage": "workshop fight sweep (--content <json> | --content-file <path>) --build <json> --pool <string> --difficulty <integer> [--activity <string>] [--stage <integer>] [--seed <string>] [--fights <integer>] --change <json>"
     },
     "page": {
       "usage": "workshop page [--live]"

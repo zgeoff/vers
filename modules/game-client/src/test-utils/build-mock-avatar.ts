@@ -26,7 +26,7 @@ export function buildMockAvatar(overrides: AvatarOverrides = {}): ShownAvatar {
       lastLinkID: null,
       tipEntryID: null,
       openStage: null,
-      core: { shape: 2, xp: 0, playedMs: 0, openStage: null },
+      core: { shape: 2, xp: 0, playedMs: 0, openStage: null, runBreak: null },
       plan: null,
       playedUntilMs: 0,
       ...overrides.play,

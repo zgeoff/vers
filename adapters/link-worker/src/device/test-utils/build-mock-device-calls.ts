@@ -21,6 +21,8 @@ export function buildMockDeviceCalls(overrides: Partial<DeviceCalls> = {}): Devi
     prepareGear: refuse,
     releaseGear: refuse,
     setAfterDefeat: refuse,
+    setAtBreak: refuse,
+    endRun: refuse,
     signIn: refuse,
     signOut: refuse,
     sendAll: refuse,

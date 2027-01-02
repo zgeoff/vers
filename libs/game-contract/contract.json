@@ -219,6 +219,7 @@
                             "maximum": 9007199254740991
                           },
                           "afterDefeat": { "type": "string", "enum": ["retry", "stop"] },
+                          "atBreak": { "type": "string", "enum": ["go-on", "wait"] },
                           "repeats": {
                             "anyOf": [
                               {
@@ -235,7 +236,7 @@
                             ]
                           }
                         },
-                        "required": ["number", "afterDefeat", "repeats"],
+                        "required": ["number", "afterDefeat", "atBreak", "repeats"],
                         "additionalProperties": false
                       },
                       { "type": "null" }
@@ -693,6 +694,7 @@
                                   "maximum": 9007199254740991
                                 },
                                 "afterDefeat": { "type": "string", "enum": ["retry", "stop"] },
+                                "atBreak": { "type": "string", "enum": ["go-on", "wait"] },
                                 "repeats": {
                                   "anyOf": [
                                     {
@@ -709,7 +711,7 @@
                                   ]
                                 }
                               },
-                              "required": ["number", "afterDefeat", "repeats"],
+                              "required": ["number", "afterDefeat", "atBreak", "repeats"],
                               "additionalProperties": false
                             },
                             { "type": "null" }

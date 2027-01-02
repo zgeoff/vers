@@ -1,6 +1,6 @@
 import { z } from 'zod/mini';
 import { parseNodeRecord } from '../parse-node-record';
-import type { Entries } from '../types';
+import type { ContentDocument, Entries, OpenStage, RunBreak } from '../types';
 import { addCounter } from './add-counter';
 import { buildSchemas } from './build-schemas';
 import { pickStagePay } from './pick-stage-pay';
@@ -49,9 +49,10 @@ export function buildCloseStage(): Entries['close-stage'] {
 
       const { chargedMs, xp, ...pay } = pickStagePay(context.content, stage, core.xp, outcome);
       const key = { kind: 'node', id: stage.place.nodeID } as const;
+      const runBreak = outcome.end === 'won' ? pickBreak(context.content, stage) : null;
 
       const puts =
-        outcome.end === 'won'
+        outcome.end === 'won' && !runBreak
           ? [{ key, value: { ...parseNodeRecord(context.records.read(key)), isCleared: true } }]
           : [];
 
@@ -60,6 +61,7 @@ export function buildCloseStage(): Entries['close-stage'] {
         core: {
           ...core,
           openStage: null,
+          runBreak,
           xp: core.xp + xp,
           playedMs: addCounter(core.playedMs, chargedMs),
         },
@@ -69,4 +71,13 @@ export function buildCloseStage(): Entries['close-stage'] {
       };
     },
   };
+}
+
+// null after the last stage of the run
+function pickBreak(content: ContentDocument, stage: OpenStage): RunBreak | null {
+  const activityID = stage.activityID;
+  const nextStage = stage.place.stageNumber + 1;
+  const activity = content.activities.find((candidate) => candidate.id === activityID);
+
+  return activity?.stages[nextStage] ? { activityID, nodeID: stage.place.nodeID, nextStage } : null;
 }

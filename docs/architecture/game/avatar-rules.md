@@ -28,15 +28,28 @@ must have distinct names in ascending order. It also refuses a build, a starting
 that differs from the avatar's, even when the other item has the same lines. The `win`,
 `start-over`, `unreachable-node`, `gear` and `gear-differs` chains cover these starts.
 
+At a break, `next` opens the run's next stage in place of a start. It costs the same time and builds
+the avatar again, with full life. It counts no new start of the node. The `run-won` and
+`gear-at-a-break` chains cover it, and `start-at-a-break`, `next-with-no-break` and
+`next-stage-gone` cover the refusals.
+
 ## close-stage
 
-The stage must still be open under the version that started it. A win clears the node. Closing
-removes the stage, so another close cannot pay it again.
+The stage must still be open under the version that started it. A win of the run's last stage clears
+the node, and a win of any other leaves the run at a break. Closing removes the stage, so another
+close cannot pay it again. The `first-stage-won`, `second-stage-lost` and `second-stage-left` chains
+cover a run of several stages.
 
 The charge stops at the actual end, even when the claim goes past it. If the fight is still running,
 only a leave can close it, and the charge stops when the player left. The `win`, `defeat`,
 `left-before-a-wave`, `left-after-a-wave` and `left-within-a-wave` chains cover these outcomes, and
 the `arrivals` chains cover them where wolves keep arriving.
+
+## end-run
+
+The player gives up a run at its break. The next start begins at the first stage. It costs no time,
+and each stage already won stays paid. The `run-ended` chain covers it, and `end-with-no-break`
+covers the refusal.
 
 ## wear
 

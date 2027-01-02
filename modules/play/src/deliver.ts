@@ -92,7 +92,7 @@ export function deliver(
   if (input.plan && input.plan.number > (plan?.number ?? 0)) {
     plan = input.plan;
 
-    const planJson = stringifyCanonical({ ...plan });
+    const planJson = stringifyCanonical({ ...plan, repeats: plan.repeats && { ...plan.repeats } });
 
     readPlan(planJson);
 

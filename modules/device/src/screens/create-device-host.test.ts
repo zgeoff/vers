@@ -287,7 +287,7 @@ test('it reads the titles of the content, and what the avatar can start', async 
 
   expect(content).toStrictEqual({
     contentVersion: '1',
-    activities: [{ activityID: 'map-fight', title: 'Clear the waves' }],
+    activities: [{ activityID: 'map-fight', title: 'Clear the waves', stages: 1 }],
     titles: [
       { kind: 'enemy', name: 'wolf', title: 'Wolf' },
       { kind: 'rarity', name: 'common', title: 'Common' },
@@ -400,7 +400,7 @@ test("it reads an open fight's titles and skills, and what the newest version st
   expect({ content, build: avatar?.build }).toStrictEqual({
     content: {
       contentVersion: '0',
-      activities: [{ activityID: 'map-fight', title: 'Clear the waves' }],
+      activities: [{ activityID: 'map-fight', title: 'Clear the waves', stages: 1 }],
       titles: [
         { kind: 'craft', name: 'smith/hone', title: 'Hone' },
         { kind: 'counted', name: 'old-claw', title: 'Old claw' },

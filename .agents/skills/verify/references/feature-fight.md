@@ -1,8 +1,9 @@
 # fight
 
 A player picks a node on the map and starts a fight. A worker in the browser plays it, saves it on
-the device, and sends it to the game. When the avatar wins, the next fight starts on the same node
-about a second later, until the avatar falls or the player ends the run. The replay service plays
+the device, and sends it to the game. A `Clear the waves` run has three stages, with more wolves in
+each. When the avatar wins one, the next starts about a second later. After the last, the run starts
+again on the same node, until the avatar falls or the player ends the run. The replay service plays
 each fight again, and the game pays its XP and items once the two match.
 
 ## Sub-features
@@ -11,7 +12,11 @@ each fight again, and the game pays its XP and items once the two match.
   with a link for each kind of fight: `Clear the waves` and `Hold out`.
 - Fight screen: `/play/activity` shows the kind of fight, how far it is, the enemies left in the
   whole fight, the XP so far, a plate for each fighter and an `END RUN` button. The screen shows how
-  far the fight is as the waves cleared, or as the seconds left in a `Hold out` fight.
+  far the fight is as the waves cleared, or as the seconds left in a `Hold out` fight. In a run of
+  several stages it starts with `Stage 1 of 3`.
+- Break: with `Wait for me between stages` ticked in the node's panel, the run stops after each
+  stage but the last. `/play/activity` then shows `Stage 1 of 3 won`, with `Go on`, `Change gear`
+  and `End run`.
 - Effects: a small mark on a fighter's plate shows each effect at work on it, such as `Bleeding`.
   The life that an effect takes floats up as a small number, and a hit's as a large one.
 - Last fight: once a fight has ended, a `Last fight` panel beside the avatar's plate shows its
@@ -42,6 +47,16 @@ bun verify browser snapshot --until-text "Every wave is down" --wait-ms 60000
 bun verify browser click --role button --name "END RUN"
 ```
 
+To drive a break, tick the setting while a run goes on. Then wait for the break, and go on:
+
+```wringer
+bun verify browser goto /play/explore/current
+bun verify browser check --label "Wait for me between stages"
+bun verify browser goto /play/activity
+bun verify browser snapshot --until-text "of 3 won" --wait-ms 90000
+bun verify browser click --role button --name "Go on"
+```
+
 To drive the other kind, click `Hold out` and wait for `You held out for 60 s`, with `--wait-ms`
 at 90000. To show that the game paid, read the avatar's row before the start and again after the
 win, until `xp` has grown:
@@ -52,8 +67,8 @@ bun verify action query-file --service game --query "select name, level, xp from
 
 ## Gotchas
 
-- The browser's Back from a fight opens the node's panel, with "Auto-retry on failure" and the run's
-  rewards.
+- The browser's Back from a fight opens the node's panel, with "Auto-retry on failure", "Wait for me
+  between stages" and the run's rewards.
 - The next fight starts about a second after a win, so a snapshot can show its waves at 0. In that
   second, "The next fight is about to start" stands in place of the enemies left.
 - The XP on the screen counts fights that the game hasn't paid yet, so read the `xp` column for what

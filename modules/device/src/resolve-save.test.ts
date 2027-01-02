@@ -9,13 +9,14 @@ test.each([
 });
 
 test('it preserves a newer stop during a delayed save', () => {
-  const stop = { number: 3, repeats: null, afterDefeat: 'stop' } as const;
+  const stop = { number: 3, repeats: null, afterDefeat: 'stop', atBreak: 'wait' } as const;
 
   expect(
     resolveSave({ prepared: 2, current: 2, nowMs: 90, clockSeenMs: 90 }, stop, {
       number: 2,
       repeats: null,
       afterDefeat: 'retry',
+      atBreak: 'go-on',
     }),
   ).toStrictEqual({ kind: 'ready', plan: stop });
 });

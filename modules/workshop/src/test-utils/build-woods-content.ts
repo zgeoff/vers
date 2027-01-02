@@ -24,16 +24,12 @@ export function buildWoodsContent() {
       tuning: { growthPercent: 100 },
     },
     activities: startingContent.activities.map((activity) =>
-      activity.encounter.kind === 'waves'
+      activity.id === 'map-fight'
         ? {
             ...activity,
-            encounter: {
-              ...activity.encounter,
-              waveCountMin: 1,
-              waveCountMax: 5,
-              waveSizeMin: 1,
-              waveSizeMax: 4,
-            },
+            stages: [
+              { kind: 'waves', waveCountMin: 1, waveCountMax: 5, waveSizeMin: 1, waveSizeMax: 4 },
+            ],
           }
         : activity,
     ),

@@ -60,9 +60,13 @@ test('it names each place that the rules refuse', () => {
   const reason = 'The rules refuse fight 0: stage-not-over';
 
   expect(play.failures).toStrictEqual([
-    { where: { activity: 'map-fight', pool: 'woods', difficulty: 1 }, reason },
-    { where: { activity: 'map-fight', pool: 'woods', difficulty: 100 }, reason },
-    { where: { activity: 'map-holdout', pool: 'woods', difficulty: 1 }, reason },
-    { where: { activity: 'map-holdout', pool: 'woods', difficulty: 100 }, reason },
+    { where: { activity: 'map-fight', stage: 1, pool: 'woods', difficulty: 1 }, reason },
+    { where: { activity: 'map-fight', stage: 1, pool: 'woods', difficulty: 100 }, reason },
+    { where: { activity: 'map-fight', stage: 2, pool: 'woods', difficulty: 1 }, reason },
+    { where: { activity: 'map-fight', stage: 2, pool: 'woods', difficulty: 100 }, reason },
+    { where: { activity: 'map-fight', stage: 3, pool: 'woods', difficulty: 1 }, reason },
+    { where: { activity: 'map-fight', stage: 3, pool: 'woods', difficulty: 100 }, reason },
+    { where: { activity: 'map-holdout', stage: 1, pool: 'woods', difficulty: 1 }, reason },
+    { where: { activity: 'map-holdout', stage: 1, pool: 'woods', difficulty: 100 }, reason },
   ]);
 });

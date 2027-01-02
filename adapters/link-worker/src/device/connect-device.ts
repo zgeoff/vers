@@ -98,6 +98,8 @@ export function connectDevice(openPort: () => LinkPort): DeviceLink {
     prepareGear: (input) => call((client) => client.prepareGear(input)),
     releaseGear: (input) => call((client) => client.releaseGear(input)),
     setAfterDefeat: (input) => call((client) => client.setAfterDefeat(input)),
+    setAtBreak: (input) => call((client) => client.setAtBreak(input)),
+    endRun: (input) => call((client) => client.endRun(input)),
     signIn: () => call((client) => client.signIn()),
     signOut: (input) => call((client) => client.signOut(input)),
     sendAll: () => call((client) => client.sendAll()),

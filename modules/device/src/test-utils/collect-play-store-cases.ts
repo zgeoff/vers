@@ -43,7 +43,7 @@ export function collectPlayStoreCases(): ReadonlyArray<PlayStoreCase> {
 
         await ctx.store.writeSignIn(ctx.signIn);
 
-        const plan = { number: 2, repeats: null, afterDefeat: 'retry' } as const;
+        const plan = { number: 2, repeats: null, afterDefeat: 'retry', atBreak: 'wait' } as const;
 
         await ctx.store.writePlan('a', 'a', plan);
         await ctx.reply(null, 11);

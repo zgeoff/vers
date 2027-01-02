@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { buildStarterContent } from '../test-utils/build-starter-content';
-import type { ContentDocument, OpenStageBody, Sources } from '../types';
+import type { ContentDocument, Sources, StageStart } from '../types';
 import { buildStageInput } from './build-stage-input';
 
 function setupTest() {
@@ -14,30 +14,25 @@ function setupTest() {
         title: 'Clear the waves',
         startCostMs: 5000,
         maximumMs: 1_800_000,
-        encounter: {
-          kind: 'waves',
-          waveCountMin: 1,
-          waveCountMax: 1,
-          waveSizeMin: 1,
-          waveSizeMax: 1,
-        },
+        stages: [
+          { kind: 'waves', waveCountMin: 1, waveCountMax: 1, waveSizeMin: 1, waveSizeMax: 1 },
+          { kind: 'waves', waveCountMin: 1, waveCountMax: 1, waveSizeMin: 2, waveSizeMax: 2 },
+        ],
       },
       {
         id: 'map-holdout',
         title: 'Hold out',
         startCostMs: 5000,
         maximumMs: 60_000,
-        encounter: { kind: 'arrivals', everyMs: 4000, lastsMs: 9000 },
+        stages: [{ kind: 'arrivals', everyMs: 4000, lastsMs: 9000 }],
       },
     ],
   };
 
   const place = { avatarID: 'avatar1', nodeID: '0_0', startNumber: 0, stageNumber: 0 };
 
-  const body: OpenStageBody = {
-    run: { kind: 'start', nodeID: place.nodeID, activityID: 'map-fight' },
-    marks: [],
-    worn: {},
+  const body: StageStart = {
+    activityID: 'map-fight',
     build: {
       level: 1,
       lines: [{ stat: 'fight/life', amount: 200_000 }],
@@ -107,8 +102,7 @@ test('it chooses pool seven modulo two and scales life, damage and XP at ring th
   };
 
   const place = { ...example.place, nodeID: '2_-3' };
-  const body = { ...example.body, run: { ...example.body.run, nodeID: place.nodeID } };
-  const input = buildStageInput({ ...example.sources, content: varied }, place, body);
+  const input = buildStageInput({ ...example.sources, content: varied }, place, example.body);
 
   expect(input.encounter).toStrictEqual({
     kind: 'waves',
@@ -126,12 +120,33 @@ test('it chooses pool seven modulo two and scales life, damage and XP at ring th
   });
 });
 
+test('it takes the waves of a later stage from its own policy, at another seed', () => {
+  const example = setupTest();
+  const place = { ...example.place, stageNumber: 1 };
+  const input = buildStageInput(example.sources, place, example.body);
+
+  const wolf = {
+    kind: 'wolf',
+    level: 1,
+    xp: 10,
+    lines: [{ stat: 'fight/life', amount: 30_000 }],
+    skills: [{ id: 'weapon', leastMilli: 10_000, mostMilli: 10_000, attackMs: 1000 }],
+  } as const;
+
+  expect(input).toStrictEqual({
+    seed: expect.not.stringMatching('6a4f12f57f350326fb569913988c2cfe'),
+    maximumMs: 1_800_000,
+    avatars: [{ build: example.body.build, condition: example.body.condition }],
+    encounter: { kind: 'waves', groups: [[wolf, wolf]] },
+  });
+});
+
 test('it sends a wolf at the start and at each interval before the time runs out', () => {
   const example = setupTest();
 
   const input = buildStageInput(example.sources, example.place, {
     ...example.body,
-    run: { ...example.body.run, activityID: 'map-holdout' },
+    activityID: 'map-holdout',
   });
 
   const wolf = {

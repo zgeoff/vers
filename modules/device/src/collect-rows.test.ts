@@ -30,7 +30,7 @@ async function setupTest() {
       tipEntryID: 'open',
       openStage: { entryID: 'open', version },
       playedUntilMs: 10,
-      plan: { number: 1, afterDefeat: 'retry', repeats: null },
+      plan: { number: 1, afterDefeat: 'retry', atBreak: 'go-on', repeats: null },
     },
     sent: { lastStoredID: 'open', planNumber: 1, newsAtMs: 10, news: null, endedBy: null },
     steps: [],
@@ -53,7 +53,7 @@ async function setupTest() {
   await store.writeSignIn(input);
 
   const point = { avatarID: 'a', historyID: 'h', lastLinkID: 'open' };
-  const plan = { number: 2, afterDefeat: 'stop', repeats: null } as const;
+  const plan = { number: 2, afterDefeat: 'stop', atBreak: 'wait', repeats: null } as const;
 
   return { store, base, input, point, plan };
 }

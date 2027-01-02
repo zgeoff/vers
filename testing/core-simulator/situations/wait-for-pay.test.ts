@@ -91,7 +91,7 @@ test('it stores one clear of a node that the player clears twice', async () => {
     expect(paid.map((row) => row.xp)).toStrictEqual([45, 45]);
 
     expect(records).toStrictEqual([
-      { key: { kind: 'node', id: '0_0' }, value: { shape: 6, starts: 2, isCleared: true } },
+      { key: { kind: 'node', id: '0_0' }, value: { shape: 7, starts: 2, isCleared: true } },
     ]);
   });
 });

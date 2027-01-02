@@ -1,7 +1,7 @@
 import { expect, onTestFinished, spyOn, test } from 'bun:test';
 import { APP_NUMBER } from '@vers/game-contract/constants';
 import * as rules from '@vers/rules';
-import { buildContent } from '@vers/rules/fixtures';
+import { buildContent, withStages } from '@vers/rules/fixtures';
 import { waitFor } from '@zgeoff/testing';
 import invariant from 'tiny-invariant';
 import { createMemoryPlayStore } from './index';
@@ -240,7 +240,50 @@ function setupTest() {
     };
   };
 
+  // the avatar's play, as an open run of stages shows it
+  const readRun = async () => {
+    const saved = await store.readAvatar('a');
+
+    const key = { kind: 'node', id: '0_0' } as const;
+
+    const records = await store.readRecords('a', [key]);
+
+    invariant(saved && saved.play.core !== null);
+
+    const core = rules.readCore(saved.play.core);
+    const node = records.read(key);
+
+    invariant(typeof node === 'object' && node !== null && 'isCleared' in node);
+
+    return {
+      stageID: core.openStage?.id ?? null,
+      nextStage: core.runBreak?.nextStage ?? null,
+      closes: saved.summary.closes.length,
+      repeats: saved.play.plan?.repeats ?? null,
+      isCleared: node['isCleared'],
+    };
+  };
+
+  // starts the device on a run of three stages, with one, two and three wolves in each wave
+  const startStaged = async (choice: 'go-on' | 'wait') => {
+    await writePlay();
+
+    await store.writeContent('one', withStages(buildContent(), [1, 2, 3]));
+
+    const running = await start();
+
+    onTestFinished(async () => {
+      controller.abort();
+
+      await running.done;
+    });
+
+    await device.setAtBreak(choice);
+  };
+
   return {
+    readRun,
+    startStaged,
     setupMovedTap,
     replaceBase,
     tap: {
@@ -890,6 +933,236 @@ test('it ends its repeat when the newest content no longer has the activity', as
   }).toStrictEqual({ doing: { kind: 'idle' }, closes: ['unsent'], repeats: null });
 });
 
+// its stages take 7.5, 10 and 12.5 seconds, each with 5 seconds before its fight
+test('it goes on through each stage of a run by itself, and clears the node with the last', async () => {
+  const ctx = setupTest();
+
+  await ctx.startStaged('go-on');
+  await ctx.device.startStage(ctx.tap);
+
+  ctx.elapse(20_000);
+
+  await ctx.device.sendAll();
+
+  const during = await ctx.readRun();
+
+  ctx.elapse(12_000);
+
+  await ctx.device.sendAll();
+
+  const after = await ctx.readRun();
+
+  expect({ during, after }).toStrictEqual({
+    during: {
+      stageID: null,
+      nextStage: 2,
+      closes: 2,
+      repeats: ctx.tap.run,
+      isCleared: false,
+    },
+    after: { stageID: null, nextStage: null, closes: 3, repeats: ctx.tap.run, isCleared: true },
+  });
+});
+
+test('it waits at a break for as long as the player is away, and goes on from the tap', async () => {
+  const ctx = setupTest();
+
+  await ctx.startStaged('wait');
+  await ctx.device.startStage(ctx.tap);
+
+  ctx.elapse(600_000);
+
+  await ctx.device.sendAll();
+
+  const waiting = await ctx.readRun();
+
+  const doing = ctx.device.readStatus().doing;
+
+  const answer = await ctx.device.startStage({
+    avatarID: 'a',
+    run: { kind: 'next' },
+    leavesStageID: null,
+  });
+
+  const going = await ctx.readRun();
+  const saved = await ctx.store.readAvatar('a');
+
+  const run = ctx.tap.run;
+
+  expect({ waiting, doing, answer, going, fromMs: saved?.play.playedUntilMs }).toStrictEqual({
+    waiting: { stageID: null, nextStage: 1, closes: 1, repeats: run, isCleared: false },
+    doing: { kind: 'idle' },
+    answer: { kind: 'written' },
+    going: { stageID: '0_0:0:1', nextStage: null, closes: 1, repeats: run, isCleared: false },
+    fromMs: 600_010 + 5000,
+  });
+});
+
+test('it goes on from now, and not from the break, when the player stops waiting', async () => {
+  const ctx = setupTest();
+
+  await ctx.startStaged('wait');
+  await ctx.device.startStage(ctx.tap);
+
+  ctx.elapse(600_000);
+
+  await ctx.device.sendAll();
+  await ctx.device.setAtBreak('go-on');
+
+  ctx.elapse(6000);
+
+  await ctx.device.sendAll();
+
+  const run = await ctx.readRun();
+
+  expect(run).toStrictEqual({
+    stageID: '0_0:0:1',
+    nextStage: null,
+    closes: 1,
+    repeats: ctx.tap.run,
+    isCleared: false,
+  });
+});
+
+test('it ends a run at a break for the player, and keeps the stage that was won', async () => {
+  const ctx = setupTest();
+
+  await ctx.startStaged('wait');
+  await ctx.device.startStage(ctx.tap);
+
+  ctx.elapse(8000);
+
+  await ctx.device.sendAll();
+
+  const answer = await ctx.device.endRun({ avatarID: 'a' });
+  const again = await ctx.device.endRun({ avatarID: 'a' });
+  const run = await ctx.readRun();
+
+  expect({ answer, again, run }).toStrictEqual({
+    answer: { kind: 'written' },
+    again: { kind: 'refused', reason: 'run-at-break' },
+    run: { stageID: null, nextStage: null, closes: 1, repeats: null, isCleared: false },
+  });
+});
+
+test.each([
+  ['in its second stage', 14_000, '0_0:0:1', 2],
+  ['at its break', 8000, '0_0:0:0', 1],
+] as const)('it ends a run that the player leaves %s', async (_, elapsedMs, stageID, closes) => {
+  const ctx = setupTest();
+
+  await ctx.startStaged('go-on');
+  await ctx.device.startStage(ctx.tap);
+
+  ctx.elapse(elapsedMs);
+
+  await ctx.device.sendAll();
+
+  const answer = await ctx.device.leaveStage({ avatarID: 'a', stageID });
+
+  ctx.elapse(60_000);
+
+  await ctx.device.sendAll();
+
+  const run = await ctx.readRun();
+
+  expect({ answer, run }).toStrictEqual({
+    answer: { kind: 'written' },
+    run: { stageID: null, nextStage: null, closes, repeats: null, isCleared: false },
+  });
+});
+
+test.each([
+  ['wait', { kind: 'refused', reason: 'run-at-break' }, null, 1],
+  ['go-on', { kind: 'written' }, '0_0:1:0', null],
+] as const)(
+  'it answers a new start at a break, in a run that is to %s, with %j',
+  async (choice, expected, stageID, nextStage) => {
+    const ctx = setupTest();
+
+    await ctx.startStaged(choice);
+    await ctx.device.startStage(ctx.tap);
+
+    ctx.elapse(8000);
+
+    await ctx.device.sendAll();
+
+    const answer = await ctx.device.startStage(ctx.tap);
+    const run = await ctx.readRun();
+
+    expect({ answer, run }).toStrictEqual({
+      answer: expected,
+      run: { stageID, nextStage, closes: 1, repeats: ctx.tap.run, isCleared: false },
+    });
+  },
+);
+
+test('it ends its run when the newest content no longer has the next stage', async () => {
+  const ctx = setupTest();
+
+  await ctx.writePlay();
+  await ctx.store.writeContent('one', withStages(buildContent(), [1, 2, 3]));
+  await ctx.store.writeContent('two', buildContent());
+
+  const seeded = await ctx.store.readAvatar('a');
+
+  const news = seeded?.sent.news;
+  const version = news?.versions[0];
+
+  invariant(news && version);
+
+  let live = version;
+
+  const device = createOneGameDevice({
+    ...ctx.ports,
+    game: {
+      ...ctx.ports.game,
+      deliver: () =>
+        Promise.resolve({
+          kind: 'answered',
+          value: {
+            lastStoredID: null,
+            planNumber: 0,
+            news: { ...news, versions: [live] },
+            outcome: { kind: 'landed' },
+          },
+        }),
+    },
+  });
+
+  const done = device.run(ctx.controller.signal);
+
+  onTestFinished(async () => {
+    ctx.controller.abort();
+
+    await done;
+  });
+
+  await ctx.ready;
+
+  await device.startStage(ctx.tap);
+
+  ctx.elapse(8000);
+
+  live = { ...version, number: 8, contentVersion: 'two' };
+
+  await device.sendAll();
+
+  ctx.elapse(8000);
+
+  await device.sendAll();
+
+  const run = await ctx.readRun();
+
+  expect(run).toStrictEqual({
+    stageID: null,
+    nextStage: null,
+    closes: 1,
+    repeats: null,
+    isCleared: false,
+  });
+});
+
 test('it tells the pages when the player changes what a defeat does', async () => {
   const ctx = setupTest();
 
@@ -1332,11 +1605,11 @@ test('it asks around clears and caches only facts game returns', async () => {
             records: [
               {
                 key: { kind: 'node', id: settled && input.lastStoredID === 'paid' ? '4_0' : '2_0' },
-                value: { shape: 6, starts: 1, isCleared: true },
+                value: { shape: 7, starts: 1, isCleared: true },
               },
               {
                 key: { kind: 'node', id: '0_2' },
-                value: { shape: 6, starts: 1, isCleared: false },
+                value: { shape: 7, starts: 1, isCleared: false },
               },
             ],
             nextID: null,

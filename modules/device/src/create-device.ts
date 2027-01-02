@@ -12,12 +12,13 @@ import { NOT_RUNNING } from './play/constants';
 import { createFrameFeed } from './play/create-frame-feed';
 import { createQueue } from './play/create-queue';
 import { isForFight } from './play/is-for-fight';
+import { isPlaying } from './play/is-playing';
 import { isWaitingForNews } from './play/is-waiting-for-news';
 import { openStore } from './play/open-store';
 import { pickCatchUp } from './play/pick-catch-up';
 import { pickDoing } from './play/pick-doing';
 import { pickPlayEnd } from './play/pick-play-end';
-import { writeAfterDefeat } from './play/plan/write-after-defeat';
+import { writeRunChoice } from './play/plan/write-run-choice';
 import { submitTap } from './play/submit-tap';
 import type { BoundTap, PlayTap } from './play/types';
 import { createSignIn } from './sign-in/create-sign-in';
@@ -212,8 +213,7 @@ export function createDevice(ports: PlayPorts): Device {
       const rest = catchUp && saved ? pickCatchUp(run, saved, nowMs) : null;
 
       // between two fights of a repeat no stage is open, and play goes on
-      run.playsUntilMs =
-        (saved?.play.openStage ?? saved?.play.plan?.repeats) ? run.playsUntilMs : null;
+      run.playsUntilMs = saved && isPlaying(saved.play) ? run.playsUntilMs : null;
 
       publish(run, rest ?? pickDoing(saved?.play, nowMs));
     }
@@ -406,7 +406,7 @@ export function createDevice(ports: PlayPorts): Device {
         if (account && account.playingAvatarID !== null) {
           const avatar = await writer.store.readAvatar(account.playingAvatarID);
 
-          if (avatar && (avatar.play.openStage || avatar.play.plan?.repeats)) {
+          if (avatar && isPlaying(avatar.play)) {
             await writer.store.writeReturn(
               { ...avatar.identity, lastLinkID: avatar.play.lastLinkID },
               ports.clock.now(),
@@ -507,7 +507,7 @@ export function createDevice(ports: PlayPorts): Device {
     if (!existing) {
       const rows = await store.readAvatars(run.accountID);
 
-      if (rows.some((row) => row.play.openStage ?? row.play.plan?.repeats)) {
+      if (rows.some((row) => isPlaying(row.play))) {
         return { kind: 'refused', reason: 'another-avatar-is-playing' };
       }
 
@@ -523,13 +523,7 @@ export function createDevice(ports: PlayPorts): Device {
     return enqueue(async () => {
       const avatars = await store.readAvatars(run.accountID);
 
-      if (
-        avatars.some(
-          (row) =>
-            row.identity.avatarID !== avatarID &&
-            (row.play.openStage !== null || Boolean(row.play.plan?.repeats)),
-        )
-      ) {
+      if (avatars.some((row) => row.identity.avatarID !== avatarID && isPlaying(row.play))) {
         return { kind: 'refused', reason: 'another-avatar-is-playing' } as const;
       }
 
@@ -543,6 +537,26 @@ export function createDevice(ports: PlayPorts): Device {
 
       return { kind: 'chosen' } as const;
     });
+  };
+
+  const setRunChoice = (
+    choice: Parameters<typeof writeRunChoice>[0]['choice'],
+  ): Promise<StoreAnswer> => {
+    const run = active;
+
+    if (!run) {
+      return Promise.resolve({ kind: 'moved' });
+    }
+
+    return enqueue(() =>
+      writeRunChoice({
+        run,
+        choice,
+        nowMs: ports.clock.now(),
+        isCurrent: () => current(run),
+        publishChange: ports.screens.publishChange,
+      }),
+    );
   };
 
   return {
@@ -590,22 +604,9 @@ export function createDevice(ports: PlayPorts): Device {
     startStage: tap,
     leaveStage: tap,
     ...createGearCalls(ports.screens, { getRun: () => active, pickNotRunning, tap, enqueue }),
-    setAfterDefeat: (afterDefeat) => {
-      const run = active;
-
-      if (!run) {
-        return Promise.resolve({ kind: 'moved' });
-      }
-
-      return enqueue(() =>
-        writeAfterDefeat({
-          run,
-          afterDefeat,
-          isCurrent: () => current(run),
-          publishChange: ports.screens.publishChange,
-        }),
-      );
-    },
+    endRun: (input) => tap({ ...input, kind: 'end-run' }),
+    setAfterDefeat: (afterDefeat) => setRunChoice({ afterDefeat }),
+    setAtBreak: (atBreak) => setRunChoice({ atBreak }),
 
     // a takeover stops the device, and leaves the notice that tells of it
     dismissNotice: (id) =>

@@ -195,7 +195,7 @@ export function collectGearCases(): ReadonlyArray<PlayStoreCase> {
               records: [
                 {
                   key: { kind: 'build', id: 'build' },
-                  value: { shape: 6, worn: { weapon: 'sword' }, skillID: null },
+                  value: { shape: 7, worn: { weapon: 'sword' }, skillID: null },
                 },
               ],
             },

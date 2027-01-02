@@ -23,7 +23,19 @@ function setupTest() {
     { activities: [...activities, ...activities] },
     { activities: [{ ...activities[0], title: '' }] },
     { activities: [{ ...activities[0], maximumMs: 7_200_001 }] },
-    { activities: [{ ...activities[0], encounter: { kind: 'other' } }] },
+    { activities: [{ ...activities[0], stages: [{ kind: 'other' }] }] },
+    { activities: [{ ...activities[0], stages: [] }] },
+
+    // a later stage is held to the same size as the first
+    {
+      activities: activities.map((activity) => ({
+        ...activity,
+        stages: [
+          ...activity.stages,
+          { ...activity.stages[0], waveSizeMin: 1000, waveSizeMax: 1000 },
+        ],
+      })),
+    },
     ...[
       { everyMs: 0, lastsMs: 1000 },
       { everyMs: 1000, lastsMs: 1_800_001 },
@@ -33,7 +45,7 @@ function setupTest() {
       // the wolves alone fit in an entry, but not beside the rest of what it holds
       { everyMs: 1000, lastsMs: 190_000 },
     ].map((policy) => ({
-      activities: [{ ...activities[0], encounter: { kind: 'arrivals', ...policy } }],
+      activities: [{ ...activities[0], stages: [{ kind: 'arrivals', ...policy }] }],
     })),
     { encounter: { ...encounter, pools: [] } },
     {

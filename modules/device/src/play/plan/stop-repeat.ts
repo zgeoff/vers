@@ -25,6 +25,7 @@ export async function stopRepeat(input: RepeatEnd): Promise<TapAnswer | { kind: 
   const saved = await input.store.writePlan(identity.avatarID, identity.historyID, {
     number: Math.max(input.plan.number, input.avatar.sent.planNumber) + 1,
     afterDefeat: input.plan.afterDefeat,
+    atBreak: input.plan.atBreak,
     repeats: null,
   });
 

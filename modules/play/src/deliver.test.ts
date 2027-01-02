@@ -260,7 +260,7 @@ test('it hands on a stage with a choice as its last link, and the gear for the n
 
 test('it reads back the build that an unpaid choice made', () => {
   const ctx = createGearScenario();
-  const value = { shape: 6, worn: {}, skillID: 'heavy-swing' };
+  const value = { shape: 7, worn: {}, skillID: 'heavy-swing' };
 
   const choice = ctx.writeEntry({
     kind: 'choose-skill',

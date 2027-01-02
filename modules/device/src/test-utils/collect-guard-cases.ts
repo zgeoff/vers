@@ -171,7 +171,12 @@ export function collectGuardCases(): ReadonlyArray<PlayStoreCase> {
           ctx.reply(null, 14),
           ctx.store.writePlaying('owner', 'a'),
           ctx.store.writeFacts('a', []),
-          ctx.store.writePlan('a', 'a', { number: 1, repeats: null, afterDefeat: 'stop' }),
+          ctx.store.writePlan('a', 'a', {
+            number: 1,
+            repeats: null,
+            atBreak: 'go-on',
+            afterDefeat: 'stop',
+          }),
           ctx.store.writeAbsence(point, 15),
           ctx.store.writeReturn(point, 16),
           ctx.store.acknowledgeCloses(point, ['z']),
@@ -261,7 +266,13 @@ export function collectGuardCases(): ReadonlyArray<PlayStoreCase> {
         const stored = await ctx.read();
 
         await ctx.close(stored, 'later', 16);
-        await ctx.store.writePlan('a', 'a', { number: 3, repeats: null, afterDefeat: 'retry' });
+
+        await ctx.store.writePlan('a', 'a', {
+          number: 3,
+          repeats: null,
+          atBreak: 'go-on',
+          afterDefeat: 'retry',
+        });
 
         const avatar = await ctx.read();
 
@@ -307,7 +318,13 @@ export function collectGuardCases(): ReadonlyArray<PlayStoreCase> {
           ['reply', () => ctx.reply('later', 19)],
           [
             'plan',
-            () => ctx.store.writePlan('a', 'a', { number: 4, repeats: null, afterDefeat: 'stop' }),
+            () =>
+              ctx.store.writePlan('a', 'a', {
+                number: 4,
+                repeats: null,
+                atBreak: 'go-on',
+                afterDefeat: 'stop',
+              }),
           ],
           ['playing', () => ctx.store.writePlaying('owner', 'a')],
           ['clock', () => ctx.store.writeClock('owner', 9)],
@@ -442,7 +459,12 @@ export function collectGuardCases(): ReadonlyArray<PlayStoreCase> {
             timeLeftMs: null,
           }),
           ctx.store.acknowledgeCloses(stale, ['z']),
-          ctx.store.writePlan('a', 'previous', { number: 1, repeats: null, afterDefeat: 'retry' }),
+          ctx.store.writePlan('a', 'previous', {
+            number: 1,
+            repeats: null,
+            atBreak: 'go-on',
+            afterDefeat: 'retry',
+          }),
           ctx.store.writePlaying('guest', 'a'),
           ctx.store.removeHistory('previous', null),
         ]);

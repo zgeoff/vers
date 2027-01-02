@@ -1,8 +1,8 @@
 {
-  "playFormat": 11,
+  "playFormat": 12,
   "results": {
-    "shape": 6,
-    "lowestAppNumber": 10,
+    "shape": 7,
+    "lowestAppNumber": 11,
     "chains": [
       {
         "input": {
@@ -85,13 +85,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 2,
-                  "waveSizeMin": 1,
-                  "waveSizeMax": 1
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  }
+                ]
               }
             ],
             "stats": [
@@ -283,10 +285,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 0,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [],
             "pay": null
@@ -308,10 +311,10 @@
         },
         "result": [
           {
-            "result": "cd5c9edf25340410d98607f6b6fc44438d70af42c08a9f1b690ba81ad48a54a0"
+            "result": "82cd1dca08dffb903dd9061b56d4c55aea010ae1615c211b43fc5152c10e4d6a"
           },
           {
-            "result": "41a7b1bd351f4bc20a1ecc30c53cb2c81d80efe4c5d8fc637047190f4c5e7a13"
+            "result": "dd8ba4b16c3ccf6d9a3f265f77de6dff3d06bbc7e02d019a8c8d570a09cac6a5"
           }
         ]
       },
@@ -416,13 +419,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 4,
-                  "waveSizeMin": 1,
-                  "waveSizeMax": 3
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 4,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 3
+                  }
+                ]
               }
             ],
             "stats": [
@@ -614,10 +619,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 0,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [],
             "pay": null
@@ -639,10 +645,10 @@
         },
         "result": [
           {
-            "result": "312426b592740b823f5c09095ab1b10c4c1043780d43ca3493a256ef8a19831e"
+            "result": "729526d09c7d7a8dfb3adeedb24c0e8fbc0f78e485b4aafb2898ccdbeb74600c"
           },
           {
-            "result": "6105f48127445c9a52ed55bda2621dab02db4e98e9f3ef2894d2beb389d80230"
+            "result": "285ad96ba8405323c61928d503a2889a06fe820fddb2059228be5c32bb7678da"
           }
         ]
       },
@@ -727,13 +733,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 2,
-                  "waveSizeMin": 1,
-                  "waveSizeMax": 3
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 3
+                  }
+                ]
               }
             ],
             "stats": [
@@ -918,10 +926,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 0,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [],
             "pay": null
@@ -943,10 +952,10 @@
         },
         "result": [
           {
-            "result": "108ff908490165d046fdc55d79d17f13f2ac80f0b4874bb5733629fcc5912b0f"
+            "result": "de6345e93116e93c2f81de4e7298fa1e373add9f08662e7a9a3fa1488b39a89b"
           },
           {
-            "result": "4327c8fdcd6be1b77fa68222679c443227ab77d95209b491b288e8b31be73496"
+            "result": "320c50e15e8dad22639f127779ade1df29cc4f007bca4c70015f3181d093444f"
           }
         ]
       },
@@ -1031,13 +1040,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 2,
-                  "waveSizeMin": 2,
-                  "waveSizeMax": 2
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 2,
+                    "waveSizeMax": 2
+                  }
+                ]
               }
             ],
             "stats": [
@@ -1229,10 +1240,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 999999999995,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [],
             "pay": null
@@ -1254,10 +1266,10 @@
         },
         "result": [
           {
-            "result": "6d86258e2ee77a8d595d4337da6fb4a65b698449e04f4da06dc4443d4238261d"
+            "result": "0671061836966d991dff14b224b7b06a4b7d197817b01e92b5e3f37f9383fbfa"
           },
           {
-            "result": "8e973e355b166dd24109b2ea461e64386a355cd77c7efca13876fcef0d69c9e4"
+            "result": "f8dc6e8b017974a78bdd3ea295473f3de32022393fb622992aefdc1455625640"
           }
         ]
       },
@@ -1342,13 +1354,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 1,
-                  "waveCountMax": 1,
-                  "waveSizeMin": 1,
-                  "waveSizeMax": 1
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 1,
+                    "waveCountMax": 1,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  }
+                ]
               }
             ],
             "effects": [
@@ -1519,10 +1533,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 0,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [],
             "pay": null
@@ -1544,10 +1559,10 @@
         },
         "result": [
           {
-            "result": "1b9a52a2e056d88b98a28f65418d5a42512792670faeb284300edc2bc586f1d8"
+            "result": "08fe7a46a6151eaaf9274947ae9f9a5f0460576b6e80ee1489a716b030a46b9f"
           },
           {
-            "result": "ae8f9d2b42cfc4f4450923ffee393ca6af412e717e4977cf2d54e97f654bb1ea"
+            "result": "283cbe4783cb7f57cf5d50a46ae6f2a1ede102fe97db1c58f6addecf6eaaed3c"
           }
         ]
       },
@@ -1632,13 +1647,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 2,
-                  "waveSizeMin": 2,
-                  "waveSizeMax": 2
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 2,
+                    "waveSizeMax": 2
+                  }
+                ]
               }
             ],
             "stats": [
@@ -1830,10 +1847,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 98,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [],
             "pay": null
@@ -1855,10 +1873,10 @@
         },
         "result": [
           {
-            "result": "dd4a20aed3dfb1eda6af62c4a75d32ab8867f628d264b36b9f8dbe6d08c86a16"
+            "result": "a19711b4b15da349774a790c4db9be5cac10da2bdeee8b1bbd4973e6a0de7479"
           },
           {
-            "result": "ce647c0d2d866b892579a8e9600616fe8363a92a5bf32293c84e38f0db249323"
+            "result": "0f9ec37677716d8ccf0c3eb17ec6b247175bf403d0bfb60a182b9718533b97ae"
           }
         ]
       },
@@ -1943,13 +1961,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 2,
-                  "waveSizeMin": 2,
-                  "waveSizeMax": 2
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 2,
+                    "waveSizeMax": 2
+                  }
+                ]
               }
             ],
             "stats": [
@@ -2141,10 +2161,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 50,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [],
             "pay": null
@@ -2166,10 +2187,10 @@
         },
         "result": [
           {
-            "result": "3fd717de42d4032a974feeb477bbafa8e03b1afaa831bb9439824a4ed61861cf"
+            "result": "8aca82f39fef116d8327a4133c715d270a55edd0e4b53a7557bcba7a9c7f2fd3"
           },
           {
-            "result": "f362da43349a0526483a39023ecb56bebc95753e6927c1197de735c1e21de020"
+            "result": "d7e8713004e365c985908a826f51232d27dc4d1028d0fb06ce0257daf262cab0"
           }
         ]
       },
@@ -2254,13 +2275,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 2,
-                  "waveSizeMin": 1,
-                  "waveSizeMax": 1
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  }
+                ]
               }
             ],
             "stats": [
@@ -2452,10 +2475,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 0,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [],
             "pay": null
@@ -2477,10 +2501,10 @@
         },
         "result": [
           {
-            "result": "cd5c9edf25340410d98607f6b6fc44438d70af42c08a9f1b690ba81ad48a54a0"
+            "result": "82cd1dca08dffb903dd9061b56d4c55aea010ae1615c211b43fc5152c10e4d6a"
           },
           {
-            "result": "f63816fcb2f36237fe05f8a281e5c9a204cf8df5758408e2831f3aeb9ce89c4c"
+            "result": "6d47931e6763a200a0a4ebc070d24a4f266b257b3329d4f56f6465e466bb9ff1"
           }
         ]
       },
@@ -2565,13 +2589,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 2,
-                  "waveSizeMin": 1,
-                  "waveSizeMax": 1
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  }
+                ]
               }
             ],
             "stats": [
@@ -2763,10 +2789,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 0,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [],
             "pay": null
@@ -2788,10 +2815,10 @@
         },
         "result": [
           {
-            "result": "cd5c9edf25340410d98607f6b6fc44438d70af42c08a9f1b690ba81ad48a54a0"
+            "result": "82cd1dca08dffb903dd9061b56d4c55aea010ae1615c211b43fc5152c10e4d6a"
           },
           {
-            "result": "0e125de33874e8ecc6577c054af334e7b47cf0919ae592afea09830ee3613a44"
+            "result": "d0c3b8734682305334496b1b2d2a74feab5c5673aabc6ceaebc1e994b0ee3ca8"
           }
         ]
       },
@@ -2876,13 +2903,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 2,
-                  "waveSizeMin": 2,
-                  "waveSizeMax": 2
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 2,
+                    "waveSizeMax": 2
+                  }
+                ]
               }
             ],
             "stats": [
@@ -3074,10 +3103,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 0,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [],
             "pay": null
@@ -3099,10 +3129,10 @@
         },
         "result": [
           {
-            "result": "fcdc296e7691eb1925d1e81d257740f48d64a9abd6c0e07c4a5d2939658254e2"
+            "result": "8dfd69fa8dc0e1e9c841a3899b12750c20aaadbfc88971bd80ae21aa02b76a76"
           },
           {
-            "result": "0e125de33874e8ecc6577c054af334e7b47cf0919ae592afea09830ee3613a44"
+            "result": "d0c3b8734682305334496b1b2d2a74feab5c5673aabc6ceaebc1e994b0ee3ca8"
           }
         ]
       },
@@ -3187,11 +3217,13 @@
                 "title": "Hold out",
                 "startCostMs": 5000,
                 "maximumMs": 60000,
-                "encounter": {
-                  "kind": "arrivals",
-                  "everyMs": 2000,
-                  "lastsMs": 9000
-                }
+                "stages": [
+                  {
+                    "kind": "arrivals",
+                    "everyMs": 2000,
+                    "lastsMs": 9000
+                  }
+                ]
               }
             ],
             "stats": [
@@ -3383,10 +3415,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 0,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [],
             "pay": null
@@ -3408,10 +3441,10 @@
         },
         "result": [
           {
-            "result": "148804ad3b72e0006a31e772306b9c62e5125fb1a7525d62ca826466fd940b82"
+            "result": "18da0d512c543338e0f97916c21c5d53eedf354ae70f42d0892c9436df635b5b"
           },
           {
-            "result": "01aa85efda6eab4bd1fbb666ce469968b467b3cde7df4c7dc6b375f45ff199d8"
+            "result": "1a2d4272ca098c19afaa2fbba5359082b3498613ded284abadfc8f27dc3b303e"
           }
         ]
       },
@@ -3496,11 +3529,13 @@
                 "title": "Hold out",
                 "startCostMs": 5000,
                 "maximumMs": 60000,
-                "encounter": {
-                  "kind": "arrivals",
-                  "everyMs": 2000,
-                  "lastsMs": 9000
-                }
+                "stages": [
+                  {
+                    "kind": "arrivals",
+                    "everyMs": 2000,
+                    "lastsMs": 9000
+                  }
+                ]
               }
             ],
             "stats": [
@@ -3692,10 +3727,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 0,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [],
             "pay": null
@@ -3717,10 +3753,10 @@
         },
         "result": [
           {
-            "result": "148804ad3b72e0006a31e772306b9c62e5125fb1a7525d62ca826466fd940b82"
+            "result": "18da0d512c543338e0f97916c21c5d53eedf354ae70f42d0892c9436df635b5b"
           },
           {
-            "result": "f9e393afa22fc2504b5dafcdbcea566fd3d0a83360d798326b21463189618895"
+            "result": "172e0a53fba0f995750cbbc2e4ff32b0f1a90178900b7c00c2a256ceae509c01"
           }
         ]
       },
@@ -3805,11 +3841,13 @@
                 "title": "Hold out",
                 "startCostMs": 5000,
                 "maximumMs": 60000,
-                "encounter": {
-                  "kind": "arrivals",
-                  "everyMs": 2000,
-                  "lastsMs": 9000
-                }
+                "stages": [
+                  {
+                    "kind": "arrivals",
+                    "everyMs": 2000,
+                    "lastsMs": 9000
+                  }
+                ]
               }
             ],
             "stats": [
@@ -4001,10 +4039,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 50,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [],
             "pay": null
@@ -4026,10 +4065,10 @@
         },
         "result": [
           {
-            "result": "56f4d1fcf823b4d72180bbac28ad53d46b136cf821b62553d770db1f11c95581"
+            "result": "7133f115100c2a0e3eb7497ea4118e41a1e45642e7b156c917f3553667b78d5b"
           },
           {
-            "result": "995bb7bf0a9438cc53383561f2ad0bdab602f64ec5036c08bda9032d34726d68"
+            "result": "e96fe624d26cadf7e6647b39d5f3fbdce6d38d57ee05d38de203ae1703fbc780"
           }
         ]
       },
@@ -4126,13 +4165,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 2,
-                  "waveSizeMin": 1,
-                  "waveSizeMax": 1
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  }
+                ]
               }
             ],
             "stats": [
@@ -4324,10 +4365,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 0,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [],
             "pay": null
@@ -4349,13 +4391,13 @@
         },
         "result": [
           {
-            "result": "cd5c9edf25340410d98607f6b6fc44438d70af42c08a9f1b690ba81ad48a54a0"
+            "result": "82cd1dca08dffb903dd9061b56d4c55aea010ae1615c211b43fc5152c10e4d6a"
           },
           {
-            "result": "fe678e36b7f75d1a68756158c959d3dc23cdc8e6c036a53f033848365b32826c"
+            "result": "2e92f8277b2e2a66054755d964c5f2d209013d1a8a1914f320125c30434b7a92"
           },
           {
-            "result": "3e9108a66e6b4f13f638ad6cb2463ab4254f9b8aa9351c1bebbd1e88972e09d7"
+            "result": "de6e1277e8603d6cf4283f0f34d6ebe8acd44f11953e3d9e442067eed1080996"
           }
         ]
       },
@@ -4440,13 +4482,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 2,
-                  "waveSizeMin": 1,
-                  "waveSizeMax": 1
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  }
+                ]
               }
             ],
             "stats": [
@@ -4638,10 +4682,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 80,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [],
             "pay": null
@@ -4663,10 +4708,10 @@
         },
         "result": [
           {
-            "result": "1e577730369ac24b3c57a35e7c6d6e6425a9b61c871967aeefc0c84b5af234ac"
+            "result": "dc64c2fb5b338466811067bbc4c9508f5404b27f000a9f62fa3d0342866d8393"
           },
           {
-            "result": "cf53df74871f8249743ef281fe25f58ce1377a656d59eae52d42d09bd3e2b962"
+            "result": "cd97886238ebf42eba9a19e1ff2e1f286a7cbea444fece59066a7daa35305f7d"
           }
         ]
       },
@@ -4763,13 +4808,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 2,
-                  "waveSizeMin": 1,
-                  "waveSizeMax": 1
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  }
+                ]
               }
             ],
             "stats": [
@@ -4961,10 +5008,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 0,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [],
             "pay": null
@@ -4986,13 +5034,13 @@
         },
         "result": [
           {
-            "result": "cd5c9edf25340410d98607f6b6fc44438d70af42c08a9f1b690ba81ad48a54a0"
+            "result": "82cd1dca08dffb903dd9061b56d4c55aea010ae1615c211b43fc5152c10e4d6a"
           },
           {
-            "result": "41a7b1bd351f4bc20a1ecc30c53cb2c81d80efe4c5d8fc637047190f4c5e7a13"
+            "result": "dd8ba4b16c3ccf6d9a3f265f77de6dff3d06bbc7e02d019a8c8d570a09cac6a5"
           },
           {
-            "result": "e79becae4c5ac024141e938fa238d9738de2861d75727b4cda5b71295ee226ce"
+            "result": "abecd8bd7db3889b8f57c522c675eb086d93255f75a666caa389fd4e8d5cf314"
           }
         ]
       },
@@ -5094,13 +5142,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 2,
-                  "waveSizeMin": 1,
-                  "waveSizeMax": 1
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  }
+                ]
               }
             ],
             "stats": [
@@ -5292,10 +5342,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 0,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [],
             "pay": null
@@ -5339,16 +5390,16 @@
         },
         "result": [
           {
-            "result": "6fd5bd5b17829bb0d43e299cbcad64ede1b4c500d3cb2f575e4f8aa1f714cf03"
+            "result": "ab1882c0fb5888a9c01ded8b1e8799b2ebc55b4e77e2d729589b47c98171b2e5"
           },
           {
-            "result": "ef8e15e3422e3c7313a31e95f64e9953dbe230039c1a7ce19a44655430d1c326"
+            "result": "9b59827e2d45938a7c7809126dc36f0bdf88c0fc5ea8a95d9fa1262fa890f492"
           },
           {
-            "result": "b925d12242fca397eedf51aedd4ee5bdc7972e41e35ae90f21815117b330779d"
+            "result": "f26af0b86e511dc19ae787bf53675a471d003038dad985f30cd00446b4a21d14"
           },
           {
-            "result": "45ec46b03bef04ea80db363fe22ff057a6701b9ac37cc96f4500817aa32b598c"
+            "result": "acb9a154d8036201e38a5258af00c63102635fbabc00fa015ab4ba1a00211157"
           }
         ]
       },
@@ -5477,13 +5528,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 2,
-                  "waveSizeMin": 1,
-                  "waveSizeMax": 1
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  }
+                ]
               }
             ],
             "stats": [
@@ -5675,10 +5728,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 0,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [],
             "pay": null
@@ -5722,25 +5776,25 @@
         },
         "result": [
           {
-            "result": "5d2e53d3f6d46b34eb7875472f857a52dedaa33de08b5d4e9b305399b9693ce2"
+            "result": "a93b724dc3b057b6afb62f8d7c896a2cde68953325d997d1df191bfde7fdd4fa"
           },
           {
-            "result": "a0499851f723541ac49e15384dba31d0f529c8d6975b5ef75450926abc46a12f"
+            "result": "30ab41b298c8d5b62fce05fadaca1194445624c23706dc28f5893f8e619ccb6c"
           },
           {
-            "result": "ef8b2aee6dcc5268165623bf4085d316da672682c8bcd8b60dd2c6500c8ccb1b"
+            "result": "822c15fbba63b750ce89c4ad00303b3915ec7d8de47688818288f8c227296c44"
           },
           {
-            "result": "fd282e00719d9977ab1b13fbfd4f02af89211455b6f118e855502d9b8d90d198"
+            "result": "97908cf7e70f95de458151723c7be084a2f2b3425ff2a783645606e52242ae83"
           },
           {
-            "result": "3daf0f593d9d9b573568b90e24618a55a5a80fafd646aeef14a14a0c900a6204"
+            "result": "caedc1ff9e75bdcb75cb68e5dde27807f3409263a3aa671741f0d93d3b1d7e27"
           },
           {
-            "result": "9d4594021d97e6d879f1e608f10320f06ea38989b651ca1045df4bcae02d2052"
+            "result": "7370c3dcb26085457e59e972642541e5fb48c4919187009676171a9901935400"
           },
           {
-            "result": "6f5da4f48d96fbf17bf92f6bad3958c678547312b2942b617d8d8988abdce65b"
+            "result": "107624d1c51a930da1f2d86d5620a80a30f5f8501e50feb116d19f1529babb92"
           }
         ]
       },
@@ -5845,13 +5899,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 2,
-                  "waveSizeMin": 1,
-                  "waveSizeMax": 1
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  }
+                ]
               }
             ],
             "stats": [
@@ -6043,10 +6099,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 0,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [],
             "pay": null
@@ -6078,19 +6135,19 @@
         },
         "result": [
           {
-            "result": "6fd5bd5b17829bb0d43e299cbcad64ede1b4c500d3cb2f575e4f8aa1f714cf03"
+            "result": "ab1882c0fb5888a9c01ded8b1e8799b2ebc55b4e77e2d729589b47c98171b2e5"
           },
           {
-            "result": "a2c32b64bdc4db8de857413930f5bcadeb1c45c8fcb594531d7effaaf9fcbad4"
+            "result": "a5a1e7dbd6195b247d14640acb68419c93ece8402b319ef6942b333f3f91bab0"
           },
           {
-            "result": "8e47591ce934021be2db738a492db8aeab34863cccb3ea8fb120831bb8ff2cf6"
+            "result": "f9a6e3500ba1da9b0e00dbd86ff73c7de726af383e3bb5e9a1610d71c8037797"
           },
           {
-            "result": "3734a74eddf5e09a4acdd6571fb08be9f27e4b349fd6c0648a5159adb1cc6b20"
+            "result": "00b6c75844eaff99cc6696a52ff54e00be289ce3859c4ec6638dc1a356557771"
           },
           {
-            "result": "90d8e7ce22b51c7c43506f294e155c6314549dff86187dd7d3e30432baf6ba92"
+            "result": "9c8dd02b212326461bbdc4d7426482de0edb96898ac5ab6ea8ac922a0ab8ba8f"
           }
         ]
       },
@@ -6161,13 +6218,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 2,
-                  "waveSizeMin": 1,
-                  "waveSizeMax": 1
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  }
+                ]
               }
             ],
             "stats": [
@@ -6359,10 +6418,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 0,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [],
             "pay": null
@@ -6455,13 +6515,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 2,
-                  "waveSizeMin": 1,
-                  "waveSizeMax": 1
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  }
+                ]
               }
             ],
             "stats": [
@@ -6653,10 +6715,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 0,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [],
             "pay": null
@@ -6752,13 +6815,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 2,
-                  "waveSizeMin": 1,
-                  "waveSizeMax": 1
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  }
+                ]
               }
             ],
             "stats": [
@@ -6950,10 +7015,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 0,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [],
             "pay": null
@@ -7058,13 +7124,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 2,
-                  "waveSizeMin": 1,
-                  "waveSizeMax": 1
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  }
+                ]
               }
             ],
             "stats": [
@@ -7256,10 +7324,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 0,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [],
             "pay": null
@@ -7291,7 +7360,7 @@
         },
         "result": [
           {
-            "result": "6fd5bd5b17829bb0d43e299cbcad64ede1b4c500d3cb2f575e4f8aa1f714cf03"
+            "result": "ab1882c0fb5888a9c01ded8b1e8799b2ebc55b4e77e2d729589b47c98171b2e5"
           },
           {
             "refused": "build-differs"
@@ -7373,13 +7442,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 2,
-                  "waveSizeMin": 1,
-                  "waveSizeMax": 1
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  }
+                ]
               }
             ],
             "stats": [
@@ -7571,10 +7642,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 0,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [],
             "pay": null
@@ -7664,13 +7736,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 2,
-                  "waveSizeMin": 1,
-                  "waveSizeMax": 1
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  }
+                ]
               }
             ],
             "stats": [
@@ -7862,10 +7936,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 0,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [],
             "pay": null
@@ -7963,13 +8038,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 2,
-                  "waveSizeMin": 1,
-                  "waveSizeMax": 1
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  }
+                ]
               }
             ],
             "stats": [
@@ -8161,10 +8238,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 0,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [],
             "pay": null
@@ -8262,13 +8340,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 2,
-                  "waveSizeMin": 1,
-                  "waveSizeMax": 1
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  }
+                ]
               }
             ],
             "stats": [
@@ -8460,10 +8540,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 0,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [],
             "pay": null
@@ -8548,13 +8629,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 2,
-                  "waveSizeMin": 1,
-                  "waveSizeMax": 1
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  }
+                ]
               }
             ],
             "stats": [
@@ -8746,10 +8829,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 0,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [],
             "pay": null
@@ -8871,13 +8955,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 2,
-                  "waveSizeMin": 1,
-                  "waveSizeMax": 1
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  }
+                ]
               }
             ],
             "stats": [
@@ -9069,10 +9155,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 0,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [],
             "pay": null
@@ -9167,13 +9254,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 2,
-                  "waveSizeMin": 1,
-                  "waveSizeMax": 1
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  }
+                ]
               }
             ],
             "stats": [
@@ -9365,10 +9454,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 0,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [],
             "pay": null
@@ -9475,13 +9565,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 2,
-                  "waveSizeMin": 1,
-                  "waveSizeMax": 1
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  }
+                ]
               }
             ],
             "stats": [
@@ -9673,10 +9765,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 0,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [],
             "pay": null
@@ -9698,7 +9791,7 @@
         },
         "result": [
           {
-            "result": "cd5c9edf25340410d98607f6b6fc44438d70af42c08a9f1b690ba81ad48a54a0"
+            "result": "82cd1dca08dffb903dd9061b56d4c55aea010ae1615c211b43fc5152c10e4d6a"
           },
           {
             "refused": "stage-not-over"
@@ -9774,13 +9867,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 2,
-                  "waveSizeMin": 1,
-                  "waveSizeMax": 1
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  }
+                ]
               }
             ],
             "stats": [
@@ -9972,9 +10067,10 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 0,
               "playedMs": 5000,
+              "runBreak": null,
               "openStage": {
                 "id": "0_0:0:0",
                 "version": 7,
@@ -10144,13 +10240,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 2,
-                  "waveSizeMin": 1,
-                  "waveSizeMax": 1
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  }
+                ]
               }
             ],
             "stats": [
@@ -10342,9 +10440,10 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 0,
               "playedMs": 5000,
+              "runBreak": null,
               "openStage": {
                 "id": "0_0:0:0",
                 "version": 7,
@@ -10529,13 +10628,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 2,
-                  "waveSizeMin": 1,
-                  "waveSizeMax": 1
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  }
+                ]
               }
             ],
             "stats": [
@@ -10727,10 +10828,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 0,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [
               {
@@ -10739,7 +10841,7 @@
                   "id": "build"
                 },
                 "value": {
-                  "shape": 6,
+                  "shape": 7,
                   "worn": {
                     "weapon": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:7:rusty-sword"
                   },
@@ -10776,10 +10878,10 @@
         },
         "result": [
           {
-            "result": "eacfc5901f466995c9a6c469fd7bcc582da142165641150458f616ade86703ee"
+            "result": "0a1d19eb0574350c8951d9c8dd6fd1395e0fbd795060890e593fc1b10879777f"
           },
           {
-            "result": "ae2133b7f379d257527a5e00255148af188c36393d675ae0376de87de5f21dd1"
+            "result": "eac98e5a66c0a4e62ff9cfdce29ac494243d9f051874124547bcfc35d091847c"
           }
         ]
       },
@@ -10889,13 +10991,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 2,
-                  "waveSizeMin": 1,
-                  "waveSizeMax": 1
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  }
+                ]
               }
             ],
             "stats": [
@@ -11105,10 +11209,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 0,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [],
             "pay": null
@@ -11160,19 +11265,19 @@
         },
         "result": [
           {
-            "result": "bb38b8abd3272c5468794a0d7537ec748d56b31e3022ef27a8c4f5b407741ffa"
+            "result": "1658b6f0c79608315942a2dfd3737572fa8474c6408f300a34ed2a0732d45c24"
           },
           {
-            "result": "0b49fbd2bd3f4b68e48a9bef2db52ac4f73c1f4f83b361e749e0ea66941797d0"
+            "result": "fc9317813540e7d7a613cd2ecd357b86deee817a30d8c396a8d8b0967ca65467"
           },
           {
-            "result": "508f6ba24dc24e0fe1ec7cf3b56e215cf05f2a443a13ed4d2ef67145165b1bc2"
+            "result": "40fd5b49dbd25e2f5949bbd0720b136ea39e39d77cd44f318b5fe7aef529efca"
           },
           {
-            "result": "0d26a93ef7955801a94dcba71fa59402d1860ff5fa60ae7835b010a4a15263ae"
+            "result": "74cd19d910b838d055ab008949874a272fb9c50706ebc08036c02952126ca95f"
           },
           {
-            "result": "45ec46b03bef04ea80db363fe22ff057a6701b9ac37cc96f4500817aa32b598c"
+            "result": "acb9a154d8036201e38a5258af00c63102635fbabc00fa015ab4ba1a00211157"
           }
         ]
       },
@@ -11261,13 +11366,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 2,
-                  "waveSizeMin": 1,
-                  "waveSizeMax": 1
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  }
+                ]
               }
             ],
             "stats": [
@@ -11471,10 +11578,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 0,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [
               {
@@ -11483,7 +11591,7 @@
                   "id": "build"
                 },
                 "value": {
-                  "shape": 6,
+                  "shape": 7,
                   "worn": {
                     "helmet": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:5:cap",
                     "ring-1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:6:band",
@@ -11542,10 +11650,10 @@
         },
         "result": [
           {
-            "result": "056499825816fa293ac5fa38b42dc927ef6924c781ba63fe1d688c0339e3c95f"
+            "result": "bb44400886d517d7275a0707af71d2aa74a014d0ba5a4ee1996ab0d30ed31114"
           },
           {
-            "result": "3daf0f593d9d9b573568b90e24618a55a5a80fafd646aeef14a14a0c900a6204"
+            "result": "caedc1ff9e75bdcb75cb68e5dde27807f3409263a3aa671741f0d93d3b1d7e27"
           }
         ]
       },
@@ -11616,13 +11724,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 2,
-                  "waveSizeMin": 1,
-                  "waveSizeMax": 1
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  }
+                ]
               }
             ],
             "stats": [
@@ -11814,10 +11924,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 0,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [
               {
@@ -11826,7 +11937,7 @@
                   "id": "build"
                 },
                 "value": {
-                  "shape": 6,
+                  "shape": 7,
                   "worn": {
                     "helmet": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:5:cap",
                     "ring-1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:6:band",
@@ -11895,7 +12006,7 @@
         },
         "result": [
           {
-            "result": "6fd5bd5b17829bb0d43e299cbcad64ede1b4c500d3cb2f575e4f8aa1f714cf03"
+            "result": "ab1882c0fb5888a9c01ded8b1e8799b2ebc55b4e77e2d729589b47c98171b2e5"
           }
         ]
       },
@@ -11973,13 +12084,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 2,
-                  "waveSizeMin": 1,
-                  "waveSizeMax": 1
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  }
+                ]
               }
             ],
             "stats": [
@@ -12171,10 +12284,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 0,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [
               {
@@ -12183,7 +12297,7 @@
                   "id": "build"
                 },
                 "value": {
-                  "shape": 6,
+                  "shape": 7,
                   "worn": {
                     "helmet": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:5:cap",
                     "ring-1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:6:band",
@@ -12212,7 +12326,7 @@
         },
         "result": [
           {
-            "result": "7f3d42b5b0cecacfe953d07a9099d2d748946377b953514ebeaeab3139c2e88e"
+            "result": "692b8f5deb7a56c14de51b65345f7f816b101b10d4028d3914c450a5ca946241"
           },
           {
             "refused": "malformed"
@@ -12286,13 +12400,15 @@
                 "title": "Clear the waves",
                 "startCostMs": 5000,
                 "maximumMs": 1800000,
-                "encounter": {
-                  "kind": "waves",
-                  "waveCountMin": 2,
-                  "waveCountMax": 2,
-                  "waveSizeMin": 1,
-                  "waveSizeMax": 1
-                }
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  }
+                ]
               }
             ],
             "stats": [
@@ -12484,10 +12600,11 @@
           },
           "from": {
             "core": {
-              "shape": 6,
+              "shape": 7,
               "xp": 0,
               "playedMs": 0,
-              "openStage": null
+              "openStage": null,
+              "runBreak": null
             },
             "puts": [
               {
@@ -12496,7 +12613,7 @@
                   "id": "build"
                 },
                 "value": {
-                  "shape": 6,
+                  "shape": 7,
                   "worn": {
                     "helmet": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:5:cap",
                     "ring-1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:6:band",
@@ -12528,15 +12645,3434 @@
             "refused": "malformed"
           }
         ]
+      },
+      {
+        "input": {
+          "name": "first-stage-won",
+          "drafts": [
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "start",
+                  "nodeID": "0_0",
+                  "activityID": "map-fight"
+                },
+                "marks": [],
+                "worn": {}
+              }
+            },
+            {
+              "kind": "close-stage",
+              "body": {
+                "stageID": "0_0:0:0",
+                "lastStepID": null,
+                "end": "ended",
+                "atMs": 7200000
+              }
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 15,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
+                      "attackMs": 1000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "growthPercent": 100
+              }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "title": "Clear the waves",
+                "startCostMs": 5000,
+                "maximumMs": 1800000,
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  },
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 2,
+                    "waveSizeMax": 2
+                  },
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 3,
+                    "waveSizeMax": 3
+                  }
+                ]
+              }
+            ],
+            "stats": [
+              {
+                "name": "fight/damage",
+                "title": "damage",
+                "unit": "points"
+              },
+              {
+                "name": "fight/life",
+                "title": "life",
+                "unit": "points"
+              },
+              {
+                "name": "bleeding/chance",
+                "title": "bleeding chance",
+                "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
+              }
+            ],
+            "items": {
+              "rarities": [
+                {
+                  "name": "common",
+                  "title": "Common",
+                  "weight": 70,
+                  "least": 0,
+                  "most": 0
+                },
+                {
+                  "name": "magic",
+                  "title": "Magic",
+                  "weight": 25,
+                  "least": 1,
+                  "most": 2
+                },
+                {
+                  "name": "rare",
+                  "title": "Rare",
+                  "weight": 5,
+                  "least": 2,
+                  "most": 2
+                }
+              ],
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "title": "Jagged",
+                  "group": "bleeding",
+                  "weight": 1,
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "title": "Keen",
+                  "group": "damage",
+                  "weight": 1,
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "title": "Sturdy",
+                  "group": "life",
+                  "weight": 1,
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "gear": {
+              "slots": [
+                {
+                  "id": "weapon",
+                  "title": "Weapon",
+                  "takes": ["sword"],
+                  "emptyLines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 1000
+                    }
+                  ]
+                },
+                {
+                  "id": "body-armour",
+                  "title": "Body armour",
+                  "takes": ["body-armour"],
+                  "emptyLines": []
+                }
+              ],
+              "skills": [
+                {
+                  "id": "weapon",
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
+                  "attackMs": 1250,
+                  "title": "Swing"
+                },
+                {
+                  "id": "heavy-swing",
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
+                  "attackMs": 2500,
+                  "title": "Heavy swing"
+                }
+              ]
+            },
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "name": "wolf-claw",
+                    "chance": 500000,
+                    "needs": null,
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 7,
+              "xp": 0,
+              "playedMs": 0,
+              "openStage": null,
+              "runBreak": null
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "revealed-node",
+              "id": "0_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            },
+            {
+              "kind": "revealed-node",
+              "id": "1_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            }
+          ]
+        },
+        "result": [
+          {
+            "result": "82cd1dca08dffb903dd9061b56d4c55aea010ae1615c211b43fc5152c10e4d6a"
+          },
+          {
+            "result": "f69c0500ae3bae6f4aca6f8c812d1744ea8aa63fc6230b02a8f60b36f73ca582"
+          }
+        ]
+      },
+      {
+        "input": {
+          "name": "run-won",
+          "drafts": [
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "start",
+                  "nodeID": "0_0",
+                  "activityID": "map-fight"
+                },
+                "marks": [],
+                "worn": {}
+              }
+            },
+            {
+              "kind": "close-stage",
+              "body": {
+                "stageID": "0_0:0:0",
+                "lastStepID": null,
+                "end": "ended",
+                "atMs": 7200000
+              }
+            },
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "next"
+                },
+                "marks": [],
+                "worn": {}
+              }
+            },
+            {
+              "kind": "close-stage",
+              "body": {
+                "stageID": "0_0:0:1",
+                "lastStepID": null,
+                "end": "ended",
+                "atMs": 7200000
+              }
+            },
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "next"
+                },
+                "marks": [],
+                "worn": {}
+              }
+            },
+            {
+              "kind": "close-stage",
+              "body": {
+                "stageID": "0_0:0:2",
+                "lastStepID": null,
+                "end": "ended",
+                "atMs": 7200000
+              }
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 15,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
+                      "attackMs": 1000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "growthPercent": 100
+              }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "title": "Clear the waves",
+                "startCostMs": 5000,
+                "maximumMs": 1800000,
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  },
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 2,
+                    "waveSizeMax": 2
+                  },
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 3,
+                    "waveSizeMax": 3
+                  }
+                ]
+              }
+            ],
+            "stats": [
+              {
+                "name": "fight/damage",
+                "title": "damage",
+                "unit": "points"
+              },
+              {
+                "name": "fight/life",
+                "title": "life",
+                "unit": "points"
+              },
+              {
+                "name": "bleeding/chance",
+                "title": "bleeding chance",
+                "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
+              }
+            ],
+            "items": {
+              "rarities": [
+                {
+                  "name": "common",
+                  "title": "Common",
+                  "weight": 70,
+                  "least": 0,
+                  "most": 0
+                },
+                {
+                  "name": "magic",
+                  "title": "Magic",
+                  "weight": 25,
+                  "least": 1,
+                  "most": 2
+                },
+                {
+                  "name": "rare",
+                  "title": "Rare",
+                  "weight": 5,
+                  "least": 2,
+                  "most": 2
+                }
+              ],
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "title": "Jagged",
+                  "group": "bleeding",
+                  "weight": 1,
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "title": "Keen",
+                  "group": "damage",
+                  "weight": 1,
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "title": "Sturdy",
+                  "group": "life",
+                  "weight": 1,
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "gear": {
+              "slots": [
+                {
+                  "id": "weapon",
+                  "title": "Weapon",
+                  "takes": ["sword"],
+                  "emptyLines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 1000
+                    }
+                  ]
+                },
+                {
+                  "id": "body-armour",
+                  "title": "Body armour",
+                  "takes": ["body-armour"],
+                  "emptyLines": []
+                }
+              ],
+              "skills": [
+                {
+                  "id": "weapon",
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
+                  "attackMs": 1250,
+                  "title": "Swing"
+                },
+                {
+                  "id": "heavy-swing",
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
+                  "attackMs": 2500,
+                  "title": "Heavy swing"
+                }
+              ]
+            },
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "name": "wolf-claw",
+                    "chance": 500000,
+                    "needs": null,
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 7,
+              "xp": 0,
+              "playedMs": 0,
+              "openStage": null,
+              "runBreak": null
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "revealed-node",
+              "id": "0_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            },
+            {
+              "kind": "revealed-node",
+              "id": "1_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            }
+          ]
+        },
+        "result": [
+          {
+            "result": "82cd1dca08dffb903dd9061b56d4c55aea010ae1615c211b43fc5152c10e4d6a"
+          },
+          {
+            "result": "f69c0500ae3bae6f4aca6f8c812d1744ea8aa63fc6230b02a8f60b36f73ca582"
+          },
+          {
+            "result": "033efb4a23270534915a4015f569f60d3267a7acad316991a109467f3201df0a"
+          },
+          {
+            "result": "75c94adab350e673f6d0e9f0f4267f8d900055663a68877e8e2720701b189a40"
+          },
+          {
+            "result": "ab107fa854921b02d41755d7fb81ac47d69583d3823715ffc7917a82db4f1711"
+          },
+          {
+            "result": "86ad70e340068a0bc8b9492901164c0a2af559294af58033d13ec8533099f852"
+          }
+        ]
+      },
+      {
+        "input": {
+          "name": "second-stage-lost",
+          "drafts": [
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "start",
+                  "nodeID": "0_0",
+                  "activityID": "map-fight"
+                },
+                "marks": [],
+                "worn": {}
+              }
+            },
+            {
+              "kind": "close-stage",
+              "body": {
+                "stageID": "0_0:0:0",
+                "lastStepID": null,
+                "end": "ended",
+                "atMs": 7200000
+              }
+            },
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "next"
+                },
+                "marks": [],
+                "worn": {}
+              }
+            },
+            {
+              "kind": "close-stage",
+              "body": {
+                "stageID": "0_0:0:1",
+                "lastStepID": null,
+                "end": "ended",
+                "atMs": 7200000
+              }
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 15,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
+                      "attackMs": 1000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "growthPercent": 100
+              }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "title": "Clear the waves",
+                "startCostMs": 5000,
+                "maximumMs": 1800000,
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  },
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 30,
+                    "waveSizeMax": 30
+                  },
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  }
+                ]
+              }
+            ],
+            "stats": [
+              {
+                "name": "fight/damage",
+                "title": "damage",
+                "unit": "points"
+              },
+              {
+                "name": "fight/life",
+                "title": "life",
+                "unit": "points"
+              },
+              {
+                "name": "bleeding/chance",
+                "title": "bleeding chance",
+                "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
+              }
+            ],
+            "items": {
+              "rarities": [
+                {
+                  "name": "common",
+                  "title": "Common",
+                  "weight": 70,
+                  "least": 0,
+                  "most": 0
+                },
+                {
+                  "name": "magic",
+                  "title": "Magic",
+                  "weight": 25,
+                  "least": 1,
+                  "most": 2
+                },
+                {
+                  "name": "rare",
+                  "title": "Rare",
+                  "weight": 5,
+                  "least": 2,
+                  "most": 2
+                }
+              ],
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "title": "Jagged",
+                  "group": "bleeding",
+                  "weight": 1,
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "title": "Keen",
+                  "group": "damage",
+                  "weight": 1,
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "title": "Sturdy",
+                  "group": "life",
+                  "weight": 1,
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "gear": {
+              "slots": [
+                {
+                  "id": "weapon",
+                  "title": "Weapon",
+                  "takes": ["sword"],
+                  "emptyLines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 1000
+                    }
+                  ]
+                },
+                {
+                  "id": "body-armour",
+                  "title": "Body armour",
+                  "takes": ["body-armour"],
+                  "emptyLines": []
+                }
+              ],
+              "skills": [
+                {
+                  "id": "weapon",
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
+                  "attackMs": 1250,
+                  "title": "Swing"
+                },
+                {
+                  "id": "heavy-swing",
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
+                  "attackMs": 2500,
+                  "title": "Heavy swing"
+                }
+              ]
+            },
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "name": "wolf-claw",
+                    "chance": 500000,
+                    "needs": null,
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 7,
+              "xp": 0,
+              "playedMs": 0,
+              "openStage": null,
+              "runBreak": null
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "revealed-node",
+              "id": "0_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            },
+            {
+              "kind": "revealed-node",
+              "id": "1_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            }
+          ]
+        },
+        "result": [
+          {
+            "result": "82cd1dca08dffb903dd9061b56d4c55aea010ae1615c211b43fc5152c10e4d6a"
+          },
+          {
+            "result": "f69c0500ae3bae6f4aca6f8c812d1744ea8aa63fc6230b02a8f60b36f73ca582"
+          },
+          {
+            "result": "597748e19fedd9c1da09badc9a854deaed993b803c62425c542daa52256a6c9b"
+          },
+          {
+            "result": "9b7f1279b8c950e391718f30866069d8c77afa97fbe18d2e278bbb51e4e440c9"
+          }
+        ]
+      },
+      {
+        "input": {
+          "name": "second-stage-left",
+          "drafts": [
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "start",
+                  "nodeID": "0_0",
+                  "activityID": "map-fight"
+                },
+                "marks": [],
+                "worn": {}
+              }
+            },
+            {
+              "kind": "close-stage",
+              "body": {
+                "stageID": "0_0:0:0",
+                "lastStepID": null,
+                "end": "ended",
+                "atMs": 7200000
+              }
+            },
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "next"
+                },
+                "marks": [],
+                "worn": {}
+              }
+            },
+            {
+              "kind": "close-stage",
+              "body": {
+                "stageID": "0_0:0:1",
+                "lastStepID": null,
+                "end": "left",
+                "atMs": 1500
+              }
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 15,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
+                      "attackMs": 1000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "growthPercent": 100
+              }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "title": "Clear the waves",
+                "startCostMs": 5000,
+                "maximumMs": 1800000,
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  },
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 2,
+                    "waveSizeMax": 2
+                  },
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 3,
+                    "waveSizeMax": 3
+                  }
+                ]
+              }
+            ],
+            "stats": [
+              {
+                "name": "fight/damage",
+                "title": "damage",
+                "unit": "points"
+              },
+              {
+                "name": "fight/life",
+                "title": "life",
+                "unit": "points"
+              },
+              {
+                "name": "bleeding/chance",
+                "title": "bleeding chance",
+                "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
+              }
+            ],
+            "items": {
+              "rarities": [
+                {
+                  "name": "common",
+                  "title": "Common",
+                  "weight": 70,
+                  "least": 0,
+                  "most": 0
+                },
+                {
+                  "name": "magic",
+                  "title": "Magic",
+                  "weight": 25,
+                  "least": 1,
+                  "most": 2
+                },
+                {
+                  "name": "rare",
+                  "title": "Rare",
+                  "weight": 5,
+                  "least": 2,
+                  "most": 2
+                }
+              ],
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "title": "Jagged",
+                  "group": "bleeding",
+                  "weight": 1,
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "title": "Keen",
+                  "group": "damage",
+                  "weight": 1,
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "title": "Sturdy",
+                  "group": "life",
+                  "weight": 1,
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "gear": {
+              "slots": [
+                {
+                  "id": "weapon",
+                  "title": "Weapon",
+                  "takes": ["sword"],
+                  "emptyLines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 1000
+                    }
+                  ]
+                },
+                {
+                  "id": "body-armour",
+                  "title": "Body armour",
+                  "takes": ["body-armour"],
+                  "emptyLines": []
+                }
+              ],
+              "skills": [
+                {
+                  "id": "weapon",
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
+                  "attackMs": 1250,
+                  "title": "Swing"
+                },
+                {
+                  "id": "heavy-swing",
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
+                  "attackMs": 2500,
+                  "title": "Heavy swing"
+                }
+              ]
+            },
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "name": "wolf-claw",
+                    "chance": 500000,
+                    "needs": null,
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 7,
+              "xp": 0,
+              "playedMs": 0,
+              "openStage": null,
+              "runBreak": null
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "revealed-node",
+              "id": "0_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            },
+            {
+              "kind": "revealed-node",
+              "id": "1_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            }
+          ]
+        },
+        "result": [
+          {
+            "result": "82cd1dca08dffb903dd9061b56d4c55aea010ae1615c211b43fc5152c10e4d6a"
+          },
+          {
+            "result": "f69c0500ae3bae6f4aca6f8c812d1744ea8aa63fc6230b02a8f60b36f73ca582"
+          },
+          {
+            "result": "033efb4a23270534915a4015f569f60d3267a7acad316991a109467f3201df0a"
+          },
+          {
+            "result": "97cf2c76f745a59e532402fbef6c413e192efe550484718a05d1baa51beffd40"
+          }
+        ]
+      },
+      {
+        "input": {
+          "name": "run-ended",
+          "drafts": [
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "start",
+                  "nodeID": "0_0",
+                  "activityID": "map-fight"
+                },
+                "marks": [],
+                "worn": {}
+              }
+            },
+            {
+              "kind": "close-stage",
+              "body": {
+                "stageID": "0_0:0:0",
+                "lastStepID": null,
+                "end": "ended",
+                "atMs": 7200000
+              }
+            },
+            {
+              "kind": "end-run",
+              "body": {}
+            },
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "start",
+                  "nodeID": "0_0",
+                  "activityID": "map-fight"
+                },
+                "marks": [],
+                "worn": {}
+              }
+            },
+            {
+              "kind": "close-stage",
+              "body": {
+                "stageID": "0_0:1:0",
+                "lastStepID": null,
+                "end": "ended",
+                "atMs": 7200000
+              }
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 15,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
+                      "attackMs": 1000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "growthPercent": 100
+              }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "title": "Clear the waves",
+                "startCostMs": 5000,
+                "maximumMs": 1800000,
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  },
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 2,
+                    "waveSizeMax": 2
+                  },
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 3,
+                    "waveSizeMax": 3
+                  }
+                ]
+              }
+            ],
+            "stats": [
+              {
+                "name": "fight/damage",
+                "title": "damage",
+                "unit": "points"
+              },
+              {
+                "name": "fight/life",
+                "title": "life",
+                "unit": "points"
+              },
+              {
+                "name": "bleeding/chance",
+                "title": "bleeding chance",
+                "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
+              }
+            ],
+            "items": {
+              "rarities": [
+                {
+                  "name": "common",
+                  "title": "Common",
+                  "weight": 70,
+                  "least": 0,
+                  "most": 0
+                },
+                {
+                  "name": "magic",
+                  "title": "Magic",
+                  "weight": 25,
+                  "least": 1,
+                  "most": 2
+                },
+                {
+                  "name": "rare",
+                  "title": "Rare",
+                  "weight": 5,
+                  "least": 2,
+                  "most": 2
+                }
+              ],
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "title": "Jagged",
+                  "group": "bleeding",
+                  "weight": 1,
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "title": "Keen",
+                  "group": "damage",
+                  "weight": 1,
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "title": "Sturdy",
+                  "group": "life",
+                  "weight": 1,
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "gear": {
+              "slots": [
+                {
+                  "id": "weapon",
+                  "title": "Weapon",
+                  "takes": ["sword"],
+                  "emptyLines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 1000
+                    }
+                  ]
+                },
+                {
+                  "id": "body-armour",
+                  "title": "Body armour",
+                  "takes": ["body-armour"],
+                  "emptyLines": []
+                }
+              ],
+              "skills": [
+                {
+                  "id": "weapon",
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
+                  "attackMs": 1250,
+                  "title": "Swing"
+                },
+                {
+                  "id": "heavy-swing",
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
+                  "attackMs": 2500,
+                  "title": "Heavy swing"
+                }
+              ]
+            },
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "name": "wolf-claw",
+                    "chance": 500000,
+                    "needs": null,
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 7,
+              "xp": 0,
+              "playedMs": 0,
+              "openStage": null,
+              "runBreak": null
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "revealed-node",
+              "id": "0_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            },
+            {
+              "kind": "revealed-node",
+              "id": "1_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            }
+          ]
+        },
+        "result": [
+          {
+            "result": "82cd1dca08dffb903dd9061b56d4c55aea010ae1615c211b43fc5152c10e4d6a"
+          },
+          {
+            "result": "f69c0500ae3bae6f4aca6f8c812d1744ea8aa63fc6230b02a8f60b36f73ca582"
+          },
+          {
+            "result": "4131c22e39a1aebb1aefb897e0180b13a0dd689c1c3a5f76a674ad10b1e510c4"
+          },
+          {
+            "result": "2424bf5177d7d430707d8aea0edcf23a85023ca2df954834666ee7596a1ede03"
+          },
+          {
+            "result": "73b523aa3202817e4a71e3852142211f45494d89d9d7e1619da21b66c91b9a9a"
+          }
+        ]
+      },
+      {
+        "input": {
+          "name": "gear-at-a-break",
+          "drafts": [
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "start",
+                  "nodeID": "0_0",
+                  "activityID": "map-fight"
+                },
+                "marks": [],
+                "worn": {}
+              }
+            },
+            {
+              "kind": "close-stage",
+              "body": {
+                "stageID": "0_0:0:0",
+                "lastStepID": null,
+                "end": "ended",
+                "atMs": 7200000
+              }
+            },
+            {
+              "kind": "wear",
+              "body": {
+                "slot": "weapon",
+                "itemID": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:7:rusty-sword"
+              }
+            },
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "next"
+                },
+                "marks": [],
+                "worn": {
+                  "weapon": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:7:rusty-sword"
+                }
+              }
+            },
+            {
+              "kind": "close-stage",
+              "body": {
+                "stageID": "0_0:0:1",
+                "lastStepID": null,
+                "end": "ended",
+                "atMs": 7200000
+              }
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 15,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
+                      "attackMs": 1000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "growthPercent": 100
+              }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "title": "Clear the waves",
+                "startCostMs": 5000,
+                "maximumMs": 1800000,
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  },
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 2,
+                    "waveSizeMax": 2
+                  },
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 3,
+                    "waveSizeMax": 3
+                  }
+                ]
+              }
+            ],
+            "stats": [
+              {
+                "name": "fight/damage",
+                "title": "damage",
+                "unit": "points"
+              },
+              {
+                "name": "fight/life",
+                "title": "life",
+                "unit": "points"
+              },
+              {
+                "name": "bleeding/chance",
+                "title": "bleeding chance",
+                "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
+              }
+            ],
+            "items": {
+              "rarities": [
+                {
+                  "name": "common",
+                  "title": "Common",
+                  "weight": 70,
+                  "least": 0,
+                  "most": 0
+                },
+                {
+                  "name": "magic",
+                  "title": "Magic",
+                  "weight": 25,
+                  "least": 1,
+                  "most": 2
+                },
+                {
+                  "name": "rare",
+                  "title": "Rare",
+                  "weight": 5,
+                  "least": 2,
+                  "most": 2
+                }
+              ],
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "title": "Jagged",
+                  "group": "bleeding",
+                  "weight": 1,
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "title": "Keen",
+                  "group": "damage",
+                  "weight": 1,
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "title": "Sturdy",
+                  "group": "life",
+                  "weight": 1,
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "gear": {
+              "slots": [
+                {
+                  "id": "weapon",
+                  "title": "Weapon",
+                  "takes": ["sword"],
+                  "emptyLines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 1000
+                    }
+                  ]
+                },
+                {
+                  "id": "body-armour",
+                  "title": "Body armour",
+                  "takes": ["body-armour"],
+                  "emptyLines": []
+                }
+              ],
+              "skills": [
+                {
+                  "id": "weapon",
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
+                  "attackMs": 1250,
+                  "title": "Swing"
+                },
+                {
+                  "id": "heavy-swing",
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
+                  "attackMs": 2500,
+                  "title": "Heavy swing"
+                }
+              ]
+            },
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "name": "wolf-claw",
+                    "chance": 500000,
+                    "needs": null,
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 7,
+              "xp": 0,
+              "playedMs": 0,
+              "openStage": null,
+              "runBreak": null
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "revealed-node",
+              "id": "0_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            },
+            {
+              "kind": "wear",
+              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:7:rusty-sword",
+              "class": "sword",
+              "lines": [
+                {
+                  "stat": "fight/damage",
+                  "amount": 2000
+                },
+                {
+                  "stat": "fight/damage",
+                  "amount": 739
+                }
+              ],
+              "rightID": "right1"
+            }
+          ]
+        },
+        "result": [
+          {
+            "result": "82cd1dca08dffb903dd9061b56d4c55aea010ae1615c211b43fc5152c10e4d6a"
+          },
+          {
+            "result": "f69c0500ae3bae6f4aca6f8c812d1744ea8aa63fc6230b02a8f60b36f73ca582"
+          },
+          {
+            "result": "7771d6d27cedae21bfd974458bfbe2bb31668039fd6b384d21920ae86ea9321b"
+          },
+          {
+            "result": "16c5f1605cfbc9d9f2704d13e772df4883bc52638920922d347bc2824c42a4cb"
+          },
+          {
+            "result": "75c94adab350e673f6d0e9f0f4267f8d900055663a68877e8e2720701b189a40"
+          }
+        ]
+      },
+      {
+        "input": {
+          "name": "start-at-a-break",
+          "drafts": [
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "start",
+                  "nodeID": "0_0",
+                  "activityID": "map-fight"
+                },
+                "marks": [],
+                "worn": {}
+              }
+            },
+            {
+              "kind": "close-stage",
+              "body": {
+                "stageID": "0_0:0:0",
+                "lastStepID": null,
+                "end": "ended",
+                "atMs": 7200000
+              }
+            },
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "start",
+                  "nodeID": "0_0",
+                  "activityID": "map-fight"
+                },
+                "marks": [],
+                "worn": {}
+              }
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 15,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
+                      "attackMs": 1000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "growthPercent": 100
+              }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "title": "Clear the waves",
+                "startCostMs": 5000,
+                "maximumMs": 1800000,
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  },
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 2,
+                    "waveSizeMax": 2
+                  },
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 3,
+                    "waveSizeMax": 3
+                  }
+                ]
+              }
+            ],
+            "stats": [
+              {
+                "name": "fight/damage",
+                "title": "damage",
+                "unit": "points"
+              },
+              {
+                "name": "fight/life",
+                "title": "life",
+                "unit": "points"
+              },
+              {
+                "name": "bleeding/chance",
+                "title": "bleeding chance",
+                "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
+              }
+            ],
+            "items": {
+              "rarities": [
+                {
+                  "name": "common",
+                  "title": "Common",
+                  "weight": 70,
+                  "least": 0,
+                  "most": 0
+                },
+                {
+                  "name": "magic",
+                  "title": "Magic",
+                  "weight": 25,
+                  "least": 1,
+                  "most": 2
+                },
+                {
+                  "name": "rare",
+                  "title": "Rare",
+                  "weight": 5,
+                  "least": 2,
+                  "most": 2
+                }
+              ],
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "title": "Jagged",
+                  "group": "bleeding",
+                  "weight": 1,
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "title": "Keen",
+                  "group": "damage",
+                  "weight": 1,
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "title": "Sturdy",
+                  "group": "life",
+                  "weight": 1,
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "gear": {
+              "slots": [
+                {
+                  "id": "weapon",
+                  "title": "Weapon",
+                  "takes": ["sword"],
+                  "emptyLines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 1000
+                    }
+                  ]
+                },
+                {
+                  "id": "body-armour",
+                  "title": "Body armour",
+                  "takes": ["body-armour"],
+                  "emptyLines": []
+                }
+              ],
+              "skills": [
+                {
+                  "id": "weapon",
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
+                  "attackMs": 1250,
+                  "title": "Swing"
+                },
+                {
+                  "id": "heavy-swing",
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
+                  "attackMs": 2500,
+                  "title": "Heavy swing"
+                }
+              ]
+            },
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "name": "wolf-claw",
+                    "chance": 500000,
+                    "needs": null,
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 7,
+              "xp": 0,
+              "playedMs": 0,
+              "openStage": null,
+              "runBreak": null
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "revealed-node",
+              "id": "0_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            },
+            {
+              "kind": "revealed-node",
+              "id": "1_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            }
+          ]
+        },
+        "result": [
+          {
+            "result": "82cd1dca08dffb903dd9061b56d4c55aea010ae1615c211b43fc5152c10e4d6a"
+          },
+          {
+            "result": "f69c0500ae3bae6f4aca6f8c812d1744ea8aa63fc6230b02a8f60b36f73ca582"
+          },
+          {
+            "refused": "run-at-break"
+          }
+        ]
+      },
+      {
+        "input": {
+          "name": "next-with-no-break",
+          "drafts": [
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "next"
+                },
+                "marks": [],
+                "worn": {}
+              }
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 15,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
+                      "attackMs": 1000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "growthPercent": 100
+              }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "title": "Clear the waves",
+                "startCostMs": 5000,
+                "maximumMs": 1800000,
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  },
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 2,
+                    "waveSizeMax": 2
+                  },
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 3,
+                    "waveSizeMax": 3
+                  }
+                ]
+              }
+            ],
+            "stats": [
+              {
+                "name": "fight/damage",
+                "title": "damage",
+                "unit": "points"
+              },
+              {
+                "name": "fight/life",
+                "title": "life",
+                "unit": "points"
+              },
+              {
+                "name": "bleeding/chance",
+                "title": "bleeding chance",
+                "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
+              }
+            ],
+            "items": {
+              "rarities": [
+                {
+                  "name": "common",
+                  "title": "Common",
+                  "weight": 70,
+                  "least": 0,
+                  "most": 0
+                },
+                {
+                  "name": "magic",
+                  "title": "Magic",
+                  "weight": 25,
+                  "least": 1,
+                  "most": 2
+                },
+                {
+                  "name": "rare",
+                  "title": "Rare",
+                  "weight": 5,
+                  "least": 2,
+                  "most": 2
+                }
+              ],
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "title": "Jagged",
+                  "group": "bleeding",
+                  "weight": 1,
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "title": "Keen",
+                  "group": "damage",
+                  "weight": 1,
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "title": "Sturdy",
+                  "group": "life",
+                  "weight": 1,
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "gear": {
+              "slots": [
+                {
+                  "id": "weapon",
+                  "title": "Weapon",
+                  "takes": ["sword"],
+                  "emptyLines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 1000
+                    }
+                  ]
+                },
+                {
+                  "id": "body-armour",
+                  "title": "Body armour",
+                  "takes": ["body-armour"],
+                  "emptyLines": []
+                }
+              ],
+              "skills": [
+                {
+                  "id": "weapon",
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
+                  "attackMs": 1250,
+                  "title": "Swing"
+                },
+                {
+                  "id": "heavy-swing",
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
+                  "attackMs": 2500,
+                  "title": "Heavy swing"
+                }
+              ]
+            },
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "name": "wolf-claw",
+                    "chance": 500000,
+                    "needs": null,
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 7,
+              "xp": 0,
+              "playedMs": 0,
+              "openStage": null,
+              "runBreak": null
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "revealed-node",
+              "id": "0_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            },
+            {
+              "kind": "revealed-node",
+              "id": "1_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            }
+          ]
+        },
+        "result": [
+          {
+            "refused": "run-at-break"
+          }
+        ]
+      },
+      {
+        "input": {
+          "name": "end-with-no-break",
+          "drafts": [
+            {
+              "kind": "end-run",
+              "body": {}
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 15,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
+                      "attackMs": 1000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "growthPercent": 100
+              }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "title": "Clear the waves",
+                "startCostMs": 5000,
+                "maximumMs": 1800000,
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  },
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 2,
+                    "waveSizeMax": 2
+                  },
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 3,
+                    "waveSizeMax": 3
+                  }
+                ]
+              }
+            ],
+            "stats": [
+              {
+                "name": "fight/damage",
+                "title": "damage",
+                "unit": "points"
+              },
+              {
+                "name": "fight/life",
+                "title": "life",
+                "unit": "points"
+              },
+              {
+                "name": "bleeding/chance",
+                "title": "bleeding chance",
+                "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
+              }
+            ],
+            "items": {
+              "rarities": [
+                {
+                  "name": "common",
+                  "title": "Common",
+                  "weight": 70,
+                  "least": 0,
+                  "most": 0
+                },
+                {
+                  "name": "magic",
+                  "title": "Magic",
+                  "weight": 25,
+                  "least": 1,
+                  "most": 2
+                },
+                {
+                  "name": "rare",
+                  "title": "Rare",
+                  "weight": 5,
+                  "least": 2,
+                  "most": 2
+                }
+              ],
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "title": "Jagged",
+                  "group": "bleeding",
+                  "weight": 1,
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "title": "Keen",
+                  "group": "damage",
+                  "weight": 1,
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "title": "Sturdy",
+                  "group": "life",
+                  "weight": 1,
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "gear": {
+              "slots": [
+                {
+                  "id": "weapon",
+                  "title": "Weapon",
+                  "takes": ["sword"],
+                  "emptyLines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 1000
+                    }
+                  ]
+                },
+                {
+                  "id": "body-armour",
+                  "title": "Body armour",
+                  "takes": ["body-armour"],
+                  "emptyLines": []
+                }
+              ],
+              "skills": [
+                {
+                  "id": "weapon",
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
+                  "attackMs": 1250,
+                  "title": "Swing"
+                },
+                {
+                  "id": "heavy-swing",
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
+                  "attackMs": 2500,
+                  "title": "Heavy swing"
+                }
+              ]
+            },
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "name": "wolf-claw",
+                    "chance": 500000,
+                    "needs": null,
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 7,
+              "xp": 0,
+              "playedMs": 0,
+              "openStage": null,
+              "runBreak": null
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "revealed-node",
+              "id": "0_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            },
+            {
+              "kind": "revealed-node",
+              "id": "1_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            }
+          ]
+        },
+        "result": [
+          {
+            "refused": "run-at-break"
+          }
+        ]
+      },
+      {
+        "input": {
+          "name": "next-stage-gone",
+          "drafts": [
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "next"
+                },
+                "marks": [],
+                "worn": {}
+              }
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 15,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "leastMilli": 10000,
+                      "mostMilli": 10000,
+                      "attackMs": 1000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "growthPercent": 100
+              }
+            },
+            "avatar": {
+              "lines": [
+                {
+                  "stat": "fight/life",
+                  "amount": 200000,
+                  "perLevel": 20000
+                }
+              ]
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "title": "Clear the waves",
+                "startCostMs": 5000,
+                "maximumMs": 1800000,
+                "stages": [
+                  {
+                    "kind": "waves",
+                    "waveCountMin": 2,
+                    "waveCountMax": 2,
+                    "waveSizeMin": 1,
+                    "waveSizeMax": 1
+                  }
+                ]
+              }
+            ],
+            "stats": [
+              {
+                "name": "fight/damage",
+                "title": "damage",
+                "unit": "points"
+              },
+              {
+                "name": "fight/life",
+                "title": "life",
+                "unit": "points"
+              },
+              {
+                "name": "bleeding/chance",
+                "title": "bleeding chance",
+                "unit": "chance"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bleeding",
+                "title": "Bleeding",
+                "kind": "debuff"
+              }
+            ],
+            "items": {
+              "rarities": [
+                {
+                  "name": "common",
+                  "title": "Common",
+                  "weight": 70,
+                  "least": 0,
+                  "most": 0
+                },
+                {
+                  "name": "magic",
+                  "title": "Magic",
+                  "weight": 25,
+                  "least": 1,
+                  "most": 2
+                },
+                {
+                  "name": "rare",
+                  "title": "Rare",
+                  "weight": 5,
+                  "least": 2,
+                  "most": 2
+                }
+              ],
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "title": "Jagged",
+                  "group": "bleeding",
+                  "weight": 1,
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "title": "Keen",
+                  "group": "damage",
+                  "weight": 1,
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "title": "Sturdy",
+                  "group": "life",
+                  "weight": 1,
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "gear": {
+              "slots": [
+                {
+                  "id": "weapon",
+                  "title": "Weapon",
+                  "takes": ["sword"],
+                  "emptyLines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 1000
+                    }
+                  ]
+                },
+                {
+                  "id": "body-armour",
+                  "title": "Body armour",
+                  "takes": ["body-armour"],
+                  "emptyLines": []
+                }
+              ],
+              "skills": [
+                {
+                  "id": "weapon",
+                  "leastMilli": 14000,
+                  "mostMilli": 14000,
+                  "attackMs": 1250,
+                  "title": "Swing"
+                },
+                {
+                  "id": "heavy-swing",
+                  "leastMilli": 30000,
+                  "mostMilli": 30000,
+                  "attackMs": 2500,
+                  "title": "Heavy swing"
+                }
+              ]
+            },
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "name": "wolf-claw",
+                    "chance": 500000,
+                    "needs": null,
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 7,
+              "xp": 0,
+              "playedMs": 0,
+              "openStage": null,
+              "runBreak": {
+                "activityID": "map-fight",
+                "nodeID": "0_0",
+                "nextStage": 1
+              }
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "revealed-node",
+              "id": "0_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            },
+            {
+              "kind": "revealed-node",
+              "id": "1_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            }
+          ]
+        },
+        "result": [
+          {
+            "refused": "unknown-activity"
+          }
+        ]
       }
     ],
     "lastStates": {
       "win": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 45,
           "playedMs": 7501,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "pay": {
           "drops": [
@@ -12561,7 +16097,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "starts": 1,
               "isCleared": true
             }
@@ -12570,10 +16106,11 @@
       },
       "weighted": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 61,
           "playedMs": 19251,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "pay": {
           "drops": [
@@ -12607,7 +16144,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "starts": 1,
               "isCleared": false
             }
@@ -12616,10 +16153,11 @@
       },
       "ranged-hits": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 65,
           "playedMs": 22501,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "pay": {
           "drops": [
@@ -12644,7 +16182,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "starts": 1,
               "isCleared": true
             }
@@ -12653,10 +16191,11 @@
       },
       "defeat-at-cap": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 1000000000000,
           "playedMs": 7001,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "pay": {
           "drops": [
@@ -12681,7 +16220,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "starts": 1,
               "isCleared": false
             }
@@ -12690,10 +16229,11 @@
       },
       "starter": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 35,
           "playedMs": 7501,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "pay": {
           "drops": [
@@ -12718,7 +16258,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "starts": 1,
               "isCleared": true
             }
@@ -12727,10 +16267,11 @@
       },
       "lost-progress": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 89,
           "playedMs": 7001,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "pay": {
           "drops": [
@@ -12755,7 +16296,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "starts": 1,
               "isCleared": false
             }
@@ -12764,10 +16305,11 @@
       },
       "defeat": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 54,
           "playedMs": 7001,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "pay": {
           "drops": [
@@ -12792,7 +16334,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "starts": 1,
               "isCleared": false
             }
@@ -12801,10 +16343,11 @@
       },
       "left-before-a-wave": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 0,
           "playedMs": 5001,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "pay": {
           "drops": [],
@@ -12818,7 +16361,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "starts": 1,
               "isCleared": false
             }
@@ -12827,10 +16370,11 @@
       },
       "left-after-a-wave": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 10,
           "playedMs": 6500,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "pay": {
           "drops": [
@@ -12855,7 +16399,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "starts": 1,
               "isCleared": false
             }
@@ -12864,10 +16408,11 @@
       },
       "left-within-a-wave": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 10,
           "playedMs": 6500,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "pay": {
           "drops": [
@@ -12892,7 +16437,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "starts": 1,
               "isCleared": false
             }
@@ -12901,10 +16446,11 @@
       },
       "arrivals": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 65,
           "playedMs": 14000,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "pay": {
           "drops": [
@@ -12929,7 +16475,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "starts": 1,
               "isCleared": true
             }
@@ -12938,10 +16484,11 @@
       },
       "arrivals-left": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 20,
           "playedMs": 9500,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "pay": {
           "drops": [
@@ -12966,7 +16513,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "starts": 1,
               "isCleared": false
             }
@@ -12975,10 +16522,11 @@
       },
       "arrivals-defeat": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 63,
           "playedMs": 10001,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "pay": {
           "drops": [
@@ -13003,7 +16551,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "starts": 1,
               "isCleared": false
             }
@@ -13012,10 +16560,11 @@
       },
       "start-over": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 45,
           "playedMs": 12501,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "pay": {
           "drops": [
@@ -13040,7 +16589,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "starts": 2,
               "isCleared": true
             }
@@ -13049,10 +16598,11 @@
       },
       "level-gained": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 125,
           "playedMs": 7501,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "pay": {
           "drops": [
@@ -13077,7 +16627,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "starts": 1,
               "isCleared": true
             }
@@ -13086,7 +16636,7 @@
       },
       "first-clear": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 45,
           "playedMs": 12501,
           "openStage": {
@@ -13180,7 +16730,8 @@
             },
             "marks": [],
             "worn": []
-          }
+          },
+          "runBreak": null
         },
         "pay": null,
         "puts": [
@@ -13190,7 +16741,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "starts": 1,
               "isCleared": true
             }
@@ -13201,7 +16752,7 @@
               "id": "1_0"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "starts": 1,
               "isCleared": false
             }
@@ -13210,10 +16761,11 @@
       },
       "gear": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 45,
           "playedMs": 10001,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "pay": {
           "drops": [
@@ -13238,7 +16790,7 @@
               "id": "build"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "worn": {
                 "weapon": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:7:rusty-sword",
                 "body-armour": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:4:leather-vest"
@@ -13252,7 +16804,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "starts": 1,
               "isCleared": true
             }
@@ -13261,10 +16813,11 @@
       },
       "gear-during-a-fight": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 90,
           "playedMs": 22502,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "pay": {
           "drops": [
@@ -13289,7 +16842,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "starts": 2,
               "isCleared": true
             }
@@ -13300,7 +16853,7 @@
               "id": "build"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "worn": {
                 "weapon": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:7:rusty-sword",
                 "body-armour": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:4:leather-vest"
@@ -13312,10 +16865,11 @@
       },
       "gear-taken-off": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 45,
           "playedMs": 15001,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "pay": {
           "drops": [
@@ -13340,7 +16894,7 @@
               "id": "build"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "worn": {},
               "skillID": "heavy-swing"
             }
@@ -13351,7 +16905,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "starts": 1,
               "isCleared": true
             }
@@ -13360,40 +16914,44 @@
       },
       "wear-not-revealed": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 0,
           "playedMs": 0,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "puts": [],
         "pay": null
       },
       "wear-wrong-slot": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 0,
           "playedMs": 0,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "puts": [],
         "pay": null
       },
       "unknown-skill": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 0,
           "playedMs": 0,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "puts": [],
         "pay": null
       },
       "gear-differs": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 0,
           "playedMs": 0,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "pay": null,
         "puts": [
@@ -13403,7 +16961,7 @@
               "id": "build"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "worn": {
                 "weapon": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:7:rusty-sword"
               },
@@ -13414,77 +16972,84 @@
       },
       "gear-not-revealed": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 0,
           "playedMs": 0,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "puts": [],
         "pay": null
       },
       "malformed": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 0,
           "playedMs": 0,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "puts": [],
         "pay": null
       },
       "unknown-activity": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 0,
           "playedMs": 0,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "puts": [],
         "pay": null
       },
       "not-revealed": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 0,
           "playedMs": 0,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "puts": [],
         "pay": null
       },
       "unreachable-node": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 0,
           "playedMs": 0,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "puts": [],
         "pay": null
       },
       "build-differs": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 0,
           "playedMs": 0,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "puts": [],
         "pay": null
       },
       "stage-not-open": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 0,
           "playedMs": 0,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "puts": [],
         "pay": null
       },
       "stage-not-over": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 0,
           "playedMs": 5000,
           "openStage": {
@@ -13578,7 +17143,8 @@
             },
             "marks": [],
             "worn": []
-          }
+          },
+          "runBreak": null
         },
         "pay": null,
         "puts": [
@@ -13588,7 +17154,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "starts": 1,
               "isCleared": false
             }
@@ -13597,9 +17163,10 @@
       },
       "stage-version-differs": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 0,
           "playedMs": 5000,
+          "runBreak": null,
           "openStage": {
             "id": "0_0:0:0",
             "version": 7,
@@ -13677,9 +17244,10 @@
       },
       "choice-version-differs": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 0,
           "playedMs": 5000,
+          "runBreak": null,
           "openStage": {
             "id": "0_0:0:0",
             "version": 7,
@@ -13757,7 +17325,7 @@
       },
       "wear-moved-class": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 0,
           "playedMs": 5000,
           "openStage": {
@@ -13864,7 +17432,8 @@
                 "class": "sword"
               }
             ]
-          }
+          },
+          "runBreak": null
         },
         "pay": null,
         "puts": [
@@ -13874,7 +17443,7 @@
               "id": "build"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "worn": {
                 "body-armour": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:7:rusty-sword"
               },
@@ -13887,7 +17456,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "starts": 1,
               "isCleared": false
             }
@@ -13896,10 +17465,11 @@
       },
       "helmet-and-two-rings": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 45,
           "playedMs": 10001,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "pay": {
           "drops": [
@@ -13924,7 +17494,7 @@
               "id": "build"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "worn": {
                 "helmet": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:5:cap",
                 "ring-1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:6:band",
@@ -13939,7 +17509,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "starts": 1,
               "isCleared": true
             }
@@ -13948,10 +17518,11 @@
       },
       "freed-by-a-start": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 45,
           "playedMs": 12501,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "pay": {
           "drops": [
@@ -13976,7 +17547,7 @@
               "id": "build"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "worn": {
                 "ring-1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:6:band"
               },
@@ -13989,7 +17560,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "starts": 1,
               "isCleared": true
             }
@@ -13998,10 +17569,11 @@
       },
       "freed-by-a-choice": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 0,
           "playedMs": 0,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "pay": null,
         "puts": [
@@ -14011,7 +17583,7 @@
               "id": "build"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "worn": {
                 "weapon": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:7:rusty-sword"
               },
@@ -14022,10 +17594,11 @@
       },
       "taken-out-of-a-lost-slot": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 0,
           "playedMs": 0,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "pay": null,
         "puts": [
@@ -14035,7 +17608,7 @@
               "id": "build"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "worn": {},
               "skillID": null
             }
@@ -14044,10 +17617,11 @@
       },
       "wear-lost-slot": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 0,
           "playedMs": 0,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "puts": [
           {
@@ -14056,7 +17630,7 @@
               "id": "build"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "worn": {
                 "helmet": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:5:cap",
                 "ring-1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:6:band",
@@ -14066,6 +17640,327 @@
             }
           }
         ],
+        "pay": null
+      },
+      "first-stage-won": {
+        "core": {
+          "shape": 7,
+          "xp": 45,
+          "playedMs": 7501,
+          "openStage": null,
+          "runBreak": {
+            "activityID": "map-fight",
+            "nodeID": "0_0",
+            "nextStage": 1
+          }
+        },
+        "pay": {
+          "drops": [
+            {
+              "enemy": "wolf",
+              "count": 2
+            }
+          ],
+          "marks": [],
+          "figures": [
+            {
+              "name": "fight/kills",
+              "subject": "wolf",
+              "amount": 2
+            }
+          ]
+        },
+        "puts": [
+          {
+            "key": {
+              "kind": "node",
+              "id": "0_0"
+            },
+            "value": {
+              "shape": 7,
+              "starts": 1,
+              "isCleared": false
+            }
+          }
+        ]
+      },
+      "run-won": {
+        "core": {
+          "shape": 7,
+          "xp": 195,
+          "playedMs": 30003,
+          "openStage": null,
+          "runBreak": null
+        },
+        "pay": {
+          "drops": [
+            {
+              "enemy": "wolf",
+              "count": 6
+            }
+          ],
+          "marks": [],
+          "figures": [
+            {
+              "name": "fight/kills",
+              "subject": "wolf",
+              "amount": 6
+            }
+          ]
+        },
+        "puts": [
+          {
+            "key": {
+              "kind": "node",
+              "id": "0_0"
+            },
+            "value": {
+              "shape": 7,
+              "starts": 1,
+              "isCleared": true
+            }
+          }
+        ]
+      },
+      "second-stage-lost": {
+        "core": {
+          "shape": 7,
+          "xp": 40,
+          "playedMs": 13502,
+          "openStage": null,
+          "runBreak": null
+        },
+        "pay": {
+          "drops": [],
+          "marks": [],
+          "figures": []
+        },
+        "puts": [
+          {
+            "key": {
+              "kind": "node",
+              "id": "0_0"
+            },
+            "value": {
+              "shape": 7,
+              "starts": 1,
+              "isCleared": false
+            }
+          }
+        ]
+      },
+      "second-stage-left": {
+        "core": {
+          "shape": 7,
+          "xp": 55,
+          "playedMs": 14001,
+          "openStage": null,
+          "runBreak": null
+        },
+        "pay": {
+          "drops": [
+            {
+              "enemy": "wolf",
+              "count": 1
+            }
+          ],
+          "marks": [],
+          "figures": [
+            {
+              "name": "fight/kills",
+              "subject": "wolf",
+              "amount": 1
+            }
+          ]
+        },
+        "puts": [
+          {
+            "key": {
+              "kind": "node",
+              "id": "0_0"
+            },
+            "value": {
+              "shape": 7,
+              "starts": 1,
+              "isCleared": false
+            }
+          }
+        ]
+      },
+      "run-ended": {
+        "core": {
+          "shape": 7,
+          "xp": 90,
+          "playedMs": 15002,
+          "openStage": null,
+          "runBreak": {
+            "activityID": "map-fight",
+            "nodeID": "0_0",
+            "nextStage": 1
+          }
+        },
+        "pay": {
+          "drops": [
+            {
+              "enemy": "wolf",
+              "count": 2
+            }
+          ],
+          "marks": [],
+          "figures": [
+            {
+              "name": "fight/kills",
+              "subject": "wolf",
+              "amount": 2
+            }
+          ]
+        },
+        "puts": [
+          {
+            "key": {
+              "kind": "node",
+              "id": "0_0"
+            },
+            "value": {
+              "shape": 7,
+              "starts": 2,
+              "isCleared": false
+            }
+          }
+        ]
+      },
+      "gear-at-a-break": {
+        "core": {
+          "shape": 7,
+          "xp": 110,
+          "playedMs": 17502,
+          "openStage": null,
+          "runBreak": {
+            "activityID": "map-fight",
+            "nodeID": "0_0",
+            "nextStage": 2
+          }
+        },
+        "pay": {
+          "drops": [
+            {
+              "enemy": "wolf",
+              "count": 4
+            }
+          ],
+          "marks": [],
+          "figures": [
+            {
+              "name": "fight/kills",
+              "subject": "wolf",
+              "amount": 4
+            }
+          ]
+        },
+        "puts": [
+          {
+            "key": {
+              "kind": "node",
+              "id": "0_0"
+            },
+            "value": {
+              "shape": 7,
+              "starts": 1,
+              "isCleared": false
+            }
+          },
+          {
+            "key": {
+              "kind": "build",
+              "id": "build"
+            },
+            "value": {
+              "shape": 7,
+              "worn": {
+                "weapon": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:7:rusty-sword"
+              },
+              "skillID": null
+            }
+          }
+        ]
+      },
+      "start-at-a-break": {
+        "core": {
+          "shape": 7,
+          "xp": 45,
+          "playedMs": 7501,
+          "openStage": null,
+          "runBreak": {
+            "activityID": "map-fight",
+            "nodeID": "0_0",
+            "nextStage": 1
+          }
+        },
+        "pay": {
+          "drops": [
+            {
+              "enemy": "wolf",
+              "count": 2
+            }
+          ],
+          "marks": [],
+          "figures": [
+            {
+              "name": "fight/kills",
+              "subject": "wolf",
+              "amount": 2
+            }
+          ]
+        },
+        "puts": [
+          {
+            "key": {
+              "kind": "node",
+              "id": "0_0"
+            },
+            "value": {
+              "shape": 7,
+              "starts": 1,
+              "isCleared": false
+            }
+          }
+        ]
+      },
+      "next-with-no-break": {
+        "core": {
+          "shape": 7,
+          "xp": 0,
+          "playedMs": 0,
+          "openStage": null,
+          "runBreak": null
+        },
+        "puts": [],
+        "pay": null
+      },
+      "end-with-no-break": {
+        "core": {
+          "shape": 7,
+          "xp": 0,
+          "playedMs": 0,
+          "openStage": null,
+          "runBreak": null
+        },
+        "puts": [],
+        "pay": null
+      },
+      "next-stage-gone": {
+        "core": {
+          "shape": 7,
+          "xp": 0,
+          "playedMs": 0,
+          "openStage": null,
+          "runBreak": {
+            "activityID": "map-fight",
+            "nodeID": "0_0",
+            "nextStage": 1
+          }
+        },
+        "puts": [],
         "pay": null
       }
     }
@@ -14260,11 +18155,11 @@
         }
       ],
       "playedMs": 5000,
-      "result": "1b9a52a2e056d88b98a28f65418d5a42512792670faeb284300edc2bc586f1d8",
-      "id": "5a227369b79480ed604e9247bee5418630504b4bb442036707eb5229cee8f02e",
+      "result": "08fe7a46a6151eaaf9274947ae9f9a5f0460576b6e80ee1489a716b030a46b9f",
+      "id": "057bc27d7a36087f43edd66977f0a9e0106af5206c7e789ca233f4a115b2b224",
       "stated": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 0,
           "playedMs": 5000,
           "openStage": {
@@ -14337,7 +18232,8 @@
             },
             "marks": [],
             "worn": []
-          }
+          },
+          "runBreak": null
         },
         "pay": null,
         "puts": [
@@ -14347,7 +18243,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "starts": 1,
               "isCleared": false
             }
@@ -14358,36 +18254,37 @@
     },
     "steps": [
       {
-        "openEntryID": "5a227369b79480ed604e9247bee5418630504b4bb442036707eb5229cee8f02e",
-        "previousID": "5a227369b79480ed604e9247bee5418630504b4bb442036707eb5229cee8f02e",
+        "openEntryID": "057bc27d7a36087f43edd66977f0a9e0106af5206c7e789ca233f4a115b2b224",
+        "previousID": "057bc27d7a36087f43edd66977f0a9e0106af5206c7e789ca233f4a115b2b224",
         "atMs": 2501,
         "result": "67bceb27e1eff9d3993dd179af9a1a8726c6b98bda33869d93a3cc7bf160ed47",
-        "id": "f4c0b1e979a9ce4754fc27741b78b689e10ed1ce4c865ef6ad1f9ce4be9546ac"
+        "id": "76f598a4c83167cf457c706ed07f62d3a745e2763e2859d1159a226442cef466"
       }
     ],
     "closing": {
       "avatarID": "avatar1",
       "historyID": "history1",
-      "previousID": "5a227369b79480ed604e9247bee5418630504b4bb442036707eb5229cee8f02e",
+      "previousID": "057bc27d7a36087f43edd66977f0a9e0106af5206c7e789ca233f4a115b2b224",
       "version": 7,
       "kind": "close-stage",
       "role": "closes",
       "body": {
         "stageID": "0_0:0:0",
-        "lastStepID": "f4c0b1e979a9ce4754fc27741b78b689e10ed1ce4c865ef6ad1f9ce4be9546ac",
+        "lastStepID": "76f598a4c83167cf457c706ed07f62d3a745e2763e2859d1159a226442cef466",
         "end": "ended",
         "atMs": 7200000
       },
       "facts": [],
       "playedMs": 2501,
-      "result": "ae8f9d2b42cfc4f4450923ffee393ca6af412e717e4977cf2d54e97f654bb1ea",
-      "id": "e86577d0aa6c93afadcb3878a47597216f237978829d12dce5659e1950387ddf",
+      "result": "283cbe4783cb7f57cf5d50a46ae6f2a1ede102fe97db1c58f6addecf6eaaed3c",
+      "id": "1ddbe15ef2927ec20b64df51ae8e961f2e21caf3d7f714a4a6869d0df9ceee1f",
       "stated": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 35,
           "playedMs": 7501,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "pay": {
           "drops": [
@@ -14412,7 +18309,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "starts": 1,
               "isCleared": true
             }
@@ -14426,7 +18323,7 @@
         "kind": "item",
         "needs": null,
         "item": {
-          "id": "e86577d0aa6c93afadcb3878a47597216f237978829d12dce5659e1950387ddf:0:rusty-sword",
+          "id": "1ddbe15ef2927ec20b64df51ae8e961f2e21caf3d7f714a4a6869d0df9ceee1f:0:rusty-sword",
           "base": "rusty-sword",
           "baseLines": [
             {
@@ -14435,9 +18332,28 @@
             }
           ],
           "class": "sword",
-          "rarity": "common",
+          "rarity": "magic",
           "slots": 2,
-          "affixes": [],
+          "affixes": [
+            {
+              "affix": "jagged",
+              "group": "bleeding",
+              "roll": 763,
+              "line": {
+                "stat": "bleeding/chance",
+                "amount": 88188
+              }
+            },
+            {
+              "affix": "keen",
+              "group": "damage",
+              "roll": 375,
+              "line": {
+                "stat": "fight/damage",
+                "amount": 688
+              }
+            }
+          ],
           "madeFrom": []
         }
       }
@@ -14491,11 +18407,11 @@
         }
       ],
       "playedMs": 5000,
-      "result": "312426b592740b823f5c09095ab1b10c4c1043780d43ca3493a256ef8a19831e",
-      "id": "be5fda2886fe73bf6491143066ff5731e3137c3f4b254fcc21c2181605132b28",
+      "result": "729526d09c7d7a8dfb3adeedb24c0e8fbc0f78e485b4aafb2898ccdbeb74600c",
+      "id": "e7b230b370aef2c7f4c99fea45e4bb06acd36d9ce0d734c5b14d31ac0139bfe1",
       "stated": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 0,
           "playedMs": 5000,
           "openStage": {
@@ -14688,7 +18604,8 @@
             },
             "marks": [],
             "worn": []
-          }
+          },
+          "runBreak": null
         },
         "pay": null,
         "puts": [
@@ -14698,7 +18615,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 6,
+              "shape": 7,
               "starts": 1,
               "isCleared": false
             }
@@ -14709,57 +18626,58 @@
     },
     "steps": [
       {
-        "openEntryID": "be5fda2886fe73bf6491143066ff5731e3137c3f4b254fcc21c2181605132b28",
-        "previousID": "be5fda2886fe73bf6491143066ff5731e3137c3f4b254fcc21c2181605132b28",
+        "openEntryID": "e7b230b370aef2c7f4c99fea45e4bb06acd36d9ce0d734c5b14d31ac0139bfe1",
+        "previousID": "e7b230b370aef2c7f4c99fea45e4bb06acd36d9ce0d734c5b14d31ac0139bfe1",
         "atMs": 2501,
         "result": "dd2e3241e73eb2bb7c692e93258cb89ae6facc26745238060800cb2d737864e8",
-        "id": "f2ec22bd790f6d6a7a8fcd18ad974e1ee205ec7b4c11e765b05df56ba878157a"
+        "id": "841a2c60001cb4872326242c38c6871386f5772829dc6ede99c2e2e41268446f"
       },
       {
-        "openEntryID": "be5fda2886fe73bf6491143066ff5731e3137c3f4b254fcc21c2181605132b28",
-        "previousID": "f2ec22bd790f6d6a7a8fcd18ad974e1ee205ec7b4c11e765b05df56ba878157a",
+        "openEntryID": "e7b230b370aef2c7f4c99fea45e4bb06acd36d9ce0d734c5b14d31ac0139bfe1",
+        "previousID": "841a2c60001cb4872326242c38c6871386f5772829dc6ede99c2e2e41268446f",
         "atMs": 5001,
         "result": "aaf70a687f388282080864b795bfe071772629a01fe489dd3e7fc73489205de6",
-        "id": "187480408ac58d4861b0ef581346c5cbe17c223e6ed54d8d1c8999d33826e787"
+        "id": "f8902e55dc2f39196c8050727e6bfad01dcba3eaa0d3ef45aef2c94bf559eae7"
       },
       {
-        "openEntryID": "be5fda2886fe73bf6491143066ff5731e3137c3f4b254fcc21c2181605132b28",
-        "previousID": "187480408ac58d4861b0ef581346c5cbe17c223e6ed54d8d1c8999d33826e787",
+        "openEntryID": "e7b230b370aef2c7f4c99fea45e4bb06acd36d9ce0d734c5b14d31ac0139bfe1",
+        "previousID": "f8902e55dc2f39196c8050727e6bfad01dcba3eaa0d3ef45aef2c94bf559eae7",
         "atMs": 11251,
         "result": "c8538eb1dacf43c38e0fa5e0f94366b94b12c332741e7846c727328c5d6c3ea1",
-        "id": "ee7f63d26a44c8fafdda5c2f443f8a1ae510eba69105d48d7b0d473732ee1053"
+        "id": "66681a7e559304780dbdb6808661affce8a89acd3439c6f90c53216b1bbd8c9c"
       },
       {
-        "openEntryID": "be5fda2886fe73bf6491143066ff5731e3137c3f4b254fcc21c2181605132b28",
-        "previousID": "ee7f63d26a44c8fafdda5c2f443f8a1ae510eba69105d48d7b0d473732ee1053",
+        "openEntryID": "e7b230b370aef2c7f4c99fea45e4bb06acd36d9ce0d734c5b14d31ac0139bfe1",
+        "previousID": "66681a7e559304780dbdb6808661affce8a89acd3439c6f90c53216b1bbd8c9c",
         "atMs": 14251,
         "result": "1bdaf84d0c8d8100ebf0243aa3907b7eaf6d1f011c8dc18d60307d2e88caad91",
-        "id": "36e9365e66ed7b6fcbfa1a45108cf11b736d255207f5db45ed4ddb65f7c7b7c6"
+        "id": "0e80268793a63a20a6a1d7346cf6672f9866407308a78df606379f7f9eaaeb56"
       }
     ],
     "closing": {
       "avatarID": "avatar1",
       "historyID": "history1",
-      "previousID": "be5fda2886fe73bf6491143066ff5731e3137c3f4b254fcc21c2181605132b28",
+      "previousID": "e7b230b370aef2c7f4c99fea45e4bb06acd36d9ce0d734c5b14d31ac0139bfe1",
       "version": 7,
       "kind": "close-stage",
       "role": "closes",
       "body": {
         "stageID": "0_0:0:0",
-        "lastStepID": "36e9365e66ed7b6fcbfa1a45108cf11b736d255207f5db45ed4ddb65f7c7b7c6",
+        "lastStepID": "0e80268793a63a20a6a1d7346cf6672f9866407308a78df606379f7f9eaaeb56",
         "end": "ended",
         "atMs": 7200000
       },
       "facts": [],
       "playedMs": 14251,
-      "result": "6105f48127445c9a52ed55bda2621dab02db4e98e9f3ef2894d2beb389d80230",
-      "id": "678635910a39d71cabb623dadeec4c0208a48b134777bcec0af7475da014d747",
+      "result": "285ad96ba8405323c61928d503a2889a06fe820fddb2059228be5c32bb7678da",
+      "id": "0b5aad0af8db25bcaf24fc60edad4fcc9796caea72d4bdc53539604e5ab4d0b8",
       "stated": {
         "core": {
-          "shape": 6,
+          "shape": 7,
           "xp": 61,
           "playedMs": 19251,
-          "openStage": null
+          "openStage": null,
+          "runBreak": null
         },
         "pay": {
           "drops": [

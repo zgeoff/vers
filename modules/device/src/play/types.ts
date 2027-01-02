@@ -2,9 +2,9 @@ import type { ShownItem } from '@vers/device-contract';
 import type { RulesVersion } from '@vers/play/contract';
 import type { Rules } from '@vers/rules';
 import type { ChoiceTap } from '../gear/types';
-import type { LeaveTap, StartTap } from '../types';
+import type { EndRunTap, LeaveTap, StartTap } from '../types';
 
-export type PlayTap = StartTap | LeaveTap | ChoiceTap;
+export type PlayTap = StartTap | LeaveTap | EndRunTap | ChoiceTap;
 
 // a tap with the save that the player saw when they made it
 export type BoundTap = PlayTap & {
