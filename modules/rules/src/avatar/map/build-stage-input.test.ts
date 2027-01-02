@@ -134,7 +134,7 @@ test('it takes the waves of a later stage from its own policy, at another seed',
   } as const;
 
   expect(input).toStrictEqual({
-    seed: expect.not.stringMatching('6a4f12f57f350326fb569913988c2cfe'),
+    seed: '4f4402151abcc20d68a2254b49c8714d',
     maximumMs: 1_800_000,
     avatars: [{ build: example.body.build, condition: example.body.condition }],
     encounter: { kind: 'waves', groups: [[wolf, wolf]] },
