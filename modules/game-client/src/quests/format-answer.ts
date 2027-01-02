@@ -20,8 +20,8 @@ export function formatAnswer(quest: ShownQuest, answer: QuestAnswer): string {
     )
     .with({ kind: 'unknown' }, () =>
       isTaking
-        ? `No answer came, so you may not have “${title}” yet. Take it again.`
-        : `No answer came, so “${title}” may be paid already. Press its button again. It can't pay twice.`,
+        ? `No answer came. While “${title}” still has its Take button, you don't have it, so press it again.`
+        : `No answer came. “${title}” is paid once it shows Done. Until then, press its button again. It can't pay twice.`,
     )
     .with(
       { kind: 'refused', why: 'over-daily-limit' },

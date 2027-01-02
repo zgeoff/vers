@@ -179,7 +179,7 @@ throw by feature.
 | A quest finishes in the same batch as five more fights             | One `quests/finished`, with the time and gear of the fight that finished it |
 | A device's clock is a day ahead, then a day behind                 | Times never go back, and none is after the fight landed                     |
 | A fight is stored, then the quest is taken in the same millisecond | The fight never counts                                                      |
-| `features.db` is restored from an hour earlier than `game.db`      | Every quest reaches the same state as without the restore                   |
+| `features.db` is restored from an hour earlier than `game.db`      | Every quest in the copy catches up. One taken since is open again           |
 | The first report needed after a restore has been pruned            | The restore stops before replacing either file                              |
 | Two test features and a joint fixture read one fight               | The joint one sees play's report before the feature's                       |
 | The same examples run online and completely offline                | The reports and rows are equal                                              |

@@ -5,7 +5,7 @@ import { buildMockQuest } from './test-utils/build-mock-quest';
 test.each([
   { answer: { kind: 'taken' }, text: /^You took “Kill 5 wolves”/u },
   { answer: { kind: 'done', moved: [] }, text: /^You took “Kill 5 wolves”/u },
-  { answer: { kind: 'unknown' }, text: /may not have.*Take it again/u },
+  { answer: { kind: 'unknown' }, text: /still has its Take button.*press it again/u },
   { answer: { kind: 'no-such-quest' }, text: /is gone/u },
 ] as const)('it says $text for $answer to a take', (row) => {
   expect(formatAnswer(buildMockQuest(), row.answer)).toMatch(row.text);
@@ -13,7 +13,7 @@ test.each([
 
 test.each([
   { answer: { kind: 'done', moved: [] }, text: /finished.*got 25 gold/u },
-  { answer: { kind: 'unknown' }, text: /may be paid already.*can't pay twice/u },
+  { answer: { kind: 'unknown' }, text: /is paid once it shows Done.*can't pay twice/u },
   { answer: { kind: 'not-finished' }, text: /isn't finished yet/u },
   { answer: { kind: 'not-taken' }, text: /^Take “Kill 5 wolves” first/u },
   { answer: { kind: 'refused', why: 'over-daily-limit' }, text: /after midnight UTC/u },
