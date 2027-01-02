@@ -30,7 +30,11 @@ test('it links every rail destination to its route, with each feature below the 
 });
 
 test("it draws the chosen destination's label in one colour, against its fill", () => {
-  const rendered = renderWithAddress(<NavRail avatarName="Karnak" hasActivity />, '/stash');
+  const rendered = renderWithAddress(
+    <NavRail avatarName="Karnak" features={[]} hasActivity />,
+    '/stash',
+  );
+
   const classes = [...rendered.getByRole('link', { name: 'Stash' }).classList];
 
   expect(classes.filter((name) => /^(?:hover:)?(?:bg-c|c)_/u.test(name))).toIncludeSameMembers([
@@ -41,7 +45,9 @@ test("it draws the chosen destination's label in one colour, against its fill", 
 });
 
 test('it disables the Engage destination when no activity is running', () => {
-  const rendered = renderWithAddress(<NavRail avatarName="Karnak" hasActivity={false} />);
+  const rendered = renderWithAddress(
+    <NavRail avatarName="Karnak" features={[]} hasActivity={false} />,
+  );
 
   expect(rendered.queryByRole('link', { name: /Engage/u })).not.toBeInTheDocument();
   expect(rendered.getByText('Engage').closest('[aria-disabled="true"]')).not.toBeNull();
@@ -49,7 +55,7 @@ test('it disables the Engage destination when no activity is running', () => {
 
 test('it marks the destination of an address below it as the current page', () => {
   const rendered = renderWithAddress(
-    <NavRail avatarName="Karnak" hasActivity />,
+    <NavRail avatarName="Karnak" features={[]} hasActivity />,
     '/explore/node/3_1',
   );
 

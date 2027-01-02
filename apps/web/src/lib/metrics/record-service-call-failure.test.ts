@@ -5,9 +5,9 @@ import { recordServiceCallFailure } from './record-service-call-failure';
 test('it counts service call failures by service and reason', async () => {
   const inMemoryMetrics = createInMemoryMetrics();
 
-  recordServiceCallFailure('avatar', 'timeout');
-  recordServiceCallFailure('avatar', 'timeout');
-  recordServiceCallFailure('avatar', 'transport');
+  recordServiceCallFailure('timeout');
+  recordServiceCallFailure('timeout');
+  recordServiceCallFailure('transport');
 
   const dataPoints = await inMemoryMetrics.readCounterDataPoints('vers.web.service_call_failures');
 
@@ -18,13 +18,13 @@ test('it counts service call failures by service and reason', async () => {
   }));
 
   expect(observed).toIncludeSameMembers([
-    { reason: 'timeout', service: 'avatar', value: 2 },
-    { reason: 'transport', service: 'avatar', value: 1 },
+    { reason: 'timeout', service: 'accounts', value: 2 },
+    { reason: 'transport', service: 'accounts', value: 1 },
   ]);
 });
 
 test('it stays inert without a registered meter provider', () => {
   expect(() => {
-    recordServiceCallFailure('avatar', 'timeout');
+    recordServiceCallFailure('timeout');
   }).not.toThrow();
 });

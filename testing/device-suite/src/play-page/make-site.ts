@@ -16,7 +16,7 @@ export function makeSite(site: Site) {
   return makePlayPage({
     sentryOrigin: null,
     savedCopy: site.savedCopy,
-    readScene: () => Promise.resolve('on'),
+    scene: 'on',
     serveFile: async (request, next) => {
       const file = Bun.file(join(site.built, new URL(request.url).pathname));
 

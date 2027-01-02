@@ -20,7 +20,7 @@ export function startSignInLink<Context extends ClientContext>(
         const isTimeout = error instanceof Error && error.name === 'TimeoutError';
         const reason = isTimeout ? 'timeout' : 'transport';
 
-        recordServiceCallFailure('accounts', reason);
+        recordServiceCallFailure(reason);
         throw error;
       }
     },

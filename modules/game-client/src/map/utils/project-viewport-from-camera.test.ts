@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { REVEAL_VIEWPORT_CELL_CAP, WORLD_COORD_MAX, WORLD_COORD_MIN } from '@vers/worldmap';
+import { WORLD_COORD_MAX, WORLD_COORD_MIN } from '@vers/worldmap';
 import { PerspectiveCamera } from 'three';
 import invariant from 'tiny-invariant';
 import { CAMERA_ROTATION_X, CAMERA_ROTATION_Y, ZOOM_MAX_DISTANCE } from '../constants';
@@ -87,5 +87,5 @@ test('it keeps every chunk-aligned viewport within the zoom limit under the reve
     }),
   );
 
-  expect(Math.max(...cellCounts)).toBeLessThanOrEqual(REVEAL_VIEWPORT_CELL_CAP);
+  expect(Math.max(...cellCounts)).toBeLessThanOrEqual(4096);
 });

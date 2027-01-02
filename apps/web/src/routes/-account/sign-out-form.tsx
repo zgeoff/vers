@@ -1,4 +1,3 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { StatusButton, Text } from '@vers/design-system';
 import { ignoreRejection } from '@zgeoff/std';
@@ -21,7 +20,6 @@ export function SignOutForm(props: Readonly<SignOutFormProps>) {
   const action = props.action ?? signOutFn;
   const readGameAccount = props.readGameAccount ?? readSavedAccount;
   const openGameSignOut = props.openGameSignOut ?? startGameSignOut;
-  const queryClient = useQueryClient();
   const [isPending, setIsPending] = useState(false);
   const [hasFailed, setHasFailed] = useState(false);
 
@@ -39,10 +37,6 @@ export function SignOutForm(props: Readonly<SignOutFormProps>) {
       }
 
       await action();
-
-      // the logout redirect is a client-side transition, so without this the signed-out user's
-      // cached rows would outlive the session and read as a live session on the next screen
-      queryClient.clear();
     } catch {
       setHasFailed(true);
     } finally {

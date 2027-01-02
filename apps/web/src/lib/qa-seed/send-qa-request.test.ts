@@ -60,13 +60,13 @@ test('it answers 401 without forwarding a request that lacks the QA token', asyn
   expect(resolver).not.toHaveBeenCalled();
 });
 
-test('it answers 404 without forwarding when the QA token holder calls an activity procedure', async () => {
+test('it answers 404 without forwarding when the QA token holder calls an accounts procedure outside QA', async () => {
   const resolver = mock<HttpResponseResolver>(() => HttpResponse.json({}));
 
-  network.use(http.post('http://localhost:3006/rpc/stopActivity', resolver));
+  network.use(http.post('http://localhost:3002/services/user/changePassword', resolver));
 
   const response = await sendQARequest(
-    new Request('http://app.test/api/qa/stopActivity', {
+    new Request('http://app.test/api/qa/user/changePassword', {
       body: '{}',
       headers: { authorization: 'Bearer placeholder-qa-token-placeholder' },
       method: 'POST',
@@ -103,6 +103,45 @@ test("it forwards the QA token holder's getUser call to the accounts service und
     iss: 'web',
     kind: 'service',
   });
+});
+
+test('it passes the accounts service refusal back to the QA token holder', async () => {
+  network.use(
+    http.post('http://localhost:3002/services/qa/getUser', () =>
+      HttpResponse.json({ json: { code: 'FORBIDDEN' } }, { status: 403 }),
+    ),
+  );
+
+  const response = await sendQARequest(
+    new Request('http://app.test/api/qa/qa/getUser', {
+      body: JSON.stringify({ json: { email: 'ada@example.com' } }),
+      headers: { authorization: 'Bearer placeholder-qa-token-placeholder' },
+      method: 'POST',
+    }),
+    { configuredToken: 'placeholder-qa-token-placeholder', testAccounts: null },
+  );
+
+  const body: unknown = await response.json();
+
+  expect({ body, status: response.status }).toStrictEqual({
+    body: { json: { code: 'FORBIDDEN' } },
+    status: 403,
+  });
+});
+
+test('it answers 503 when the accounts service sends no reply', async () => {
+  network.use(http.post('http://localhost:3002/services/qa/getUser', () => HttpResponse.error()));
+
+  const response = await sendQARequest(
+    new Request('http://app.test/api/qa/qa/getUser', {
+      body: '{}',
+      headers: { authorization: 'Bearer placeholder-qa-token-placeholder' },
+      method: 'POST',
+    }),
+    { configuredToken: 'placeholder-qa-token-placeholder', testAccounts: null },
+  );
+
+  expect(response.status).toBe(503);
 });
 
 test('it answers 404 to a game call when the web app has no client for the game', async () => {

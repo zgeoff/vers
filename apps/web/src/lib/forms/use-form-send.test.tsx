@@ -1,6 +1,5 @@
 import { expect, mock, spyOn, test } from 'bun:test';
-import { act, waitFor } from '@testing-library/react';
-import { renderHook } from '../../test-utils/render-hook';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { useFormSend } from './use-form-send';
 
 test('it hands the result of a sent call to the caller', async () => {

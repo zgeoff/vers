@@ -2,7 +2,6 @@ import { expect, mock, test } from 'bun:test';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NetworkFailureError } from '../../lib/offline/network-failure-error';
-import { buildQueryClient } from '../../lib/query/build-query-client';
 import { renderWithRouter } from '../../test-utils/render-with-router';
 import { withRequestContext } from '../../test-utils/with-request-context';
 import { SignOutForm } from './sign-out-form';
@@ -10,12 +9,9 @@ import { SignOutForm } from './sign-out-form';
 test.each([
   { state: 'nobody signed in to the game', gameAccountID: null },
   { state: 'another account in the game', gameAccountID: 'grace' },
-])('it ends the session of the site, and clears what was read, with $state', async (row) => {
+])('it ends the session of the site, with $state', async (row) => {
   const action = mock(() => Promise.resolve(undefined));
   const openGameSignOut = mock(() => {});
-  const queryClient = buildQueryClient(() => {});
-
-  queryClient.setQueryData(['row'], 'ada');
 
   await withRequestContext({}, async () => {
     renderWithRouter(
@@ -25,7 +21,6 @@ test.each([
         openGameSignOut={openGameSignOut}
         readGameAccount={() => Promise.resolve(row.gameAccountID)}
       />,
-      { queryClient },
     );
 
     const button = await screen.findByRole('button', { name: 'Log out' });
@@ -33,10 +28,9 @@ test.each([
     await userEvent.click(button);
 
     await waitFor(() => {
-      expect(queryClient.getQueryData(['row'])).toBeUndefined();
+      expect(action).toHaveBeenCalledOnce();
     });
 
-    expect(action).toHaveBeenCalledOnce();
     expect(openGameSignOut).not.toHaveBeenCalled();
   });
 });
@@ -72,14 +66,9 @@ test('it shows that log out did not finish, and can try again, when the call fai
     Promise.reject(new NetworkFailureError({ cause: new TypeError('Failed to fetch') })),
   );
 
-  const queryClient = buildQueryClient(() => {});
-
-  queryClient.setQueryData(['row'], 'ada');
-
   await withRequestContext({}, async () => {
     renderWithRouter(
       <SignOutForm accountID="ada" action={action} readGameAccount={() => Promise.resolve(null)} />,
-      { queryClient },
     );
 
     const button = await screen.findByRole('button', { name: 'Log out' });
@@ -89,7 +78,6 @@ test('it shows that log out did not finish, and can try again, when the call fai
     const alert = await screen.findByRole('alert');
 
     expect(alert).toHaveTextContent('Log out didn’t finish. Check your connection and try again.');
-    expect(queryClient.getQueryData<string>(['row'])).toBe('ada');
     expect(button).not.toBeDisabled();
   });
 });

@@ -113,8 +113,7 @@
             "contracts/**",
             "libs/{core,data,game,service,testing}/**",
             "services/{activity,avatar,keys-old,replay-old}",
-            "services/{activity,avatar,keys-old,replay-old}/**",
-            "apps/web/src/lib/qa/**"
+            "services/{activity,avatar,keys-old,replay-old}/**"
           ],
           "old-service": [
             "services/{activity,avatar,keys-old,replay-old}",
@@ -456,9 +455,7 @@
           "apps/web/src/lib/auth/update-auth-session.ts",
           "apps/web/src/lib/offline/read-server-fn-response.ts",
           "apps/web/src/lib/product-events/run-product-event-ingest.ts",
-          "apps/web/src/lib/qa/register-qa-debug-hook.ts",
-          "apps/web/src/lib/rpc/forward-service-request.ts",
-          "apps/web/src/lib/rpc/make-bounded-fetch.ts",
+          "apps/web/src/lib/qa-seed/make-accounts-qa-call.ts",
           "apps/web/src/lib/rpc/verify-access-token.ts",
           "apps/web/src/server/make-rate-limiter.ts",
           "apps/web/src/server/make-umami-proxy.ts",
@@ -569,7 +566,6 @@
           "libs/game/game-utils",
           "libs/game/idle-core",
           "modules/worldmap",
-          "testing/load-harness",
           "testing/mock-services",
           "services/activity",
           "services/replay-old"
@@ -864,12 +860,8 @@
       "files": [
         "**/apps/web/src/routes/**/*.ts",
         "**/apps/web/src/routes/**/*.tsx",
-        "**/apps/web/src/lib/activity/**/*.ts",
         "**/apps/web/src/lib/auth/**/*.ts",
-        "**/apps/web/src/lib/avatar/**/*.ts",
-        "**/apps/web/src/lib/avatar/**/*.tsx",
-        "**/apps/web/src/lib/offline/**/*.ts",
-        "**/apps/web/src/lib/query/**/*.ts"
+        "**/apps/web/src/lib/offline/**/*.ts"
       ],
       "rules": {
         "typescript/only-throw-error": "off"
@@ -971,7 +963,6 @@
     ".agents/**",
     "**/*.json",
     "**/*timestamp*.mjs",
-    "**/mockServiceWorker.js",
     "apps/web/vendor/**",
     "**/infra/sdks/**",
     "**/apps/web/src/styled-system/**",

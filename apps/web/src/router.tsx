@@ -1,9 +1,6 @@
 import { createRouter } from '@tanstack/react-router';
-import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query';
 import { createIsomorphicFn } from '@tanstack/react-start';
 import { getRequestHeader } from '@tanstack/react-start/server';
-import { buildSceneTransitionTypes, getSceneState } from '@vers/game-client/rendering';
-import { resolveSceneStateForLocation } from './lib/scene/resolve-scene-state-for-location';
 import { routeTree } from './routeTree.gen';
 import { CSP_NONCE_HEADER } from './server/csp-nonce-header';
 import { getRouterOptions } from './shared/get-router-options';
@@ -19,28 +16,18 @@ const getCSPNonce = createIsomorphicFn()
   });
 
 export function getRouter() {
-  const context = startRouterContext();
   const nonce = getCSPNonce();
 
-  const router = createRouter({
-    context,
-    defaultViewTransition: {
-      types: (locationChangeInfo) => {
-        const current = getSceneState();
-        const next = resolveSceneStateForLocation(router, locationChangeInfo.toLocation, current);
+  return createRouter({
+    context: startRouterContext(),
 
-        return buildSceneTransitionTypes(current, next);
-      },
-    },
+    // the type that panda.config.ts gives the quick cross-fade
+    defaultViewTransition: { types: ['same-scene'] },
     ...getRouterOptions(routeTree),
     // `exactOptionalPropertyTypes` rejects an explicit `nonce: undefined`, so the property is
     // omitted entirely on the client rather than set to `undefined`.
     ...(nonce !== undefined && { ssr: { nonce } }),
   });
-
-  setupRouterSsrQueryIntegration({ queryClient: context.queryClient, router });
-
-  return router;
 }
 
 declare module '@tanstack/react-router' {

@@ -21,6 +21,9 @@ export function buildServiceCallOptions(
     send: (request, timeoutMs) =>
       parts.sendRequest(request, {
         dispatcher: serviceDispatcher,
+
+        // the body can hold a password, and a followed redirect would send it to another address
+        redirect: 'error',
         signal: AbortSignal.timeout(timeoutMs),
       }),
     readTrace: parts.readTrace,

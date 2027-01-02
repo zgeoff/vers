@@ -26,8 +26,6 @@ grace_period = '10s'
 
 [env]
 ACCOUNTS_SERVICE_URL = 'http://vers-service-accounts.flycast'
-ACTIVITY_SERVICE_URL = 'http://vers-service-activity.flycast'
-AVATAR_SERVICE_URL = 'http://vers-service-avatar.flycast'
 GAME_URL = 'http://vers-service-game.flycast'
 FEATURES_URL = 'http://vers-service-features.flycast'
 PUBLIC_URL = 'https://versidle.com'

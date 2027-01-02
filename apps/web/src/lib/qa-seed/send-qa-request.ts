@@ -1,17 +1,11 @@
-import { signServiceToken } from '@vers/caller';
-import { systemClock } from '@zgeoff/std';
 import { match } from 'ts-pattern';
-import { env } from '../../server/env';
+import { startAccountsQACall } from '../../start-accounts-qa-call';
 import { recordQARequestRefusal } from '../metrics/record-qa-request-refusal';
-import { forwardServiceRequest } from '../rpc/forward-service-request';
-import { SERVICE_URLS } from '../rpc/service-urls';
-import type { AttemptClock } from '../rpc/types';
 import { pickQARequestRoute } from './pick-qa-request-route';
 import { sendGameQACall } from './send-game-qa-call';
 import type { GameQACall, QARequestRefusal, TestAccountsPort } from './types';
 
 export interface SendQARequestOptions {
-  readonly clock?: AttemptClock;
   readonly configuredToken: string | undefined;
 
   // null while the web app has no address or no key for the game
@@ -19,6 +13,7 @@ export interface SendQARequestOptions {
 }
 
 const QA_PATH_PREFIX = '/api/qa';
+const sendAccountsQACall = startAccountsQACall();
 
 export function sendQARequest(
   request: Request,
@@ -37,9 +32,7 @@ export function sendQARequest(
 
   return match(route)
     .with({ kind: 'refused' }, (refused) => Promise.resolve(sendRefusal(refused.reason)))
-    .with({ kind: 'accounts' }, (accounts) =>
-      sendAccountsRequest(request, accounts.procedure, options),
-    )
+    .with({ kind: 'accounts' }, (accounts) => sendAccountsQACall(request, accounts.procedure))
     .with({ kind: 'game' }, (game) => sendGameRequest(request, game.call, options))
     .exhaustive();
 }
@@ -56,27 +49,6 @@ function sendRefusal(reason: QARequestRefusal): Response {
   recordQARequestRefusal(reason);
 
   return new Response(null, { status: REFUSAL_STATUS[reason] });
-}
-
-async function sendAccountsRequest(
-  request: Request,
-  procedure: string,
-  options: Readonly<SendQARequestOptions>,
-): Promise<Response> {
-  const token = await signServiceToken({
-    from: 'web',
-    to: 'accounts',
-    privateKey: env.SIGNING_KEY,
-    nowMs: systemClock.now(),
-  });
-
-  return forwardServiceRequest(request, {
-    ...(options.clock !== undefined && { clock: options.clock }),
-    retryable: false,
-    service: 'accounts',
-    target: new URL(`/services/${procedure}`, SERVICE_URLS.accounts),
-    token,
-  });
 }
 
 async function sendGameRequest(

@@ -1,7 +1,7 @@
 import type { Args } from 'gunshi';
 import { ENDPOINT_ARG } from './endpoint-arg';
 
-const DEFAULT_PATH_FILTER = '/api/rpc/';
+const DEFAULT_PATH_FILTER = '/api/';
 
 export const QA_CAPTURE_ARGS = {
   endpoint: ENDPOINT_ARG,

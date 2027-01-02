@@ -89,10 +89,8 @@ interface AvatarRosterProps {
   readonly isAtCap: boolean;
   readonly isPending: boolean;
   readonly message: null | string;
-  readonly news?: null | string;
-
-  // a roster with no change to offer shows no buttons for one
-  readonly changes?: {
+  readonly news: null | string;
+  readonly changes: {
     readonly onDelete: (avatarID: string) => void;
     readonly onRename: (avatarID: string) => void;
   };
@@ -103,8 +101,6 @@ interface AvatarRosterProps {
 }
 
 export function AvatarRoster(props: AvatarRosterProps) {
-  const changes = props.changes;
-
   return (
     <main className={screen}>
       <Heading level={1}>Choose your avatar</Heading>
@@ -113,7 +109,7 @@ export function AvatarRoster(props: AvatarRosterProps) {
           {props.message}
         </Text>
       )}
-      {props.message === null && typeof props.news === 'string' && <output>{props.news}</output>}
+      {props.message === null && props.news !== null && <output>{props.news}</output>}
       <div className={grid}>
         {props.avatars.map((avatar) => {
           const isActive = avatar.id === props.activeAvatarID;
@@ -134,14 +130,14 @@ export function AvatarRoster(props: AvatarRosterProps) {
                 </span>
                 {isActive && <span className={cardActiveMark}>Active</span>}
               </button>
-              {changes && avatar.isElsewhere !== true && (
+              {avatar.isElsewhere !== true && (
                 <div className={slotActions}>
                   <Button
                     size="sm"
                     type="button"
                     variant="secondary"
                     onClick={() => {
-                      changes.onRename(avatar.id);
+                      props.changes.onRename(avatar.id);
                     }}
                   >
                     Rename
@@ -151,7 +147,7 @@ export function AvatarRoster(props: AvatarRosterProps) {
                     type="button"
                     variant="secondary"
                     onClick={() => {
-                      changes.onDelete(avatar.id);
+                      props.changes.onDelete(avatar.id);
                     }}
                   >
                     Delete

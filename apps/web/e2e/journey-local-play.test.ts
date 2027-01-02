@@ -8,12 +8,9 @@ import { runSignUp } from '../src/test-utils/verify/run-sign-up';
 import { startBuiltStack } from '../src/test-utils/verify/start-built-stack';
 import { appHeader } from './constants';
 
-// Node serves the built site here, and passes each call on to the five services of the new game, as
-// it does on the live site.
-test('it signs up, plays a fight on the new game and is paid for it', async ({
-  codeSource,
-  page,
-}) => {
+// Node serves the built site here, and passes each call on to the five services of the game, as it
+// does on the live site.
+test('it signs up, plays a fight and is paid for it', async ({ codeSource, page }) => {
   // measured at 53 s on a host with 2 cores and no graphics card
   test.setTimeout(106_000);
 

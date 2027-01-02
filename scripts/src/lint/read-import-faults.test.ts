@@ -233,7 +233,7 @@ test('it refuses a planted mistake with each import rule', () => {
     },
     {
       path: 'modules/device/src/planted-screen.ts',
-      source: "import '@vers/game-client/rendering';",
+      source: "import '@vers/game-client/game';",
       rules: ['The device and the rules import no screen'],
     },
     {

@@ -70,8 +70,6 @@ Procedures an operator or an agent runs by hand.
   their keys and secrets, and reach the running game
 - [Checkpoint archive](./runbooks/checkpoint-archive.md) — the daily sweep that archives verified
   checkpoint rows to R2, how to turn it on, and how to restore one activity's rows
-- [Load runs](./runbooks/load.md) — run the activity and replay pipeline under load on a local
-  stack, and read its report
 - [Manual QA](./runbooks/qa.md) — QA accounts, the inbox and the browser tools for a manual pass
   against production
 

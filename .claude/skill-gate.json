@@ -33,8 +33,6 @@
     { "match": "patches/**", "skills": ["verify"] },
     { "match": "apps/web/src/test-utils/verify/**", "skills": ["verify"] },
     { "match": "apps/web/src/test-utils/verify/create-network-cut.ts", "skills": ["verify"] },
-    { "match": "apps/web/src/test-utils/verify/navigate-client-route.ts", "skills": ["verify"] },
-    { "match": "apps/web/src/test-utils/verify/read-worker-snapshot.ts", "skills": ["verify"] },
     { "match": "apps/web/src/test-utils/verify/serve-resend-stub.ts", "skills": ["verify"] },
     { "match": "apps/web/src/test-utils/verify/serve-umami-stub.ts", "skills": ["verify"] },
     { "match": "apps/web/src/test-utils/verify/wait-for-honeypot-window.ts", "skills": ["verify"] },

@@ -1,4 +1,3 @@
-import type { QueryClient } from '@tanstack/react-query';
 import {
   Outlet,
   RouterProvider,
@@ -8,15 +7,11 @@ import {
   createRouter,
 } from '@tanstack/react-router';
 import type { AnyRouter } from '@tanstack/react-router';
-import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query';
 import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { buildQueryClient } from '../lib/query/build-query-client';
 import type { RouterAppContext } from '../routes/__root';
-import { RouterAddress } from '../shared/router-address';
 
 interface RenderWithRouterOptions {
-  readonly queryClient?: QueryClient;
   readonly reportFault?: (cause: unknown) => void;
   readonly routes?: Readonly<Record<string, Readonly<ReactElement>>>;
 }
@@ -29,30 +24,20 @@ export function renderWithRouter(
   ui: Readonly<ReactElement>,
   options?: Readonly<RenderWithRouterOptions>,
 ): RenderWithRouterResult {
-  const rootRoute = createRootRouteWithContext<Pick<RouterAppContext, 'reportFault'>>()({
+  const rootRoute = createRootRouteWithContext<RouterAppContext>()({
     component: () => <Outlet />,
-  });
-
-  const gameRoute = createRoute({
-    component: () => (
-      <RouterAddress>
-        <Outlet />
-      </RouterAddress>
-    ),
-    getParentRoute: () => rootRoute,
-    id: '/_game',
   });
 
   const indexRoute = createRoute({
     component: () => ui,
-    getParentRoute: () => gameRoute,
+    getParentRoute: () => rootRoute,
     path: '/',
   });
 
   const declaredRoutes = Object.entries(options?.routes ?? {}).map(([path, element]) =>
     createRoute({
       component: () => element,
-      getParentRoute: () => gameRoute,
+      getParentRoute: () => rootRoute,
       path,
     }),
   );
@@ -61,22 +46,15 @@ export function renderWithRouter(
   // nav item), so it resolves instead of 404ing against this synthetic tree's single real route
   const catchAllRoute = createRoute({
     component: () => ui,
-    getParentRoute: () => gameRoute,
+    getParentRoute: () => rootRoute,
     path: '$',
   });
 
-  const reportFault = options?.reportFault ?? (() => {});
-  const queryClient = options?.queryClient ?? buildQueryClient(reportFault);
-
   const router = createRouter({
-    context: { reportFault },
+    context: { reportFault: options?.reportFault ?? (() => {}) },
     history: createMemoryHistory({ initialEntries: ['/'] }),
-    routeTree: rootRoute.addChildren([
-      gameRoute.addChildren([indexRoute, ...declaredRoutes, catchAllRoute]),
-    ]),
+    routeTree: rootRoute.addChildren([indexRoute, ...declaredRoutes, catchAllRoute]),
   });
-
-  setupRouterSsrQueryIntegration({ queryClient, router });
 
   return { ...render(<RouterProvider router={router} />), router };
 }

@@ -1,4 +1,4 @@
-type AnalyticsEventName = 'avatar-created' | 'onboarding-complete' | 'signup-complete';
+type AnalyticsEventName = 'onboarding-complete' | 'signup-complete';
 
 interface UmamiTracker {
   readonly track: (eventName: string) => void;

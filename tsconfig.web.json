@@ -19,12 +19,10 @@
     "testing/client-test-utils",
     "testing/device-browser-test",
     "testing/device-suite",
-    "testing/load-harness",
     "testing/mock-services",
     "modules/ledger/src/test-utils/ledger-worker.ts",
     "testing/sqlite-test/src/sqlite-worker.ts",
-    "testing/sqlite-test/src/browser",
-    "testing/play-simulator"
+    "testing/sqlite-test/src/browser"
   ],
   // git ignores build output
   "exclude": ["**/dist", "**/build"]

@@ -47,8 +47,6 @@ COPY .bun-version .bun-version
 
 ARG VITE_SENTRY_DSN
 ENV VITE_SENTRY_DSN=$VITE_SENTRY_DSN
-ARG VITE_SIM_ENGINE_HASH
-ENV VITE_SIM_ENGINE_HASH=$VITE_SIM_ENGINE_HASH
 ARG VITE_UMAMI_WEBSITE_ID
 ENV VITE_UMAMI_WEBSITE_ID=$VITE_UMAMI_WEBSITE_ID
 
@@ -66,8 +64,7 @@ RUN rm -f .env.development .env.test && \
 RUN --mount=type=secret,id=SENTRY_AUTH_TOKEN \
   SENTRY_AUTH_TOKEN="$(cat /run/secrets/SENTRY_AUTH_TOKEN 2>/dev/null || true)" && \
   export SENTRY_AUTH_TOKEN && \
-  bun run build --mode production && \
-  rm -f dist/client/mockServiceWorker.js
+  bun run build --mode production
 
 # --- production-only deps, hoisted so the SSR bundle can resolve every
 # runtime import from one flat node_modules regardless of directory depth ---

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { redirectToPlay } from './redirect-to-play';
 
-test('it sends an address of the original game to the same screen under /play', async () => {
+test('it sends an old address to the same screen under /play', async () => {
   const response = await redirectToPlay(
     new Request('https://example.test/explore/node/0_0?from=mail'),
     () => Promise.resolve(new Response('unreachable')),

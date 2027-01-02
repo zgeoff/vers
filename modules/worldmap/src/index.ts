@@ -24,7 +24,6 @@ export { decodeMortonKey } from './decode-morton-key';
 export { findCellCoord } from './find-cell-coord';
 export { findEdgeNeighbourID } from './find-edge-neighbour-id';
 export { getDifficulty } from './get-difficulty';
-export { getHexDistance } from './get-hex-distance';
 export { isNodeRevealed } from './is-node-revealed';
 export { isNodeSelectable } from './is-node-selectable';
 export { REVEAL_VIEWPORT_CELL_CAP } from './reveal-viewport-cell-cap';

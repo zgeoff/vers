@@ -8,19 +8,15 @@ import '@fontsource/manrope/400.css';
 import '@fontsource/manrope/500.css';
 import '@fontsource/manrope/600.css';
 import '@fontsource/manrope/700.css';
-import type { QueryClient } from '@tanstack/react-query';
 import { HeadContent, Outlet, Scripts, createRootRouteWithContext } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { HydrationMarker } from '../components/hydration-marker';
 import { NotFoundScreen } from '../components/not-found-screen';
 import { RootErrorScreen } from '../components/root-error-screen';
 import { buildUmamiScripts } from '../lib/build-umami-scripts';
-import type { OrpcQueryUtils } from '../lib/rpc/orpc';
 import appStyles from '../styled-system/styles.css?url';
 
 export interface RouterAppContext {
-  readonly orpc: OrpcQueryUtils;
-  readonly queryClient: QueryClient;
   readonly reportFault: (cause: unknown) => void;
 }
 

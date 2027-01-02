@@ -25,7 +25,7 @@ test('it falls back for a target on another site', () => {
   });
 });
 
-test('it leads an address of the original game to the same screen under /play', () => {
+test('it leads an old address to the same screen under /play', () => {
   expect(buildReturnRedirect('/stash?sort=new', '/').options).toMatchObject({
     href: '/play/stash?sort=new',
     reloadDocument: true,

@@ -49,17 +49,18 @@ export function loadE2EEnvironment(): E2EEnvironment {
     projectRoot,
     webServer: [
       {
-        // the stateful mock backends as real HTTP listeners on the service dev ports the artifact's
-        // SERVICE_URLS defaults resolve. Never reuse an already-listening server: it could be the
-        // real dev stack, which specs must never mutate.
+        // the stateful mock accounts service as a real HTTP listener on the port that the artifact
+        // calls by default. Never reuse an already-listening server: it could be the real dev
+        // stack, which specs must never mutate.
         command: 'bun src/test-utils/serve-mock-services.ts',
         cwd: projectRoot,
+        env: signingEnv,
         reuseExistingServer: false,
         stderr: 'pipe',
         stdout: 'pipe',
         timeout: 60 * 1000,
 
-        // the same override-then-default resolution the spawned listeners apply per service
+        // the spawned listener resolves its own address the same way
         url: `${process.env['ACCOUNTS_SERVICE_URL'] ?? 'http://localhost:3002'}/health`,
       },
       buildAppWebServer(projectRoot, baseURL, signingEnv),

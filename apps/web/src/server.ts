@@ -1,6 +1,5 @@
 import { fileURLToPath } from 'node:url';
 import { createStartHandler, defaultStreamHandler } from '@tanstack/react-start/server';
-import { resolveFlags } from '@vers/flags';
 import { staticMiddleware } from 'srvx/static';
 import { makeAccountCalls } from './account-calls/make-account-calls';
 import {
@@ -66,11 +65,7 @@ const serverEntry = {
         serveFile: servePageFiles,
         sentryOrigin: SENTRY_ORIGIN,
         savedCopy: env.PLAY_SAVED_COPY,
-        readScene: async () => {
-          const flags = await resolveFlags();
-
-          return flags['game-renderer'] ? 'on' : 'off';
-        },
+        scene: env.PLAY_SCENE,
       }),
       makeSecureHeaders({ sentryOrigin: SENTRY_ORIGIN }),
       redirectToPlay,
