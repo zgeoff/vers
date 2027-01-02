@@ -39,7 +39,7 @@
         "$TURBO_ROOT$/.agents/skills/*/SKILL.md",
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/.oxlintrc.json",
-        "$TURBO_ROOT$/{apps,services,contracts,libs,modules,adapters,testing}/**/package.json",
+        "$TURBO_ROOT$/{apps,services,libs,modules,adapters,testing}/**/package.json",
         "$TURBO_ROOT$/.github/ci.yml",
         "$TURBO_ROOT$/.github/workflows/*.yml"
       ],

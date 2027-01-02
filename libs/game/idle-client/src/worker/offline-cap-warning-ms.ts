@@ -1,1 +1,0 @@
-export const OFFLINE_CAP_WARNING_MS = 3_600_000;

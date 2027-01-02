@@ -12,15 +12,14 @@ Aim every design, build and review decision at these goals:
 - The systems combine, so players find builds and strategies nobody designed.
 
 Design and change vers as if it had no users. Keep no backwards compatibility for stored formats or
-existing game data, in production too. When you change what stored play means in the new core,
-follow [Wiping saved avatars](docs/design/avatar-chain/switch.md#wiping-saved-avatars). Keep the
-player accounts.
+existing game data, in production too. When you change what stored play means, follow
+[Wiping saved avatars](docs/design/avatar-chain/switch.md#wiping-saved-avatars). Keep the player
+accounts.
 
 ## Required reading
 
 Follow these rules in all work in vers. Find the rules for one kind of work in its skill and its
-architecture doc, which this file doesn't repeat. Load the skill for the work before you start it,
-and read the architecture doc for the subsystem in full before reasoning from its code.
+design doc, which this file doesn't repeat. Load the skill for the work before you start it.
 
 | Skill                | Load before                                                                                               |
 | -------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -29,7 +28,7 @@ and read the architecture doc for the subsystem in full before reasoning from it
 | `ci-design`          | adding or changing a workflow, a job, a step or a dependency pin — with `project-ci-design`               |
 | `testing`            | designing, writing, or reviewing tests — with `project-testing`                                           |
 | `docs-writing`       | writing or editing any committed prose: `docs/`, READMEs, this file, skills — with `project-docs-writing` |
-| `game-lifecycle`     | any work on the original game's activity, replay-old or idle packages, or their contracts                 |
+| `verify`             | checking a change in the running game, or putting its verdict in a pull request                           |
 | `skill-writing`      | writing or editing a skill                                                                                |
 | `cold-read`          | checking a skill you wrote or changed, before its PR                                                      |
 | `deslop`             | editing the prose of a skill you wrote or changed, before its PR                                          |
@@ -41,82 +40,56 @@ When you write or edit a skill:
 2. Do every step in the "Check it" section of the `skill-writing` skill. In its last step, fill in
    the `## Checks` section of the PR template.
 
-For the original game, start at `docs/architecture/overview.md`. Learn a subsystem's invariants from
-its doc: grep finds the code but not the rules. Read the doc for the area in full before substantial
-work there:
+Learn a subsystem's invariants from its doc: grep finds the code but not the rules. Before
+substantial work, read [how vers fits together](docs/design/avatar-chain/architecture.md) in full,
+then [the design for the part you change](docs/design/avatar-chain/README.md). Before you change the
+map, its reveal or its fog, also read `docs/architecture/game/worldmap.md`.
 
-- In the original game, activities, the seed chain, verification or replay:
-  `docs/architecture/game/game-simulation.md`, `docs/architecture/game/replay-verification.md`,
-  `docs/architecture/game/seed-chain.md` and `docs/architecture/game/glossary.md`.
-- World-map generation, reveal or fog of war: `docs/architecture/game/worldmap.md`.
-- In the original game, item and reward rolls, or content entropy:
-  `docs/architecture/game/item-generation.md` and `docs/architecture/game/game-entropy.md`.
+[The build plan](https://github.com/zgeoff/vers/issues/1921) alone holds the steps that are left,
+their order and their status.
 
-## The rebuild
+## Repo structure
 
-[The build plan](https://github.com/zgeoff/vers/issues/1921) alone holds the steps, their order and
-their status. Before you start a step, read
-[how vers fits together](docs/design/avatar-chain/architecture.md) and the
-[design doc for your part of the finished game](docs/design/avatar-chain/README.md).
-
-Use this layout. The legacy rules below cover the original game's packages.
+vers is one Bun workspace. Name each package `@vers/` plus its folder's name. Point the `exports`
+map of a module, an adapter or a lib at its TypeScript source, with no build step.
 
 ```text
-apps/       what a person opens or runs: web, desktop, the workshop's CLI and page, operator-cli
-services/   game, features, replay, keys, accounts
-modules/    all shared logic: the game client, the device, the rules, play, the ledger, each feature
-adapters/   one outside system each, named <port>-<system>
-libs/       contracts, the design system, and small shared types
-testing/    the simulator and other tools that only tests import
-```
-
-- Use [the table of where code lives](docs/design/avatar-chain/architecture.md#where-does-this-live)
-  to place each change.
-- Move original code instead of rewriting it, and bring its tests. Rewrite only what can't do the
-  job, and say why in the pull request. Keep what a player sees.
-- Keep the screens and the device apart. The device and the fight rules never run on the page's
-  side.
-- Keep a move and a change of behaviour in separate pull requests.
-
-`bun run lint` refuses an import that crosses a folder boundary, in original code too. Move the code
-to where the table puts it, and never add an exception. When you add an adapter or a lib, add it to
-its zone under `zgeoff/import-zones` in `.oxlintrc.json`. When you add a module that is no feature
-and no effect, list it as core there and in `walls.json`. When you add a feature or an effect, or
-change a name that the core exports, run `bun run walls --write` to regenerate the lists. To remove
-one, follow [Remove a feature](docs/design/avatar-chain/features.md#remove-a-feature). Run
-`bun run walls` before you push. Read [Hold the boundaries](docs/design/avatar-chain/walls.md) for
-each rule and check.
-
-The technical lead decides each new fight event, ledger move and item field, inside the plan. Ask
-the lead when the core lacks something that your feature needs. Never fake it.
-
-## Repo structure for legacy packages
-
-vers is one Bun workspace. Every legacy package takes the name `@vers/` plus its leaf folder name,
-except in two folders: `services/<name>` is `@vers/service-<name>`, and `contracts/<name>` is
-`@vers/contract-<name>`. Point a library's or contract's `exports` map at `src/index.ts`: consumers
-import its TypeScript source, with no build step.
-
-```text
-apps/              deployables: web (with its Playwright suite), umami, bugsink
-services/          domain services; each compiles to a Bun binary on alpine
-contracts/         one oRPC contract per service, except accounts, in libs/accounts-contract
-libs/<domain>/     shared libraries, grouped by domain for browsing only: core, data, game,
-                   service, testing
-testing/           private packages that only test code imports: test utils, mock services, the load
-                   harness. `libs/testing/qa-account` stays in libs, because services/activity
-                   imports it in production code
-infra/             the vers-infra Pulumi program (Cloudflare DNS, GitHub labels and settings, Neon,
-                   Axiom) and the Tinybird datasources
-scripts/           @vers/scripts: the operational CLIs behind bun run deploy, stack and pg:*
+apps/              what a person opens or runs: web, desktop, offline, the workshop's CLI and page,
+                   operator-cli, umami, bugsink
+services/          game, features, replay, keys, accounts
+modules/           all shared logic: the game client, the device, the rules, play, the ledger, each
+                   feature
+adapters/          one outside system each, named <port>-<system>
+libs/              contracts, the design system, and small shared types
+testing/           the simulator and other tools that only tests import
+infra/             the vers-infra Pulumi program and the Tinybird datasources
+scripts/           @vers/scripts: the commands behind `bun run deploy` and the checks
 patches/           bun patches for third-party packages
 docs/
-  architecture/    what is built, by area: game, platform, services
-  design/          what the finished game is
+  architecture/    what runs in production, sign-in, the avatar's rules and the map
+  design/          how vers is built
   game-design/     what a player sees, feels and decides
   runbooks/        operator and contributor procedures
 deploy.config.ts   the manifest every Fly rollout reads
 ```
+
+- Use [the table of where code lives](docs/design/avatar-chain/architecture.md#where-does-this-live)
+  to place each change.
+- Keep the screens and the device apart. The device and the fight rules never run on the page's
+  side.
+- Keep a move and a change of behaviour in separate pull requests.
+
+`bun run lint` refuses an import that crosses a folder boundary. Move the code to where the table
+puts it, and never add an exception. When you add an adapter or a lib, add it to its zone under
+`zgeoff/import-zones` in `.oxlintrc.json`. When you add a module that is no feature and no effect,
+list it as core there and in `walls.json`. When you add a feature or an effect, or change a name
+that the core exports, run `bun run walls --write` to regenerate the lists. To remove one, follow
+[Remove a feature](docs/design/avatar-chain/features.md#remove-a-feature). Run `bun run walls`
+before you push. Read [Hold the boundaries](docs/design/avatar-chain/walls.md) for each rule and
+check.
+
+The technical lead decides each new fight event, ledger move and item field. Ask the lead when the
+core lacks something that your feature needs. Never fake it.
 
 ## Packages
 
@@ -126,6 +99,9 @@ Dependencies:
   `"catalog:"` for an external dependency and `"workspace:*"` for an internal one.
 - Pin exact versions, with no `^` or `~` ranges. `bun add` saves exact versions, so the rule covers
   hand-written edits.
+- Declare each package that you import in the importer's `package.json`. `bun run boundaries` flags
+  one that is missing. It reads the filesystem and ignores `.gitignore`, so run it on a clean tree:
+  stale `dist/` or `styled-system/` output reads as source.
 - When you add, change or remove a release-age exclude in `bunfig.toml`, or an override or an audit
   ignore in the root `package.json`, follow the "Dependency exceptions" rule in the `ci-design`
   skill.
@@ -136,21 +112,12 @@ Dependencies:
 - TypeScript is version 7, with no `baseUrl` and no path aliases, so write each import relative to
   the importing file.
 
-Follow these import rules for legacy packages.
-
-- Declare each package that you import in the importer's `package.json`. `bun run boundaries` flags
-  one that is missing.
-- `bun run boundaries` reads the filesystem and ignores `.gitignore`, so run it on a clean tree:
-  stale `dist/` or `styled-system/` output reads as source.
-
 Repo scripts:
 
 - Put the entrypoints in `scripts/src/bin/`, as thin shells that sequence I/O and exit codes. Root
   `package.json` scripts run them with plain `bun`.
 - Put the logic in `scripts/src/<domain>/`, and only domain-free pieces in `scripts/src/utils/`.
   Keep decision logic pure, data in and findings out, with tests beside it.
-- Never import `@vers/worldmap-content` or `@vers/qa-account` from `scripts/`. They read server
-  secrets, and `apps/web` depends on `@vers/scripts`.
 
 ## Commands
 
@@ -159,8 +126,7 @@ Repo scripts:
   Leave folder, package and repo-wide runs to CI because unrelated tests can time out on a small
   host. CI runs `bun run test`, `bun run build` and `bun run e2e` through turbo.
 - Run unit and integration tests in every JS and TS package with `bun test`. Run the suites in
-  `apps/web/e2e/` and `testing/device-browser-test/e2e/` with Playwright. Never add vitest. Start
-  `bun run pg:test-container:start` before a postgres-backed suite.
+  `apps/web/e2e/` and `testing/device-browser-test/e2e/` with Playwright. Never add vitest.
 - CI fails a run when any `bun test` test takes longer than 5 s, whatever timeout the test sets. On
   CI each package's `bun test` writes a JUnit report, and `bun run test:check-slow` reads every
   report and lists the slowest tests.
@@ -189,24 +155,21 @@ Repo scripts:
 - Run manual QA with the `bun run qa:*` scripts, which drive a QA account, the verification inbox
   and a debug Chrome. `docs/runbooks/qa.md` covers them.
 
-## Error handling in legacy packages
+## Error handling
 
-- In a procedure handler, throw only its typed `opts.errors.*` constructors or `invariant()`. Add no
-  try/catch for logging or reporting to a handler, because the central `onError` interceptor in
-  `createService` does that.
-- Build every contract `.errors({…})` map with `defineErrors` from `@vers/contract-base`. Give a
-  code outside oRPC's canonical set its status in `ERROR_STATUS_MAP`, in the same package. Name such
-  a code `NOUN_PROBLEM`.
+- Throw a fault, and let it reach the error backend by itself: a service's `runService`, the web
+  app's server and the game's page each report what nothing caught. Add no try/catch for logging or
+  reporting.
+- Call the Sentry SDK in `adapters/telemetry-otel` alone. LogTape is a log sink only, so never wire
+  a log transport to the error backend.
+- In `libs/accounts-contract`, build every `.errors({…})` map with `defineErrors` from
+  `@vers/contract-base`. Give a code outside oRPC's canonical set its status in `ERROR_STATUS_MAP`,
+  in the same package. Name such a code `NOUN_PROBLEM`.
 - In a client, narrow on `code` through `isDefinedError` or `safe` and act on `data` fields, never
   on `message` strings.
-- The Sentry SDK is the only path to the error backend, and LogTape is a log sink only. Never wire a
-  log transport to the error backend. Never call `captureException` in code that the central hooks
-  already cover: the service interceptor, the query caches and the root error boundary.
-- In app-web, return `submission.reply()` from form validation, and throw `redirect()` or a
-  `Response` for navigation and access control. Let a fault throw and land on a route
+- On the site's own pages, return `submission.reply()` from form validation, and throw `redirect()`
+  or a `Response` for navigation and access control. Let a fault throw and land on a route
   `errorComponent`.
-- Retry policy is central in `buildQueryClient`. Override `retry` on one query only for a reason the
-  default policy cannot express.
 
 ## Metrics
 
@@ -215,7 +178,7 @@ metrics that make it observable.
 
 - Define an instrument in its owning package through the global metrics API (`metrics.getMeter` from
   `@opentelemetry/api`). Never construct, receive or stop a meter provider in domain code, because
-  the service scaffold owns that lifecycle.
+  `adapters/telemetry-otel` owns that lifecycle.
 - Name a metric `vers.<domain>.<measure>`. Write attributes in snake_case with closed value sets,
   never unbounded values such as per-entity IDs.
 - Record a rare, meaningful event as a counter at the site that decides it, in a `record-*.ts`
@@ -227,11 +190,11 @@ metrics that make it observable.
 ## Analytics
 
 - When a player-facing flow's completion is an acquisition-funnel step, fire a curated Umami web
-  analytics event: through the `recordEvent` part in the new game's client, and through
-  `sendAnalyticsEvent` elsewhere. Put no personal data and no user or avatar keys in it.
+  analytics event: through the `recordEvent` part in the game client, and through
+  `sendAnalyticsEvent` on the site's own pages. Put no personal data and no user or avatar keys in
+  it.
 - When a game flow's outcome feeds funnels, retention or progression analysis, fire a curated
-  Tinybird product event: through the `recordEvent` part in the new game's client, and through
-  `emitProductEvent` in the original game.
+  Tinybird product event through the `recordEvent` part.
 - Name a product event in snake_case `noun_pastparticiple`, such as `activity_started`. Make its
   properties the IDs of the entities it is about. The server stamps identity from the caller's
   session, so never put user or session keys in a client payload.
@@ -241,40 +204,22 @@ metrics that make it observable.
   already happened, such as a service response, a worker broadcast or a completed client transition,
   never for an intent.
 
-## Environment files for legacy packages
+## Environment
 
-A service's env contract is the `envShape` it passes to `createService`, merged with the shared
-`baseEnvSchema` and validated against `process.env` at boot.
-
+- Each service parses its settings once, at boot. Commit its key lists as
+  `env-contract.generated.json`, and regenerate them with `bun run env:contract`, because CI fails
+  on a stale one.
 - When a project needs a local `.env`, commit a `.env.example` with its keys. `bun run env:pull`
   pulls the real values from 1Password. Never commit a `.env` file.
-- Commit each service's key lists as `env-contract.generated.json`, and regenerate it with
-  `bun run env:contract`, because CI fails on a stale one. CI also fails on a required key missing
-  from the service's dev env files, the dev compose file, or the app's Fly env and secrets.
 - List in `secrets-manifest.json`, by name, each 1Password vault, item and field that `.mcp.json`,
   the workflows and `infra/` read. Never list a value. `bun run secrets:check` runs in CI and fails
   on an `op://` reference the manifest lacks, and on a listed field that nothing reads. It also
   fails on any `op://` that is not exactly `op://<vault>/<item>/<field>`, each segment of letters,
   digits, `_`, `.` and `-`, so a name with a space and a field under a section both fail.
 
-## Legacy package deployments
+## Deployments
 
 `bun run deploy` drives every Fly rollout from `deploy.config.ts`, and `deploy verify` checks that
-the apps a run deployed are online and current.
-
-- Database migrations run in their own `migrate` job, once per green push to `main`, and that job is
-  never cancelled. They never run per service, because every service shares one database.
-- The release jobs of `main.yml` target the `release` GitHub environment, which admits `main` alone,
-  and read every production credential from it. Repo-level secrets hold only what tests need.
-
-## Postgres access (MCP)
-
-The `postgres` MCP server exposes a production source and a dev source.
-
-- `execute_sql_prod` and `search_objects_prod` query production read-only. The tool and the role
-  both refuse writes.
-- `execute_sql_dev` and `search_objects_dev` reach a throwaway database cloned for the current
-  worktree on first use: migrated, seeded, and open to reads and writes.
-- Never point a test at the dev database. Postgres-backed suites own the local test container.
-- After you remove a worktree, `bun run pg:dev:sweep` drops its database.
-  `bun run pg:dev:refresh-base` rebuilds the clone template when the seed data changes.
+the apps a run deployed are online and current. The release jobs of `main.yml` target the `release`
+GitHub environment, which admits `main` alone, and read every production credential from it.
+Repo-level secrets hold only what tests need.

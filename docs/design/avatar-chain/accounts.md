@@ -1,10 +1,10 @@
 # Sign players in and sign their yes
 
-The accounts service is the original sign-in in one service: its forms, passwords, two-factor codes,
-step-up checks, takeover, cookies, refresh, limits and emails stay as
-[the sign-in doc](../../architecture/services/auth.md) describes them. The new game adds three
-calls, two routes and a desktop sign-in. The service holds no device, play or goods, and a
-completely offline game never uses it.
+The accounts service owns sign-in. Its forms, passwords, two-factor codes, step-up checks, takeover,
+cookies, refresh, limits and emails work as [the sign-in doc](../../architecture/services/auth.md)
+describes them. This design covers the three calls, two routes and desktop sign-in that the game
+adds to them. The service holds no device, play or goods, and a completely offline game never uses
+it.
 
 ## Signing in, and selling an item
 
@@ -32,8 +32,7 @@ sequenceDiagram
 ### One service
 
 `services/accounts` holds the session, user, verification and email code, and is the only thing that
-runs it. `libs/accounts-contract` holds the calls, in four groups under their original names, and
-the three new ones:
+runs it. `libs/accounts-contract` holds the sign-in's calls in four groups, and these three:
 
 ```ts
 // libs/accounts-contract
@@ -48,9 +47,9 @@ await accounts.readSession({ accountID, sessionID }); // for the game
 
 - Each caller has a list of the calls that it may make. The web service has every call but
   `readSession`, and the game has that one alone.
-- `accounts.db` holds the columns of the original tables. A write that was one Postgres statement is
-  one transaction, and the email queue is a table with a loop in the service. One machine always
-  runs the loop, and no other machine can open the file, so the loop is the only sender.
+- Each write to `accounts.db` is one transaction. The email queue is a table with a loop in the
+  service. One machine always runs the loop, and no other machine can open the file, so the loop is
+  the only sender.
 - The first message in the queue is sent at once. `adapters/mail-resend` sends it, with the row's ID
   as Resend's idempotency key, so that a player gets one copy.
 
@@ -212,8 +211,8 @@ signer.endSession(ada.sessionID); // readSession now answers ended
 - The device asks for a play token a minute before the last one runs out, or after a 401. It asks
   for an account token right before the call that needs it. It keeps both in memory alone.
 - With no connection, play and saving go on, and sending waits.
-- To sign out, [the device leaves first](./change-device.md#constraints). The original sign-out then
-  runs.
+- To sign out, [the device leaves first](./change-device.md#constraints). The web service then ends
+  the session.
 - After a takeover, a password reset, a password change on another device or an expiry, the device
   gets no new token. The old one works for up to 5 minutes.
 - When another account signs in, the device drops a token whose `accountID` isn't its own.
@@ -259,7 +258,7 @@ failed to deliver and those that expired before they were sent, and alert on eit
 
 ## Tests
 
-Move every test of the original four services with its code. Add these:
+Beside each procedure's own tests, keep a test for each of these:
 
 | Case                                                                       | What must hold                                               |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------ |
@@ -286,7 +285,6 @@ Move every test of the original four services with its code. Add these:
 
 ## Decisions
 
-- **Keep the original sign-in except for the changes in this design.**
 - **The client never asks for a two-factor code when two players trade.** A player who has
   two-factor on gave a code to sign in.
 - **The three keys exist.** The technical lead creates each one and sets it on its Fly app.

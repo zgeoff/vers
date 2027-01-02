@@ -15,12 +15,10 @@ async function setupTest() {
     findWorkflowFaults({
       mainWorkflow,
       releaseJobs: [
-        'migrate',
         'manifest',
         'preflight',
         'full-stack-e2e',
         'deploy',
-        'engine-versions',
         'rules',
         'verify',
         'infra',
@@ -29,7 +27,6 @@ async function setupTest() {
 
       // the secrets that live in the repository for the tests: a release job reads none of them
       testOnlySecrets: ['DOTENV_APP_WEB_DEV', 'DOTENV_APP_WEB_E2E'],
-      databaseJobs: ['migrate', 'engine-versions'],
       ...overrides,
     });
 
@@ -47,12 +44,12 @@ test('it finds a release job that is not in the release environment', async () =
 
   const faults = ctx.find({
     mainWorkflow: ctx.mainWorkflow.replace(
-      /(?<job> {2}migrate:[\s\S]*?\n {4}environment: )release/u,
+      /(?<job> {2}manifest:[\s\S]*?\n {4}environment: )release/u,
       '$<job>production',
     ),
   });
 
-  expect(faults).toStrictEqual(['release job migrate does not run in the release environment']);
+  expect(faults).toStrictEqual(['release job manifest does not run in the release environment']);
 });
 
 test('it finds a release job that does not need every test job', async () => {
@@ -73,12 +70,12 @@ test('it finds a release job that a failed job two steps earlier does not stop',
 
   const faults = ctx.find({
     mainWorkflow: ctx.mainWorkflow.replace(
-      /(?<job> {2}rules:\n[\s\S]*?\n {4}needs:[^\]]*?)\bmigrate,/u,
+      /(?<job> {2}rules:\n[\s\S]*?\n {4}needs:[^\]]*?)\bmanifest,/u,
       '$<job>',
     ),
   });
 
-  expect(faults).toStrictEqual(['release job rules does not need migrate']);
+  expect(faults).toStrictEqual(['release job rules does not need manifest']);
 });
 
 test('it finds a release job that reads a repository secret that only tests read', async () => {
@@ -129,36 +126,6 @@ test('it finds a release job that reads every secret through toJSON', async () =
   expect(faults).toStrictEqual([
     'release job verify reads secrets by a computed name or passes them all on',
   ]);
-});
-
-test('it finds a release job of the new game that reads the database', async () => {
-  const ctx = await setupTest();
-
-  const faults = ctx.find({
-    mainWorkflow: ctx.mainWorkflow.replace(
-      /(?<job> {2}deploy:\n[\s\S]*?\n {10})(?=IMAGE_REFS: )/u,
-      `$<job>DATABASE_URL: \${{ secrets.DATABASE_URL }}\n          `,
-    ),
-  });
-
-  expect(faults).toStrictEqual([
-    "release job deploy reads DATABASE_URL, which only the original game's jobs read",
-  ]);
-});
-
-test('it finds the database in the variables that every job gets', async () => {
-  const ctx = await setupTest();
-
-  const faults = ctx.find({
-    mainWorkflow: ctx.mainWorkflow.replace(
-      '\njobs:\n',
-      `\nenv:\n  DATABASE_URL: \${{ secrets.DATABASE_URL }}\n\njobs:\n`,
-    ),
-  });
-
-  expect(faults).toContain(
-    "release job deploy reads DATABASE_URL, which only the original game's jobs read",
-  );
 });
 
 test('it finds a release job that main.yml lacks', async () => {

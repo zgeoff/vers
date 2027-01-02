@@ -10,24 +10,22 @@ test('it flags an app with no machines', () => {
     trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
   };
 
-  const state = { deployedSHA: null, machines: [], scheduledMachines: [], serviceImage: null };
+  const state = { deployedSHA: null, machines: [] };
 
   expect(checkTarget(target, state, null, {})).toStrictEqual(['no machines exist']);
 });
 
 test('it flags an app whose machine is stopped', () => {
   const target: DeployTarget = {
-    app: 'vers-service-avatar',
-    configDir: 'services/avatar',
+    app: 'vers-service-game',
+    configDir: 'services/game',
     exposure: 'flycast',
-    trigger: { kind: 'turbo-affected', pkg: '@vers/service-avatar' },
+    trigger: { kind: 'turbo-affected', pkg: '@vers/game' },
   };
 
   const state = {
     deployedSHA: 'abc123',
     machines: [{ gitSHA: 'abc123', id: 'm1', image: 'registry.fly.io/x:tag1', state: 'stopped' }],
-    scheduledMachines: [],
-    serviceImage: 'registry.fly.io/x:tag1',
   };
 
   const changes = { affectedPkgs: [], changedPaths: [] };
@@ -39,10 +37,10 @@ test('it flags an app whose machine is stopped', () => {
 
 test('it flags a second machine of an app', () => {
   const target: DeployTarget = {
-    app: 'vers-service-avatar',
-    configDir: 'services/avatar',
+    app: 'vers-service-game',
+    configDir: 'services/game',
     exposure: 'flycast',
-    trigger: { kind: 'turbo-affected', pkg: '@vers/service-avatar' },
+    trigger: { kind: 'turbo-affected', pkg: '@vers/game' },
   };
 
   const image = 'registry.fly.io/x:tag1';
@@ -53,8 +51,6 @@ test('it flags a second machine of an app', () => {
       { gitSHA: 'abc123', id: 'm1', image, state: 'started' },
       { gitSHA: 'abc123', id: 'm2', image, state: 'started' },
     ],
-    scheduledMachines: [],
-    serviceImage: image,
   };
 
   const changes = { affectedPkgs: [], changedPaths: [] };
@@ -66,10 +62,10 @@ test('it flags a second machine of an app', () => {
 
 test('it passes an app while a newer rollout runs its green machine', () => {
   const target: DeployTarget = {
-    app: 'vers-service-avatar',
-    configDir: 'services/avatar',
+    app: 'vers-service-game',
+    configDir: 'services/game',
     exposure: 'flycast',
-    trigger: { kind: 'turbo-affected', pkg: '@vers/service-avatar' },
+    trigger: { kind: 'turbo-affected', pkg: '@vers/game' },
   };
 
   const state = {
@@ -78,8 +74,6 @@ test('it passes an app while a newer rollout runs its green machine', () => {
       { gitSHA: 'shaHEAD', id: 'm1', image: 'registry.fly.io/x:head', state: 'started' },
       { gitSHA: 'shaNEW', id: 'm2', image: 'registry.fly.io/x:new', state: 'started' },
     ],
-    scheduledMachines: [],
-    serviceImage: null,
   };
 
   expect(checkTarget(target, state, null, { shaHEAD: 'same', shaNEW: 'descendant' })).toBeEmpty();
@@ -104,8 +98,6 @@ test('it flags a started machine with a non-passing health check', () => {
         state: 'started',
       },
     ],
-    scheduledMachines: [],
-    serviceImage: 'registry.fly.io/x:tag1',
   };
 
   const changes = { affectedPkgs: [], changedPaths: [] };
@@ -134,8 +126,6 @@ test('it passes a started machine whose health checks pass', () => {
         state: 'started',
       },
     ],
-    scheduledMachines: [],
-    serviceImage: 'registry.fly.io/x:tag1',
   };
 
   const changes = { affectedPkgs: [], changedPaths: [] };
@@ -162,8 +152,6 @@ test('it ignores the checks of a stopped machine', () => {
         state: 'stopped',
       },
     ],
-    scheduledMachines: [],
-    serviceImage: 'registry.fly.io/x:tag1',
   };
 
   const changes = { affectedPkgs: [], changedPaths: [] };
@@ -184,8 +172,6 @@ test('it flags a stale app whose package changed since the deployed SHA', () => 
   const state = {
     deployedSHA: 'abc123',
     machines: [{ gitSHA: 'abc123', id: 'm1', image: 'registry.fly.io/x:tag1', state: 'started' }],
-    scheduledMachines: [],
-    serviceImage: 'registry.fly.io/x:tag1',
   };
 
   const changes = { affectedPkgs: ['@vers/accounts'], changedPaths: [] };
@@ -193,128 +179,6 @@ test('it flags a stale app whose package changed since the deployed SHA', () => 
   expect(checkTarget(target, state, changes, {})).toStrictEqual([
     expect.toInclude('@vers/accounts'),
   ]);
-});
-
-test('it flags a declared scheduled machine that does not exist', () => {
-  const target: DeployTarget = {
-    app: 'vers-service-accounts',
-    configDir: 'services/accounts',
-    exposure: 'flycast',
-    scheduledMachines: [
-      { command: ['/usr/local/bin/sweep'], name: 'email-sweeper', schedule: 'hourly' },
-    ],
-    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
-  };
-
-  const state = {
-    deployedSHA: 'abc123',
-    machines: [{ gitSHA: 'abc123', id: 'm1', image: 'registry.fly.io/x:tag1', state: 'started' }],
-    scheduledMachines: [],
-    serviceImage: 'registry.fly.io/x:tag1',
-  };
-
-  const changes = { affectedPkgs: [], changedPaths: [] };
-
-  expect(checkTarget(target, state, changes, {})).toStrictEqual([
-    'scheduled machine email-sweeper missing',
-  ]);
-});
-
-test('it flags a declared scheduled machine on a different image than the service machines', () => {
-  const target: DeployTarget = {
-    app: 'vers-service-accounts',
-    configDir: 'services/accounts',
-    exposure: 'flycast',
-    scheduledMachines: [
-      { command: ['/usr/local/bin/sweep'], name: 'email-sweeper', schedule: 'hourly' },
-    ],
-    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
-  };
-
-  const state = {
-    deployedSHA: 'abc123',
-    machines: [{ gitSHA: 'abc123', id: 'm1', image: 'registry.fly.io/x:tag1', state: 'started' }],
-    scheduledMachines: [{ id: 'm2', image: 'registry.fly.io/x:old', name: 'email-sweeper' }],
-    serviceImage: 'registry.fly.io/x:tag1',
-  };
-
-  const changes = { affectedPkgs: [], changedPaths: [] };
-
-  expect(checkTarget(target, state, changes, {})).toStrictEqual([
-    'scheduled machine email-sweeper image differs from service machines',
-  ]);
-});
-
-test('it flags a declared scheduled machine left with a stale duplicate by an unfinished replace', () => {
-  const target: DeployTarget = {
-    app: 'vers-service-accounts',
-    configDir: 'services/accounts',
-    exposure: 'flycast',
-    scheduledMachines: [
-      { command: ['/usr/local/bin/sweep'], name: 'email-sweeper', schedule: 'hourly' },
-    ],
-    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
-  };
-
-  const state = {
-    deployedSHA: 'abc123',
-    machines: [{ gitSHA: 'abc123', id: 'm1', image: 'registry.fly.io/x:tag1', state: 'started' }],
-    scheduledMachines: [
-      { id: 'm3', image: 'registry.fly.io/x:tag1', name: 'email-sweeper' },
-      { id: 'm2', image: 'registry.fly.io/x:old', name: 'email-sweeper' },
-    ],
-    serviceImage: 'registry.fly.io/x:tag1',
-  };
-
-  const changes = { affectedPkgs: [], changedPaths: [] };
-
-  expect(checkTarget(target, state, changes, {})).toStrictEqual([
-    'scheduled machine email-sweeper has 2 machines',
-    'scheduled machine email-sweeper image differs from service machines',
-  ]);
-});
-
-test('it passes a declared scheduled machine already on the service image', () => {
-  const target: DeployTarget = {
-    app: 'vers-service-accounts',
-    configDir: 'services/accounts',
-    exposure: 'flycast',
-    scheduledMachines: [
-      { command: ['/usr/local/bin/sweep'], name: 'email-sweeper', schedule: 'hourly' },
-    ],
-    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
-  };
-
-  const state = {
-    deployedSHA: 'abc123',
-    machines: [{ gitSHA: 'abc123', id: 'm1', image: 'registry.fly.io/x:tag1', state: 'started' }],
-    scheduledMachines: [{ id: 'm2', image: 'registry.fly.io/x:tag1', name: 'email-sweeper' }],
-    serviceImage: 'registry.fly.io/x:tag1',
-  };
-
-  const changes = { affectedPkgs: [], changedPaths: [] };
-
-  expect(checkTarget(target, state, changes, {})).toBeEmpty();
-});
-
-test('it leaves an app with no scheduled-machine declarations untouched', () => {
-  const target: DeployTarget = {
-    app: 'vers-service-accounts',
-    configDir: 'services/accounts',
-    exposure: 'flycast',
-    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
-  };
-
-  const state = {
-    deployedSHA: 'abc123',
-    machines: [{ gitSHA: 'abc123', id: 'm1', image: 'registry.fly.io/x:tag1', state: 'started' }],
-    scheduledMachines: [{ id: 'm2', image: 'registry.fly.io/x:old', name: 'some-other-machine' }],
-    serviceImage: 'registry.fly.io/x:tag1',
-  };
-
-  const changes = { affectedPkgs: [], changedPaths: [] };
-
-  expect(checkTarget(target, state, changes, {})).toBeEmpty();
 });
 
 test('it flags a mixed-image fleet with the images and their machine counts, not the vague stale reason', () => {
@@ -338,8 +202,6 @@ test('it flags a mixed-image fleet with the images and their machine counts, not
         state: 'started',
       },
     ],
-    scheduledMachines: [],
-    serviceImage: null,
   };
 
   expect(checkTarget(target, state, null, {})).toStrictEqual([
@@ -363,8 +225,6 @@ test('it flags a started machine flyctl reported no image for beside its single-
       { gitSHA: null, id: 'm2', image: null, state: 'started' },
       { gitSHA: null, id: 'm3', image: null, state: 'stopped' },
     ],
-    scheduledMachines: [],
-    serviceImage: null,
   };
 
   expect(checkTarget(target, state, null, {})).toStrictEqual([
@@ -388,8 +248,6 @@ test('it raises no image finding for a stopped machine flyctl reported no image 
       { gitSHA: 'abc123', id: 'm1', image: 'registry.fly.io/x:tag1', state: 'started' },
       { gitSHA: null, id: 'm2', image: null, state: 'stopped' },
     ],
-    scheduledMachines: [],
-    serviceImage: null,
   };
 
   expect(checkTarget(target, state, null, {})).toStrictEqual([
@@ -412,8 +270,6 @@ test('it raises no image finding when no machine in the fleet reports an image',
       { gitSHA: null, id: 'm1', image: null, state: 'started' },
       { gitSHA: null, id: 'm2', image: null, state: 'stopped' },
     ],
-    scheduledMachines: [],
-    serviceImage: null,
   };
 
   expect(checkTarget(target, state, null, {})).toStrictEqual([
@@ -436,8 +292,6 @@ test('it still flags no trustworthy deployed SHA on a single-image fleet', () =>
       { gitSHA: 'shaA', id: 'm1', image: 'registry.fly.io/x:tag1', state: 'started' },
       { gitSHA: 'shaB', id: 'm2', image: 'registry.fly.io/x:tag1', state: 'started' },
     ],
-    scheduledMachines: [],
-    serviceImage: 'registry.fly.io/x:tag1',
   };
 
   expect(checkTarget(target, state, null, {})).toStrictEqual([
@@ -486,8 +340,6 @@ test('it passes a fleet split between the head image and a descendant image whos
         state: 'started',
       },
     ],
-    scheduledMachines: [],
-    serviceImage: null,
   };
 
   const relations = {
@@ -524,8 +376,6 @@ test('it passes the same split when the booting descendant machines are listed b
         state: 'started',
       },
     ],
-    scheduledMachines: [],
-    serviceImage: null,
   };
 
   const relations = {
@@ -555,8 +405,6 @@ test('it passes a fleet entirely on a descendant image while its machines boot',
         state: 'started',
       },
     ],
-    scheduledMachines: [],
-    serviceImage: 'registry.fly.io/x:next',
   };
 
   const changes = { affectedPkgs: [], changedPaths: [] };
@@ -591,8 +439,6 @@ test('it flags a booting descendant machine when a head machine is unhealthy', (
         state: 'started',
       },
     ],
-    scheduledMachines: [],
-    serviceImage: null,
   };
 
   const relations = {
@@ -632,8 +478,6 @@ test('it flags a critical check on a descendant machine even mid-rollout', () =>
         state: 'started',
       },
     ],
-    scheduledMachines: [],
-    serviceImage: null,
   };
 
   const relations = {
@@ -672,8 +516,6 @@ test('it still flags a split that includes an image behind head', () => {
         state: 'started',
       },
     ],
-    scheduledMachines: [],
-    serviceImage: null,
   };
 
   const relations = {
@@ -702,8 +544,6 @@ test('it still flags a split between a descendant image and one off the head lin
       { gitSHA: 'shaNEXT', id: 'm1', image: 'registry.fly.io/x:next', state: 'started' },
       { gitSHA: 'shaTOPIC', id: 'm2', image: 'registry.fly.io/x:topic', state: 'started' },
     ],
-    scheduledMachines: [],
-    serviceImage: null,
   };
 
   const relations = {
@@ -731,8 +571,6 @@ test('it still flags a split when a machine carries no git SHA', () => {
       { gitSHA: 'shaNEXT', id: 'm1', image: 'registry.fly.io/x:next', state: 'started' },
       { gitSHA: null, id: 'm2', image: 'registry.fly.io/x:bare', state: 'started' },
     ],
-    scheduledMachines: [],
-    serviceImage: null,
   };
 
   const relations = { shaNEXT: 'descendant' as const };

@@ -10,11 +10,9 @@ test('it roots each test file at the package that wrote the report', () => {
     '</testsuites>',
   ].join('\n');
 
-  expect(
-    collectTestTimings([{ path: 'libs/core/router/test-report.junit.xml', xml }]),
-  ).toStrictEqual([
+  expect(collectTestTimings([{ path: 'libs/router/test-report.junit.xml', xml }])).toStrictEqual([
     {
-      file: 'libs/core/router/src/parse-route.test.ts',
+      file: 'libs/router/src/parse-route.test.ts',
       name: 'it parses a bare path',
       seconds: 0.012,
     },
@@ -59,7 +57,5 @@ test('it decodes the XML entities in a test name', () => {
 test('it collects no tests from a report with none', () => {
   const xml = '<testsuites name="bun test" tests="0" time="0"></testsuites>';
 
-  expect(
-    collectTestTimings([{ path: 'libs/core/empty/test-report.junit.xml', xml }]),
-  ).toStrictEqual([]);
+  expect(collectTestTimings([{ path: 'libs/empty/test-report.junit.xml', xml }])).toStrictEqual([]);
 });

@@ -21,11 +21,14 @@ It's a very slow work in progress.
 
 ```sh
 bun install
-bun run stack start
-bun run dev:app-web
+bun run verify:install-browser
+bun verify use --target local
+bun verify up --human
 ```
 
-`bun run stack stop` tears the backend down.
+The last command builds the site, starts it with its five services on empty files, and prints its
+address. Sign up there and play at `/play`. No email leaves your machine, so read the code it sends
+with `bun verify action read-email --to <your_email>`. `bun verify down` stops everything.
 
 ## Try a fight
 
@@ -51,18 +54,18 @@ IDs. Then run `compare` with `--second-content-file <copy>` in place of `--secon
 
 ## Features
 
-- **[Same seed, same world](./docs/architecture/game/game-simulation.md):** every roll comes from a
-  seeded stream, so the same inputs give byte-identical results.
-- **[Trust, but replay](./docs/architecture/game/replay-verification.md):** the server replays each
-  stretch of play under the engine version that made it, then settles it or rejects it.
+- **[Same seed, same fight](./docs/design/avatar-chain/engine.md):** every roll in a fight comes
+  from its seed, so the same inputs give the same fight on every machine.
+- **[Trust, but replay](./docs/design/avatar-chain/proving.md):** the server plays each fight again,
+  and pays only when it gets the same answer.
 - **[Progress while you're away](./docs/design/avatar-chain/fight-to-pay.md):** your device plays on
   offline, and the server checks that play when you reconnect.
 - **[A map that never ends](./docs/architecture/game/worldmap.md):** each avatar gets its own
   infinite world, and the server keeps what's in it sealed until you get there.
-- **[Old versions still count](./docs/architecture/game/replay-verification.md#sim-version-registry):**
-  older engine builds stay replayable, so an update never strands a save.
-- **[Typed all the way down](./docs/architecture/services/service-contracts.md):** each service has
-  its own oRPC contract, and every call carries a signed service token.
+- **[Old rules still count](./docs/design/avatar-chain/rules-versions.md):** a fight is checked
+  under the rules it started with, so an update never spoils a fight that is under way.
+- **[Typed all the way down](./docs/design/avatar-chain/service-calls.md):** each service has its
+  own oRPC contract, and every call carries a signed token.
 
 ## Documentation
 

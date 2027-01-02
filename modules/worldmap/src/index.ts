@@ -14,7 +14,6 @@ export {
   HEX_SIZE,
   JITTER,
   MAX_DIFFICULTY,
-  ORIGIN_CELL,
   REVEAL_RADIUS,
   WORLD_COORD_MAX,
   WORLD_COORD_MIN,
@@ -26,7 +25,6 @@ export { findEdgeNeighbourID } from './find-edge-neighbour-id';
 export { getDifficulty } from './get-difficulty';
 export { isNodeRevealed } from './is-node-revealed';
 export { isNodeSelectable } from './is-node-selectable';
-export { REVEAL_VIEWPORT_CELL_CAP } from './reveal-viewport-cell-cap';
 export { toCellCoord } from './to-cell-coord';
 export { toHexPosition } from './to-hex-position';
 export { toNodeID } from './to-node-id';

@@ -1,1 +1,0 @@
-export const MAX_REVEAL_BATCH_NODES = 256;

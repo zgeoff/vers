@@ -39,7 +39,6 @@ test('it finds a toy or an effect that the core, an app or another toy names', a
     names: ['stall', 'quests', 'venom'],
     kinds: [],
     lists: [],
-    old: [],
   });
 
   expect(named).toStrictEqual([
@@ -74,7 +73,6 @@ test.each([
     names: ['drop-journal'],
     kinds: [],
     lists: [],
-    old: [],
   });
 
   expect(named).toStrictEqual([{ path: 'modules/play/src/index.ts', name: 'drop-journal' }]);
@@ -87,7 +85,7 @@ test.each(['workshop', 'WORKSHOP_URL', 'shopping', 'Workshop', 'bishops'])(
 
     ctx.write('modules/play/src/index.ts', source);
 
-    const named = await readToyNames(ctx.root, { names: ['shop'], kinds: [], lists: [], old: [] });
+    const named = await readToyNames(ctx.root, { names: ['shop'], kinds: [], lists: [] });
 
     expect(named).toStrictEqual([]);
   },
@@ -101,14 +99,14 @@ test('it finds a kind of fight that the game client names, and lets the rest of 
   ctx.write('modules/fight/src/encounters/siege/index.ts', "export const kind = 'siege';");
   ctx.write('apps/workshop-web/src/page.tsx', "const kind = 'siege';");
 
-  const named = await readToyNames(ctx.root, { names: [], kinds: ['siege'], lists: [], old: [] });
+  const named = await readToyNames(ctx.root, { names: [], kinds: ['siege'], lists: [] });
 
   expect(named).toStrictEqual([
     { path: 'modules/game-client/src/live/fight/format-end.ts', name: 'siege' },
   ]);
 });
 
-test("it leaves a toy's own folders, lists, tests and the original game alone", async () => {
+test("it leaves a toy's own folders, lists and tests alone", async () => {
   const ctx = setupTest();
 
   for (const path of [
@@ -119,8 +117,6 @@ test("it leaves a toy's own folders, lists, tests and the original game alone", 
     'services/features/src/features.generated.ts',
     'modules/play/src/pay.test.ts',
     'modules/play/src/test-utils/build-pay.ts',
-    'services/activity/src/index.ts',
-    'libs/game/idle-core/src/index.ts',
   ]) {
     ctx.write(path, 'export const stall = 1;');
   }
@@ -129,7 +125,6 @@ test("it leaves a toy's own folders, lists, tests and the original game alone", 
     names: ['stall'],
     kinds: [],
     lists: ['services/features/src/features.generated.ts'],
-    old: ['services/activity'],
   });
 
   expect(named).toStrictEqual([]);

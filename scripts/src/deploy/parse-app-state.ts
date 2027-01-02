@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { isServiceMachine } from './is-service-machine';
-import { SCHEDULED_MACHINE_METADATA_KEY } from './scheduled-machine-metadata-key';
-import type { AppMachine, AppState, ScheduledMachineState } from './types';
+import type { AppMachine, AppState } from './types';
 
 const stringRecordSchema = z.record(z.string(), z.string()).readonly();
 
@@ -10,7 +9,6 @@ const machineConfigSchema = z
     env: stringRecordSchema.optional(),
     image: z.string().optional(),
     metadata: stringRecordSchema.optional(),
-    schedule: z.string().optional(),
   })
   .readonly();
 
@@ -34,8 +32,7 @@ const machineSchema = z
 const machinesSchema = z.array(machineSchema);
 
 export function parseAppState(json: unknown): AppState {
-  const records = machinesSchema.parse(json);
-  const serviceRecords = records.filter((machine) => isServiceMachine(machine));
+  const serviceRecords = machinesSchema.parse(json).filter((machine) => isServiceMachine(machine));
 
   const machines = serviceRecords.map((machine) => ({
     id: machine.id,
@@ -45,19 +42,9 @@ export function parseAppState(json: unknown): AppState {
     checks: machine.checks ?? [],
   }));
 
-  const scheduledMachines: ReadonlyArray<ScheduledMachineState> = records
-    .filter((machine) => machine.config?.schedule !== undefined)
-    .map((machine) => ({
-      id: machine.id,
-      name: machine.config?.metadata?.[SCHEDULED_MACHINE_METADATA_KEY] ?? machine.name,
-      image: normalizeImage(machine.config?.image) ?? '',
-    }));
-
   return {
     deployedSHA: pickDeployedSHA(machines),
     machines,
-    scheduledMachines,
-    serviceImage: pickServiceImage(serviceRecords),
   };
 }
 
@@ -83,16 +70,4 @@ function pickDeployedSHA(machines: ReadonlyArray<AppMachine>): string | null {
   }
 
   return [...shas][0] ?? null;
-}
-
-type MachineRecord = z.infer<typeof machineSchema>;
-
-function pickServiceImage(serviceRecords: ReadonlyArray<MachineRecord>): string | null {
-  const images = new Set(serviceRecords.map((machine) => normalizeImage(machine.config?.image)));
-
-  if (images.size !== 1) {
-    return null;
-  }
-
-  return [...images][0] ?? null;
 }

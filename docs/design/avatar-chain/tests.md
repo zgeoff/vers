@@ -99,9 +99,8 @@ When either of two guards hides the other's absence, remove both in one patch, a
 
 ### The old play situations
 
-The original game was tested against 78 situations. Numbers 45, 50 and 77 no longer apply. Each
-other one still has to hold, unless a design here changes it. This table says what the tests must
-tell apart.
+These numbered situations once broke play. Numbers 45, 50 and 77 no longer apply. Each other one has
+to hold, unless a design here changes it. This table says what the tests must tell apart.
 
 | Cases  | What to try, and what to tell apart                                                                                                                                                                                                                                           |
 | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

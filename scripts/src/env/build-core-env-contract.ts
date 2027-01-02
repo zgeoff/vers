@@ -3,7 +3,7 @@ import { buildSettingsShape } from '@vers/service-http';
 import { z } from 'zod';
 import type { EnvContract } from './types';
 
-// The services of the new game, and whether each keeps a file.
+// Each service, and whether it keeps a file.
 const coreServices = { accounts: true, game: true, features: true, keys: false, replay: false };
 
 export function isCoreService(name: string): name is keyof typeof coreServices {

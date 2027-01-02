@@ -16,7 +16,6 @@
     "modules/workshop",
     "modules/worldmap"
   ],
-  "old": ["services/activity", "services/avatar", "services/keys-old", "services/replay-old"],
   "names": {
     "@vers/fight": [
       "Answer",

@@ -7,7 +7,6 @@ import { applyDeploy } from '../deploy/apply-deploy';
 import { applyIPPostureActions } from '../deploy/apply-ip-posture-actions';
 import { applyMachineCountActions } from '../deploy/apply-machine-count-actions';
 import { applyMachineSweepActions } from '../deploy/apply-machine-sweep-actions';
-import { applyScheduledMachineActions } from '../deploy/apply-scheduled-machine-actions';
 import { buildImageRef } from '../deploy/build-image-ref';
 import { DEPLOY_APP_ARGS } from '../deploy/deploy-args';
 import { findStaleReason } from '../deploy/find-stale-reason';
@@ -16,12 +15,10 @@ import { formatMachineTable } from '../deploy/format-machine-table';
 import { imageRefsSchema } from '../deploy/image-refs';
 import type { ImageRefs } from '../deploy/image-refs';
 import { loadDeployManifest } from '../deploy/load-deploy-manifest';
-import { loadEngineHash } from '../deploy/load-engine-hash';
 import { pinImageRef } from '../deploy/pin-image-ref';
 import { planIPPosture } from '../deploy/plan-ip-posture';
 import { planMachineCountActions } from '../deploy/plan-machine-count-actions';
 import { planMachineSweep } from '../deploy/plan-machine-sweep';
-import { planScheduledMachineActions } from '../deploy/plan-scheduled-machine-actions';
 import { readAppState } from '../deploy/read-app-state';
 import { readChangesSince } from '../deploy/read-changes-since';
 import { readIPList } from '../deploy/read-ip-list';
@@ -98,17 +95,6 @@ const listCommand = define({
     const manifest = await loadDeployManifest();
 
     console.log(JSON.stringify(manifest.apps.map((target) => target.app)));
-  },
-});
-
-const engineHashCommand = define({
-  name: 'engine-hash',
-  description: 'print the canonical sim engine bundle hash',
-  args: OUTPUT_ARGS,
-  run: async (ctx) => {
-    const hash = await loadEngineHash();
-
-    await writeValue(hash, ctx.values.output);
   },
 });
 
@@ -238,7 +224,6 @@ async function runReconcilesForCurrentTarget(staleness: TargetStaleness): Promis
   );
 
   await runMachineCountReconcile(staleness.target);
-  await runScheduledMachineReconcile(staleness.target);
 }
 
 async function runRollout(target: DeployTarget, sha: string, image: string | null): Promise<void> {
@@ -269,7 +254,6 @@ async function runRollout(target: DeployTarget, sha: string, image: string | nul
   await applyDeploy(target, sha, image);
   await waitForDeployedSHA(target.app, sha);
   await runMachineCountReconcile(target);
-  await runScheduledMachineReconcile(target);
 
   const findings = await runProbes(target.probes ?? []);
 
@@ -299,7 +283,6 @@ async function runRollback(target: DeployTarget, previous: AppRelease): Promise<
 
   await applyDeploy(target, previous.gitSHA, previous.image);
   await waitForDeployedSHA(target.app, previous.gitSHA);
-  await runScheduledMachineReconcile(target);
 
   const findings = await runProbes(target.probes ?? []);
 
@@ -340,30 +323,6 @@ async function runMachineCountReconcile(target: DeployTarget): Promise<void> {
   await applyMachineCountActions(target.app, planMachineCountActions(state));
 }
 
-async function runScheduledMachineReconcile(target: DeployTarget): Promise<void> {
-  const declarations = target.scheduledMachines ?? [];
-
-  if (declarations.length === 0) {
-    return;
-  }
-
-  const state = await readAppState(target.app);
-
-  if (state.serviceImage === null || state.deployedSHA === null) {
-    console.log(`${target.app} has no single service image — skipping scheduled machines`);
-
-    return;
-  }
-
-  const actions = planScheduledMachineActions(
-    declarations,
-    state.serviceImage,
-    state.scheduledMachines,
-  );
-
-  await applyScheduledMachineActions(target.app, state.deployedSHA, actions);
-}
-
 function requireTarget(manifest: DeployManifest, app: string): DeployTarget {
   const target = manifest.apps.find((candidate) => candidate.app === app);
 
@@ -391,7 +350,6 @@ const ran = await runCommandLine(process.argv.slice(2), entry, {
   output: console,
   subCommands: {
     cutover: cutoverCommand,
-    'engine-hash': engineHashCommand,
     'image-env': imageEnvCommand,
     images: imagesCommand,
     list: listCommand,

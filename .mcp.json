@@ -10,10 +10,6 @@
         "BUGSINK_URL": "https://vers-bugsink.fly.dev"
       }
     },
-    "postgres": {
-      "command": "bun",
-      "args": ["scripts/src/bin/pg-mcp-launch.ts"]
-    },
     "chrome-devtools": {
       "command": "sh",
       "args": [

@@ -82,12 +82,6 @@
         "src/test-utils/run-stub-{command,held-server,local-stack}.ts"
       ]
     },
-    "testing/service-test-utils": {
-      "entry": ["src/bun/fixtures/{schema,transaction}-worker-clone.fixture.ts"]
-    },
-    "libs/game/idle-core": {
-      "entry": ["src/*.bench.ts"]
-    },
     "modules/fight": {
       "entry": ["src/*.bench.ts"]
     },
@@ -95,18 +89,8 @@
     "modules/rules": {
       "entry": ["src/effects.generated.ts"]
     },
-    "libs/data/db": {
-      "entry": ["kysely.config.ts", "migrations/*.ts", "seeds/*.ts"]
-    },
-    "services/*": {
-      "entry": ["src/serve.ts"],
-      "ignoreDependencies": ["@orpc/contract"]
-    },
     "services/accounts": {
       "entry": ["src/server-file.ts"]
-    },
-    "services/replay-old": {
-      "entry": ["src/serve-provider.ts", "src/drain.ts"]
     },
     "libs/design-system": {
       "includeEntryExports": true,
@@ -114,9 +98,6 @@
     },
     "libs/styled-system": {
       "ignoreDependencies": ["react"]
-    },
-    "libs/game/idle-client": {
-      "ignoreDependencies": ["happy-dom"]
     },
     "modules/game-client": {
       "includeEntryExports": true,

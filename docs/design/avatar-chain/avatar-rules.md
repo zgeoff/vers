@@ -353,9 +353,9 @@ one pull request.
   once an activity needs it. The open stage then keeps a copy, so a later version can end the stage.
 - **Figures follow what the fight pays.** Otherwise a player could leave each fight early and still
   finish a quest that counts kills.
-- **The design assumes** that the reads named from the map seed and a node's ID give today's
-  reachability. A test compares the `not-reachable` refusal with the original `isNodeSelectable`
-  over the same maps. If they differ, fix the rule.
+- **The design assumes** that the reads named from the map seed and a node's ID are enough to decide
+  which nodes the avatar can reach. A test compares the `not-reachable` refusal with the map's own
+  `isNodeSelectable` over the same maps. If they differ, fix the rule.
 
 ## Accepted risks
 

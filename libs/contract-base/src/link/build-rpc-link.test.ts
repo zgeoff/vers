@@ -16,7 +16,11 @@ function setupTest() {
     onTestFinished(() => server.stop(true));
 
     const client: RouterContractClient<typeof contract> = createORPCClient(
-      buildRPCLink({ origin: server.url.origin, url: '/rpc' }),
+      buildRPCLink({
+        fetch: (url, init) => fetch(url, init),
+        origin: server.url.origin,
+        url: '/rpc',
+      }),
     );
 
     return client;

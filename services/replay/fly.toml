@@ -1,7 +1,6 @@
-# Private backend service of the new game: reachable only over the org's 6PN WireGuard mesh via
+# Private backend service: reachable only over the org's 6PN WireGuard mesh via
 # `vers-service-game-replay.flycast`. No public IP is allocated, so `force_https` stays off — internal mesh
 # traffic is already encrypted.
-# `vers-service-replay` is the original game's service, and runs until the switch.
 app = 'vers-service-game-replay'
 primary_region = 'syd'
 

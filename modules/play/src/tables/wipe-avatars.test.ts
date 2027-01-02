@@ -28,7 +28,7 @@ function setupTest(migrated = 9) {
     countRows: (table: string) => engine.all(`SELECT * FROM ${table}`, []).length,
 
     // one row in every table, as a game with play in it holds
-    seed() {
+    writeRows() {
       for (const sql of [
         "INSERT INTO play_rules_files VALUES ('hash', 'source')",
         `INSERT INTO play_contents VALUES ('1', '{"gear":{"slots":[],"startingWeapon":[]}}')`,
@@ -73,7 +73,7 @@ test.each([
   (_, migrated) => {
     const ctx = setupTest(migrated);
 
-    ctx.seed();
+    ctx.writeRows();
 
     const filled = ctx.tables.filter((table) => ctx.countRows(table) > 0);
 
@@ -98,7 +98,7 @@ test.each([
 test('it keeps who each avatar is, at level 1 with no XP and no history', () => {
   const ctx = setupTest();
 
-  ctx.seed();
+  ctx.writeRows();
   ctx.wipe();
 
   expect(ctx.all('SELECT * FROM play_avatars', [])).toStrictEqual([
@@ -134,7 +134,7 @@ test('it keeps who each avatar is, at level 1 with no XP and no history', () => 
 test('it moves the slots of the published content into titled slots, as the content that the next version is made from', () => {
   const ctx = setupTest(11);
 
-  ctx.seed();
+  ctx.writeRows();
 
   ctx.all("INSERT INTO play_contents VALUES ('11', ?)", [
     JSON.stringify({
@@ -182,7 +182,7 @@ test('it moves the slots of the published content into titled slots, as the cont
 test('it leaves each account signed in on its device, and each economy as it was', () => {
   const ctx = setupTest();
 
-  ctx.seed();
+  ctx.writeRows();
   ctx.wipe();
 
   const writers = ctx.all('SELECT * FROM play_writers', []);
@@ -211,7 +211,7 @@ test('it leaves each account signed in on its device, and each economy as it was
 test('it numbers the reports from 1 again, so that a reader can start at the first', async () => {
   const ctx = setupTest();
 
-  ctx.seed();
+  ctx.writeRows();
 
   const opened = ctx.wipe();
 

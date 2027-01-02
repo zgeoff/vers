@@ -1,11 +1,10 @@
 # Crafting Entropy
 
 Crafting draws its entropy so that an affix roll's tail cannot be scanned, and each craft action
-carries an identity so that a retry never spends twice and an item's lineage always replays. The
-[entropy architecture doc](../architecture/game/game-entropy.md) owns the built key and coordinate
-machinery that base drops resolve under; the
-[economy modes note](./economy-modes.md#perfect-foresight) owns the tail rule that decides which
-outcomes need sealing.
+carries an identity so that a retry never spends twice and an item's lineage always replays.
+[The exact formats](../design/avatar-chain/formats.md) own the keys and rolls that drops and crafts
+resolve under; the [economy modes note](./economy-modes.md#perfect-foresight) owns the tail rule
+that decides which outcomes need sealing.
 
 ## Sealed Pre-Commit Salt
 
@@ -92,8 +91,7 @@ self-found stream; a trade craft action is server-computed, so there is nothing 
 Each custody feeds the shared interpreter through its own stream builder. A trade craft resolution
 expands the sealed salt into its stream. A self-found craft, and self-found replay verification,
 expand a keyed position digest under the device-held key, the same builder a reward coordinate
-rides. `rollAffixesFromStream` is the entry point in every case, and the
-[item generation doc](../architecture/game/item-generation.md) owns the interpreter.
+rides.
 
 ### Craft Constraints
 

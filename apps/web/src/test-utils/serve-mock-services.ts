@@ -1,7 +1,7 @@
 import { RPCHandler } from '@orpc/server/fetch';
 import { VerificationTypeSchema } from '@vers/accounts-contract';
 import { ERROR_STATUS_MAP } from '@vers/contract-base';
-import { createDemoSeed, resolveServiceURL, resolveSessionContext } from '@vers/mock-services';
+import { createDemoSeed, resolveSessionContext } from '@vers/mock-services';
 import { accountsRouter } from '@vers/mock-services/accounts';
 import { verificationCollection } from '@vers/mock-services/db';
 import { match } from 'ts-pattern';
@@ -9,7 +9,7 @@ import { match } from 'ts-pattern';
 await createDemoSeed();
 
 const accounts = new RPCHandler(accountsRouter, { errorStatuses: ERROR_STATUS_MAP });
-const url = new URL(resolveServiceURL('accounts'));
+const url = new URL(process.env['ACCOUNTS_SERVICE_URL'] ?? 'http://localhost:3002');
 
 Bun.serve({
   fetch: handleRequest,

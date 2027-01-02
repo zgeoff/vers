@@ -34,7 +34,6 @@ export async function runCopyChecks(copy: string, run: RunInCopy): Promise<Array
     { command: ['scripts/src/bin/write-game-image.ts'] },
     { command: ['run', 'walls'] },
     { command: ['run', 'typecheck'] },
-    { command: ['run', 'pg:test-container:start'] },
     { command: ['run', 'litestream:install'] },
     { command: ['run', 'test', `--concurrency=${tasks}`] },
     { command: ['run', '--cwd', 'testing/core-simulator', 'test:slow'] },

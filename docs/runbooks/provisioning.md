@@ -1,87 +1,54 @@
 # Rebuild production
 
-Rebuild vers after losing its Neon project or Fly fleet. Reuse any surviving resources and restore
-from backup when you have production data to recover. Keep the existing key roots with the data they
-serve.
+Rebuild vers after losing its Fly apps or the trackers' databases. Reuse any surviving resources,
+and restore from a copy when you have production data to recover. Keep the existing loot root with
+the data it serves.
 
-1. Confirm the target Neon project, Fly org and Pulumi stack with the owner. Get approval before
-   replacing resources or opening the rebuilt fleet to traffic. Have the owner unlock 1Password or
+1. Confirm the target Fly org, Neon project and Pulumi stack with the owner. Get approval before
+   replacing resources or opening the rebuilt apps to traffic. Have the owner unlock 1Password or
    grant missing provider access. Use the existing state backend and the credentials in the
    [infra prerequisites](./infra.md#prerequisites). If a resource still exists at the provider but
    is missing from Pulumi state, reconcile the resource into the stack before applying.
 
-2. If the Neon project is missing, use Pulumi's `--target` to select the Neon resources in
-   `infra/neon.ts`. Pulumi evaluates the whole program even with targets. For this run, set any
-   unresolved GitHub secret inputs in the local environment file to nonempty placeholders, including
-   `DATABASE_URL`, `FLY_API_TOKEN` and `NEON_BACKUP_API_KEY`. Set the required
-   `vers-infra:serviceAuthJWKS` stack config. Keep the placeholders local because they would break a
-   release if written to GitHub. Apply only if the preview shows changes limited to those Neon
-   resources. Resume a failed apply against the same stack after checking which resources it
-   created.
+2. Create the Fly apps that are missing. [Set up the game's services](./game-services.md) creates
+   the four that run the game, with their volumes, keys and secrets. Recover `game-loot-root` from
+   the `vers` vault instead of making a new one. If you change the root, the game rolls other items
+   for the play that it has yet to check. Then create the rest:
 
-3. Restore or create the `vers` database on Neon `main`. If `dev` branched before the database
-   existed, create `vers` there too. Use the fields in `infra/.env.example` to store the direct
-   production connection URL and create the project-scoped backup API key. The release queries the
-   content and engine registries before the workflow can migrate. If either registry is missing, run
-   `bun run db:migrate:production` before the first release with the direct `DATABASE_URL`,
-   `NEON_API_KEY` and `NEON_PROJECT_ID`. For the backup name, set `GITHUB_SHA` to the checkout
-   commit, `GITHUB_RUN_ID` to a unique bootstrap label and `GITHUB_RUN_ATTEMPT` to the attempt
-   number. The command backs up the database before migrating. If the command fails, check what
-   persisted before retrying. To roll back, follow [Database restore](./database-restore.md). On a
-   blank database, migrations publish content. Deploy replay in step 9 to register the engine that
-   the release checks.
+   ```bash
+   for app in vers-service-accounts vers-app-web vers-umami vers-bugsink; do
+     fly apps create "$app" --org <fly_org>
+   done
+   fly volumes create accounts_data --app vers-service-accounts --region syd --size 1 --yes
+   ```
 
-4. Create missing Fly apps from `deploy.config.ts` and allocate public addresses for the public
-   apps. Cutover allocates private Flycast addresses when the private apps exist. Create the Fly org
-   deploy token and save it in the vault field referenced in `infra/.env.example`. If app creation
-   or address allocation fails, check Fly for the result before retrying.
+   Allocate public addresses for the web app, Umami and Bugsink alone. The release gives each
+   private app its address.
 
-5. Recover both root sets from the `key-roots` item in the `vers` vault before staging
-   `ROLL_KEY_ROOTS` and `SCOPE_SECRET_ROOTS`. If you lose a root or change its value under an
-   existing version, you can break replay or change derived secrets for existing data. Generate
-   initial roots only after confirming that neither root set exists and no data depends on them. If
-   the vault read fails, resolve access or recover the roots before proceeding. Keep each issuer's
-   signing key paired with its public key in the shared JWKS. Stage the required secrets using the
-   apps' environment contracts and Fly config. If staging stops partway through, finish with the
-   same keys.
+3. Stage the secrets of the accounts service and the web app. For the accounts service, set each
+   required key of its
+   [`env-contract.generated.json`](../../services/accounts/env-contract.generated.json) that its
+   `fly.toml` doesn't set. [Give a service its copies](./server-files.md#give-a-service-its-copies)
+   has the keys of its bucket. A service that starts with an empty volume fetches the newest copy of
+   its file by itself.
 
-6. Restore Bugsink and Umami with their own Neon databases before you point the web build at them.
-   If you lost those databases, start both apps manually before the first release. For an empty
+4. Restore Bugsink and Umami with their own Neon databases before you point the web build at them.
+   If you lost those databases, start both apps by hand before the first release. For an empty
    Bugsink database, use the first-boot admin secret and unset it after login. Restrict access to a
    fresh Umami instance until you change the default admin password it exposes. Recreate missing
    Bugsink projects and update the apps' DSNs and the web build's `VITE_SENTRY_DSN`. Update the
    Umami website ID in the `Main` image build if it changed.
 
-7. Have the owner merge any required Pulumi program changes, such as the web Sentry DSN. Replace the
-   local placeholders with real inputs and preview the full stack from the updated `main`. Get the
-   owner's approval for any deletion, replacement or change that points public DNS at the rebuilt
-   app. Apply and record that revision as described in the
-   [infra runbook](./infra.md#answer-a-held-apply). Attach any missing Fly certificates for the
+5. Have the owner merge any required Pulumi program changes, such as the web Sentry DSN. Preview the
+   full stack from the updated `main`. Get the owner's approval for any deletion, replacement or
+   change that points public DNS at the rebuilt app. Apply and record that revision as described in
+   the [infra runbook](./infra.md#answer-a-held-apply). Attach any missing Fly certificates for the
    public hostnames. Stage the Axiom ingest settings after the datasets and token exist.
 
-8. Before starting the release, set the GitHub `release` environment variables `VITE_SENTRY_DSN`,
-   `SERVICE_AUTH_JWKS` and `NEON_PROJECT_ID`. Set its secrets `DATABASE_URL`, `FLY_API_TOKEN`,
-   `SENTRY_AUTH_TOKEN`, `DISCORD_WEBHOOK_URL` and `OP_SERVICE_ACCOUNT_TOKEN`. Pulumi sets
-   `NEON_API_KEY` in `release` and directs its other environment inputs to `production`. Keep the
-   test dotenv secrets at repository scope.
+6. Create the Fly org deploy token, and save it in the vault field that `infra/.env.example` names.
+   Before you start the release, check that the GitHub `release` environment has the variable
+   `VITE_SENTRY_DSN` and the secrets `FLY_API_TOKEN`, `SENTRY_AUTH_TOKEN`, `DISCORD_WEBHOOK_URL`,
+   `OP_SERVICE_ACCOUNT_TOKEN` and `RELEASE_SIGNING_KEY`.
 
-9. Once the apps, secrets and migrated database are ready, push to `main` to start the release. If
-   `Migrate database` fails on engine coverage, get the owner's approval to deploy replay from that
-   run's image. You will change the replay fleet before the full-stack tests pass. From the same
-   revision, run `bun run deploy cutover --app vers-service-replay` with Fly access and the
-   `IMAGE_REFS` JSON pinned by that run's manifest job. If the job output is unavailable, use Docker
-   Buildx and `bun run deploy images` from that revision with the owner's approval because the tags
-   can point to different digests. Then run `bun run engine-versions register` with Fly access,
-   `DATABASE_URL` and `SERVICE_AUTH_JWKS`. If it creates the provider app but fails to allocate its
-   private Flycast address, allocate the address before retrying. Once
-   `bun run engine-versions check` passes with the same `DATABASE_URL`, rerun the failed jobs in
-   `Main`. If the rollout stops partway through, use the failed job and cutover recovery to resume.
-
-10. Restore agent database access after migration. As the database owner on `main`, grant `mcp_ro`
-    usage on `public` and select on its existing and future tables. Set its default transactions to
-    read-only. On `dev`, grant `mcp_dev` the `CREATEDB` role attribute. Store the direct,
-    TLS-verified DSNs in the `vers` vault under `neon-mcp-ro` and `neon-mcp-dev`. Update the vault
-    DSN if you reset either role's password. The template refresh drops `dev_base` and disconnects
-    its clients. Confirm that the dev DSN points to `dev` before running
-    `bun run pg:dev:refresh-base`. If the refresh fails partway through, fix the cause and run it
-    again.
+7. Push to `main` to start the release. Expect every job of the `Main` run to pass. Then
+   [run a QA pass](./qa.md#run-a-pass) against the site.

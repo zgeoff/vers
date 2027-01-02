@@ -2,9 +2,9 @@
 
 Vers keeps a fair player economy while the simulation runs on the player's machine. Three rules
 carry it: the economy mode chosen at avatar creation, the tail rule for which outcomes may be
-predictable, and the economic role of juice, the spending that modifies an activity. The
-[entropy architecture doc](../architecture/game/game-entropy.md) owns the mechanisms that enforce
-these rules.
+predictable, and the economic role of juice, the spending that modifies an activity.
+[The exact formats](../design/avatar-chain/formats.md) own the keys and rolls that enforce these
+rules.
 
 ## Perfect Foresight
 

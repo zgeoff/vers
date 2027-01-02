@@ -11,25 +11,16 @@
     { "match": "**/*.{ts,tsx}", "skills": ["code-style", "project-code-style"] },
     { "match": "**/*.test.{ts,tsx}", "skills": ["testing", "project-testing"] },
     { "match": "**/*.md", "skills": ["docs-writing", "project-docs-writing"] },
-    {
-      "match": "{contracts/activity,contracts/replay,libs/game/idle-client,libs/game/idle-core,services/activity,services/replay-old}/**",
-      "skills": ["game-lifecycle"]
-    },
     { "match": "**/skills/*/SKILL.md", "skills": ["skill-writing", "docs-writing", "deslop"] },
     { "match": "**/skills/*/references/**", "skills": ["skill-writing", "docs-writing", "deslop"] },
     { "match": "apps/web/**", "skills": ["verify"] },
     { "match": "services/**", "skills": ["verify"] },
-    { "match": "contracts/**", "skills": ["verify"] },
-    { "match": "libs/core/**", "skills": ["verify"] },
     { "match": "adapters/mail-resend/**", "skills": ["verify"] },
-    { "match": "libs/data/**", "skills": ["verify"] },
     {
       "match": "libs/{accounts-contract,contract-base,design-system,panda-preset,styled-system,trace}/**",
       "skills": ["verify"]
     },
-    { "match": "libs/game/**", "skills": ["verify"] },
-    { "match": "modules/{game-client,worldmap}/**", "skills": ["verify"] },
-    { "match": "libs/service/**", "skills": ["verify"] },
+    { "match": "modules/**", "skills": ["verify"] },
     { "match": "patches/**", "skills": ["verify"] },
     { "match": "apps/web/src/test-utils/verify/**", "skills": ["verify"] },
     { "match": "apps/web/src/test-utils/verify/create-network-cut.ts", "skills": ["verify"] },
@@ -38,7 +29,7 @@
     { "match": "apps/web/src/test-utils/verify/wait-for-honeypot-window.ts", "skills": ["verify"] },
     { "match": "apps/web/stack.env", "skills": ["verify"] },
     { "match": "apps/web/vendor/**", "skills": ["verify"] },
-    { "match": "{libs/testing/qa-account,testing/test-accounts}/**", "skills": ["verify"] },
+    { "match": "testing/test-accounts/**", "skills": ["verify"] },
     { "match": "scripts/src/index.ts", "skills": ["verify"] },
     { "match": "scripts/src/qa-inbox/**", "skills": ["verify"] }
   ]

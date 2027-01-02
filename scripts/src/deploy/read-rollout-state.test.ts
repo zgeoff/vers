@@ -51,8 +51,6 @@ test('it reads the fleet and its release from Fly with no database to reach', as
           state: 'started',
         },
       ],
-      scheduledMachines: [],
-      serviceImage: 'ghcr.io/acme/game@sha256:3f9c2a7e',
     },
     previous: { gitSHA: 'beadfee', image: 'ghcr.io/acme/game@sha256:3f9c2a7e' },
   });

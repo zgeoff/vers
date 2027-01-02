@@ -172,7 +172,7 @@ test('it allows a test file edit once both testing skills and both code-style sk
   expect(result.stdout).toBe('');
 });
 
-test('it gates a lifecycle package on the game-lifecycle and verify skills as well', async () => {
+test('it gates a service on the verify skill as well', async () => {
   const ctx = await setupTest();
 
   await writeFile(
@@ -191,14 +191,14 @@ test('it gates a lifecycle package on the game-lifecycle and verify skills as we
     input: JSON.stringify({
       cwd: ctx.repoDir,
       transcript_path: join(ctx.directory, 'transcript.jsonl'),
-      tool_input: { file_path: join(ctx.repoDir, 'services/activity/src/handlers/a.ts') },
+      tool_input: { file_path: join(ctx.repoDir, 'services/game/src/a.ts') },
     }),
   });
 
   expect({ status: result.status, stdout: result.stdout, stderr: result.stderr }).toStrictEqual({
     status: 2,
     stdout: '',
-    stderr: `Load the \`game-lifecycle\` and \`verify\` skills with the Skill tool before editing ${join(ctx.repoDir, 'services/activity/src/handlers/a.ts')}, then retry the edit. Change a gated path only with Edit, Write or MultiEdit, never through Bash. .claude/skill-gate.json lists the skills each path needs.\n`,
+    stderr: `Load the \`verify\` skill with the Skill tool before editing ${join(ctx.repoDir, 'services/game/src/a.ts')}, then retry the edit. Change a gated path only with Edit, Write or MultiEdit, never through Bash. .claude/skill-gate.json lists the skills each path needs.\n`,
   });
 });
 

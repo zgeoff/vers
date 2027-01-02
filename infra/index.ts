@@ -2,7 +2,6 @@ import * as cloudflare from '@pulumi/cloudflare';
 import * as pulumi from '@pulumi/pulumi';
 
 export {
-  activityRefusalsMonitorName,
   alarmsNotifierName,
   baselineDashboardUID,
   downMonitorNames,
@@ -13,9 +12,6 @@ export {
   mcpTokenName,
   metricsDatasetName,
   overdueRequestsMonitorName,
-  replayParkedMonitorName,
-  replayPokeFailedMonitorName,
-  replayQuarantinedMonitorName,
   serverErrorsMonitorName,
   slowRequestsMonitorName,
   tracesDatasetName,
@@ -34,7 +30,6 @@ export {
   productionEnvironmentName,
   sentryAuthTokenSecretName,
   sentryDSNVariableName,
-  serviceAuthJWKSVariableName,
 } from './github.ts';
 
 export {

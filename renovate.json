@@ -3,13 +3,10 @@
   "extends": ["github>zgeoff/tools"],
   "customManagers": [
     {
-      "description": "The Bun version pins that the dockerfile manager can't read: the Dockerfiles set it in a bare ARG, and the engine hash refuses to run under any other Bun. A bun bump that misses one fails the engine-hash tests.",
+      "description": "The Bun version pins that the dockerfile manager can't read: the Dockerfiles set it in a bare ARG.",
       "customType": "regex",
-      "managerFilePatterns": ["/(^|/)Dockerfile$/", "/^scripts/src/deploy/load-engine-hash\\.ts$/"],
-      "matchStrings": [
-        "ARG BUN_VERSION=(?<currentValue>\\S+)",
-        "PINNED_BUN_VERSION = '(?<currentValue>[^']+)'"
-      ],
+      "managerFilePatterns": ["/(^|/)Dockerfile$/"],
+      "matchStrings": ["ARG BUN_VERSION=(?<currentValue>\\S+)"],
       "depNameTemplate": "bun",
       "datasourceTemplate": "npm"
     }

@@ -1,1 +1,0 @@
-export const REVEAL_VIEWPORT_CELL_CAP = 4096;

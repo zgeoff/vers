@@ -1,11 +1,10 @@
 import { readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { buildEnvContract } from '@vers/service-runtime';
-import type { EnvContract } from '@vers/service-runtime';
+import invariant from 'tiny-invariant';
 import { buildCoreEnvContract, isCoreService } from '../env/build-core-env-contract';
 import { loadEnvContract } from '../env/load-env-contract';
-import { loadEnvShape } from '../env/load-env-shape';
 import { renderEnvContract } from '../env/render-env-contract';
+import type { EnvContract } from '../env/types';
 
 const check = process.argv.includes('--check');
 let failed = false;
@@ -18,7 +17,10 @@ for (const leaf of serviceEntries
   const serviceDir = join('services', leaf);
   const contractPath = join(serviceDir, 'env-contract.generated.json');
 
-  const contract = await loadCurrentContract(leaf);
+  invariant(isCoreService(leaf), `services/${leaf} has no row in the env contracts`);
+
+  const contract = buildCoreEnvContract(leaf);
+
   const committed = await loadEnvContract(contractPath);
 
   if (committed !== null && isSameEnvContract(committed, contract)) {
@@ -43,16 +45,6 @@ if (failed) {
   process.exitCode = 1;
 } else if (check) {
   console.log('✓ every committed env contract matches its service env shape');
-}
-
-async function loadCurrentContract(service: string): Promise<EnvContract> {
-  if (isCoreService(service)) {
-    return buildCoreEnvContract(service);
-  }
-
-  const shape = await loadEnvShape(join('services', service));
-
-  return buildEnvContract(shape);
 }
 
 function isSameEnvContract(committed: EnvContract, contract: EnvContract): boolean {

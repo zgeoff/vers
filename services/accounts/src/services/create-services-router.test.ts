@@ -276,7 +276,7 @@ test('it answers a signed-in call for nobody with the typed refusal', async () =
   });
 });
 
-test('it refuses the game every original call', async () => {
+test('it refuses the game every call that only the web server makes', async () => {
   const ctx = await setupTest();
 
   const client = ctx.createClient(undefined, 'game');

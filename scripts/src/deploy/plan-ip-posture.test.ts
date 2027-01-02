@@ -12,13 +12,13 @@ test('it plans a flycast allocation for a flycast entry with no private address'
 
 test('it plans an allocation and reports both violations for a flycast entry holding only public addresses', () => {
   const plan = planIPPosture({
-    app: 'vers-service-replay',
+    app: 'vers-service-game-replay',
     exposure: 'flycast',
     ips: [{ address: '2a09:8280:1::14b:f272:0', type: 'public' }],
   });
 
   expect(plan).toStrictEqual({
-    actions: [{ app: 'vers-service-replay', kind: 'allocate-flycast-ip' }],
+    actions: [{ app: 'vers-service-game-replay', kind: 'allocate-flycast-ip' }],
     violations: [
       'missing its flycast address',
       'public address 2a09:8280:1::14b:f272:0 on a flycast-only app',
@@ -28,7 +28,7 @@ test('it plans an allocation and reports both violations for a flycast entry hol
 
 test('it reports a violation for a public address on a flycast entry that already has its private one', () => {
   const plan = planIPPosture({
-    app: 'vers-service-keys',
+    app: 'vers-service-game-keys',
     exposure: 'flycast',
     ips: [
       { address: 'fdaa:97:5621:0:1::4', type: 'private' },
@@ -57,7 +57,7 @@ test('it finds nothing for a public entry regardless of what addresses it holds'
 
 test('it plans nothing for a flycast entry that already holds only its private address', () => {
   const plan = planIPPosture({
-    app: 'vers-service-avatar',
+    app: 'vers-service-game',
     exposure: 'flycast',
     ips: [{ address: 'fdaa:97:5621:0:1::2', type: 'private' }],
   });

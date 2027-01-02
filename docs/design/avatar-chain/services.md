@@ -95,7 +95,7 @@ interface AccountsParts {
   readonly settings: AccountsSettings; // the email key, and who an email comes from
   readonly file: SQLiteFile;
   readonly playerKeys: PlayerKeys; // the accounts design's: sign a player's token and a yes
-  readonly userKeys: UserKeys; // sign the original sign-in's tokens
+  readonly userKeys: UserKeys; // sign the tokens in the session's cookie
 }
 
 // services/replay

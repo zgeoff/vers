@@ -1,9 +1,0 @@
-{
-  "extends": "./tsconfig.json",
-  "compilerOptions": {
-    "types": ["node", "bun"]
-  },
-  "files": [],
-  "include": ["src/**/*.ts"],
-  "exclude": ["src/**/*.test.ts"]
-}

@@ -2,11 +2,11 @@ import { expect, test } from 'bun:test';
 import { planRelatedTests } from './plan-related-tests';
 
 test('it runs a changed test file in its own package', () => {
-  const files = new Set(['libs/core/utils/package.json', 'libs/core/utils/src/a.test.ts']);
+  const files = new Set(['libs/utils/package.json', 'libs/utils/src/a.test.ts']);
 
   expect(
-    planRelatedTests(['libs/core/utils/src/a.test.ts'], (repoPath) => files.has(repoPath)),
-  ).toStrictEqual([{ packageDir: 'libs/core/utils', testPaths: ['./src/a.test.ts'] }]);
+    planRelatedTests(['libs/utils/src/a.test.ts'], (repoPath) => files.has(repoPath)),
+  ).toStrictEqual([{ packageDir: 'libs/utils', testPaths: ['./src/a.test.ts'] }]);
 });
 
 test('it runs the sibling test of a changed source file', () => {
@@ -22,8 +22,8 @@ test('it groups the tests of one package into one run, without duplicates', () =
     'services/accounts/package.json',
     'services/accounts/src/a.test.ts',
     'services/accounts/src/b/c.test.ts',
-    'libs/core/utils/package.json',
-    'libs/core/utils/src/d.test.ts',
+    'libs/utils/package.json',
+    'libs/utils/src/d.test.ts',
   ]);
 
   expect(
@@ -31,14 +31,14 @@ test('it groups the tests of one package into one run, without duplicates', () =
       [
         'services/accounts/src/a.ts',
         'services/accounts/src/a.test.ts',
-        'libs/core/utils/src/d.ts',
+        'libs/utils/src/d.ts',
         'services/accounts/src/b/c.ts',
       ],
       (repoPath) => files.has(repoPath),
     ),
   ).toStrictEqual([
     { packageDir: 'services/accounts', testPaths: ['./src/a.test.ts', './src/b/c.test.ts'] },
-    { packageDir: 'libs/core/utils', testPaths: ['./src/d.test.ts'] },
+    { packageDir: 'libs/utils', testPaths: ['./src/d.test.ts'] },
   ]);
 });
 

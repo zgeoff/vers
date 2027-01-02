@@ -1,7 +1,6 @@
-# Private backend service of the new game: reachable only over the org's 6PN WireGuard mesh via
+# Private backend service: reachable only over the org's 6PN WireGuard mesh via
 # `vers-service-game-keys.flycast`. No public IP is allocated, so `force_https` stays off — internal mesh
 # traffic is already encrypted.
-# `vers-service-keys` is the original game's service, and runs until the switch.
 app = 'vers-service-game-keys'
 primary_region = 'syd'
 

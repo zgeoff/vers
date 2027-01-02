@@ -38,7 +38,7 @@ function setupTest() {
     return avatar;
   };
 
-  const seed = async () => {
+  const writePlay = async () => {
     const identity = {
       accountID: 'owner',
       avatarID: 'a',
@@ -107,7 +107,7 @@ function setupTest() {
     holdPlay: <T>(task: () => Promise<T>) => task(),
   };
 
-  return { store, writer, session, seed, readSaved, reply, saves };
+  return { store, writer, session, writePlay, readSaved, reply, saves };
 }
 
 test('it retries a lost attachment with the original number and keeps the store on reopen', async () => {
@@ -179,7 +179,7 @@ test('it rejects an attachment completed by a previous writer', async () => {
 test('it names every saved history in a new sign-in, and keeps the account when an avatar gets no answer', async () => {
   const ctx = setupTest();
 
-  await ctx.seed();
+  await ctx.writePlay();
 
   const before = await ctx.store.readAccount('owner');
 
@@ -216,7 +216,7 @@ test('it names every saved history in a new sign-in, and keeps the account when 
 test('it takes the state of the game in one sign-in when it no longer has the links to send again', async () => {
   const ctx = setupTest();
 
-  const id = await ctx.seed();
+  const id = await ctx.writePlay();
 
   await ctx.writer.send('a', () => Promise.resolve({ ...ctx.reply, lastStoredID: id }));
   await ctx.writer.store.removeSent(6);
@@ -263,7 +263,7 @@ test('it takes the state of the game in one sign-in when it no longer has the li
 test('it keeps the reason that the game gives for an end, though it no longer has the last link', async () => {
   const ctx = setupTest();
 
-  const id = await ctx.seed();
+  const id = await ctx.writePlay();
 
   await ctx.writer.send('a', () => Promise.resolve({ ...ctx.reply, lastStoredID: id }));
   await ctx.writer.store.removeSent(6);
@@ -365,7 +365,7 @@ test.each(['wait', 'history-unknown', 'no-answer'])(
   async (mode) => {
     const ctx = setupTest();
 
-    const id = await ctx.seed();
+    const id = await ctx.writePlay();
 
     const requests: Array<unknown> = [];
 
@@ -421,7 +421,7 @@ test.each(['wait', 'history-unknown', 'no-answer'])(
 test('it discards a completed scan after resend and rereads from the beginning after redelivery', async () => {
   const ctx = setupTest();
 
-  const entryID = await ctx.seed();
+  const entryID = await ctx.writePlay();
 
   const landed = () => Promise.resolve({ ...ctx.reply, lastStoredID: entryID });
 
@@ -466,7 +466,7 @@ test('it discards a completed scan after resend and rereads from the beginning a
 test('it rejects delivery and reward replies completed after writer replacement', async () => {
   const ctx = setupTest();
 
-  const entryID = await ctx.seed();
+  const entryID = await ctx.writePlay();
 
   await ctx.writer.send('a', () => Promise.resolve({ ...ctx.reply, lastStoredID: entryID }));
 
@@ -508,7 +508,7 @@ test('it rejects delivery and reward replies completed after writer replacement'
 test('it times out after fifteen seconds including the queued save without sending after expiry', async () => {
   const ctx = setupTest();
 
-  await ctx.seed();
+  await ctx.writePlay();
 
   const deadline = Promise.withResolvers<() => void>();
   const resume = Promise.withResolvers<void>();
@@ -581,7 +581,7 @@ test('it times out after fifteen seconds including the queued save without sendi
 test('it rechecks a prefix confirmed by background delivery during a flush', async () => {
   const ctx = setupTest();
 
-  const id = await ctx.seed();
+  const id = await ctx.writePlay();
 
   const run: Run = {
     ...ctx.session,

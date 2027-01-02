@@ -18,6 +18,7 @@ type QAClient = RouterContractClient<
 export function createQAClient(options: Readonly<CreateQAClientOptions>): QAClient {
   return createORPCClient(
     buildRPCLink({
+      fetch: (url, init) => fetch(url, init),
       headers: { authorization: `Bearer ${options.token}` },
       origin: new URL(options.origin).origin,
       url: '/api/qa',

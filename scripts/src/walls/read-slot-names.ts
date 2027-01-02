@@ -12,11 +12,8 @@ const slotSchema = z.object({ id: z.string() });
 const contentSchema = z.object({ gear: z.object({ slots: slotSchema.array() }) });
 
 // Lists each file of the game's code that names a slot of the starting content, which alone says what
-// slots there are. The original game's services, in the `old` folders, have slots of their own.
-export async function readSlotNames(
-  root: string,
-  old: ReadonlyArray<string>,
-): Promise<Array<string>> {
+// slots there are.
+export async function readSlotNames(root: string): Promise<Array<string>> {
   const file = Bun.file(join(root, 'modules/play/starting-content.json'));
 
   const document: unknown = await file.json();
@@ -35,7 +32,7 @@ export async function readSlotNames(
   const named: Array<string> = [];
 
   for (const path of CODE.scanSync({ cwd: root })) {
-    if (LEFT_OUT.test(path) || old.some((folder) => path.startsWith(`${folder}/`))) {
+    if (LEFT_OUT.test(path)) {
       continue;
     }
 
