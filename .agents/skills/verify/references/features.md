@@ -18,8 +18,8 @@
 
 ## Play
 
-- [avatar-roster](feature-avatar-roster.md): Create avatars in either economy mode, switch the
-  active one, and see its level and XP
+- [avatar-roster](feature-avatar-roster.md): Create avatars in any economy mode, play completely
+  offline, switch the active one, and see its level and XP
 - [fight](feature-fight.md): Start a fight from a node on the map, win or leave it, and see the XP
   that the game pays
 - [gear](feature-gear.md): See what the player owns in the stash, put gear on or take it off, choose

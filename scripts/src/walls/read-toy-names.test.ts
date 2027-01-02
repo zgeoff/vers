@@ -22,7 +22,7 @@ function setupTest() {
 test('it finds a toy or an effect that the core, an app or another toy names', async () => {
   const ctx = setupTest();
 
-  ctx.write('apps/offline/src/start.ts', "import '@vers/stall-contract';");
+  ctx.write('apps/desktop/src/start.ts', "import '@vers/stall-contract';");
   ctx.write('apps/web/src/components/auth-layout.tsx', "const back = '/stall';");
   ctx.write('apps/web/src/lib/auth/get-login-path.ts', "const back = '/stall';");
   ctx.write('apps/web/src/routes/login.tsx', "const back = '/stall';");
@@ -43,7 +43,7 @@ test('it finds a toy or an effect that the core, an app or another toy names', a
   });
 
   expect(named).toStrictEqual([
-    { path: 'apps/offline/src/start.ts', name: 'stall' },
+    { path: 'apps/desktop/src/start.ts', name: 'stall' },
     { path: 'apps/web/src/components/auth-layout.tsx', name: 'stall' },
     { path: 'apps/web/src/lib/auth/get-login-path.ts', name: 'stall' },
     { path: 'apps/web/src/routes/login.tsx', name: 'stall' },

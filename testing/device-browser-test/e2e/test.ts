@@ -1,11 +1,11 @@
 import { test as base } from '@playwright/test';
 import { createOwnedBrowser } from './create-owned-browser';
 
-interface OfflineFixtures {
+interface BrowserFixtures {
   readonly owned: ReturnType<typeof createOwnedBrowser>;
 }
 
-export const test = base.extend<OfflineFixtures>({
+export const test = base.extend<BrowserFixtures>({
   context: async ({ browserName, context, playwright, baseURL }, runTest) => {
     if (browserName !== 'webkit') {
       await runTest(context);
@@ -14,7 +14,7 @@ export const test = base.extend<OfflineFixtures>({
     }
 
     if (baseURL === undefined) {
-      throw new Error('The offline suite requires a base URL');
+      throw new Error('Each suite sets the base URL of its page');
     }
 
     // WebKit's private contexts cannot open OPFS. An empty path creates a fresh
@@ -29,7 +29,7 @@ export const test = base.extend<OfflineFixtures>({
   },
   owned: async ({ browserName, launchOptions, playwright, baseURL }, runTest) => {
     if (baseURL === undefined) {
-      throw new Error('The offline suite requires a base URL');
+      throw new Error('Each suite sets the base URL of its page');
     }
 
     const owned = createOwnedBrowser(playwright[browserName], { ...launchOptions, baseURL });

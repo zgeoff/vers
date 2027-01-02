@@ -140,6 +140,7 @@ whose name doesn't match its ID. List each module that is no feature and no effe
 | `removals`               | `modules/feature`              | [How many times](./features.md#remove-a-feature) a feature of each name went |
 | `FigureName`, `StatName` | `libs/report`, `modules/stats` | Each name in a feature's `figures` or an effect's `stats`                    |
 | `screens`                | `modules/game-client`          | Each feature's screen                                                        |
+| `onlineScreens`          | `modules/game-client`          | The features whose screens need a server                                     |
 
 ### Play both ways
 

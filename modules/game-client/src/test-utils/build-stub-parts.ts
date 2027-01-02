@@ -1,6 +1,7 @@
 import type { DeviceLink } from '@vers/device-contract';
 import { systemClock } from '@zgeoff/std';
 import type { GameParts } from '../device/types';
+import { buildStubPlay } from './build-stub-play';
 
 // The parts that an app hands to the game, over a stub device. They go nowhere and keep nothing.
 export function buildStubParts(
@@ -9,6 +10,7 @@ export function buildStubParts(
   const copy = { isSaved: true, hasUpdate: false };
 
   return {
+    play: buildStubPlay(),
     address: {
       read: () => '/',
       buildHref: (path) => `/game${path}`,

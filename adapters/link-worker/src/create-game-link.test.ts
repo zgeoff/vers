@@ -3,6 +3,7 @@ import { createGameCalls } from './create-game-calls';
 import { createGameLink } from './create-game-link';
 import { createPageClient } from './create-page-client';
 import { openGamePeer } from './open-game-peer';
+import { readPortAccount } from './read-port-account';
 import { buildMockGameCalls } from './test-utils/build-mock-game-calls';
 import { refuseCall } from './test-utils/refuse-call';
 import { sendPortMessage } from './test-utils/send-port-message';
@@ -154,6 +155,8 @@ test.each(['openSessionCheck', 'openLedger', 'readReports', 'constructor'])(
     const ctx = setupTest();
 
     await ctx.link.open(buildMockGameCalls({ [name]: () => Promise.resolve('reached') }));
+
+    await readPortAccount(ctx.pagePort);
 
     const reply = await sendPortMessage(ctx.pagePort, { kind: 'call', id: 7, name, args: [] });
 
@@ -421,10 +424,21 @@ test('it closes a features port that arrives while it stops', async () => {
   expect(first).toBe('close');
 });
 
+test('it tells the page the account of the save as it opens', async () => {
+  const ctx = setupTest();
+  const account = readPortAccount(ctx.pagePort);
+
+  await ctx.link.open(buildMockGameCalls());
+
+  await expect(account).resolves.toBe('saved-account');
+});
+
 test('it answers a health message with the game service and its release', async () => {
   const ctx = setupTest();
 
   await ctx.link.open(buildMockGameCalls());
+
+  await readPortAccount(ctx.pagePort);
 
   const health = await sendPortMessage(ctx.pagePort, { kind: 'health' });
 

@@ -8,7 +8,6 @@
     "libs/*/src",
     "modules",
     "adapters",
-    "apps/offline",
     "apps/web/src/forwarding",
     "services/game",
     "services/features",

@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "bun test --randomize --path-ignore-patterns=e2e/journey-page.test.ts --path-ignore-patterns=e2e/journey-copy.test.ts --path-ignore-patterns=e2e/journey-gear.test.ts --path-ignore-patterns=e2e/journey-fights.test.ts --path-ignore-patterns='e2e/*/*.test.ts'",
+    "test": "bun test --randomize --path-ignore-patterns=e2e/journey-page.test.ts --path-ignore-patterns=e2e/journey-copy.test.ts --path-ignore-patterns=e2e/journey-gear.test.ts --path-ignore-patterns=e2e/journey-fights.test.ts --path-ignore-patterns=e2e/journey-offline.test.ts --path-ignore-patterns='e2e/*/*.test.ts'",
     "test:browser": "bun src/run-browsers.ts",
     "test:host": "bun test --timeout 15000 ./window/play-in-window.ts"
   },

@@ -21,10 +21,67 @@ export interface CopyState {
 // short of space.
 export type StorageAnswer = 'best-effort' | 'kept' | 'not-offered';
 
+// an account's avatars play with the server, and a completely offline one on this device alone
+export type PlayKind = 'account' | 'offline';
+
+// an avatar of a list that this browser kept
+export interface KnownAvatar {
+  readonly avatarID: string;
+  readonly name: string;
+  readonly way: 'self-found' | 'trade';
+
+  // null until this device can work it out
+  readonly level: number | null;
+}
+
+export type WayToPlay = 'offline' | 'self-found' | 'trade';
+
+export interface NewAvatar {
+  readonly name: string;
+  readonly way: WayToPlay;
+}
+
+// Why no avatar of this kind can play here now. Another tab has the save open, the save is from a
+// newer version of the game, or the part of the game that holds it didn't start or stopped answering.
+export type PlayTrouble = 'failed' | 'newer' | 'other-tab' | 'silent';
+
+// The two kinds of play share one list of avatars and one form, and a page plays one of them. Each
+// call that goes to the other kind loads the page again.
+export interface Play {
+  readonly kind: PlayKind;
+
+  // the avatars of the other kind, as the last page that played them saw them
+  readonly others: ReadonlyArray<KnownAvatar>;
+
+  // keeps this kind's list for a page of the other kind
+  readonly writeKnown: (avatars: ReadonlyArray<KnownAvatar>) => void;
+
+  // with null, it opens the list of avatars
+  readonly openOther: (avatarID: string | null) => void;
+
+  // hands the form over, and the next page makes the avatar
+  readonly createOther: (avatar: NewAvatar) => void;
+
+  // the form that the last page handed over. Only the first call answers it
+  readonly takeNewAvatar: () => NewAvatar | null;
+
+  // whether this app can hold a game of its own. A browser may have no storage for one
+  readonly canPlayOffline: boolean;
+
+  readonly trouble: {
+    readonly read: () => PlayTrouble | null;
+    readonly subscribe: (onChange: () => void) => () => void;
+
+    // loads the page again
+    readonly retry: () => void;
+  };
+}
+
 // What an app hands to the game when it mounts it. Nothing past the app's start file asks which app
-// or which kind of avatar filled these in.
+// filled these in.
 export interface GameParts {
   readonly device: DeviceLink;
+  readonly play: Play;
   readonly address: GameAddressSource;
   readonly clock: Clock;
 

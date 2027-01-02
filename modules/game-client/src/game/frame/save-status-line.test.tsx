@@ -1,8 +1,23 @@
 import { expect, test } from 'bun:test';
 import { waitFor } from '@testing-library/react';
 import { buildMockFightingAvatar } from '../../test-utils/build-mock-fighting-avatar';
+import { buildStubPlay } from '../../test-utils/build-stub-play';
 import { createStubDevice } from '../../test-utils/create-stub-device';
 import { openGame } from '../../test-utils/open-game';
+
+test('it names no server to a player who plays completely offline', async () => {
+  const stub = createStubDevice(buildMockFightingAvatar());
+
+  const game = openGame({
+    device: stub.device,
+    path: '/codex',
+    play: buildStubPlay({ kind: 'offline' }),
+  });
+
+  const line = await game.findByText(/Offline saves: kept/u);
+
+  expect(line.textContent).toBe('This device: saved · Offline saves: kept');
+});
 
 test.each([
   { answer: 'kept', text: 'Offline saves: kept' },

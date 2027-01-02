@@ -306,13 +306,13 @@ test('it restores committed service defaults with a locked source index', async 
   ctx.write(path, 'SYNTHETIC=original');
   ctx.commit();
   ctx.write(path, 'SYNTHETIC=local');
-  ctx.write('apps/offline/.env.example', 'SYNTHETIC=staged');
-  Bun.spawnSync(['git', 'add', 'apps/offline/.env.example'], readRemovalOptions(ctx.root));
+  ctx.write('apps/desktop/.env.example', 'SYNTHETIC=staged');
+  Bun.spawnSync(['git', 'add', 'apps/desktop/.env.example'], readRemovalOptions(ctx.root));
   ctx.write('.git/index.lock', 'held');
 
   const result = await runRemoval(ctx.root, 'counter', ctx.inventory, (copy) => {
     expect(readFileSync(join(copy, path), 'utf8')).toBe('SYNTHETIC=original');
-    expect(existsSync(join(copy, 'apps/offline/.env.example'))).toBe(false);
+    expect(existsSync(join(copy, 'apps/desktop/.env.example'))).toBe(false);
 
     return [];
   });

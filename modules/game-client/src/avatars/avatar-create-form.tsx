@@ -1,6 +1,8 @@
 import { Field, Heading, StatusButton, Text } from '@vers/design-system';
 import { css } from '@vers/styled-system/css';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
+import type { NewAvatar, WayToPlay } from '../device/types';
+import { WAY_TITLES } from './constants';
 
 const screenStyles = css({
   display: 'flex',
@@ -44,22 +46,29 @@ const modeWarningStyles = css({
   padding: '3',
 });
 
-type Way = 'self-found' | 'trade';
-
-interface NewAvatar {
-  readonly name: string;
-  readonly way: Way;
-}
+const modeReasonStyles = css({ color: 'text.muted', fontSize: 'sm' });
 
 interface AvatarCreateFormProps {
   readonly errors: Readonly<Partial<Record<'form' | 'name' | 'way', string>>>;
   readonly isPending: boolean;
+
+  // the ways that the form offers, with the one that is chosen at first
+  readonly ways?: ReadonlyArray<WayToPlay>;
+
+  // why a way that the form offers can't be chosen now
+  readonly unavailable?: Readonly<Partial<Record<WayToPlay, string>>>;
+  readonly initial?: NewAvatar | null;
   readonly onCreate: (avatar: NewAvatar) => void;
 }
 
+const SERVER_WAYS: ReadonlyArray<WayToPlay> = ['trade', 'self-found'];
+
 export function AvatarCreateForm(props: AvatarCreateFormProps) {
   const errors = props.errors;
-  const [way, setWay] = useState<Way>('trade');
+  const ways = props.ways ?? SERVER_WAYS;
+  const unavailable = props.unavailable ?? {};
+  const [chosen, setChosen] = useState<WayToPlay | null>(props.initial?.way ?? null);
+  const way = chosen ?? ways.find((offered) => unavailable[offered] === undefined) ?? 'trade';
 
   return (
     <main className={screenStyles}>
@@ -79,6 +88,7 @@ export function AvatarCreateForm(props: AvatarCreateFormProps) {
           inputProps={{
             autoComplete: 'off',
             autoFocus: true,
+            defaultValue: props.initial?.name ?? '',
             id: 'name',
             name: 'name',
             placeholder: 'Enter your name',
@@ -86,34 +96,37 @@ export function AvatarCreateForm(props: AvatarCreateFormProps) {
           labelProps={{ children: 'Name', htmlFor: 'name' }}
         />
         <div className={modeGroupStyles} role="radiogroup" aria-label="Economy mode">
-          <label className={modeOptionStyles}>
-            <input
-              checked={way === 'trade'}
-              name="way"
-              onChange={() => {
-                setWay('trade');
-              }}
-              type="radio"
-              value="trade"
-            />
-            <span className={modeLabelStyles}>Trade</span>
-          </label>
-          <label className={modeOptionStyles}>
-            <input
-              checked={way === 'self-found'}
-              name="way"
-              onChange={() => {
-                setWay('self-found');
-              }}
-              type="radio"
-              value="self-found"
-            />
-            <span className={modeLabelStyles}>Self-Found</span>
-          </label>
+          {ways.map((offered) => (
+            <Fragment key={offered}>
+              <label className={modeOptionStyles}>
+                <input
+                  checked={way === offered}
+                  disabled={unavailable[offered] !== undefined}
+                  name="way"
+                  onChange={() => {
+                    setChosen(offered);
+                  }}
+                  type="radio"
+                  value={offered}
+                />
+                <span className={modeLabelStyles}>{WAY_TITLES[offered]}</span>
+              </label>
+              {unavailable[offered] !== undefined && (
+                <Text className={modeReasonStyles}>{unavailable[offered]}</Text>
+              )}
+            </Fragment>
+          ))}
           {way === 'self-found' && (
             <Text className={modeWarningStyles} role="alert">
               Self-Found is permanent. Nothing this avatar earns can ever be traded, gifted, or
               moved to another avatar. A player who never trades loses nothing by staying Trade.
+            </Text>
+          )}
+          {way === 'offline' && (
+            <Text className={modeWarningStyles} role="alert">
+              Completely Offline is permanent. This avatar needs no account and no connection, and
+              it lives on this device alone. It can never trade or come online, and it is gone if
+              this browser’s data is deleted.
             </Text>
           )}
           {errors.way !== undefined && (

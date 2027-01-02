@@ -2,10 +2,52 @@ import { expect, mock, test } from 'bun:test';
 import { waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { DeviceInputs, DeviceLink, DeviceOutputs } from '@vers/device-contract';
+import type { Play } from '../../device/types';
 import { buildMockAvatar } from '../../test-utils/build-mock-avatar';
 import { buildMockFightingAvatar } from '../../test-utils/build-mock-fighting-avatar';
+import { buildStubPlay } from '../../test-utils/build-stub-play';
 import { createStubDevice } from '../../test-utils/create-stub-device';
 import { openGame } from '../../test-utils/open-game';
+
+test('it lists an avatar that plays completely offline, and opens its game', async () => {
+  const openOther = mock<Play['openOther']>();
+  const stub = createStubDevice(buildMockAvatar());
+
+  const game = openGame({
+    device: stub.device,
+    path: '/avatars',
+    play: buildStubPlay({
+      openOther,
+      others: [{ avatarID: 'egret', name: 'Egret', way: 'self-found', level: 3 }],
+    }),
+  });
+
+  const card = await game.findByRole('button', { name: /Egret.*Completely Offline/u });
+
+  await userEvent.click(card);
+
+  expect(openOther.mock.calls).toStrictEqual([['egret']]);
+  expect(game.getByRole('button', { name: /Sage.*Trade/u })).toBeInTheDocument();
+  expect(game.getAllByRole('button', { name: 'Rename' })).toHaveLength(1);
+});
+
+test('it leads from the offline game to the avatars of an account', async () => {
+  const openOther = mock<Play['openOther']>();
+  const stub = createStubDevice(buildMockAvatar());
+
+  const game = openGame({
+    device: stub.device,
+    path: '/avatars',
+    play: buildStubPlay({ kind: 'offline', openOther }),
+  });
+
+  const button = await game.findByRole('button', { name: 'See your account’s avatars' });
+
+  await userEvent.click(button);
+
+  expect(openOther.mock.calls).toStrictEqual([[null]]);
+  expect(game.getByRole('button', { name: /Sage.*Completely Offline/u })).toBeInTheDocument();
+});
 
 test('it plays the avatar that the player picks and opens the map', async () => {
   const stub = createStubDevice(buildMockAvatar());

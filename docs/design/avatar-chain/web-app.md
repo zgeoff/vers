@@ -24,10 +24,11 @@ flowchart LR
 ```ts
 // apps/web, in src/start-play.ts: the only place that picks the parts
 mountGame(container, {
-  device: connectDevice(openPort),
+  device: connectDevice(openDevicePort), // to the account's device, or to the offline game's
+  play: createPlay(…),
   address: createPageAddress('/play', globalThis),
   clock: systemClock,
-  choice: createAvatarChoice(localStorage),
+  choice: createAvatarChoice(localStorage, kind),
   openSignIn,
   openAccount,
   takeSignOut,
@@ -42,6 +43,7 @@ declare function mountGame(container: Element, parts: GameParts): () => void;
 
 interface GameParts {
   readonly device: DeviceLink; // the device's contract, over the worker's port
+  readonly play: Play; // the kind that this page plays, and the way to the other one
   readonly address: GameAddressSource; // the app owns it. The client asks it to go somewhere
   readonly clock: Clock;
   readonly choice: {
@@ -92,13 +94,16 @@ on the address to return to, in the emailed links too. With no such address, the
 `/play`. The web server answers each game address outside `/play`, such as `/explore`, with a
 redirect to the same address under it.
 
+Each load of the page plays one kind of avatar: the account's, or the completely offline ones.
 Choosing an avatar of the other kind saves the choice and reloads the page, so the parts are picked
-once. Nothing past `start-play.ts` asks how the avatar plays.
+once. Past `start-play.ts`, a screen reads the kind only to name and offer the ways to play, and to
+leave out what needs a server.
 
 ### The avatar list
 
-The device's store lists the account's avatars, and a small IndexedDB row lists the local ones. The
-list therefore opens with no connection, and without SQLite.
+The page asks its own device for the avatars that it plays. The avatars of the other kind come from
+the list that the last page to play them left in `localStorage`. The list therefore opens with no
+connection, and an account's page shows the offline avatars without starting their game.
 
 | Player      | Sees                                                                                           |
 | ----------- | ---------------------------------------------------------------------------------------------- |
@@ -207,10 +212,11 @@ Show the progress, the levels, the drops and the kills of the time away, once.
 
 ### Downloads, and "ready offline"
 
-- On the first game page, save the client, the device, the map, the fight view and the newest rules
-  file.
-- On the first choice of completely offline, also save SQLite, the game, the features and the
-  content. SQLite's WebAssembly is 909 KB, or 415 KB with gzip.
+- On the first game page, save everything that either kind of play needs: the client, the device,
+  the map, the fight view, SQLite, and the game and features with their rules and content. A player
+  can then start a completely offline avatar with the network already off. SQLite's WebAssembly is
+  909 KB, or 415 KB with gzip.
+- Save the rules file that an account's avatar fights by once the device has fetched it.
 - Say "ready offline" only once the set, the avatar and its rules are all saved. Until then, say
   what is missing.
 - Ask the browser to keep the storage at the first start. Safari can

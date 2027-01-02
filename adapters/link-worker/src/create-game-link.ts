@@ -41,6 +41,7 @@ interface GameLinkParts {
 
 export function createGameLink(parts: GameLinkParts): Link<unknown> {
   const player: PagePlayer = { accountID: parts.accountID, sessionID: null };
+  const account: AccountMessage = { kind: 'account', accountID: parts.accountID };
 
   const sends = new Map(Object.entries(parts.playerCalls));
 
@@ -90,8 +91,10 @@ export function createGameLink(parts: GameLinkParts): Link<unknown> {
         );
 
         serving.add(features);
-        port.postMessage({ kind: 'account', accountID: player.accountID } satisfies AccountMessage);
+        port.postMessage(account);
       };
+
+      parts.pagePort.postMessage(account);
 
       parts.pagePort.addEventListener('message', (event: MessageEvent<{ kind: string }>) => {
         if (event.data.kind === 'features-port') {

@@ -2,10 +2,86 @@ import { expect, mock, test } from 'bun:test';
 import { waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { DeviceInputs, DeviceLink, DeviceOutputs } from '@vers/device-contract';
+import type { Play } from '../../device/types';
 import { buildMockAvatar } from '../../test-utils/build-mock-avatar';
 import { buildMockFightingAvatar } from '../../test-utils/build-mock-fighting-avatar';
+import { buildStubPlay } from '../../test-utils/build-stub-play';
 import { createStubDevice } from '../../test-utils/create-stub-device';
 import { openGame } from '../../test-utils/open-game';
+
+test('it hands a completely offline avatar to the offline game, and asks no server', async () => {
+  const createOther = mock<Play['createOther']>();
+  const createAvatar = mock(() => Promise.resolve({ kind: 'no-answer' } as const));
+  const stub = createStubDevice(buildMockAvatar(), { server: { createAvatar } });
+
+  const game = openGame({
+    device: stub.device,
+    path: '/avatars/create',
+    play: buildStubPlay({ createOther }),
+  });
+
+  const name = await game.findByLabelText('Name');
+
+  await userEvent.type(name, 'Egret');
+  await userEvent.click(game.getByRole('radio', { name: 'Completely Offline' }));
+  await userEvent.click(game.getByRole('button', { name: 'Create Avatar' }));
+
+  await waitFor(() => {
+    expect(createOther.mock.calls).toStrictEqual([[{ name: 'Egret', way: 'offline' }]]);
+  });
+
+  expect(createAvatar).not.toHaveBeenCalled();
+});
+
+test('it makes the avatar that another page handed over, and keeps its name when it is taken', async () => {
+  const createAvatar = mock((_: DeviceInputs['server']['createAvatar']) =>
+    Promise.resolve({ kind: 'answered', value: { kind: 'name-taken' } } as const),
+  );
+
+  const stub = createStubDevice(buildMockAvatar(), { server: { createAvatar } });
+  const takeNewAvatar = mock<Play['takeNewAvatar']>(() => null);
+
+  takeNewAvatar.mockReturnValueOnce({ name: 'Egret', way: 'offline' });
+
+  const game = openGame({
+    device: stub.device,
+    path: '/avatars/create',
+    play: buildStubPlay({ kind: 'offline', takeNewAvatar }),
+  });
+
+  await game.findByText('An avatar with that name already exists');
+
+  expect(game.getByLabelText('Name')).toHaveValue('Egret');
+  expect(game.getByRole('radio', { name: 'Completely Offline' })).toBeChecked();
+
+  expect(createAvatar.mock.calls).toStrictEqual([
+    [
+      {
+        accountID: 'ada',
+        input: { requestID: expect.any(String), name: 'Egret', way: 'self-found' },
+      },
+    ],
+  ]);
+});
+
+test('it takes no form until the device has said who plays', async () => {
+  const answer = Promise.withResolvers<DeviceOutputs['readUnsent']>();
+  const stub = createStubDevice(buildMockAvatar(), { readUnsent: () => answer.promise });
+  const game = openGame({ device: stub.device, path: '/avatars/create' });
+
+  const button = await game.findByRole('button', { name: 'Create Avatar' });
+
+  const wasDisabled = button.hasAttribute('disabled');
+
+  answer.resolve({ accountID: 'ada', fights: 0, playedMs: 0 });
+
+  await waitFor(() => {
+    expect({ wasDisabled, isDisabled: button.hasAttribute('disabled') }).toStrictEqual({
+      wasDisabled: true,
+      isDisabled: false,
+    });
+  });
+});
 
 test('it makes an avatar and opens the map with it', async () => {
   const createAvatar = mock(

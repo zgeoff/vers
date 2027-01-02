@@ -15,6 +15,8 @@
     "test": "bun test --randomize"
   },
   "dependencies": {
+    "@vers/device": "workspace:*",
+    "@vers/device-contract": "workspace:*",
     "@vers/feature": "workspace:*",
     "@vers/ledger-contract": "workspace:*",
     "@vers/play": "workspace:*",
