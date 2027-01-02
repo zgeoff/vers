@@ -14,7 +14,6 @@ interface Start {
   readonly xp: number;
   readonly marks: ReadonlyArray<{ readonly name: string; readonly grantID: string }>;
   readonly worn: ReadonlyArray<WornFact>;
-  readonly seed: string;
 }
 
 // as long as the values in a player's entry, because the check measures each entry
@@ -22,9 +21,12 @@ const avatarID = 'a'.repeat(32);
 const version = 1_000_000;
 const mapSeed = 0;
 
-// Starts a fight through the entry that a device writes. Gives the draft of the entry that ends it,
-// too.
-export function openFight(rules: Rules, content: ContentDocument, start: Start) {
+// for the parts that hold for every fight of the place
+const FIRST_SEED = '0'.repeat(32);
+
+// Starts the fights of a place, each through the entry that a device writes. Gives the draft of the
+// entry that ends it, too.
+export function createFightOpener(rules: Rules, content: ContentDocument, start: Start) {
   const difficulty = start.difficulty;
   const nodeID = `${difficulty}_0`;
 
@@ -41,16 +43,12 @@ export function openFight(rules: Rules, content: ContentDocument, start: Start) 
     runBreak: isFirst ? null : { activityID, nodeID, nextStage: stageNumber },
   };
 
-  const fact = {
-    kind: 'revealed-node',
-    id: nodeID,
-    contentsRoll: start.poolIndex,
-    seed: start.seed,
-  } as const;
-
   const worn = Object.fromEntries(start.worn.map((item) => [item.slot, item.fact.id]));
 
-  const context: ApplyInput = {
+  const buildFact = (seed: string) =>
+    ({ kind: 'revealed-node', id: nodeID, contentsRoll: start.poolIndex, seed }) as const;
+
+  const buildContext = (fact: ReturnType<typeof buildFact>): ApplyInput => ({
     avatarID,
     version,
     mapSeed,
@@ -68,9 +66,10 @@ export function openFight(rules: Rules, content: ContentDocument, start: Start) 
       read: (key) =>
         key.kind === 'wear' ? start.worn.find((item) => item.fact.id === key.id)?.fact : fact,
     },
-  };
+  });
 
-  const draft = rules.completeDraft(context, core, {
+  // the avatar that a start holds is the same for every seed, and the rules refuse one that isn't
+  const draft = rules.completeDraft(buildContext(buildFact(FIRST_SEED)), core, {
     kind: 'open-stage',
     body: {
       run: isFirst ? { kind: 'start', nodeID, activityID } : { kind: 'next' },
@@ -79,25 +78,29 @@ export function openFight(rules: Rules, content: ContentDocument, start: Start) 
     },
   });
 
-  const answer = rules.applyEntry(context, core, draft);
+  return (seed: string) => {
+    const fact = buildFact(seed);
+    const context = buildContext(fact);
+    const answer = rules.applyEntry(context, core, draft);
 
-  if (answer.kind === 'refused') {
-    return answer;
-  }
+    if (answer.kind === 'refused') {
+      return answer;
+    }
 
-  invariant(answer.core.openStage, 'Expected an open fight');
+    invariant(answer.core.openStage, 'Expected an open fight');
 
-  const input = answer.core.openStage.input;
+    const input = answer.core.openStage.input;
 
-  const closing = {
-    kind: 'close-stage',
-    body: {
-      stageID: formatStageID(nodeID, 0, stageNumber),
-      lastStepID: null,
-      end: 'ended',
-      atMs: input.maximumMs,
-    },
+    const closing = {
+      kind: 'close-stage',
+      body: {
+        stageID: formatStageID(nodeID, 0, stageNumber),
+        lastStepID: null,
+        end: 'ended',
+        atMs: input.maximumMs,
+      },
+    };
+
+    return { kind: 'opened', context, fact, draft, answer, input, closing } as const;
   };
-
-  return { kind: 'opened', context, fact, draft, answer, input, closing } as const;
 }

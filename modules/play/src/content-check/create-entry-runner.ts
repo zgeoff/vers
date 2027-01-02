@@ -6,7 +6,7 @@ import type { ContentDocument, RuleAnswer, Rules } from '@vers/rules';
 import { resolveThreshold } from '@vers/rules/tools';
 import invariant from 'tiny-invariant';
 import { areEnemiesAlive } from './are-enemies-alive';
-import { openFight } from './open-fight';
+import { createFightOpener } from './create-fight-opener';
 
 interface Run {
   readonly activity: string;
@@ -34,9 +34,10 @@ export function createEntryRunner(rules: Rules, content: ContentDocument, run: R
 
   const xp = Math.floor((start + next) / 2);
   const marks = collectMarks(content);
+  const openFight = createFightOpener(rules, content, { ...run, xp, marks, worn: [] });
 
   const runEntries = (seed: string): EntryRun => {
-    const opened = openFight(rules, content, { ...run, xp, marks, worn: [], seed });
+    const opened = openFight(seed);
 
     if (opened.kind === 'refused') {
       return opened;
