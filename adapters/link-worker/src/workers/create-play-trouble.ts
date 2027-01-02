@@ -1,13 +1,7 @@
 import { createBackgroundWork } from '@zgeoff/std';
-import type { AppState } from './app-calls/app-contract';
+import type { StateReports, TroubleMessage } from './types';
 
-type Trouble = AppState['trouble'];
-
-export interface TroubleParts {
-  // why the game can't play, and null when it can
-  readonly writeTrouble: (trouble: Trouble) => void;
-  readonly recordFault: (fault: unknown) => void;
-}
+type Trouble = TroubleMessage['trouble'];
 
 interface PlayTrouble {
   readonly write: (trouble: Trouble) => void;
@@ -21,7 +15,7 @@ interface PlayTrouble {
 
 // Why one run of the program can't play. Only a program that still answers can tell the page, so a
 // save that can't open never ends it.
-export function createPlayTrouble(parts: TroubleParts): PlayTrouble {
+export function createPlayTrouble(parts: StateReports): PlayTrouble {
   let trouble: Trouble = null;
 
   const write = (next: Trouble) => {

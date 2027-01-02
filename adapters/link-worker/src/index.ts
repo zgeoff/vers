@@ -12,9 +12,10 @@ export { openWorkerPort } from './device/open-worker-port';
 export type { LinkPort } from './device/types';
 export { servePortCalls } from './ports/serve-port-calls';
 export { serveDevice } from './device/serve-device';
+export { createPlayTrouble } from './workers/create-play-trouble';
 export { openLocalWorkers } from './workers/open-local-workers';
 export { TroubleMessageSchema } from './workers/trouble-message-schema';
-export type { TroubleMessage, WorkerStates } from './workers/types';
+export type { StateReports, TroubleMessage, WorkerStates } from './workers/types';
 export const systemClock = { now: Date.now };
 
 export function randomBytes(byteCount: number) {
