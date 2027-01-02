@@ -18,9 +18,11 @@ on:
 permissions:
   contents: read
 
-# Pushes queue in one group and never cancel, so every merge reaches its tests and a release never
-# stops halfway: a cancelled flyctl rollout strands the green machines and fails every later deploy
-# with "found multiple image versions". The schedule and each dispatch get a group of their own, so
+# Pushes queue in one group and never cancel a run that has started, so a release never stops
+# halfway: a cancelled flyctl rollout strands the green machines and fails every later deploy with
+# "found multiple image versions". GitHub keeps one waiting run, and a newer push replaces it. The
+# newer run tests the replaced run's commit too, because it picks its tests by what changed since the
+# last push run that passed. The schedule and each dispatch get a group of their own, so
 # neither replaces a waiting push run. Each test job and gate also groups by commit and never
 # cancels, so a schedule or dispatch at a push's commit waits for that push's job. Deploy
 # and infra each keep one fixed group with queue: max.

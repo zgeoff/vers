@@ -12,8 +12,9 @@
   </p>
 </div>
 
-**vers** is a browser idle RPG, and an excuse to over-engineer one. Your browser runs the game, and
-the server believes your progress only after it replays it and gets the same answer.
+**vers** is an idle RPG for the browser and the desktop, and an excuse to over-engineer one. Your
+own computer runs the game, and the server believes your progress only after it replays it and gets
+the same answer.
 
 It's a very slow work in progress.
 

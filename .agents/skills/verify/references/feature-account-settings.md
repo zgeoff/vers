@@ -20,7 +20,10 @@ its two-factor sign-in, each on a page of its own.
   the clipboard.
 - Failed send: when "Change email" or "Change password" can't reach the server, the form shows an
   error above the submit button, and you can send it again.
-- Settings tabs: Game, Audio and Interface are placeholders, with nothing to drive.
+- Settings tabs: Game lists the items that are ready offline, from the [gear map](feature-gear.md).
+  For a completely offline avatar, it holds the download and load of the save, in the
+  [roster map](feature-avatar-roster.md). Audio and Interface are placeholders, with nothing to
+  drive.
 
 ## How a user reaches it
 
@@ -54,8 +57,9 @@ bun verify action query-file --service accounts --query "select id, email, updat
 Then log out, and log in with the new email or password, as in the
 [sign-in map](feature-sign-in.md). After a password change, check that the old password fails.
 
-To see a failed send, use the `local` target, the only one `set-network` runs on. Open the change
-and fill in the form. Then cut the network, and send the form:
+To see a failed send, use the `local` target. `set-network` runs on `live` too, but never change the
+account there, because every agent signs in to it. Open the change and fill in the form. Then cut
+the network, and send the form:
 
 ```wringer
 bun verify action set-network --network offline

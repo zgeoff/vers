@@ -78,6 +78,23 @@ metadata:
   `ReactThreeTestRenderer` from `@react-three/test-renderer`, fire events with
   `renderer.fireEvent(mesh, 'pointerEnter', …)`, and assert on store state.
 
+## The game's page and the desktop app
+
+- Run the [browser suite](../../../testing/device-suite/e2e/), which holds each toy's journeys in a
+  folder with the toy's name, with `bun run --cwd testing/device-suite test:browser <name>`. Pass
+  `chromium`, `firefox`, `webkit` or `desktop` as the name. `desktop` plays the journeys on the
+  desktop app's program, with Chromium in place of the app's window.
+- Before the first run, run `bun run codegen:styles`, which also generates the files that the
+  services start with. Put `xvfb-run -a` before the command for `firefox`, which draws the map only
+  on a display.
+- To play in the app's own window, push your branch and run the `desktop` job of
+  [`main.yml`](../../../.github/workflows/main.yml) on Linux and Windows with
+  `gh workflow run main.yml --ref <branch> -f tests=desktop`. Then open the pictures of the window
+  in the run's `desktop-pictures-linux` and `desktop-pictures-windows` artifacts.
+- To play in the window on your own computer, install what the `desktop` job installs, and Rust. Run
+  `bun run build:desktop <number>`, with any whole number, to pack the app. Then run
+  `bun run --cwd testing/device-suite test:host`, as the job does for your system.
+
 ## Playwright timeouts
 
 - Run the suites in [`apps/web/e2e/`](../../../apps/web/e2e/) with Playwright. Never use `bun test`
@@ -86,6 +103,8 @@ metadata:
   [`apps/web/package.json`](../../../apps/web/package.json).
 - Run the [browser storage suite](../../../testing/device-browser-test/e2e/) with
   `bun run --cwd testing/device-browser-test test:browser`. It checks Chromium, Firefox and WebKit.
+- Run the [workshop page's suite](../../../apps/workshop-web/e2e/) with
+  `bun run --cwd apps/workshop-web test:page`.
 - Expect no lint to check a Playwright timeout. The lint rule `zgeoff/max-test-timeout` checks only
   tests that import from `bun:test`.
 - Set the `timeout` in each `playwright*.config.ts` to twice the slowest test in the last 5 green CI

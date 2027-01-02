@@ -216,8 +216,8 @@ one of these. Their working names appear nowhere else in the design set.
 - **Skills** — cooldown design, cost shapes, skill target and tempo properties, and any
   Aether-costed defensive option.
 - **Itemisation** — affix tables and pools, reward tables and rates, drop design, the craft actions
-  and their costs, the craft preview's per-tier fields and forfeit deadline, and the
-  single-target-versus-area and burst-versus-sustain properties of equipment.
+  and their costs, and the single-target-versus-area and burst-versus-sustain properties of
+  equipment.
 - **Progression** — loss rates on defeat, extraction mechanics, and specialization unlock and respec
   cost.
 - **Economy loop** — offline caps per mode, juice costs, sinks, throughput limits, and
