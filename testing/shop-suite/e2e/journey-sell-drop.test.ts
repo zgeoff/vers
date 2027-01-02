@@ -1,6 +1,7 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { join } from 'node:path';
-import { createWorld, playRun, runSchema } from '@vers/core-simulator/create-world';
+import { createWorld, runSchema } from '@vers/core-simulator/create-world';
+import { playRun } from '@vers/core-simulator/play-run';
 import { contract } from '@vers/shop-contract';
 import invariant from 'tiny-invariant';
 import { z } from 'zod';
