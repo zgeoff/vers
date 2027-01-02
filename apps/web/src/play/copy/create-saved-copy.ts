@@ -130,7 +130,11 @@ export function createSavedCopy(parts: SavedCopyParts): SavedCopy {
     },
     update: async () => {
       const waiting = registered?.waiting ?? null;
-      const isReady = waiting ? await giveWay(waiting) : false;
+
+      // the one that waits can hold this same version, once an older one has the other tabs
+      const isOwnWaiting = await isOwn(waiting);
+
+      const isReady = waiting && !isOwnWaiting ? await giveWay(waiting) : false;
 
       // then it can come only from the site, and a reload without it opens this version again
       if (!isReady) {

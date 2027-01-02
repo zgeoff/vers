@@ -177,6 +177,26 @@ test.each([
   expect([isOpening, ctx.reload.mock.calls.length]).toStrictEqual([row.opens, row.reloads]);
 });
 
+test('it opens nothing when the build that waits is its own, and the site gives no page', async () => {
+  const ctx = setupTest();
+
+  ctx.registration.active = ctx.createWorker('/play/assets/older.js');
+
+  await ctx.copy.start();
+
+  const own = ctx.createWorker('/play/assets/own.js');
+
+  ctx.registration.waiting = own;
+
+  const updating = ctx.copy.update();
+
+  own.dispatchEvent(new Event('statechange'));
+
+  const isOpening = await updating;
+
+  expect([isOpening, ctx.reload.mock.calls.length]).toStrictEqual([false, 0]);
+});
+
 test('it checks for a newer build each hour, with or without a connection', async () => {
   const ctx = setupTest();
 

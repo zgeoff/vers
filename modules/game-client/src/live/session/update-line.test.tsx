@@ -68,7 +68,10 @@ test.each([
 
   const failure = await game.findByRole('alert');
 
-  expect(failure).toHaveTextContent(/^The new version couldn’t open/u);
+  expect(failure).toHaveTextContent(
+    'The new version couldn’t open. If the game is open in another tab, close it. Then try again.',
+  );
+
   expect(game.getByRole('button', { name: 'Update' })).toBeEnabled();
 });
 

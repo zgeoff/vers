@@ -52,6 +52,9 @@ import { startSentryReact } from './start-sentry-react';
 // how long a button that leads to the site waits before it says that there is no connection
 const SITE_LIMIT_MS = 8000;
 
+// shorter than a reload waits for the site's page before the saved version opens
+const NEWEST_LIMIT_MS = 4000;
+
 // longer than the worker gives itself, so its own answer comes first
 const SAVE_LIMIT_MS = 90_000;
 const recordFault = startSentryReact();
@@ -96,7 +99,7 @@ const copy = createSavedCopy({
   ask: (worker, question) => askServiceWorker(systemClock, worker, question),
   ownFile: new URL(import.meta.url).pathname,
   clock: systemClock,
-  readNewestPage: () => readNewestPage((path, init) => fetch(path, init), SITE_LIMIT_MS),
+  readNewestPage: () => readNewestPage((path, init) => fetch(path, init), NEWEST_LIMIT_MS),
   reload: () => {
     location.reload();
   },
