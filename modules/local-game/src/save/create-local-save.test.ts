@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import invariant from 'tiny-invariant';
 import { createLocalSave } from './create-local-save';
 
 function setupTest() {
@@ -28,10 +29,10 @@ function setupTest() {
 
         return Promise.resolve(new Uint8Array([1]));
       },
-      makeCopy: () => {
+      makeCopy: (features: Uint8Array) => {
         asked.push('game');
 
-        return Promise.resolve(new Blob(['save']));
+        return Promise.resolve(new Blob([`game with features ${features.join(',')}`]));
       },
       loadSave: () => Promise.resolve(null),
     },
@@ -44,7 +45,12 @@ test('it sends every fight, then copies the features before the game', async () 
 
   const answer = await save.download();
 
-  expect(answer).toMatchObject({ kind: 'ready' });
+  invariant(answer.kind === 'ready');
+
+  // two blobs count as equal in Bun whatever they hold
+  const text = await answer.file.text();
+
+  expect(text).toBe('game with features 1');
   expect(ctx.asked).toStrictEqual(['send', 'features', 'game']);
 });
 

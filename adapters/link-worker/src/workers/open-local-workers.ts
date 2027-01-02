@@ -29,8 +29,8 @@ interface LocalWorkers<GameCalls, FeatureCalls> {
 }
 
 // Starts the two workers of a completely offline game, and answers once the game plays. It rejects
-// when the game can't start, and writeTrouble has said why. It throws at once when the game's worker
-// can't be opened, and writeTrouble has said nothing.
+// when the game can't start, once the player has been told why. It throws at once when the game's
+// worker can't be opened, and then the caller has to tell the player.
 export function openLocalWorkers<GameCalls, FeatureCalls>(
   parts: LocalWorkersParts<GameCalls, FeatureCalls>,
 ): Promise<LocalWorkers<GameCalls, FeatureCalls>> {

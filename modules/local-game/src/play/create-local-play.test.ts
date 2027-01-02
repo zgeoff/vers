@@ -1,5 +1,6 @@
 import { expect, mock, test } from 'bun:test';
 import type { GameClient } from '@vers/device';
+import invariant from 'tiny-invariant';
 import { createLocalPlay } from './create-local-play';
 
 type LocalPlayParts = Parameters<typeof createLocalPlay>[0];
@@ -46,10 +47,10 @@ function setupTest() {
 
           return Promise.resolve(new Uint8Array([1]));
         },
-        makeCopy: () => {
+        makeCopy: (features) => {
           asked.push('game');
 
-          return Promise.resolve(new Blob(['save']));
+          return Promise.resolve(new Blob([`game with features ${features.join(',')}`]));
         },
         loadSave: () => Promise.resolve({ kind: 'loaded' }),
       },
@@ -111,6 +112,11 @@ test('it sends the fights of the device before it copies the save', async () => 
 
   const answer = await ctx.play.save.download();
 
-  expect(answer).toMatchObject({ kind: 'ready' });
+  invariant(answer.kind === 'ready');
+
+  // two blobs count as equal in Bun whatever they hold
+  const text = await answer.file.text();
+
+  expect(text).toBe('game with features 1');
   expect(ctx.asked).toStrictEqual(['send', 'features', 'game']);
 });
