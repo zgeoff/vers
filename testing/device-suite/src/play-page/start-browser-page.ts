@@ -6,6 +6,7 @@ import invariant from 'tiny-invariant';
 import { startSuiteWorld } from '../start-suite-world';
 import { makeSite } from './make-site';
 import { openContext } from './open-context';
+import { removeGraphics } from './remove-graphics';
 import type { DeviceOptions, EditScript, PlayPage } from './types';
 import { writePlayPages } from './write-play-pages';
 
@@ -92,6 +93,10 @@ export async function startBrowserPage(): Promise<BrowserPage> {
         faults.push(message.text());
       }
     });
+
+    if (options.canDraw === false) {
+      await removeGraphics(page);
+    }
 
     await page.goto(new URL('/play', world.url).href);
 

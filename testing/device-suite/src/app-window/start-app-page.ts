@@ -6,6 +6,7 @@ import { createFolderSession, createFolderSettings } from '@vers/device-desktop'
 import { waitFor } from '@zgeoff/testing';
 import invariant from 'tiny-invariant';
 import { openContext } from '../play-page/open-context';
+import { removeGraphics } from '../play-page/remove-graphics';
 import type { DeviceOptions, PlayPage } from '../play-page/types';
 import { startSuiteWorld } from '../start-suite-world';
 import { startAppWindow } from './start-app-window';
@@ -84,6 +85,10 @@ export async function startAppPage(): Promise<PlayPage> {
         faults.push(message.text());
       }
     });
+
+    if (options.canDraw === false) {
+      await removeGraphics(page);
+    }
 
     await page.goto(new URL('/play', window.url).href);
 

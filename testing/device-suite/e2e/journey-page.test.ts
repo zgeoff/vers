@@ -4,13 +4,14 @@ import { waitFor } from '@zgeoff/testing';
 import invariant from 'tiny-invariant';
 import { openScreen } from '../src/play-page/open-screen';
 import { startPlayPage } from '../src/play-page/start-play-page';
+import type { DeviceOptions } from '../src/play-page/types';
 
-async function setupTest() {
+async function setupTest(options: DeviceOptions = {}) {
   const ctx = await startPlayPage();
 
   onTestFinished(ctx.stop);
 
-  const page = await ctx.openDevice();
+  const page = await ctx.openDevice(options);
 
   const startFight = async () => {
     await page.getByRole('textbox', { name: 'Name' }).fill('Sage');
@@ -54,16 +55,8 @@ test('it opens the screen that the player presses while another one still opens'
 });
 
 test('it plays without the map in a browser that cannot draw it, and says what the map needs', async () => {
-  const ctx = await setupTest();
+  const ctx = await setupTest({ canDraw: false });
 
-  // a browser with no graphics for the page gives neither of these
-  await ctx.page.addInitScript(() => {
-    HTMLCanvasElement.prototype.getContext = () => null;
-
-    Object.defineProperty(Navigator.prototype, 'gpu', { value: undefined });
-  });
-
-  await ctx.page.reload();
   await ctx.startFight();
   await ctx.page.getByRole('link', { name: 'Explore' }).click();
   await ctx.page.getByText(/^The map needs WebGL2/u).waitFor();
