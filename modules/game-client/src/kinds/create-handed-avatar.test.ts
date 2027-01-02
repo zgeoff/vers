@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import { createStubStorage } from '../../test-utils/create-stub-storage';
 import { createHandedAvatar } from './create-handed-avatar';
+import { createStubStorage } from './test-utils/create-stub-storage';
 
 test('it hands a form over once', () => {
   const handed = createHandedAvatar(createStubStorage(), { now: () => 1000 });

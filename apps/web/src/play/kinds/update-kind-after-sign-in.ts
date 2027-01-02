@@ -1,5 +1,5 @@
+import { writePlayKind } from '@vers/game-client/kinds';
 import { NEW_SIGN_IN_COOKIE } from '../constants';
-import { writePlayKind } from './write-play-kind';
 
 // A player who has signed in to the site since the last page opened wants the account's avatars. It
 // removes the site's cookie, so a later choice of an offline avatar stands.

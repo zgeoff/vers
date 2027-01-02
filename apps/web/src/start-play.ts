@@ -16,25 +16,31 @@ import { createBrowserSession, writeBrowserSession } from '@vers/device-browser'
 import type { LocalSave } from '@vers/device-contract';
 import { createPageAddress } from '@vers/game-client/address';
 import { mountGame } from '@vers/game-client/game';
-import { connectDevice, createPageClient, openWorkerPort } from '@vers/link-worker';
+import {
+  createAvatarChoice,
+  createPlay,
+  createSaveFiles,
+  createTrouble,
+  readPlayKind,
+  writePlayKind,
+} from '@vers/game-client/kinds';
+import {
+  TroubleMessageSchema,
+  connectDevice,
+  createPageClient,
+  openWorkerPort,
+} from '@vers/link-worker';
 import { createBackgroundWork, ignoreRejection, systemClock } from '@zgeoff/std';
 import invariant from 'tiny-invariant';
 import { SAVE } from './play/constants';
 import { askServiceWorker } from './play/copy/ask-service-worker';
 import { createSavedCopy } from './play/copy/create-saved-copy';
-import { createAvatarChoice } from './play/create-avatar-choice';
 import { createEventSender } from './play/create-event-sender';
 import { createSignOutRequest } from './play/create-sign-out-request';
 import { endSiteSession } from './play/end-site-session';
 import { keepStorage } from './play/keep-storage';
-import { createPlay } from './play/kinds/create-play';
-import { createSaveFiles } from './play/kinds/create-save-files';
-import { createTrouble } from './play/kinds/create-trouble';
 import { readCanPlayOffline } from './play/kinds/read-can-play-offline';
-import { readPlayKind } from './play/kinds/read-play-kind';
-import { TroubleMessageSchema } from './play/kinds/trouble-message-schema';
 import { updateKindAfterSignIn } from './play/kinds/update-kind-after-sign-in';
-import { writePlayKind } from './play/kinds/write-play-kind';
 import { openSignIn } from './play/open-sign-in';
 import { pickScene } from './play/pick-scene';
 import { prepareSignIn } from './play/prepare-sign-in';

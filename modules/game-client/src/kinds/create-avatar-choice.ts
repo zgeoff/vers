@@ -1,4 +1,4 @@
-import type { PlayKind } from '@vers/game-client/game';
+import type { PlayKind } from '../device/types';
 
 const KEYS: Readonly<Record<PlayKind, string>> = {
   account: 'vers-play-avatar',

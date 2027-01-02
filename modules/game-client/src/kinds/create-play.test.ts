@@ -1,10 +1,10 @@
 import { expect, mock, test } from 'bun:test';
-import type { PlayKind } from '@vers/game-client/game';
-import { createStubStorage } from '../../test-utils/create-stub-storage';
-import { createAvatarChoice } from '../create-avatar-choice';
+import type { PlayKind } from '../device/types';
+import { createAvatarChoice } from './create-avatar-choice';
 import { createPlay } from './create-play';
 import { createTrouble } from './create-trouble';
 import { readPlayKind } from './read-play-kind';
+import { createStubStorage } from './test-utils/create-stub-storage';
 
 function setupTest() {
   const local = createStubStorage();

@@ -9,6 +9,8 @@
   "exports": {
     "./address": "./src/address/index.ts",
     "./game": "./src/game/index.ts",
+    "./kinds": "./src/kinds/index.ts",
+    "./kinds/test-utils": "./src/kinds/test-utils/index.ts",
     "./layout": "./src/layout/index.ts",
     "./screens": "./src/screens.generated.ts"
   },

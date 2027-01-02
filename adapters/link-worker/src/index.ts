@@ -3,7 +3,6 @@ export { createGameCalls } from './create-game-calls';
 export { createGameLink } from './create-game-link';
 export { createPageClient } from './create-page-client';
 export { openGamePeer } from './open-game-peer';
-export { readPortAccount } from './read-port-account';
 export { acceptPages } from './device/accept-pages';
 export { acceptProgramPages } from './device/accept-program-pages';
 export { connectDevice } from './device/connect-device';
@@ -12,8 +11,10 @@ export { openWindowPort } from './device/open-window-port';
 export { openWorkerPort } from './device/open-worker-port';
 export { servePortCalls } from './ports/serve-port-calls';
 export { serveDevice } from './device/serve-device';
-export { startWorkers } from './workers/start-workers';
-export type { WorkerState, WorkerStates } from './workers/types';
+export { openLocalWorkers } from './workers/open-local-workers';
+export { pickTrouble } from './workers/pick-trouble';
+export { TroubleMessageSchema } from './workers/trouble-message-schema';
+export type { TroubleMessage, WorkerState, WorkerStates } from './workers/types';
 export const systemClock = { now: Date.now };
 
 export function randomBytes(byteCount: number) {

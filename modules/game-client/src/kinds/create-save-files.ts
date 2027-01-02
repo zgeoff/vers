@@ -1,6 +1,6 @@
 import type { LocalSave } from '@vers/device-contract';
-import type { Play } from '@vers/game-client/game';
 import type { Clock } from '@zgeoff/std';
+import type { Play } from '../device/types';
 
 interface SaveFilesParts {
   readonly clock: Pick<Clock, 'now'>;

@@ -1,14 +1,6 @@
 import { createPortClient } from './ports/create-port-client';
 import type { SendPortCall } from './ports/types';
-
-type PageClient<Calls> = {
-  readonly [Name in keyof Calls]: Calls[Name] extends (
-    player: infer _Player,
-    ...args: infer Args
-  ) => Promise<infer Value>
-    ? (...args: Args) => Promise<PageAnswer<Value>>
-    : never;
-};
+import type { PageAnswer, PageClient } from './types';
 
 const REPLY_TIMEOUT_MS = 15_000;
 
@@ -32,10 +24,6 @@ export function createPageClient(
     ]),
   );
 }
-
-type PageAnswer<Value> =
-  | { readonly kind: 'answered'; readonly value: Value }
-  | { readonly kind: 'no-answer' | 'not-found' | 'session-expired' };
 
 async function sendPageCall(
   send: SendPortCall,

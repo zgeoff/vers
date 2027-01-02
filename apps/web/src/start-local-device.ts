@@ -16,28 +16,22 @@ import type { LocalSave } from '@vers/device-contract';
 import type { FeatureCalls } from '@vers/feature';
 import {
   acceptPages,
-  createPageClient,
+  openLocalWorkers,
+  pickTrouble,
   randomBytes,
-  readPortAccount,
   serveDevice,
   servePortCalls,
-  startWorkers,
 } from '@vers/link-worker';
-import type { WorkerStates } from '@vers/link-worker';
+import type { TroubleMessage, WorkerStates } from '@vers/link-worker';
 import { createLocalServer } from '@vers/local-game';
 import { playerCalls } from '@vers/local-game/player-calls';
 import { createLocalSave } from '@vers/local-game/save';
 import type { PlayerCalls } from '@vers/play/contract';
-import { systemClock } from '@zgeoff/std';
+import { systemClock, toSettledResult } from '@zgeoff/std';
 import { z } from 'zod';
 import { importRules } from './import-rules';
 import { OFFLINE_SAVE } from './play/constants';
-import { pickTrouble } from './play/kinds/pick-trouble';
-import type { TroubleMessage } from './play/kinds/trouble-message-schema';
 import { startSentryReact } from './start-sentry-react';
-
-// a copy settles play and a load checks three files, which both take longer than a call of the game
-const SAVE_CALL_LIMIT_MS = 60_000;
 
 // before the first await, because a page that connects early is told of only once
 const pages = acceptPages(globalThis, navigator.locks);
@@ -58,32 +52,24 @@ async function playHere() {
 
   // nothing makes a new folder until it is over, because it would take that one too
   const clearing = clearOtherSaves(name);
-  const gameOpened = Promise.withResolvers<ReturnType<typeof openGame>>();
-  let features: ReturnType<typeof openFeatures> | null = null;
 
-  const starting = startWorkers(
-    (service) => openWorker(service, name),
-    reportStates,
-    (service, port) => {
-      if (service === 'game') {
-        gameOpened.resolve(openGame(port));
-      } else {
-        // a silent worker is replaced, and the new one has a port of its own
-        features = openFeatures(port);
-      }
-    },
-  );
+  // a worker that the browser refuses throws here, and ends this one, which the page hears of
+  const starting = openLocalWorkers<PlayerCalls, FeatureCalls>({
+    openWorker: (service) => openWorker(service, name),
+    onChange: reportStates,
+    gameCalls: playerCalls,
+    featureCalls: { call: true },
+  });
 
-  try {
-    await starting;
-  } catch {
-    // the page already says why, and nothing can play until it loads again
+  const opening = await toSettledResult(starting);
+
+  // the page already says why, and nothing can play until it loads again
+  if (opening.status === 'rejected') {
     return;
   }
 
-  const game = await gameOpened.promise;
-  const accountID = await game.account;
-
+  const workers = opening.value;
+  const accountID = workers.accountID;
   const session = createBrowserSession(name);
 
   const saved = await session.readSession();
@@ -99,7 +85,7 @@ async function playHere() {
     },
   };
 
-  const ports = { openGame: () => game.calls, clock: systemClock, session, faults };
+  const ports = { openGame: () => workers.game, clock: systemClock, session, faults };
 
   // a worker whose save is gone can play no more, so the player loads the page again
   const opened = await openBrowserPlayStore(name, () => {
@@ -120,9 +106,9 @@ async function playHere() {
 
   const server = createLocalServer({
     accountID,
-    game: game.calls,
+    game: workers.game,
     callFeature: (sent) =>
-      features ? features.call(sent) : Promise.resolve({ kind: 'no-answer' }),
+      workers.findFeatures()?.call(sent) ?? Promise.resolve({ kind: 'no-answer' }),
     clock: systemClock,
     random: randomBytes,
   });
@@ -136,59 +122,22 @@ async function playHere() {
   const localSave = createLocalSave({
     clock: systemClock,
     sendAll: () => own.calls.sendAll(),
-    readFeatures: async () => {
-      const answer = await features?.save.readFile();
-
-      return readValue(answer);
-    },
+    readFeatures: workers.save.readFeatures,
     makeCopy: async (copied) => {
       await clearing;
 
-      const answer = await game.save.makeCopy(copied);
-
-      return readValue(answer);
+      return workers.save.makeCopy(copied);
     },
     loadSave: async (file) => {
       await clearing;
 
-      const answer = await game.save.loadSave(file);
-
-      return readValue(answer);
+      return workers.save.loadSave(file);
     },
   });
 
   serveSave(localSave);
 
   await host.run(new AbortController().signal);
-}
-
-// the first value of each is the player, which the worker adds itself
-interface GameSaveCalls {
-  readonly makeCopy: (player: null, features: Uint8Array) => Promise<Blob>;
-  readonly loadSave: (player: null, file: Blob) => ReturnType<LocalSave<Blob>['load']>;
-}
-
-interface FeaturesSaveCalls {
-  readonly readFile: (player: null) => Promise<Uint8Array>;
-}
-
-function openGame(port: MessagePort) {
-  return {
-    account: readPortAccount(port),
-    calls: createPageClient<PlayerCalls>(port, playerCalls),
-    save: createPageClient<GameSaveCalls>(
-      port,
-      { makeCopy: true, loadSave: true },
-      SAVE_CALL_LIMIT_MS,
-    ),
-  };
-}
-
-function openFeatures(port: MessagePort) {
-  return {
-    ...createPageClient<FeatureCalls>(port, { call: true }),
-    save: createPageClient<FeaturesSaveCalls>(port, { readFile: true }, SAVE_CALL_LIMIT_MS),
-  };
 }
 
 // each worker reads from its own name which save to open
@@ -205,13 +154,6 @@ async function clearOtherSaves(name: string) {
   } catch (error) {
     recordFault(error);
   }
-}
-
-// null when the worker gave no answer
-function readValue<Value>(
-  answer: { readonly kind: string; readonly value?: Value } | undefined,
-): Value | null {
-  return answer?.value ?? null;
 }
 
 // the page asks for a download or a load on a port of their own

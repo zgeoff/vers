@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createTrustingReplay, startLocalGame } from '@vers/local-game';
 import { image } from '@vers/local-game/image';
-import { loadSave, makeCopy } from '@vers/local-game/save';
+import { createSaveCalls } from '@vers/local-game/save';
 import { createDiskFolders } from '@vers/local-game/test-utils';
 import type { GameParts, PlayerCalls } from '@vers/play/contract';
 import { importRules } from '@vers/scripts/import-rules';
@@ -61,6 +61,25 @@ async function setupTest() {
     return { calls, stop };
   };
 
+  // what the device asks about the save, over files of the test's own
+  const openCalls = (live: ReadonlyArray<{ name: string; bytes: Uint8Array }>) =>
+    createSaveCalls({
+      folders,
+      image,
+      clock,
+      random: randomBytes,
+      replay,
+      files: {
+        readBytes: (name) => {
+          const file = live.find((saved) => saved.name === name);
+
+          assert.ok(file);
+
+          return file.bytes;
+        },
+      },
+    });
+
   return {
     world,
     openGame,
@@ -93,10 +112,13 @@ async function setupTest() {
         bytes: new Uint8Array(folder.files.readBytes(file)),
       }));
     },
-    makeCopy: (files: Parameters<typeof makeCopy>[1]) =>
-      makeCopy({ folders, clock, random: randomBytes, replay }, files),
+    makeCopy: (files: ReadonlyArray<{ name: string; bytes: Uint8Array }>) => {
+      const calls = openCalls(files);
+
+      return calls.makeCopy(files.find((file) => file.name === 'features.db')?.bytes);
+    },
     loadSave: async (file: Blob) => {
-      const answer = await loadSave({ folders, image, clock, random: randomBytes, replay }, file);
+      const answer = await openCalls([]).loadSave(file);
 
       const folder = folders.readCurrent();
 
