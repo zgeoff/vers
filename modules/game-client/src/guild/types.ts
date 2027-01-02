@@ -9,7 +9,7 @@ export type GuildAnswerKind = Awaited<
   ReturnType<GuildClient[Exclude<keyof GuildClient, 'readGuild'>]>
 >['kind'];
 
-export interface ShownMember {
+interface ShownMember {
   readonly avatarID: string;
 
   // null once the avatar is deleted
