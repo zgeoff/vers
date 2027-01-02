@@ -80,7 +80,7 @@ function buildKeptItem(
 
     // a base and an affix can both change one stat
     lines: kept.lines.map((line, index) => ({
-      id: `${index} ${line.stat}`,
+      id: String(index),
       text: formatLine(line, input.words.stats),
     })),
     class: kept.class,

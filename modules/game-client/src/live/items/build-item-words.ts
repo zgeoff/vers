@@ -12,8 +12,8 @@ export function buildItemWords(item: OwnedRow['item'], words: ContentWords): Ite
     id: item.id,
     name: `${rarity} ${pickTitle(titles, 'base', item.base)}`,
     lines: [
-      ...item.baseLines.map((line) => ({
-        id: `base ${line.stat}`,
+      ...item.baseLines.map((line, index) => ({
+        id: `base ${index}`,
         text: formatLine(line, words.stats),
       })),
       ...item.affixes.map((affix) => ({

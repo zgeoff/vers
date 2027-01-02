@@ -32,10 +32,8 @@ function setupTest() {
     return Promise.resolve({ kind: 'signed-out' });
   });
 
-  const stub = createStubDevice(buildMockAvatar(), {
-    signOut,
-    readUnsent: () => Promise.resolve({ accountID, fights, playedMs: fights * 60_000 }),
-  });
+  const readUnsent = mock(() => Promise.resolve({ accountID, fights, playedMs: fights * 60_000 }));
+  const stub = createStubDevice(buildMockAvatar(), { signOut, readUnsent });
 
   const setFights = (count: number) => {
     fights = count;
@@ -55,7 +53,7 @@ function setupTest() {
     stub.send({ kind: 'changed' });
   };
 
-  return { device: stub.device, signOut, setFights, endFight, sendFights };
+  return { device: stub.device, signOut, readUnsent, setFights, endFight, sendFights };
 }
 
 test('it ends the session of the app after the device has left', async () => {
@@ -204,6 +202,63 @@ test('it says that nothing is lost once the server has every fight', async () =>
   });
 
   expect(ctx.signOut.mock.calls).toStrictEqual([[{ accountID: 'ada', unsentFights: 0 }]]);
+});
+
+test('it agrees to lose nothing when a fight ends in the middle of a press', async () => {
+  const ctx = setupTest();
+
+  ctx.setFights(1);
+
+  const user = userEvent.setup();
+  const game = openGame({ device: ctx.device, path: '/settings' });
+
+  const button = await game.findByRole('button', { name: 'Log out' });
+
+  await user.click(button);
+  await game.findByText(/holding 1 fight/u);
+
+  ctx.sendFights(1);
+
+  const safe = await game.findByRole('button', { name: 'Log out now' });
+
+  await user.pointer({ keys: '[MouseLeft>]', target: safe });
+
+  ctx.endFight();
+
+  const unsafe = await game.findByRole('button', { name: 'Log out anyway' });
+
+  await user.pointer({ keys: '[/MouseLeft]', target: unsafe });
+
+  expect(ctx.signOut).not.toHaveBeenCalled();
+});
+
+test('it shows the newest count when the device answers with an older one', async () => {
+  const ctx = setupTest();
+
+  ctx.setFights(1);
+
+  const game = openGame({ device: ctx.device, path: '/settings' });
+
+  const button = await game.findByRole('button', { name: 'Log out' });
+
+  await userEvent.click(button);
+  await game.findByText(/holding 1 fight/u);
+
+  // the server takes both fights while the refusal is on its way
+  ctx.signOut.mockImplementationOnce(async () => {
+    ctx.readUnsent.mockClear();
+    ctx.sendFights(1);
+
+    await waitFor(() => {
+      expect(ctx.readUnsent).toHaveBeenCalled();
+    });
+
+    return { kind: 'more-unsent', unsent: { fights: 2, playedMs: 120_000 } };
+  });
+
+  await userEvent.click(game.getByRole('button', { name: 'Log out anyway' }));
+
+  await expect(game.findByText(/you lose nothing/u)).resolves.toBeInTheDocument();
 });
 
 test('it keeps the player signed in when they cancel', async () => {

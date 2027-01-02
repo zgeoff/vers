@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Dialog, StatusButton, Text } from '@vers/design-system';
 import type { DeviceInputs, DeviceLink } from '@vers/device-contract';
+import { ignoreRejection } from '@zgeoff/std';
 import { useEffect } from 'react';
 import { match } from 'ts-pattern';
 import { SAVE_KEY } from '../../device/constants';
@@ -35,9 +36,14 @@ export function SignOutForm() {
   const queryClient = useQueryClient();
   const saved = useDeviceRead({ key: [READ_UNSENT], read: (device) => device.readUnsent() }).data;
 
-  // the device's answer is newer than the last read, which then follows each change
+  // the device's answer shows at once, and a new read follows, because the count can change while the
+  // answer travels
   const setQuestion = (accountID: string, unsent: LostPlay) => {
-    queryClient.setQueryData([SAVE_KEY, READ_UNSENT], { ...unsent, accountID });
+    const queryKey = [SAVE_KEY, READ_UNSENT];
+
+    queryClient.setQueryData(queryKey, { ...unsent, accountID });
+
+    ignoreRejection(queryClient.invalidateQueries({ queryKey }), 'the read shows its own failure');
 
     return { kind: 'more-unsent', accountID } as const;
   };
@@ -123,7 +129,9 @@ export function SignOutForm() {
           ) : (
             <Text>The server has all your progress now, so you lose nothing.</Text>
           )}
+          {/* with a button each, a press that began on the one never agrees to the other */}
           <StatusButton
+            key={saved.fights > 0 ? 'loses' : 'keeps'}
             onClick={() => {
               signOut.mutate({
                 kind: 'agreed',

@@ -135,6 +135,28 @@ test('it tells a page that watches no avatar of the status alone', async () => {
   expect(kinds).toStrictEqual(new Set(['status']));
 });
 
+test('it tells a page of a change to an avatar that it does not watch, and shows it no fight', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const host = createOneGameHost(ctx.ports);
+  const page = host.openPage();
+  const items = page.calls.watch({ avatarID: 'b' });
+
+  ctx.run(host);
+
+  await waitForDoing(items, 'idle');
+
+  await page.calls.startStage(ctx.start);
+
+  ctx.advance(5000 + 2600);
+
+  const heard = await waitForItem(items, (item) => item.kind !== 'status');
+
+  expect(heard).toStrictEqual({ kind: 'changed' });
+});
+
 test('it shows the killing blow once the end of the fight is saved, and then the change', async () => {
   const ctx = setupTest();
 

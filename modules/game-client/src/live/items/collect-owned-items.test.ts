@@ -61,7 +61,7 @@ test.each([
     {
       id: 'sword',
       name: 'Weapon',
-      lines: [{ id: '0 fight/damage', text: '+2 damage' }],
+      lines: [{ id: '0', text: '+2 damage' }],
       class: 'sword',
       state: 'ready',
     },
@@ -90,7 +90,7 @@ test('it tells two lines of one stat apart on an item that the device keeps', ()
   });
 
   expect(items[0]?.lines).toStrictEqual([
-    { id: '0 fight/damage', text: '+2 damage' },
-    { id: '1 fight/damage', text: '+1 damage' },
+    { id: '0', text: '+2 damage' },
+    { id: '1', text: '+1 damage' },
   ]);
 });

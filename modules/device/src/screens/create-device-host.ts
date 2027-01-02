@@ -79,9 +79,13 @@ export function createDeviceHost(given: Omit<PlayPorts, 'screens'>): DeviceHost 
 
         told?.watch.publishFight(news);
       },
-      publishChange: (avatarID) => {
-        for (const watcher of collectWatchers(avatarID)) {
-          watcher.watch.publishChange();
+
+      // a page shows what every avatar has unsent, whichever one it watches
+      publishChange: () => {
+        for (const watcher of watchers) {
+          if (watcher.avatarID !== null) {
+            watcher.watch.publishChange();
+          }
         }
       },
     },
