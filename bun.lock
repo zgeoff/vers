@@ -372,25 +372,6 @@
         "typescript": "catalog:",
       },
     },
-    "apps/offline": {
-      "name": "@vers/offline",
-      "dependencies": {
-        "@logtape/logtape": "catalog:",
-        "@vers/game-client": "workspace:*",
-        "@vers/link-worker": "workspace:*",
-        "@vers/local-game": "workspace:*",
-        "@vers/play": "workspace:*",
-        "@vers/sqlite-browser": "workspace:*",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@types/node": "catalog:",
-        "@vers/feature": "workspace:*",
-        "@vers/sqlite": "workspace:*",
-        "@vers/sqlite-test": "workspace:*",
-        "typescript": "catalog:",
-      },
-    },
     "apps/operator-cli": {
       "name": "@vers/operator-cli",
       "dependencies": {
@@ -452,6 +433,7 @@
         "@vers/device-browser": "workspace:*",
         "@vers/device-contract": "workspace:*",
         "@vers/device-http": "workspace:*",
+        "@vers/feature": "workspace:*",
         "@vers/flags": "workspace:*",
         "@vers/game-client": "workspace:*",
         "@vers/game-contract": "workspace:*",
@@ -460,11 +442,14 @@
         "@vers/idle-client": "workspace:*",
         "@vers/idle-core": "workspace:*",
         "@vers/link-worker": "workspace:*",
+        "@vers/local-game": "workspace:*",
         "@vers/panda-preset": "workspace:*",
+        "@vers/play": "workspace:*",
         "@vers/product-events": "workspace:*",
         "@vers/product-events-tinybird": "workspace:*",
         "@vers/service-auth": "workspace:*",
         "@vers/service-utils": "workspace:*",
+        "@vers/sqlite-browser": "workspace:*",
         "@vers/stats": "workspace:*",
         "@vers/styled-system": "workspace:*",
         "@vers/telemetry-otel": "workspace:*",
@@ -510,6 +495,8 @@
         "@vers/mock-services": "workspace:*",
         "@vers/scripts": "workspace:*",
         "@vers/service-http": "workspace:*",
+        "@vers/sqlite": "workspace:*",
+        "@vers/sqlite-test": "workspace:*",
         "@vers/test-utils": "workspace:*",
         "@vitejs/plugin-react": "catalog:",
         "@vitejs/plugin-rsc": "catalog:",
@@ -1560,6 +1547,8 @@
     "modules/local-game": {
       "name": "@vers/local-game",
       "dependencies": {
+        "@vers/device": "workspace:*",
+        "@vers/device-contract": "workspace:*",
         "@vers/feature": "workspace:*",
         "@vers/ledger-contract": "workspace:*",
         "@vers/play": "workspace:*",
@@ -4021,8 +4010,6 @@
     "@vers/mail-resend": ["@vers/mail-resend@workspace:adapters/mail-resend"],
 
     "@vers/mock-services": ["@vers/mock-services@workspace:testing/mock-services"],
-
-    "@vers/offline": ["@vers/offline@workspace:apps/offline"],
 
     "@vers/operator-cli": ["@vers/operator-cli@workspace:apps/operator-cli"],
 

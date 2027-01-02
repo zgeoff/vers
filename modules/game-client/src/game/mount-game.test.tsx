@@ -2,6 +2,7 @@ import { expect, mock, onTestFinished, test } from 'bun:test';
 import { waitFor, within } from '@testing-library/react';
 import { systemClock } from '@zgeoff/std';
 import { buildMockAvatar } from '../test-utils/build-mock-avatar';
+import { buildStubPlay } from '../test-utils/build-stub-play';
 import { createStubDevice } from '../test-utils/create-stub-device';
 import { mountGame } from './mount-game';
 
@@ -24,6 +25,7 @@ test('it says that something went wrong and reports it when a screen breaks', as
 
   const unmount = mountGame(container, {
     device: stub.device,
+    play: buildStubPlay(),
     address: {
       read: () => '/codex',
       buildHref: (path) => path,
@@ -62,6 +64,7 @@ test('it opens the map in place of a fight that a reload would start', () => {
 
   const unmount = mountGame(container, {
     device: createStubDevice(buildMockAvatar()).device,
+    play: buildStubPlay(),
     address: {
       read: () => '/explore/current',
       buildHref: (path) => path,

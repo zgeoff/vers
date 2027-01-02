@@ -16,7 +16,6 @@
     "infra/sdks",
     // browser code, which tsconfig.web.json checks
     "apps/web",
-    "apps/offline",
     "apps/workshop-web",
     "apps/desktop",
     "adapters/device-browser",

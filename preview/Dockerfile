@@ -5,6 +5,7 @@ RUN bun install --frozen-lockfile
 RUN bun --bun run --cwd libs/styled-system codegen && \
     bun --bun run --cwd libs/design-system codegen && \
     bun --bun run --cwd apps/web codegen && \
+    bun --bun run --cwd modules/local-game codegen && \
     bun testing/device-suite/src/bin/write-preview-page.ts
 RUN bun scripts/src/bin/write-game-image.ts
 USER bun

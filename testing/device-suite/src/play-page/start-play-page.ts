@@ -1,34 +1,55 @@
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { chromium, firefox, webkit } from '@playwright/test';
 import type { BrowserContext, Page } from '@playwright/test';
-import { makePlayPage } from '@vers/web/play-page';
 import { startSuiteWorld } from '../start-suite-world';
+import { makeSite } from './make-site';
+import { openContext } from './open-context';
+import type { EditScript } from './types';
 import { writePlayPages } from './write-play-pages';
 
-const types = { chromium, firefox, webkit };
-const name = process.env['DEVICE_HOST']?.split('-')[0] ?? 'chromium';
-const type = Object.entries(types).find(([known]) => known === name)?.[1];
+interface DeviceOptions {
+  readonly isSignedIn?: boolean;
 
-if (!type) {
-  throw new Error(`No such browser: ${name}`);
+  // it can hold the files of an offline game, and draws no 3D map, which a test host does slowly
+  readonly canPlayOffline?: boolean;
 }
 
 const readyFolder = process.env['PLAY_PAGES'];
 const folder = readyFolder ?? mkdtempSync(join(tmpdir(), 'vers-play-pages-'));
 
-// built and launched as the file loads, so no test's time counts it
+// built as the file loads, so no test's time counts it
 if (readyFolder === undefined) {
   await writePlayPages(folder);
 }
 
-// without a graphics card, Firefox draws in 3D only on a display, which xvfb-run gives it
-const browser = await type.launch({ headless: name !== 'firefox' });
+// No browser lets a test fill its disk, so the page's worker gets this before its own script. From
+// the first message on, each put of a play row fails as it does on a full disk.
+const FULL_DISK = `{
+  const put = IDBObjectStore.prototype.put;
+  let isFull = false;
+
+  new BroadcastChannel('full-disk').onmessage = () => {
+    isFull = true;
+  };
+
+  IDBObjectStore.prototype.put = function (...args) {
+    if (isFull && this.keyPath === 'id') {
+      throw new DOMException('The disk is full', 'QuotaExceededError');
+    }
+
+    return put.apply(this, args);
+  };
+}
+`;
 
 // The page that players get, on the real services, in a browser that is signed in to the site.
 export async function startPlayPage() {
-  let site = makeSite(join(folder, 'own'), 'on');
+  const edits = new Map<string, EditScript>([
+    ['start-device-worker', (script) => FULL_DISK + script],
+  ]);
+
+  let site = makeSite({ built: join(folder, 'own'), savedCopy: 'on', edits });
   let isOnline = true;
 
   const world = await startSuiteWorld('', (request) =>
@@ -38,13 +59,18 @@ export async function startPlayPage() {
   const contexts: Array<BrowserContext> = [];
   const faults: Array<string> = [];
 
-  // each context has a save of its own, as another device has
-  const openDevice = async () => {
-    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const openDevice = async (options: DeviceOptions = {}) => {
+    const context = await openContext(options.canPlayOffline === true);
 
     contexts.push(context);
 
-    await context.addCookies([{ name: 'account', value: 'simulator', url: world.url.href }]);
+    if (options.isSignedIn !== false) {
+      await context.addCookies([{ name: 'account', value: 'simulator', url: world.url.href }]);
+    }
+
+    if (options.canPlayOffline === true) {
+      await context.addCookies([{ name: 'vers-scene', value: 'off', url: world.url.href }]);
+    }
 
     const page = await context.newPage();
 
@@ -88,10 +114,19 @@ export async function startPlayPage() {
 
     // the site gives another build of the page from now on
     installNewer: () => {
-      site = makeSite(join(folder, 'newer'), 'on');
+      site = makeSite({ built: join(folder, 'newer'), savedCopy: 'on', edits });
     },
     removeCopies: () => {
-      site = makeSite(join(folder, 'own'), 'off');
+      site = makeSite({ built: join(folder, 'own'), savedCopy: 'off', edits });
+    },
+
+    // the site gives this script changed from now on, or as it was built
+    editScript: (script: string, edit: EditScript | null) => {
+      if (edit) {
+        edits.set(script, edit);
+      } else {
+        edits.delete(script);
+      }
     },
     stop: async () => {
       for (const context of contexts) {
@@ -101,52 +136,6 @@ export async function startPlayPage() {
       await world.stop();
     },
   };
-}
-
-// No browser lets a test fill its disk, so the page's worker gets this before its own script. From
-// the first message on, each put of a play row fails as it does on a full disk.
-const FULL_DISK = `{
-  const put = IDBObjectStore.prototype.put;
-  let isFull = false;
-
-  new BroadcastChannel('full-disk').onmessage = () => {
-    isFull = true;
-  };
-
-  IDBObjectStore.prototype.put = function (...args) {
-    if (isFull && this.keyPath === 'id') {
-      throw new DOMException('The disk is full', 'QuotaExceededError');
-    }
-
-    return put.apply(this, args);
-  };
-}
-`;
-
-// the page as one build of the web server gives it
-function makeSite(built: string, savedCopy: 'off' | 'on') {
-  return makePlayPage({
-    sentryOrigin: null,
-    savedCopy,
-    readScene: () => Promise.resolve('on'),
-    serveFile: async (request, next) => {
-      const file = Bun.file(join(built, new URL(request.url).pathname));
-
-      const isThere = await file.exists();
-
-      if (!isThere) {
-        return next();
-      }
-
-      if (!request.url.includes('/start-device-worker-')) {
-        return new Response(file);
-      }
-
-      const script = await file.text();
-
-      return new Response(FULL_DISK + script, { headers: { 'content-type': file.type } });
-    },
-  });
 }
 
 function answerMissing(): Promise<Response> {

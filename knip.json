@@ -26,7 +26,6 @@
       "entry": ["src/bin/{compact-reminder,pulumi-stack,qa-cdp-offline-hold,retrieval-policy}.ts"],
       "project": ["src/**/*.ts"]
     },
-    "apps/offline": { "entry": ["src/{main,service-worker,game-worker,features-worker}.ts"] },
     "apps/workshop-web": { "entry": ["src/page/main.tsx", "src/worker/fight-worker.ts"] },
     "apps/desktop": { "entry": ["src/main.ts", "src/start-page.ts"] },
     "testing/device-suite": {
@@ -72,6 +71,9 @@
         "src/lib/scene/types.ts",
         "src/start-play.ts",
         "src/start-device-worker.ts",
+        "src/start-local-device.ts",
+        "src/start-game-worker.ts",
+        "src/start-features-worker.ts",
         "src/start-sentry-react.ts",
         "src/mocks/browser.ts",
         "src/mocks/dev-network.ts",

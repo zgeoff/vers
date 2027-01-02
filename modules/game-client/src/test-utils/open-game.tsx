@@ -19,6 +19,7 @@ interface OpenGameOptions {
   readonly endSession?: GameParts['endSession'];
   readonly readStorage?: GameParts['readStorage'];
   readonly scene?: GameParts['scene'];
+  readonly play?: GameParts['play'];
   readonly copy?: CopyState;
   readonly update?: () => void;
 }
@@ -81,6 +82,7 @@ export function openGame(options: OpenGameOptions) {
       'endSession',
       'readStorage',
       'scene',
+      'play',
     ]),
     copy: { read: () => copy, subscribe: () => () => {}, update: options.update ?? (() => {}) },
     recordEvent: (event) => {

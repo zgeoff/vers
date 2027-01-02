@@ -6,7 +6,6 @@
   },
   "include": [
     "apps/web",
-    "apps/offline",
     "apps/workshop-web",
     "apps/desktop",
     "adapters/device-browser",

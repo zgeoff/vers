@@ -12,7 +12,7 @@ account this one makes for each feature that needs a login.
 - Profile: `/onboarding` takes a username, a name, a password twice and "Remember me", which starts
   ticked. "Create an Account" stores the user and signs in.
 - After the profile: the sign-up ends at `/play`, or at the page that `redirect` names.
-- First avatar: `/play` opens on a form that takes a name and an economy mode, Trade or Self-Found.
+- First avatar: `/play` opens on a form that takes a name and an economy mode, with Trade chosen.
   "Create Avatar" opens the map, with a `Switch avatar (<name>)` link in the game's navigation.
 
 ## How a user reaches it

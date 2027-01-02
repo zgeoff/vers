@@ -1,6 +1,9 @@
 import { Button, Heading, Text } from '@vers/design-system';
 import { css, cx } from '@vers/styled-system/css';
+import type { ReactNode } from 'react';
 import { GameLink } from '../address/game-link';
+import type { WayToPlay } from '../device/types';
+import { WAY_TITLES } from './constants';
 
 const screen = css({
   alignItems: 'center',
@@ -78,7 +81,10 @@ interface AvatarRosterProps {
 
     // null until this device can work it out
     readonly level: number | null;
-    readonly way: 'self-found' | 'trade';
+    readonly way: WayToPlay;
+
+    // it has to be chosen first before it can change
+    readonly isElsewhere?: boolean;
   }>;
   readonly isAtCap: boolean;
   readonly isPending: boolean;
@@ -91,6 +97,9 @@ interface AvatarRosterProps {
     readonly onRename: (avatarID: string) => void;
   };
   readonly onSelect: (avatarID: string) => void;
+
+  // what the list leads to beside an avatar
+  readonly children?: ReactNode;
 }
 
 export function AvatarRoster(props: AvatarRosterProps) {
@@ -121,12 +130,11 @@ export function AvatarRoster(props: AvatarRosterProps) {
               >
                 <span className={cardName}>{avatar.name}</span>
                 <span className={cardMeta}>
-                  Level {avatar.level ?? '?'} ·{' '}
-                  {avatar.way === 'self-found' ? 'Self-Found' : 'Trade'}
+                  Level {avatar.level ?? '?'} · {WAY_TITLES[avatar.way]}
                 </span>
                 {isActive && <span className={cardActiveMark}>Active</span>}
               </button>
-              {changes && (
+              {changes && avatar.isElsewhere !== true && (
                 <div className={slotActions}>
                   <Button
                     size="sm"
@@ -159,6 +167,7 @@ export function AvatarRoster(props: AvatarRosterProps) {
           </GameLink>
         )}
       </div>
+      {props.children}
     </main>
   );
 }

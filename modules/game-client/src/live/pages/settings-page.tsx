@@ -6,23 +6,26 @@ import { SignOutForm } from '../session/sign-out-form';
 import { useSitePage } from '../session/use-site-page';
 
 export function SettingsPage() {
-  const account = useSitePage(useGameParts().openAccount);
+  const parts = useGameParts();
+  const account = useSitePage(parts.openAccount);
 
   return (
     <SettingsScreen
       account={
-        <>
-          <Text>Your email, password and two-factor sign-in are on the account page.</Text>
-          <Button
-            onClick={() => {
-              account.open();
-            }}
-          >
-            Open your account
-          </Button>
-          {account.failure !== null && <Text role="alert">{account.failure}</Text>}
-          <SignOutForm />
-        </>
+        parts.play.kind === 'account' ? (
+          <>
+            <Text>Your email, password and two-factor sign-in are on the account page.</Text>
+            <Button
+              onClick={() => {
+                account.open();
+              }}
+            >
+              Open your account
+            </Button>
+            {account.failure !== null && <Text role="alert">{account.failure}</Text>}
+            <SignOutForm />
+          </>
+        ) : null
       }
       offline={<ReadyOffline />}
     />

@@ -1,21 +1,12 @@
 import { expect, test } from 'bun:test';
+import type { PlayKind } from '@vers/game-client/game';
+import { createStubStorage } from '../test-utils/create-stub-storage';
 import { createAvatarChoice } from './create-avatar-choice';
 
 function setupTest() {
-  const saved = new Map<string, string>();
+  const storage = createStubStorage();
 
-  const openPage = () =>
-    createAvatarChoice({
-      getItem: (key) => saved.get(key) ?? null,
-      removeItem: (key) => {
-        saved.delete(key);
-      },
-      setItem: (key, value) => {
-        saved.set(key, value);
-      },
-    });
-
-  return { openPage };
+  return { openPage: (kind: PlayKind = 'account') => createAvatarChoice(storage, kind) };
 }
 
 test('it gives the next page the avatar that was chosen last', () => {
@@ -33,4 +24,13 @@ test('it gives the next page no avatar once none is chosen', () => {
   ctx.openPage().write(null);
 
   expect(ctx.openPage().read()).toBeNull();
+});
+
+test('it keeps the choice of each kind of play apart', () => {
+  const ctx = setupTest();
+
+  ctx.openPage('offline').write('egret');
+
+  expect(ctx.openPage('account').read()).toBeNull();
+  expect(ctx.openPage('offline').read()).toBe('egret');
 });

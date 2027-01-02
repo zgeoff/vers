@@ -79,8 +79,26 @@ export const soloFeatures = [listFeature('stall', createStall)] as const;
 import { screen as rareStall } from './rare-stall';
 
 export const screens = { stall, 'rare-stall': rareStall } as const;
+export const onlineScreens = [] as const;
 `,
     faucets,
     faucets,
   ]);
+});
+
+test('it lists the screens of the features that only the server runs', () => {
+  const lists = buildLists({
+    features: [
+      { kind: 'solo', name: 'shop', exports: 1, figures: [], stats: [] },
+      { kind: 'online', name: 'market', exports: 1, figures: [], stats: [] },
+      { kind: 'online', name: 'league', exports: 1, figures: [], stats: [] },
+    ],
+    screens: ['market', 'shop'],
+    faucets: {},
+    removals: {},
+  });
+
+  expect(lists['modules/game-client/src/screens.generated.ts']).toEndWith(
+    '\nexport const onlineScreens = ["market"] as const\n',
+  );
 });

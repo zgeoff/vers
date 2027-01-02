@@ -26,6 +26,13 @@ import { createEventSender } from './play/create-event-sender';
 import { createSignOutRequest } from './play/create-sign-out-request';
 import { endSiteSession } from './play/end-site-session';
 import { keepStorage } from './play/keep-storage';
+import { createPlay } from './play/kinds/create-play';
+import { createTrouble } from './play/kinds/create-trouble';
+import { readCanPlayOffline } from './play/kinds/read-can-play-offline';
+import { readPlayKind } from './play/kinds/read-play-kind';
+import { TroubleMessageSchema } from './play/kinds/trouble-message-schema';
+import { updateKindAfterSignIn } from './play/kinds/update-kind-after-sign-in';
+import { writePlayKind } from './play/kinds/write-play-kind';
 import { openSignIn } from './play/open-sign-in';
 import { pickScene } from './play/pick-scene';
 import { prepareSignIn } from './play/prepare-sign-in';
@@ -41,15 +48,26 @@ const container = document.querySelector('#game');
 invariant(container, 'The page has no element for the game');
 
 const background = createBackgroundWork({ onError: recordFault });
-const device = connectDevice(openPort);
+const trouble = createTrouble();
+
+// every page takes it as it starts, so one that can't log out leaves nothing for the next sign-in
+let signOutAccountID = createSignOutRequest(sessionStorage).take();
+
+// only the account's own game can log it out
+if (signOutAccountID !== null) {
+  writePlayKind(localStorage, 'account');
+}
+
+updateKindAfterSignIn(document, localStorage);
+
+const kind = readPlayKind(localStorage);
+const openDevicePort = kind === 'offline' ? openLocalPort : openPort;
+const device = connectDevice(openDevicePort);
 
 const session = {
   read: createBrowserSession(SAVE).readSession,
   write: (accountID: string | null) => writeBrowserSession(SAVE, accountID),
 };
-
-// every page takes it as it starts, so one that can't log out leaves nothing for the next sign-in
-let signOutAccountID = createSignOutRequest(sessionStorage).take();
 
 const copy = createSavedCopy({
   register:
@@ -104,14 +122,16 @@ ignoreRejection(
   'a page that opens with no connection counts no visit',
 );
 
-await prepareSignIn({
-  device,
-  session,
-  readAccount,
-  runLater: (task) => {
-    background.run('sign in', task);
-  },
-});
+if (kind === 'account') {
+  await prepareSignIn({
+    device,
+    session,
+    readAccount,
+    runLater: (task) => {
+      background.run('sign in', task);
+    },
+  });
+}
 
 // a page without HTTPS has no storage manager, whatever the type says
 const storage: StorageManager | undefined = navigator.storage;
@@ -119,11 +139,30 @@ const storage: StorageManager | undefined = navigator.storage;
 // the browser is asked once, as the page opens
 const storageAnswer = keepStorage(storage);
 
+const canPlayOffline = await readCanPlayOffline(storage);
+
 mountGame(container, {
   device,
+  play: createPlay({
+    kind,
+    local: localStorage,
+    session: sessionStorage,
+    clock: systemClock,
+    canPlayOffline,
+    trouble: {
+      read: trouble.read,
+      subscribe: trouble.subscribe,
+      retry: () => {
+        location.reload();
+      },
+    },
+    openPage: (path) => {
+      location.assign(path);
+    },
+  }),
   address: createPageAddress('/play', globalThis),
   clock: systemClock,
-  choice: createAvatarChoice(localStorage),
+  choice: createAvatarChoice(localStorage, kind),
   openSignIn: () =>
     openSignIn({
       readAccount: () => readAccount(SITE_LIMIT_MS),
@@ -170,7 +209,13 @@ mountGame(container, {
   scene: pickScene(document.cookie),
   recordFault,
   recordEvent: (event) => {
-    ignoreRejection(sendEvent(event), 'losing an event has no effect on the play that it is about');
+    // the server knows none of the fights that no account played
+    if (kind === 'account' || event.name === 'avatar_created') {
+      ignoreRejection(
+        sendEvent(event),
+        'losing an event has no effect on the play that it is about',
+      );
+    }
   },
 });
 
@@ -189,6 +234,24 @@ function openPort() {
     new Worker(new URL('start-device-worker.ts', import.meta.url), { type: 'module' }),
     navigator.locks,
   );
+}
+
+// Each tab has a worker of its own, because no shared worker can start the workers that hold the
+// save's files.
+function openLocalPort() {
+  const worker = new Worker(new URL('start-local-device.ts', import.meta.url), { type: 'module' });
+
+  worker.addEventListener('message', (event) => {
+    trouble.write(TroubleMessageSchema.parse(event.data).trouble);
+  });
+
+  worker.addEventListener('error', (event) => {
+    trouble.write('failed');
+
+    recordFault(new Error('The offline device stopped', { cause: event.message }));
+  });
+
+  return openWorkerPort(worker, navigator.locks);
 }
 
 function readAccount(limitMs: number) {

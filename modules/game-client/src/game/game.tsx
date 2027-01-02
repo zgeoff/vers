@@ -7,16 +7,17 @@ import { setAskedRun } from '../device/state/set-asked-run';
 import { usePlayStore } from '../device/state/use-play-store';
 import { useDeviceSync } from '../device/sync/use-device-sync';
 import { useGameParts } from '../device/use-game-parts';
+import { usePlayTrouble } from '../device/use-play-trouble';
 import { GameSheet } from '../layout';
+import { FirstScreen } from '../live/session/first-screen';
 import { PlayHere } from '../live/session/play-here';
 import { PlayNews } from '../live/session/play-news';
+import { PlayTroublePage } from '../live/session/play-trouble-page';
 import { SignInLine } from '../live/session/sign-in-line';
 import { SignOutEnding } from '../live/session/sign-out-ending';
 import { UpdateLine } from '../live/session/update-line';
-import { useSitePage } from '../live/session/use-site-page';
 import { setSceneState } from '../rendering';
 import { SatelliteStack, SceneBackdrop } from '../scene';
-import { CentredMessage } from './frame/centred-message';
 import { GameNews } from './frame/game-news';
 import { LiveNavRail } from './frame/live-nav-rail';
 import { SaveStatusLine } from './frame/save-status-line';
@@ -36,24 +37,36 @@ const GameWorld = memo(
 export function Game() {
   const parts = useGameParts();
   const address = useLiveAddress(parts.address);
+  const play = parts.play;
+  const trouble = usePlayTrouble();
   const accountID = useAccountID();
-  const signIn = useSitePage(parts.openSignIn);
   const list = useAvatarList();
   const activeAvatarID = usePlayStore((state) => state.activeAvatarID);
   const signOut = usePlayStore((state) => state.signOut);
   const hasLeft = usePlayStore((state) => state.hasLeft);
   const route = pickRoute(address.current);
   const avatars = list.avatars;
-  const redirect = pickRedirect({ route, activeAvatarID, avatarCount: avatars?.length ?? null });
+  const isComplete = list.isComplete;
+  const avatarCount = avatars ? avatars.length + play.others.length : null;
+  const redirect = pickRedirect({ route, activeAvatarID, avatarCount });
 
   const isGone =
-    list.isComplete && avatars?.every((avatar) => avatar.avatarID !== activeAvatarID) === true;
+    isComplete && avatars?.every((avatar) => avatar.avatarID !== activeAvatarID) === true;
 
   useDeviceSync();
 
   useEffect(() => {
     parts.choice.write(activeAvatarID);
   }, [activeAvatarID, parts]);
+
+  // the other kind of play shows this list too, and can't ask for it
+  useEffect(() => {
+    if (accountID === null) {
+      play.writeKnown([]);
+    } else if (isComplete && avatars) {
+      play.writeKnown(avatars);
+    }
+  }, [accountID, avatars, isComplete, play]);
 
   useEffect(() => {
     if (isGone) {
@@ -87,23 +100,17 @@ export function Game() {
     [parts],
   );
 
+  if (trouble !== null) {
+    return <PlayTroublePage trouble={trouble} />;
+  }
+
   if (signOut !== null && (accountID === null || signOut.step !== 'leaving')) {
     return <SignOutEnding signOut={signOut} />;
   }
 
   // an unknown address says so to everyone
   if (accountID === null && route?.path !== null) {
-    return (
-      <CentredMessage
-        action="Sign in"
-        failure={signIn.failure}
-        onAct={() => {
-          signIn.open();
-        }}
-        text="Signing in brings your game here. Play that another device hasn’t sent yet is lost."
-        title="Sign in to play"
-      />
-    );
+    return <FirstScreen />;
   }
 
   // the settings stay open to a player whose game has left, with the way to log out

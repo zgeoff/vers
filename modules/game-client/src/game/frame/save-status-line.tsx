@@ -14,11 +14,11 @@ export function SaveStatusLine() {
   const avatar = useSavedAvatar().data;
   const unsent = useDeviceRead({ key: ['readUnsent'], read: (device) => device.readUnsent() }).data;
   const hasStopped = usePlayStore((state) => state.status?.doing.kind === 'stopped');
-  const readStorage = useGameParts().readStorage;
+  const parts = useGameParts();
 
   const storage = useQuery({
     queryKey: ['readStorage'],
-    queryFn: readStorage,
+    queryFn: parts.readStorage,
     networkMode: 'always',
     staleTime: Infinity,
   }).data;
@@ -27,11 +27,13 @@ export function SaveStatusLine() {
     return null;
   }
 
-  return (
-    <Text>
-      This device: saved · {formatReceived(unsent.fights)} · Offline saves: {formatStorage(storage)}
-    </Text>
-  );
+  const facts = [
+    'This device: saved',
+    ...(parts.play.kind === 'offline' ? [] : [formatReceived(unsent.fights)]),
+    `Offline saves: ${formatStorage(storage)}`,
+  ];
+
+  return <Text>{facts.join(' · ')}</Text>;
 }
 
 function formatReceived(fights: number): string {

@@ -4,6 +4,7 @@ import { ScreenLayout } from '../layout/screen-layout';
 import { ScreenPanel } from '../layout/screen-panel';
 
 interface SettingsScreenProps {
+  // null for a player who plays with no account
   readonly account: ReactNode;
   readonly offline?: ReactNode;
 }
@@ -13,11 +14,9 @@ export function SettingsScreen(props: Readonly<SettingsScreenProps>) {
     <ScreenLayout title="Settings">
       <Tabs
         items={[
-          {
-            content: props.account,
-            label: 'Account',
-            value: 'account',
-          },
+          ...(props.account === null
+            ? []
+            : [{ content: props.account, label: 'Account', value: 'account' }]),
           { content: <GameTab offline={props.offline} />, label: 'Game', value: 'game' },
           { content: <AudioTab />, label: 'Audio', value: 'audio' },
           { content: <InterfaceTab />, label: 'Interface', value: 'interface' },

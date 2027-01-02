@@ -1,8 +1,10 @@
 import { expect, mock, test } from 'bun:test';
 import { act, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { Play } from '../device/types';
 import { listFeatures } from '../feature-host/list-features';
 import { buildMockAvatar } from '../test-utils/build-mock-avatar';
+import { buildStubPlay } from '../test-utils/build-stub-play';
 import { createStubDevice } from '../test-utils/create-stub-device';
 import { openGame } from '../test-utils/open-game';
 
@@ -113,6 +115,60 @@ test('it asks a signed-out player to sign in, and says what that costs', async (
 
   expect(game.getByText(/hasn’t sent yet is lost/u)).toBeInTheDocument();
   expect(openSignIn).toHaveBeenCalledTimes(1);
+});
+
+test('it keeps its list of avatars for the other kind of play', async () => {
+  const writeKnown = mock<Play['writeKnown']>();
+
+  const stub = createStubDevice(buildMockAvatar(), {
+    server: { listAvatars: () => Promise.resolve({ kind: 'answered', value: [] }) },
+  });
+
+  openGame({ device: stub.device, path: '/codex', play: buildStubPlay({ writeKnown }) });
+
+  await waitFor(() => {
+    expect(writeKnown).toHaveBeenLastCalledWith([
+      { avatarID: 'sage', name: 'Sage', way: 'trade', level: 1 },
+    ]);
+  });
+});
+
+test('it leaves no avatar of an account in the list once the player has signed out', async () => {
+  const writeKnown = mock<Play['writeKnown']>();
+
+  const stub = createStubDevice(buildMockAvatar(), {
+    readUnsent: () => Promise.resolve({ accountID: null, fights: 0, playedMs: 0 }),
+  });
+
+  const game = openGame({
+    device: stub.device,
+    path: '/codex',
+    play: buildStubPlay({ writeKnown }),
+  });
+
+  await game.findByText('Sign in to play');
+
+  expect(writeKnown.mock.calls).toStrictEqual([[[]]]);
+});
+
+test('it sends a player whose only avatar plays completely offline to the list', async () => {
+  const stub = createStubDevice(buildMockAvatar(), {
+    listAvatars: () => Promise.resolve([]),
+    server: { listAvatars: () => Promise.resolve({ kind: 'answered', value: [] }) },
+  });
+
+  const game = openGame({
+    device: stub.device,
+    path: '/explore',
+    avatarID: null,
+    play: buildStubPlay({
+      others: [{ avatarID: 'egret', name: 'Egret', way: 'self-found', level: 3 }],
+    }),
+  });
+
+  const heading = await game.findByRole('heading', { name: 'Choose your avatar' });
+
+  expect(heading).toBeInTheDocument();
 });
 
 test('it sends a player with no avatar to make one', async () => {

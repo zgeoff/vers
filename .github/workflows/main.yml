@@ -196,7 +196,7 @@ jobs:
 
       - run: mkdir -m 700 /tmp/offline-home
 
-      - name: Check offline workers and SQLite
+      - name: Check the device's store and SQLite
         env: { HOME: /tmp/offline-home }
         run: bun run --cwd testing/device-browser-test test:browser
 

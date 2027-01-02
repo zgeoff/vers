@@ -42,6 +42,9 @@ COPY --from=pruner /app/out/full/ .
 # straight from the build context
 COPY tsconfig.base.json tsconfig.base.json
 
+# the codegen builds the offline game's rules with this version of Bun alone
+COPY .bun-version .bun-version
+
 ARG VITE_SENTRY_DSN
 ENV VITE_SENTRY_DSN=$VITE_SENTRY_DSN
 ARG VITE_SIM_ENGINE_HASH

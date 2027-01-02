@@ -381,7 +381,7 @@ test('it accepts the imports that each kind of file is allowed', () => {
     'modules/play/src/test-utils/planted.ts': "import '@vers/sqlite-bun';",
     'services/game/src/start-planted.ts': "import '@vers/keys-http';",
     'apps/web/src/planted-worker.ts': "import '@vers/device';",
-    'apps/offline/src/start-planted.ts': "import '@vers/local-game';",
+    'apps/web/src/start-planted.ts': "import '@vers/local-game';",
     'apps/workshop-web/src/planted.ts': "import '@vers/workshop-contract';",
     'apps/web/src/planted.test.ts': "import '@vers/test-utils';",
     'services/activity/src/planted.ts': "import '@vers/worldmap-content';",

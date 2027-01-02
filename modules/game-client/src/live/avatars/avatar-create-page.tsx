@@ -1,25 +1,35 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { DeviceInputs, DeviceOutputs } from '@vers/device-contract';
 import type { ComponentProps } from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { match } from 'ts-pattern';
 import { AvatarCreateForm } from '../../avatars';
+import { WAY_TITLES } from '../../avatars/constants';
 import { SERVER_KEY } from '../../device/constants';
 import { useAccountID } from '../../device/reads/use-account-id';
 import { setRosterNews } from '../../device/state/set-roster-news';
+import type { NewAvatar, PlayKind, WayToPlay } from '../../device/types';
 import { useGameParts } from '../../device/use-game-parts';
+import { useOnline } from '../../device/use-online';
+import { collectUnavailable } from './collect-unavailable';
 import { NAME_RULE } from './constants';
 import { useChooseAvatar } from './use-choose-avatar';
 
 type FormProps = ComponentProps<typeof AvatarCreateForm>;
 
-type NewAvatar = Parameters<FormProps['onCreate']>[0];
-
 type SentAvatar = DeviceInputs['server']['createAvatar']['input'];
+
+// the page's own kind of play comes first
+const OFFERED_WAYS: Readonly<Record<PlayKind, ReadonlyArray<WayToPlay>>> = {
+  account: ['trade', 'self-found', 'offline'],
+  offline: ['offline', 'trade', 'self-found'],
+};
 
 export function AvatarCreatePage() {
   const parts = useGameParts();
   const device = parts.device;
+  const play = parts.play;
+  const isOnline = useOnline();
   const accountID = useAccountID() ?? '';
   const queryClient = useQueryClient();
   const choice = useChooseAvatar();
@@ -27,6 +37,9 @@ export function AvatarCreatePage() {
   // A send whose answer got lost makes no second avatar when the player sends it again. A changed
   // form is another request, because the server answers a repeated one with the avatar it made.
   const [sent, setSent] = useState<ReadonlyArray<SentAvatar>>([]);
+
+  // the form that a page of the other kind of play handed over
+  const [handed, setHanded] = useState<NewAvatar | null>(null);
 
   // an earlier send may have made it, when the page that sent it got no answer
   const readIsOwnName = async (name: string) => {
@@ -49,13 +62,16 @@ export function AvatarCreatePage() {
         return { name: 'A name has 3 to 16 letters, and nothing else' };
       }
 
-      const before = sent.find((form) => form.name === avatar.name && form.way === avatar.way);
+      if ((avatar.way === 'offline') !== (play.kind === 'offline')) {
+        play.createOther(avatar);
 
-      const input = before ?? {
-        requestID: crypto.randomUUID(),
-        name: avatar.name,
-        way: avatar.way,
-      };
+        return {};
+      }
+
+      // nothing that a local game pays can ever be traded
+      const way = avatar.way === 'offline' ? 'self-found' : avatar.way;
+      const before = sent.find((form) => form.name === avatar.name && form.way === way);
+      const input = before ?? { requestID: crypto.randomUUID(), name: avatar.name, way };
 
       if (!before) {
         setSent([...sent, input]);
@@ -90,29 +106,51 @@ export function AvatarCreatePage() {
     },
   });
 
+  const mutate = creation.mutate;
+
+  useEffect(() => {
+    // strict mode mounts twice, and the first mount would lose the form
+    const timer = setTimeout(() => {
+      const avatar = accountID === '' ? null : play.takeNewAvatar();
+
+      if (avatar !== null) {
+        setHanded(avatar);
+        mutate(avatar);
+      }
+    }, 0);
+
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [accountID, mutate, play]);
+
   const errors = creation.isError ? { form: 'Something went wrong' } : creation.data;
 
   return (
     <AvatarCreateForm
+      key={handed === null ? 'empty' : 'handed'}
       errors={errors ?? {}}
-      isPending={creation.isPending || choice.isPending}
+      initial={handed}
+      isPending={accountID === '' || creation.isPending || choice.isPending}
       onCreate={(avatar) => {
-        creation.mutate(avatar);
+        mutate(avatar);
       }}
+      unavailable={collectUnavailable({ play, isOnline })}
+      ways={OFFERED_WAYS[play.kind]}
     />
   );
 }
 
 type Answer = DeviceOutputs['server']['createAvatar'];
 
-function buildErrors(answer: Answer, way: NewAvatar['way']): FormProps['errors'] {
+function buildErrors(answer: Answer, way: WayToPlay): FormProps['errors'] {
   return match(answer)
     .with({ kind: 'answered', value: { kind: 'created' } }, () => ({}))
     .with({ kind: 'answered', value: { kind: 'name-taken' } }, () => ({
       name: 'An avatar with that name already exists',
     }))
     .with({ kind: 'answered', value: { kind: 'too-many' } }, (full) => ({
-      way: `You already hold ${full.value.most} ${way === 'self-found' ? 'Self-Found' : 'Trade'} avatars`,
+      way: `You already hold ${full.value.most} ${WAY_TITLES[way]} avatars`,
     }))
     .with({ kind: 'no-answer' }, () => ({
       form: 'Making an avatar needs a connection. Try again once you are online.',

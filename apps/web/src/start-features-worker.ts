@@ -1,8 +1,9 @@
+// first so it runs before any imported module builds a schema
+import './disable-zod-jit';
 import { openBrowserFiles } from '@vers/sqlite-browser';
-import { startConsoleLog } from './logs/start-console-log';
+import { OFFLINE_RELEASE, OFFLINE_SAVE } from './play/constants';
+import { startConsoleLog } from './start-console-log';
 import { startOfflineFeatures } from './start-offline-features';
-
-declare const __REVISION__: string;
 
 startConsoleLog();
 
@@ -18,6 +19,6 @@ if (!pagePort || !gamePort) {
   throw new Error('Missing port');
 }
 
-const files = await openBrowserFiles('foundation/features');
+const files = await openBrowserFiles(`${OFFLINE_SAVE}/features`);
 
-await startOfflineFeatures({ files, pagePort, gamePort, release: __REVISION__ });
+await startOfflineFeatures({ files, pagePort, gamePort, release: OFFLINE_RELEASE });

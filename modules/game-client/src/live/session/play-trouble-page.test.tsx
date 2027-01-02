@@ -1,0 +1,75 @@
+import { expect, mock, test } from 'bun:test';
+import { act } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { Play, PlayTrouble } from '../../device/types';
+import { buildMockAvatar } from '../../test-utils/build-mock-avatar';
+import { buildStubPlay } from '../../test-utils/build-stub-play';
+import { createStubDevice } from '../../test-utils/create-stub-device';
+import { openGame } from '../../test-utils/open-game';
+
+test.each([
+  { trouble: 'other-tab', title: 'Your offline game is open in another tab' },
+  { trouble: 'newer', title: 'Your offline game needs a newer version' },
+  { trouble: 'silent', title: 'Your offline game stopped answering' },
+  { trouble: 'failed', title: 'Your offline game didn’t start' },
+] as const)('it says "$title" in place of the game for $trouble', async (row) => {
+  const retry = mock<Play['trouble']['retry']>();
+  const stub = createStubDevice(buildMockAvatar());
+
+  const game = openGame({
+    device: stub.device,
+    path: '/explore',
+    play: buildStubPlay({
+      kind: 'offline',
+      trouble: { read: () => row.trouble, subscribe: () => () => {}, retry },
+    }),
+  });
+
+  const heading = await game.findByRole('heading', { level: 1 });
+
+  await userEvent.click(game.getByRole('button', { name: 'Reload' }));
+
+  expect(heading).toHaveTextContent(row.title);
+  expect(retry).toHaveBeenCalledTimes(1);
+  expect(game.getByRole('button', { name: 'Play with your account' })).toBeInTheDocument();
+});
+
+test('it opens the game by itself once the trouble is over', async () => {
+  const listeners = new Set<() => void>();
+
+  let trouble: PlayTrouble | null = 'other-tab';
+  const stub = createStubDevice(buildMockAvatar());
+
+  const game = openGame({
+    device: stub.device,
+    path: '/codex',
+    play: buildStubPlay({
+      kind: 'offline',
+      trouble: {
+        read: () => trouble,
+        subscribe: (onChange) => {
+          listeners.add(onChange);
+
+          return () => {
+            listeners.delete(onChange);
+          };
+        },
+        retry: () => {},
+      },
+    }),
+  });
+
+  await game.findByRole('heading', { name: 'Your offline game is open in another tab' });
+
+  act(() => {
+    trouble = null;
+
+    listeners.forEach((tell) => {
+      tell();
+    });
+  });
+
+  const heading = await game.findByRole('heading', { name: 'Codex' });
+
+  expect(heading).toBeInTheDocument();
+});

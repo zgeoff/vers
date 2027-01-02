@@ -15,6 +15,9 @@ const healthDelayMs = 10_000;
 export function startWorkers(
   openWorker: OpenWorker,
   onChange: (states: WorkerStates) => void,
+
+  // the page's port to each worker, and again to one that took a silent one's place
+  onPort: (service: Service, port: MessagePort) => void = () => {},
 ): Promise<void> {
   const ready = Promise.withResolvers<void>();
   const waiting = { game: true, features: true };
@@ -90,6 +93,9 @@ export function startWorkers(
     });
 
     channel.port1.start();
+
+    onPort(service, channel.port1);
+
     worker.postMessage({ kind: 'start' }, [channel.port2, ...peerPorts]);
 
     const end = () => {
@@ -132,7 +138,8 @@ export function startWorkers(
   };
 
   const reportSilentGame = () => {
-    if (states.game.kind === 'ready') {
+    // a slow start may still answer, and is then ready
+    if (states.game.kind !== 'failed') {
       report('game', { kind: 'silent', why: null });
     }
   };

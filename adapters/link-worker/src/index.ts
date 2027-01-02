@@ -3,6 +3,7 @@ export { createGameCalls } from './create-game-calls';
 export { createGameLink } from './create-game-link';
 export { createPageClient } from './create-page-client';
 export { openGamePeer } from './open-game-peer';
+export { readPortAccount } from './read-port-account';
 export { acceptPages } from './device/accept-pages';
 export { acceptProgramPages } from './device/accept-program-pages';
 export { connectDevice } from './device/connect-device';

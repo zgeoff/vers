@@ -388,6 +388,42 @@ test('it reports a game that stops answering, and keeps both workers until it an
   });
 });
 
+test('it reports a game that never answers from its start, and is ready once it does', async () => {
+  const ctx = setupTest();
+  const ready = startWorkers(ctx.openWorker, ctx.recordStates);
+
+  jest.advanceTimersByTime(10_000);
+
+  const hung = ctx.seen.at(-1)?.game;
+
+  await ctx.answer('game');
+
+  await ready;
+
+  expect({ hung, last: ctx.seen.at(-1)?.game }).toStrictEqual({
+    hung: { kind: 'silent', why: null },
+    last: { kind: 'ready', why: null },
+  });
+});
+
+test('it hands over its port to each worker, and the port to one that replaces a silent one', async () => {
+  const ctx = setupTest();
+  const opened: Array<[string, MessagePort]> = [];
+
+  const ready = startWorkers(ctx.openWorker, ctx.recordStates, (service, port) => {
+    opened.push([service, port]);
+  });
+
+  await ctx.answer('game');
+
+  await ready;
+
+  jest.advanceTimersByTime(10_000);
+
+  expect(opened.map(([service]) => service)).toStrictEqual(['game', 'features', 'features']);
+  expect(new Set(opened.map(([, port]) => port)).size).toBe(3);
+});
+
 test('it replaces a features worker that goes silent after it was ready', async () => {
   const ctx = setupTest();
   const ready = startWorkers(ctx.openWorker, ctx.recordStates);
