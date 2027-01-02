@@ -18,14 +18,12 @@ export {
 } from './axiom.ts';
 
 export {
-  databaseURLSecretName,
   discordWebhookURLSecretName,
   dotenvAppWebDevSecretName,
   dotenvAppWebE2ESecretName,
   flyAPITokenSecretName,
   labelCount,
   mainProtectionRulesetName,
-  neonAPIKeySecretName,
   productionBranchPattern,
   productionEnvironmentName,
   sentryAuthTokenSecretName,

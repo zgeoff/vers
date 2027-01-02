@@ -7,19 +7,14 @@ test('it collects assigned keys and skips comments, blanks, and values', () => {
       '# base service env',
       'NODE_ENV="development"',
       '',
-      'DATABASE_URL=',
-      String.raw`SERVICE_AUTH_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----\n"`,
+      'SESSION_SECRET=',
+      String.raw`SIGNING_KEY="-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----\n"`,
       'export EXPORTED_KEY=1',
       'not a key line',
     ].join('\n'),
   );
 
-  expect(keys).toStrictEqual([
-    'NODE_ENV',
-    'DATABASE_URL',
-    'SERVICE_AUTH_PRIVATE_KEY',
-    'EXPORTED_KEY',
-  ]);
+  expect(keys).toStrictEqual(['NODE_ENV', 'SESSION_SECRET', 'SIGNING_KEY', 'EXPORTED_KEY']);
 });
 
 test('it never reads an assignment-shaped line inside a quoted multiline value as a key', () => {
