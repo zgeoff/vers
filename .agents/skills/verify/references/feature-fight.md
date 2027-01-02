@@ -2,9 +2,9 @@
 
 A player picks a node on the map and starts a fight. A worker in the browser plays it, saves it on
 the device, and sends it to the game. A `Clear the waves` run has three stages, with more wolves in
-each. When the avatar wins one, the next starts about a second later. After the last, the run starts
-again on the same node, until the avatar falls or the player ends the run. The replay service plays
-each fight again, and the game pays its XP and items once the two match.
+each. When the avatar wins a stage, the next starts about a second later. After the last, the run
+starts again on the same node, until the avatar falls or the player ends the run. The replay service
+plays each fight again, and the game pays its XP and items once the two match.
 
 ## Sub-features
 
@@ -13,7 +13,7 @@ each fight again, and the game pays its XP and items once the two match.
 - Fight screen: `/play/activity` shows the kind of fight, how far it is, the enemies left in the
   whole fight, the XP so far, a plate for each fighter and an `END RUN` button. The screen shows how
   far the fight is as the waves cleared, or as the seconds left in a `Hold out` fight. In a run of
-  several stages it starts with `Stage 1 of 3`.
+  several stages, the line with the waves cleared starts with `Stage 1 of 3`.
 - Break: with `Wait for me between stages` ticked in the node's panel, the run stops after each
   stage but the last. `/play/activity` then shows `Stage 1 of 3 won`, with `Go on`, `Change gear`
   and `End run`.

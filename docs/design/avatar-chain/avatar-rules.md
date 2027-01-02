@@ -224,7 +224,6 @@ interface EffectContent {
   it.
 - While a run is at a break, `start` answers `run-at-break`. With no break, `next` and `end-run`
   answer the same.
-- When new content has no such stage, `next` answers `unknown-activity`, and only `end-run` goes on.
 
 A player with 120 XP taps the origin for the first time, and the content sets a wait of 1 second:
 

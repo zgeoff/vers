@@ -47,9 +47,9 @@ the `arrivals` chains cover them where wolves keep arriving.
 
 ## end-run
 
-The player gives up a run at its break. The next start begins at the first stage. It costs no time,
-and each stage already won stays paid. The `run-ended` chain covers it, and `end-with-no-break`
-covers the refusal.
+The player gives up a run at its break. The next start begins at the first stage. Giving up costs no
+time, and each stage already won stays paid. The `run-ended` chain covers it, and
+`end-with-no-break` covers the refusal.
 
 ## wear
 

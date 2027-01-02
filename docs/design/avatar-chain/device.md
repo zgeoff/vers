@@ -310,7 +310,7 @@ back by the same hour, so play goes on at once.
 - At a break of a run, the plan's `atBreak` decides. `go-on`, which an avatar's first plan has,
   opens the next stage by itself. `wait` opens nothing until the player taps, and the time until
   then is never played. Leaving at a break ends the run. So does a start over a run that goes on by
-  itself, and new content without its next stage. Over a run that waits, a start returns
+  itself, and new content without the run's next stage. Over a run that waits, a start returns
   `run-at-break`.
 - When the player starts a fight over an open one, the device closes the open one first, as a leave.
   The player is then paid for every kill so far. The new fight begins from the time of that close,
@@ -321,8 +321,8 @@ back by the same hour, so play goes on at once.
   when the open stage's file isn't here, or a saved step differs. `playedUntilMs` then moves up to
   now before the start's cost, and the old fight pays nothing.
 - One avatar plays at a time on an account. The device refuses to choose another while one has an
-  open stage, or a next stage or a run that starts by itself. An avatar that waits at a break holds
-  up no other. Choosing an avatar that isn't saved here opens it.
+  open stage, or while its next stage or run is due to start by itself. An avatar that waits at a
+  break holds up no other. Choosing an avatar that isn't saved here opens it.
 - `playedUntilMs` goes up by each entry's `playedMs`, and play never passes the clock. A start's
   cost is therefore a wait before its fight begins. A tap with nothing playing starts from now.
 - The account covers `timeLeftMs` plus the time since `repliedAtMs`, and 24 hours at most. When
