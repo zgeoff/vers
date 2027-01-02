@@ -25,8 +25,10 @@ function setupTest() {
     update: mock(() => Promise.resolve()),
   });
 
+  const register = mock(() => Promise.resolve(registration));
+
   const copy = createSavedCopy({
-    register: () => Promise.resolve(registration),
+    register,
     ask: (worker, question) => {
       asked.push(question.kind);
 
@@ -52,6 +54,7 @@ function setupTest() {
     refusing,
     reload,
     copy,
+    register,
     registration,
     asked,
     createWorker: (file: string) => {
@@ -213,6 +216,42 @@ test('it checks for a newer build each hour, with or without a connection', asyn
   await ctx.settle();
 
   expect(ctx.registration.update).toHaveBeenCalledTimes(2);
+});
+
+test('it saves the game on a second try when the first one is cut off', async () => {
+  const ctx = setupTest();
+
+  ctx.register.mockRejectedValueOnce(new TypeError('load failed'));
+
+  ctx.registration.active = ctx.createWorker('/play/assets/own.js');
+
+  const starting = ctx.copy.start();
+
+  await waitFor(() => {
+    expect(ctx.clock.countPending()).toBe(1);
+  });
+
+  ctx.clock.advance(10_000);
+
+  await starting;
+
+  expect(ctx.copy.read()).toStrictEqual({ isSaved: true, hasUpdate: false });
+});
+
+test('it reports that the game cannot be saved once a second try fails', async () => {
+  const ctx = setupTest();
+
+  ctx.register.mockRejectedValue(new TypeError('load failed'));
+
+  const starting = ctx.copy.start();
+
+  await waitFor(() => {
+    expect(ctx.clock.countPending()).toBe(1);
+  });
+
+  ctx.clock.advance(10_000);
+
+  await expect(starting).rejects.toThrow('load failed');
 });
 
 test('it saves nothing in a browser with no service workers', async () => {

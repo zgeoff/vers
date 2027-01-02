@@ -5,6 +5,10 @@ import type { CopyQuestion, CopyWorker } from './types';
 
 const CHECK_EVERY_MS = 3_600_000;
 
+// Safari fails the registration of a page that reloads, and still runs the page's code. By then that
+// page is gone, so only a page that stays tries again and reports a second failure.
+const REGISTER_AGAIN_MS = 10_000;
+
 type Asked = CopyWorker | null;
 
 interface Registration extends Pick<EventTarget, 'addEventListener'> {
@@ -21,7 +25,7 @@ interface SavedCopyParts {
 
   // the path of the page's own script, which one build alone has
   readonly ownFile: string;
-  readonly clock: Pick<Clock, 'schedule'>;
+  readonly clock: Pick<Clock, 'schedule' | 'sleep'>;
 
   // the page that the site gives now, and null without an answer
   readonly readNewestPage: () => Promise<string | null>;
@@ -154,7 +158,13 @@ export function createSavedCopy(parts: SavedCopyParts): SavedCopy {
         return;
       }
 
-      const registration = await parts.register();
+      const first = await toSettledResult(parts.register());
+
+      if (first.status === 'rejected') {
+        await parts.clock.sleep(REGISTER_AGAIN_MS);
+      }
+
+      const registration = first.status === 'fulfilled' ? first.value : await parts.register();
 
       registered = registration;
 
