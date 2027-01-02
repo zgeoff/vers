@@ -170,7 +170,10 @@ test('it changes the item once the player agrees, and shows what it made', async
   expect(ctx.listCalls()).toStrictEqual(['listOffers', 'craft', 'craft', 'listOffers']);
 });
 
-test('it asks nothing for a recipe that changed, and reads the recipes again', async () => {
+test.each([
+  { title: 'that changed', craft: 'crafting/sharpen', revision: 'new' },
+  { title: 'that another tab asked for', craft: 'crafting/temper', revision: 'seen' },
+])('it asks nothing for a recipe $title, and reads the recipes again', async (row) => {
   const dearer = [{ name: 'gold', amount: 60 }];
 
   const ctx = setupTest({
@@ -190,8 +193,8 @@ test('it asks nothing for a recipe that changed, and reads the recipes again', a
               kind: 'craft',
               by: 'sage',
               itemID: 'sword',
-              craft: 'crafting/sharpen',
-              revision: 'new',
+              craft: row.craft,
+              revision: row.revision,
             },
           ],
         },
@@ -235,13 +238,34 @@ test.each([
   const ctx = setupTest({
     avatar: buildMockAvatar({ gear: row.gear }),
     gold: row.gold,
-    answers: [buildMockOffers()],
+    answers: [buildMockOffers(), buildMockOffers()],
   });
 
   await ctx.press('Sharpen Common Rusty sword');
   await ctx.page.findByText(row.text);
 
-  expect(ctx.listCalls()).toStrictEqual(['listOffers']);
+  expect(ctx.listCalls()).toStrictEqual(['listOffers', 'listOffers']);
+});
+
+test('it shows a price that went down to a player who could not pay the old one', async () => {
+  const ctx = setupTest({
+    gold: 40,
+    answers: [
+      buildMockOffers(),
+      buildMockOffers({
+        revision: 'new',
+        recipes: [
+          { craft: 'crafting/sharpen', title: 'Sharpen', price: [{ name: 'gold', amount: 40 }] },
+        ],
+      }),
+    ],
+  });
+
+  await ctx.press('Sharpen Common Rusty sword');
+
+  const repriced = await ctx.page.findByText('Sharpen for 40 gold');
+
+  expect(repriced).toBeInTheDocument();
 });
 
 test('it keeps a way to check a craft with no answer', async () => {

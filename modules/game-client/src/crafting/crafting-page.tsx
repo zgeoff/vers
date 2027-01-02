@@ -48,6 +48,7 @@ export function CraftingPage() {
   const avatar = useSavedAvatar().data;
   const content = useContent().data;
   const queries = useQueryClient();
+  const readAgain = () => queries.invalidateQueries({ queryKey: ['crafting', 'listOffers'] });
 
   // it outlives the list, which goes with the connection
   const craft = useMutation({
@@ -59,6 +60,9 @@ export function CraftingPage() {
       const isCheck = attempt.unanswered?.item.id === item.id;
 
       if (!isCheck && attempt.refusal !== null) {
+        // the price may have gone down since the page read it
+        await readAgain();
+
         return { message: attempt.refusal, unanswered: attempt.unanswered, madeID: null };
       }
 
@@ -69,14 +73,20 @@ export function CraftingPage() {
 
         const reply = await crafting.craft({ itemID: item.id, craft: recipe.craft, yes });
 
-        // the question would name a price that the page never showed
-        return reply.kind === 'needs-yes' && reply.ask.moves[1].revision !== attempt.choice.revision
-          ? { kind: 'recipe-changed' as const }
-          : reply;
+        if (reply.kind !== 'needs-yes') {
+          return reply;
+        }
+
+        const [, asked] = reply.ask.moves;
+
+        // the question would name what this page never showed, such as another tab's recipe
+        return asked.revision === attempt.choice.revision && asked.craft === recipe.craft
+          ? reply
+          : { kind: 'recipe-changed' as const };
       });
 
       if (answer.kind === 'recipe-changed' || answer.kind === 'does-not-fit') {
-        await queries.invalidateQueries({ queryKey: ['crafting', 'listOffers'] });
+        await readAgain();
       }
 
       const message = formatCraft({

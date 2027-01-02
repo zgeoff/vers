@@ -30,3 +30,16 @@ test('it gives a line that this device has no words for', () => {
 
   expect(formatPossibleLine(line, [])).toBe('100%: New, +2 to +4 new/stat');
 });
+
+test('it shows that a line takes away', () => {
+  const line = {
+    affix: 'dull',
+    title: 'Dull',
+    stat: 'fight/damage',
+    least: -2000,
+    most: -1000,
+    chance: 1_000_000,
+  };
+
+  expect(formatPossibleLine(line, [])).toBe('100%: Dull, -2 to -1 fight/damage');
+});

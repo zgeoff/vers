@@ -1,6 +1,9 @@
 import type { InferContractRouterOutputs } from '@orpc/contract';
 import type { contract } from '@vers/crafting-contract';
+import type { useFeature } from '../feature-host/use-feature';
 import type { OwnedItem } from '../live/items/types';
+
+export type CraftingClient = ReturnType<typeof useFeature<typeof contract>>;
 
 type Page = InferContractRouterOutputs<typeof contract>['listOffers'];
 
@@ -10,7 +13,6 @@ export type PossibleLine = Page['offers'][number]['adds'][number];
 
 // what one recipe can do to one item, with the revision that the player sees it under
 export interface CraftOffer {
-  readonly itemID: string;
   readonly recipe: Recipe;
   readonly revision: string;
   readonly adds: ReadonlyArray<PossibleLine>;

@@ -32,7 +32,8 @@ async function setupTest() {
     },
   });
 
-  const page = await ctx.openDevice();
+  // with no 3D map, because the desktop page sends one message a frame, and the map slows each frame
+  const page = await ctx.openDevice({ canPlayOffline: true });
 
   // ends the run, so no later fight changes what the avatar owns
   const winSword = async () => {

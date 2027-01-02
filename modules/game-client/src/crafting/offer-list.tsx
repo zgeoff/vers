@@ -12,8 +12,7 @@ import { formatPossibleLine } from './format-possible-line';
 import { formatPrice } from './format-price';
 import { formatRefusal } from './format-refusal';
 import { readOffers } from './read-offers';
-import type { CraftingClient } from './read-offers';
-import type { CraftChoice } from './types';
+import type { CraftChoice, CraftingClient } from './types';
 
 interface OfferListProps {
   readonly avatar: ShownAvatar;
