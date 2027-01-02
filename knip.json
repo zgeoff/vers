@@ -30,7 +30,7 @@
     "apps/desktop": { "entry": ["src/main.ts", "src/start-page.ts"] },
     "testing/device-suite": {
       "entry": [
-        "src/device-side/program.ts",
+        "src/device-side/{app,program}.ts",
         "src/device-side/browser/{page,device-worker}.ts",
         "src/bin/{serve-preview,write-preview-page}.ts"
       ]

@@ -14,8 +14,6 @@ session of its own, and the browser stays signed in.
 - Sign-out: `POST /api/accounts/endAppSession` ends the app's session alone.
 - Signed-out browser: the link opens `/login` first, and comes back to the question after the login.
 - Broken link: the page says that the link doesn't work, and offers no button.
-- Desktop app: opens the link and swaps the code. Can't be driven: the app isn't built. Use a page
-  of the web app as its address.
 
 ## How a user reaches it
 

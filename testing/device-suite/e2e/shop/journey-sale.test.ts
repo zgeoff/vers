@@ -96,7 +96,7 @@ test('it sells a sword once the player agrees, and the gold is there after a rel
   const gold = ctx.page.locator('dl > div', { hasText: 'Gold' }).locator('dd');
 
   await gold.getByText(String(price), { exact: true }).waitFor();
-  await ctx.page.goto(new URL('/play/stash', ctx.world.url).href);
+  await ctx.page.goto(new URL('/play/stash', ctx.page.url()).href);
   await gold.getByText(String(price), { exact: true }).waitFor();
 
   expect(ctx.faults).toStrictEqual([]);

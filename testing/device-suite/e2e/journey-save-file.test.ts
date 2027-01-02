@@ -7,14 +7,11 @@ async function setupTest() {
 
   onTestFinished(ctx.stop);
 
-  // each item of the content drops from every enemy, not one in ten
-  ctx.editScript('start-game-worker', (script) => script.replaceAll('chance:1e5', 'chance:1e6'));
-
-  const openPath = (page: Page, path: string) => page.goto(new URL(path, ctx.world.url).href);
+  ctx.dropEverything();
 
   return {
     ...ctx,
-    openPath,
+    openPath: (page: Page, path: string) => page.goto(new URL(path, page.url()).href),
     makeAvatar: async (name: string) => {
       const page = await ctx.openDevice({ isSignedIn: false, canPlayOffline: true });
 
@@ -25,16 +22,10 @@ async function setupTest() {
 
       return page;
     },
-    downloadSave: async (page: Page) => {
+    copySave: async (page: Page) => {
       await page.getByRole('link', { name: 'Settings' }).click();
 
-      const downloading = page.waitForEvent('download');
-
-      await page.getByRole('button', { name: 'Download your save' }).click();
-
-      const download = await downloading;
-
-      return download.path();
+      return ctx.downloadSave(page);
     },
     chooseSave: async (page: Page, path: string) => {
       await page.getByRole('link', { name: 'Settings' }).click();
@@ -43,7 +34,7 @@ async function setupTest() {
   };
 }
 
-test('it takes a save with a fight open to another browser, where nothing plays until a tap', async () => {
+test('it takes a save with a fight open to another device, where nothing plays until a tap', async () => {
   const ctx = await setupTest();
   const source = await ctx.makeAvatar('Sage');
 
@@ -51,7 +42,7 @@ test('it takes a save with a fight open to another browser, where nothing plays 
   await source.getByRole('link', { name: 'Stash' }).click();
   await source.getByRole('listitem').first().waitFor({ timeout: 90_000 });
 
-  const path = await ctx.downloadSave(source);
+  const path = await ctx.copySave(source);
 
   // the fight that was copied from goes on
   await source.getByRole('link', { name: 'Engage' }).click();
@@ -80,32 +71,20 @@ test('it takes a save with a fight open to another browser, where nothing plays 
   expect(ctx.faults).toStrictEqual([]);
 });
 
-test('it opens the old save or the new one whole when the page closes during a load', async () => {
+test('it opens the old save or the new one whole when the game dies during a load', async () => {
   const ctx = await setupTest();
   const source = await ctx.makeAvatar('Sage');
-  const path = await ctx.downloadSave(source);
+  const path = await ctx.copySave(source);
   const other = await ctx.makeAvatar('Rowan');
 
   await ctx.chooseSave(other, path);
   await other.getByRole('button', { name: 'Load this save' }).click();
 
   // the loaded files are on their way to a folder of their own, beside the one that plays
-  await other.waitForFunction(
-    async () => {
-      const storage = await navigator.storage.getDirectory();
-      const names = await Array.fromAsync(storage.keys());
+  await ctx.waitForSecondSave(other);
 
-      return names.filter((name) => name.startsWith('vers-play-offline-')).length > 1;
-    },
-    undefined,
-    { polling: 20 },
-  );
+  const again = await ctx.crash(other);
 
-  const context = other.context();
-
-  const again = await context.newPage();
-
-  await other.close();
   await ctx.openPath(again, '/play/avatars');
 
   const sage = again.getByRole('region', { name: 'Sage' });

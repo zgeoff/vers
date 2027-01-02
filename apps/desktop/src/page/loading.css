@@ -1,0 +1,7 @@
+/* for the page's own first text, which shows before any script has run */
+.play-loading {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  color: var(--colors-text-muted);
+}

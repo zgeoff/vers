@@ -36,6 +36,7 @@ pre-commit:
       glob: '*.{ts,tsx}'
       exclude:
         - 'infra/sdks/**'
+        - 'apps/desktop/src/styled-system/**'
         - 'apps/web/src/styled-system/**'
         - 'libs/design-system/src/styled-system/**'
         - 'libs/styled-system/styled-system/**'

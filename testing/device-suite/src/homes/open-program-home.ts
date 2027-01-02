@@ -7,6 +7,7 @@ import { createBackgroundWork } from '@zgeoff/std';
 import { createTestPage } from '../pages/create-test-page';
 import { savedRowSchema } from '../saved-row-schema';
 import type { DeviceHome } from '../types';
+import { receiveLines } from './receive-lines';
 
 type Program = Bun.Subprocess<'pipe', 'pipe', 'inherit'>;
 
@@ -142,20 +143,4 @@ function connectProgram(child: Program) {
   });
 
   return port;
-}
-
-async function receiveLines(output: ReadableStream<Uint8Array>, receive: (line: string) => void) {
-  const decoder = new TextDecoder();
-
-  let rest = '';
-
-  for await (const chunk of output) {
-    const lines = (rest + decoder.decode(chunk, { stream: true })).split('\n');
-
-    rest = lines.pop() ?? '';
-
-    for (const line of lines) {
-      receive(line);
-    }
-  }
 }

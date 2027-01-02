@@ -1,78 +1,88 @@
-import { mkdir } from 'node:fs/promises';
-import { join } from 'node:path';
-import { createDeviceHost, createRulesSource } from '@vers/device';
-import type { PlayPorts } from '@vers/device';
-import type { ServerCalls } from '@vers/device-contract';
-import {
-  createDiskRulesFiles,
-  createFolderLock,
-  createSQLiteStorage,
-  playShape,
-} from '@vers/device-desktop';
-import { createPlayStore } from '@vers/device/storage';
+import type { Page } from '@vers/device';
+import type { LocalSave, ServerCalls } from '@vers/device-contract';
 import { acceptProgramPages, serveDevice } from '@vers/link-worker';
-import { openFile } from '@vers/sqlite';
-import type { Engine } from '@vers/sqlite';
+import type { LinkPort } from '@vers/link-worker';
+import { createBackgroundWork } from '@zgeoff/std';
 
-export interface ProgramParts extends Pick<PlayPorts, 'clock' | 'faults' | 'openGame' | 'session'> {
+export interface ProgramPlay {
+  readonly openPage: () => Page;
+
   // the calls that the window's screens make by themselves
   readonly server: ServerCalls;
+  readonly stop: () => Promise<void>;
+}
 
-  // holds the whole save, and nothing else writes in it
-  readonly folder: string;
-  readonly openEngine: (path: string) => Engine;
-  readonly importRules: (source: string) => Promise<unknown>;
+// one save that this run of the program plays
+export interface RunningPlay {
+  // pending while the game can't play
+  readonly play: Promise<ProgramPlay>;
+
+  // null for an account's avatars, which no file holds
+  readonly save: Promise<LocalSave<Blob>> | null;
+
+  // brings the avatars of a new sign-in to this device
+  readonly takeSignIn: () => Promise<void>;
+
+  // true once only another run can play
+  readonly isOver: () => boolean;
+}
+
+interface ProgramParts {
+  // pending for as long as nothing can play here, and a page waits that long for its answers
+  readonly play: Promise<ProgramPlay>;
+
+  // answers the calls of the app around the game
+  readonly serveApp: (port: LinkPort) => void;
+
+  // asked for each new page. True ends the program, because only the next one can play for that page
+  readonly mustRestart: () => boolean;
 
   // each ends with the window
   readonly input: AsyncIterable<string>;
   readonly writeLine: (line: string) => void;
+  readonly reportError: (error: unknown) => void;
 }
 
-// The program beside the window: the device, on the files of one folder, until the window ends.
+// The program beside the window, which plays until the window ends or a page needs another program.
 export async function startProgram(parts: ProgramParts): Promise<void> {
-  const rulesFolder = join(parts.folder, 'rules');
+  const background = createBackgroundWork({ onError: parts.reportError });
+  let isLeaving = false;
 
-  await mkdir(rulesFolder, { recursive: true });
-
-  const play = parts.openEngine(join(parts.folder, 'play.db'));
-  const opened = openFile(play, playShape);
-
-  if (opened.kind !== 'opened') {
-    throw new Error(`play.db can't open: ${opened.kind}`);
-  }
-
-  const lock = parts.openEngine(join(parts.folder, 'lock.db'));
-
-  const host = createDeviceHost({
-    clock: parts.clock,
-    faults: parts.faults,
-    openGame: parts.openGame,
-    session: parts.session,
-    store: createPlayStore(createSQLiteStorage(play)),
-    writer: createFolderLock(lock, parts.clock),
-    rulesFiles: createDiskRulesFiles(rulesFolder, parts.importRules, createRulesSource(parts)),
-
-    // the window says when it comes to the front, and Bun tells of no connection that came back
-    wakes: { subscribe: () => () => {} },
+  const pages = acceptProgramPages(parts.writeLine, (ports) => {
+    if (parts.mustRestart()) {
+      isLeaving = true;
+    } else {
+      parts.serveApp(ports.app);
+      background.run('serve the page', () => servePage(parts.play, ports));
+    }
   });
-
-  const pages = acceptProgramPages(parts.writeLine, (port) => {
-    serveDevice(port, { ...host.openPage(), server: parts.server });
-  });
-
-  const stop = new AbortController();
-
-  const playing = host.run(stop.signal);
 
   for await (const line of parts.input) {
     pages.receive(line);
+
+    if (isLeaving) {
+      break;
+    }
   }
 
   pages.close();
-  stop.abort();
 
-  await playing;
+  // null when nothing has started to play yet
+  const play = await Promise.race([parts.play, Promise.resolve(null)]);
 
-  opened.file.close();
-  lock.close();
+  await play?.stop();
+}
+
+async function servePage(starting: Promise<ProgramPlay>, port: LinkPort) {
+  let isOpen = true;
+
+  port.addEventListener('close', () => {
+    isOpen = false;
+  });
+
+  const play = await starting;
+
+  if (isOpen) {
+    serveDevice(port, { ...play.openPage(), server: play.server });
+  }
 }

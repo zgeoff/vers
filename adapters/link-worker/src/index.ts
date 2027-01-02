@@ -9,6 +9,7 @@ export { connectDevice } from './device/connect-device';
 export { openProgramPort } from './device/open-program-port';
 export { openWindowPort } from './device/open-window-port';
 export { openWorkerPort } from './device/open-worker-port';
+export type { LinkPort } from './device/types';
 export { servePortCalls } from './ports/serve-port-calls';
 export { serveDevice } from './device/serve-device';
 export { openLocalWorkers } from './workers/open-local-workers';

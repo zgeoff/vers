@@ -12,7 +12,7 @@
 - [sign-in](feature-sign-in.md): Log in, log out, and reset a forgotten password from the emailed
   link (can't be driven: 2FA at login, no command makes an authenticator code)
 - [app-sign-in](feature-app-sign-in.md): Sign in to the desktop app from the browser, which stays
-  signed in (can't be driven: the app's own half, which isn't built)
+  signed in
 - [account-settings](feature-account-settings.md): See the account on its own page, and change its
   email or password (can't be driven: enabling 2FA, no command makes an authenticator code)
 

@@ -1,10 +1,10 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { buildGoldContent, withWaves } from '@vers/rules/fixtures';
 import { waitFor } from '@zgeoff/testing';
-import { startPlayPage } from '../src/play-page/start-play-page';
+import { startBrowserPage } from '../src/play-page/start-browser-page';
 
 async function setupTest() {
-  const ctx = await startPlayPage();
+  const ctx = await startBrowserPage();
 
   onTestFinished(ctx.stop);
 

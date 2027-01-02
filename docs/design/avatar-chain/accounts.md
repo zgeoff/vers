@@ -167,8 +167,8 @@ await accounts.swapAppCode({ code, redirectAddress, verifier }); // passed on fo
 ```
 
 1. The Bun program makes a secret and its S256 challenge (PKCE) and a random `state`. It listens on
-   a loopback address alone, stops when the attempt ends, and opens the hosted sign-in in the
-   system's browser.
+   a loopback address alone, for half an hour or until the next attempt, and opens the hosted
+   sign-in in the system's browser.
 2. The player signs in as usual. A page then asks before it signs in the app. The browser stays
    signed in.
 3. The browser returns to the local address with the `state` and a code. The code lasts one minute,
@@ -181,9 +181,10 @@ await accounts.swapAppCode({ code, redirectAddress, verifier }); // passed on fo
    same app session. Once either session has ended, the repeat is refused.
 
 The program keeps the session in the system's keychain, and sends it in a header to the two routes
-above at a fixed address. Those routes skip the `Origin` check for a request with that header and no
-cookie. To sign out in the app, the device leaves first. The program then sends the same header to a
-sign-out route, which ends that session alone. The web view gets no session and no token.
+above and to `/api/product-events`, at a fixed address. Those routes skip the `Origin` check for a
+request with that header and no cookie. To sign out in the app, the device leaves first. The program
+then sends the same header to a sign-out route, which ends that session alone. The web view gets no
+session and no token.
 
 ### The test signer
 
@@ -296,9 +297,8 @@ Beside each procedure's own tests, keep a test for each of these:
 - **One file for accounts, and no hosted database.**
 - **Return the browser to a local address.** A `vers://` link would require registration during
   installation and extra setup for some Linux packages.
-- **Assumes `Bun.secrets` works in a compiled program.** Save and read one secret in the first
-  desktop build, on each system. Where that fails, or a system has no keychain, the app keeps the
-  session in memory, and says so.
+- **Keep the app's session in a file where no keychain runs,** as on many a Linux. Only the player's
+  own account on that computer can read the file, and the player stays signed in.
 
 ## Accepted risks
 

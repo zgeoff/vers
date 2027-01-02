@@ -9,6 +9,7 @@ tauri-build = "=2.8.1"
 [dependencies]
 tauri = "=2.13.1"
 tauri-plugin-shell = "=2.6.0"
+tauri-plugin-single-instance = "=2.5.5"
 
 [profile.release]
 strip = true

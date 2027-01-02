@@ -274,8 +274,7 @@ export function createVerifyRegistry(options: VerifyRegistryOptions): Wringer {
       {
         name: 'app-sign-in',
         area: 'Account',
-        summary:
-          "Sign in to the desktop app from the browser, which stays signed in (can't be driven: the app's own half, which isn't built)",
+        summary: 'Sign in to the desktop app from the browser, which stays signed in',
       },
       {
         name: 'account-settings',

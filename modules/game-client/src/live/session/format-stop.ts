@@ -9,7 +9,7 @@ export function formatStop(
   status: Pick<ShownStatus, 'isOffline' | 'mustSignIn' | 'mustUpdate'>,
 ): string {
   if (reason === 'cannot-save') {
-    return 'This device could not save, so play has stopped. Free up storage for this site, then reload.';
+    return 'This device could not save, so play has stopped. Free up storage on this device, then open the game again.';
   }
 
   if (reason === 'step-differs') {

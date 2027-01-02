@@ -28,11 +28,11 @@ flowchart LR
 
 ```ts
 // apps/desktop, the Bun program's start file
-const host = createDeviceHost({
-  ...ports,
-  game: choice.kind === 'local' ? local.game : deviceHTTP,
+const play = kind === 'account' ? startAccountPlay(parts) : startOfflinePlay(parts);
+const pages = acceptProgramPages(writeLine, (ports) => {
+  serveApp(ports.app, app); // signing in, the settings, the save's file
+  serveDevice(ports, play.openPage());
 });
-const pages = acceptProgramPages(writeLine, (port) => serveDevice(port, host.openPage()));
 
 // apps/desktop, the page: the same mountGame as the browser's
 const device = connectDevice(() => openWindowPort({ connect, send })); // the window's two commands
@@ -54,9 +54,12 @@ mountGame(container, { ...parts, device });
 
 **The files:**
 
-- One folder holds the whole save: `play.db` for the device, and `game.db`, `features.db` and
-  `save.db` for [a completely offline game](./offline-game.md#the-save). Bun's SQLite opens them, so
+- One folder holds everything that the app keeps: the settings, the sign-in, `account/` for the
+  account's play, and `offline/` with a folder for
+  [the completely offline save](./offline-game.md#the-save). Bun's SQLite opens each save, so
   nothing is copied across to the window.
+- One run of the program plays one save. When a page needs the other kind of play, or a new try at a
+  save that couldn't open, the program exits, and the next run plays it.
 - The window stores nothing. Clearing its data loses no play.
 
 **When one half dies:**
@@ -69,8 +72,8 @@ Have the program
 [sign in through the system's browser](./accounts.md#signing-in-from-the-desktop-app). The window
 can ask the program to sign in or sign a yes. Keep the session and tokens in the program.
 
-Let only the game's bundled page talk to the program. Open every external link in the system's
-browser.
+Let only the game's bundled page talk to the program. Keep the window from opening any other page.
+The program opens the site's pages in the system's browser.
 
 ### Updates
 

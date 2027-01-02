@@ -1,78 +1,65 @@
 import { expect, onTestFinished, test } from 'bun:test';
+import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { waitFor } from '@zgeoff/testing';
-import { $ } from 'bun';
-import invariant from 'tiny-invariant';
-import { readSaved } from '../src/pages/read-saved';
-import { startSignedIn } from '../src/start-signed-in';
+import { createTempDir } from '@zgeoff/testing/fs';
+import { writeAppFiles } from '../src/app-window/write-app-files';
 import { openWindow } from './open-window';
 
 async function setupTest() {
-  const signedIn = await startSignedIn({ hasLongFights: true });
+  const folder = createTempDir('vers-window-').path;
+  const built = createTempDir('vers-window-app-').path;
+  const pictures = join(import.meta.dir, '../.test-results');
 
-  onTestFinished(signedIn.stop);
+  mkdirSync(pictures, { recursive: true });
 
-  return signedIn;
+  await writeAppFiles(built);
+
+  const open = async () => {
+    const opened = await openWindow({ folder, program: join(built, 'generous-program') });
+
+    onTestFinished(opened.stop);
+
+    return opened;
+  };
+
+  return { pictures, open };
 }
 
-test('it plays one fight on through a reload and the death of its program, and ends with its window', async () => {
+test('it keeps the gold of a sale through the death of its program, and opens once', async () => {
   const ctx = await setupTest();
+  const first = await ctx.open();
 
-  await ctx.page.startStage(ctx.start);
+  await first.press('Play completely offline');
+  await first.type('Sage');
+  await first.press('Create Avatar');
+  await first.press('Clear the waves');
+  await first.waitForText(/END RUN/u);
+  await first.writePicture(join(ctx.pictures, 'fight.png'));
 
-  const saved = await readSaved(ctx.page, ctx.avatarID);
+  const secondStart = await first.openAgain();
 
-  const stageID = saved.play.openStage?.stageID;
-  const folder = ctx.home.folder;
+  await first.press('Shop');
+  await first.press('Sell ');
+  await first.press('Agree');
 
-  invariant(stageID !== undefined && folder !== null);
+  const sold = await first.waitForText(/Gold\s+[1-9][\d,]*/iu);
 
-  await ctx.home.kill();
+  await first.killProgram();
+  await first.close();
+  await first.waitUntilClosed();
+  await first.stop();
 
-  const opened = await openWindow({
-    program: join(ctx.built, 'program'),
-    saveFolder: folder,
-    origin: ctx.world.url.origin,
-  });
+  const second = await ctx.open();
 
-  onTestFinished(opened.stop);
+  // the game opens its first screen by itself
+  await second.waitForText(/Your refuge/u);
+  await second.press('Shop');
 
-  // the moment that the window shows of this very fight, once it is past the one before
-  const waitForPast = (lastMs: number) =>
-    waitFor(async () => {
-      const text = await opened.readText();
+  const kept = await second.waitForText(/Gold\s+[1-9][\d,]*/iu);
 
-      const atMs = Number(/ at (?<atMs>\d+) ms/u.exec(text)?.groups?.['atMs'] ?? -1);
+  await second.writePicture(join(ctx.pictures, 'gold.png'));
+  await second.close();
+  await second.waitUntilClosed();
 
-      invariant(text.includes(`${stageID} at `) && atMs > lastMs, text);
-
-      return atMs;
-    });
-
-  const firstMs = await waitForPast(0);
-  const before = await opened.readProgramIDs();
-
-  await opened.reload();
-
-  const reloadedMs = await waitForPast(firstMs);
-  const reloaded = await opened.readProgramIDs();
-
-  await $`kill -9 ${before}`;
-  await waitForPast(reloadedMs);
-
-  const restarted = await opened.readProgramIDs();
-
-  await opened.close();
-
-  await waitFor(async () => {
-    const left = await opened.readProgramIDs();
-
-    expect(left).toBeEmpty();
-  });
-
-  expect({ before, reloaded, isAnother: restarted[0] !== before[0] }).toStrictEqual({
-    before: [expect.any(String)],
-    reloaded: before,
-    isAnother: true,
-  });
+  expect({ secondStart, kept }).toStrictEqual({ secondStart: 0, kept: sold });
 });

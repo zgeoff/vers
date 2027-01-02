@@ -3,23 +3,54 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./start-program": "./src/start-program.ts"
+    "./start-desktop": "./src/start-desktop.ts",
+    "./start-folder-device": "./src/start-folder-device.ts",
+    "./start-program": "./src/start-program.ts",
+    "./window-settings": "./src-tauri/tauri.conf.json"
+  },
+  "scripts": {
+    "codegen": "panda cssgen",
+    "test": "bun test --randomize src"
   },
   "dependencies": {
+    "@fontsource/chakra-petch": "catalog:",
+    "@fontsource/ibm-plex-mono": "catalog:",
+    "@fontsource/manrope": "catalog:",
+    "@orpc/client": "catalog:",
+    "@orpc/contract": "catalog:",
+    "@orpc/server": "catalog:",
+    "@vers/accounts-contract": "workspace:*",
     "@vers/device": "workspace:*",
     "@vers/device-contract": "workspace:*",
     "@vers/device-desktop": "workspace:*",
     "@vers/device-http": "workspace:*",
+    "@vers/feature": "workspace:*",
+    "@vers/game-client": "workspace:*",
     "@vers/link-worker": "workspace:*",
+    "@vers/local-game": "workspace:*",
+    "@vers/panda-preset": "workspace:*",
+    "@vers/play": "workspace:*",
+    "@vers/product-events": "workspace:*",
     "@vers/scripts": "workspace:*",
     "@vers/sqlite": "workspace:*",
     "@vers/sqlite-bun": "workspace:*",
     "@vers/stats": "workspace:*",
-    "@zgeoff/std": "catalog:"
+    "@zgeoff/std": "catalog:",
+    "tiny-invariant": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
+    "@babel/core": "catalog:",
+    "@pandacss/dev": "catalog:",
+    "@rolldown/plugin-babel": "catalog:",
+    "@types/babel__core": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
-    "typescript": "catalog:"
+    "@vitejs/plugin-react": "catalog:",
+    "@zgeoff/bun-test-extended": "catalog:",
+    "@zgeoff/testing": "catalog:",
+    "babel-plugin-react-compiler": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
   }
 }

@@ -2,7 +2,9 @@ import { chromium, firefox, webkit } from '@playwright/test';
 import type { BrowserContext } from '@playwright/test';
 
 const name = process.env['DEVICE_HOST']?.split('-')[0] ?? 'chromium';
-const types = { chromium, firefox, webkit };
+
+// the desktop app's page shows in Chromium, which is what its window has on Windows
+const types = { chromium, firefox, webkit, desktop: chromium };
 const type = Object.entries(types).find(([known]) => known === name)?.[1];
 
 if (!type) {
