@@ -1,4 +1,5 @@
-import { match } from 'ts-pattern';
+import { P, match } from 'ts-pattern';
+import { formatStuckItem } from '../live/items/format-stuck-item';
 import type { Trade } from './types';
 
 interface TradeOutcome {
@@ -29,8 +30,8 @@ export function formatTrade(outcome: TradeOutcome): string {
     .with({ kind: 'cannot-trade' }, () => `This avatar can't trade, so you kept ${name}.`)
     .with(
       { kind: 'in-use' },
-      () =>
-        `${name} is still in use, by a fight that isn't paid yet or by another device. You still have it. Take it off there, or try again in a moment.`,
+      { kind: 'refused', why: P.union('held', 'not-yours', 'no-such-thing') },
+      (stuck) => formatStuckItem(stuck, { name, verb: 'sell', unchanged: 'You still have it.' }),
     )
     .with({ kind: 'unknown' }, () =>
       outcome.hasAgreed
@@ -38,15 +39,6 @@ export function formatTrade(outcome: TradeOutcome): string {
         : 'The market could not be reached. Nothing has changed. Try again.',
     )
     .with({ kind: 'refused', why: 'too-little' }, () => `You don't have enough gold for ${name}.`)
-    .with(
-      { kind: 'refused', why: 'held' },
-      () => `${name} is held elsewhere, such as in another trade. Take it back before you sell it.`,
-    )
-    .with(
-      { kind: 'refused', why: 'not-yours' },
-      { kind: 'refused', why: 'no-such-thing' },
-      () => `${name} is no longer yours, so you can't sell it.`,
-    )
     .with(
       { kind: 'refused' },
       (refused) => `The game refused this (${refused.why}). Nothing has changed.`,

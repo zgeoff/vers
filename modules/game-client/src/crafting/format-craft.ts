@@ -1,5 +1,6 @@
 import type { LedgerAnswer } from '@vers/ledger-contract';
-import { match } from 'ts-pattern';
+import { P, match } from 'ts-pattern';
+import { formatStuckItem } from '../live/items/format-stuck-item';
 
 interface CraftOutcome {
   readonly answer:
@@ -29,18 +30,16 @@ export function formatCraft(outcome: CraftOutcome): string {
     .with({ kind: 'cancelled' }, () => `You left ${name} as it was.`)
     .with(
       { kind: 'recipe-changed' },
-      { kind: 'refused', why: 'craft-changed' },
       () => `The recipe has changed. ${unchanged} Look at it again.`,
     )
     .with(
       { kind: 'does-not-fit' },
-      { kind: 'refused', why: 'no-such-craft' },
       () => `${outcome.recipe} can't add anything to ${name}. ${unchanged}`,
     )
     .with(
       { kind: 'in-use' },
-      () =>
-        `${name} is still in use, by a fight that isn't paid yet or by another device. ${unchanged} Take it off there, or try again in a moment.`,
+      { kind: 'refused', why: P.union('held', 'not-yours', 'no-such-thing') },
+      (stuck) => formatStuckItem(stuck, { name, verb: 'change', unchanged }),
     )
     .with({ kind: 'unknown' }, () =>
       outcome.hasAgreed
@@ -50,15 +49,6 @@ export function formatCraft(outcome: CraftOutcome): string {
     .with(
       { kind: 'refused', why: 'too-little' },
       () => `You don't have ${outcome.price}. ${unchanged}`,
-    )
-    .with(
-      { kind: 'refused', why: 'held' },
-      () => `${name} is held elsewhere, such as in a trade. Take it back before you change it.`,
-    )
-    .with(
-      { kind: 'refused', why: 'not-yours' },
-      { kind: 'refused', why: 'no-such-thing' },
-      () => `${name} is no longer yours, so there is nothing to change.`,
     )
     .with({ kind: 'refused' }, (refused) => `The game refused (${refused.why}). ${unchanged}`)
     .exhaustive();

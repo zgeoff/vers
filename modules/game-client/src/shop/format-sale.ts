@@ -1,5 +1,6 @@
 import type { LedgerAnswer } from '@vers/ledger-contract';
-import { match } from 'ts-pattern';
+import { P, match } from 'ts-pattern';
+import { formatStuckItem } from '../live/items/format-stuck-item';
 
 interface SaleOutcome {
   readonly answer: LedgerAnswer | { readonly kind: 'cancelled' } | { readonly kind: 'not-wanted' };
@@ -21,8 +22,8 @@ export function formatSale(outcome: SaleOutcome): string {
     .with({ kind: 'not-wanted' }, () => `The shop doesn't buy ${name}. You still have it.`)
     .with(
       { kind: 'in-use' },
-      () =>
-        `${name} is still in use, by a fight that isn't paid yet or by another device. You still have it. Take it off there, or try again in a moment.`,
+      { kind: 'refused', why: P.union('held', 'not-yours', 'no-such-thing') },
+      (stuck) => formatStuckItem(stuck, { name, verb: 'sell', unchanged: 'You still have it.' }),
     )
     .with({ kind: 'unknown' }, () =>
       outcome.hasAgreed
@@ -37,15 +38,6 @@ export function formatSale(outcome: SaleOutcome): string {
     .with(
       { kind: 'refused', why: 'too-much' },
       () => `You can't hold that much gold. You still have ${name}. Spend some gold, then sell it.`,
-    )
-    .with(
-      { kind: 'refused', why: 'held' },
-      () => `${name} is held elsewhere, such as in a trade. Take it back before you sell it.`,
-    )
-    .with(
-      { kind: 'refused', why: 'not-yours' },
-      { kind: 'refused', why: 'no-such-thing' },
-      () => `${name} is no longer yours, so there is nothing to sell.`,
     )
     .with(
       { kind: 'refused' },

@@ -94,7 +94,7 @@ export async function runWalls(
       kinds: readFolders('modules/fight/src/encounters'),
       lists: Object.keys(expected),
     }),
-    readSlotNames(process.cwd()),
+    readSlotNames(process.cwd(), toys),
   ]);
 
   if (writing) {

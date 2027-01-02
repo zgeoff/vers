@@ -121,9 +121,9 @@ can make replay diverge and leave the fight unpaid. Enforce the list with one li
     without the feature. The game client may not name a kind of fight either, because the content
     gives its title.
 11. **Only the content names a gear slot.** No other TypeScript file under the `src` of an app, a
-    module, a service, a lib or an adapter names a slot of the starting content. Tests and
-    migrations are left out. So are the shop, which prices an item by its class, and the engine's
-    example fight, which names a skill.
+    module, a service, a lib or an adapter names a slot of the starting content. A feature's module
+    may write the class of an item, which can share a slot's name. Tests and migrations are left
+    out. So is the engine's example fight, which names a skill.
 
 Checks 1 to 6 and 9 to 11 run in `bun run walls` on every pull request. Each contract lib commits a
 snapshot of its calls, and CI fails when the snapshot is stale.

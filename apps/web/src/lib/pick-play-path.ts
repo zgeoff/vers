@@ -2,7 +2,8 @@
 const MOVED_SCREEN =
   /^\/(?:activity|avatars?|codex|explore|respite|settings|stash)(?:\/[^?#]*)?(?=[?#]|$)/iu;
 
-// The game has no market, and /play leads on to the player's first screen
+// The address of a screen that is gone. The site names no feature, so it can't lead on to one, and
+// /play leads on to the player's first screen
 const MARKET = /^\/market(?=[/?#]|$)/iu;
 
 export function pickPlayPath(path: string): string | null {

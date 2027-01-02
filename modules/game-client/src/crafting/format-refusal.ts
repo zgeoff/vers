@@ -20,7 +20,7 @@ export function formatRefusal(
   }
 
   if (choice.item.state === 'in-use') {
-    return `${name} is set aside, such as for a sale. Take it back to change it.`;
+    return `${name} is held elsewhere. Take it back to change it.`;
   }
 
   if (choice.item.state === 'worn') {
