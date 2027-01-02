@@ -4,7 +4,7 @@ import invariant from 'tiny-invariant';
 
 async function setupTest() {
   // this seed's first fight drops a sword with no lines, and three claws
-  const world = await createWorld({ seed: 6 });
+  const world = await createWorld({ seed: 24 });
 
   onTestFinished(() => world.stop());
 
