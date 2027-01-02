@@ -28,6 +28,10 @@ const envSchema = z.object({
     .describe(
       "Whether browsers save the game's page; off removes each saved copy at its next visit",
     ),
+  PLAY_SCENE: z
+    .enum(['off', 'on'])
+    .default('on')
+    .describe('Whether the game draws its 3D scene; off leaves the scene out'),
   PUBLIC_URL: z
     .url()
     .optional()
@@ -58,10 +62,6 @@ const envSchema = z.object({
     .url()
     .optional()
     .describe('Browser-bundle Bugsink DSN; unset ships no client error reporting'),
-  SERVICE_AUTH_PRIVATE_KEY: z
-    .string()
-    .min(1)
-    .describe('Ed25519 PKCS8 private key outbound s2s tokens are signed with'),
 });
 
 const settings = envSchema.parse(process.env);

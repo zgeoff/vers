@@ -18,7 +18,6 @@
     "codegen": "panda cssgen",
     "dev": "vite dev",
     "e2e": "playwright test --config e2e/playwright.config.ts",
-    "e2e:bench": "playwright test --config e2e/playwright.bench.config.ts",
     "e2e:stack": "playwright test --config e2e/playwright.stack.config.ts",
     "size": "size-limit",
     "size:build": "turbo run build --filter=@vers/web",
@@ -37,18 +36,12 @@
     "@opentelemetry/api": "catalog:",
     "@orpc/client": "catalog:",
     "@orpc/contract": "catalog:",
-    "@orpc/tanstack-query": "catalog:",
     "@paralleldrive/cuid2": "catalog:",
-    "@sentry/react": "catalog:",
-    "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "catalog:",
-    "@tanstack/react-router-ssr-query": "catalog:",
     "@tanstack/react-start": "catalog:",
     "@vers/accounts-contract": "workspace:*",
     "@vers/accounts-http": "workspace:*",
     "@vers/caller": "workspace:*",
-    "@vers/contract-activity": "workspace:*",
-    "@vers/contract-avatar": "workspace:*",
     "@vers/contract-base": "workspace:*",
     "@vers/design-system": "workspace:*",
     "@vers/device": "workspace:*",
@@ -56,27 +49,20 @@
     "@vers/device-contract": "workspace:*",
     "@vers/device-http": "workspace:*",
     "@vers/feature": "workspace:*",
-    "@vers/flags": "workspace:*",
     "@vers/game-client": "workspace:*",
     "@vers/game-contract": "workspace:*",
     "@vers/game-http": "workspace:*",
-    "@vers/game-utils": "workspace:*",
-    "@vers/idle-client": "workspace:*",
-    "@vers/idle-core": "workspace:*",
     "@vers/link-worker": "workspace:*",
     "@vers/local-game": "workspace:*",
     "@vers/panda-preset": "workspace:*",
     "@vers/play": "workspace:*",
     "@vers/product-events": "workspace:*",
     "@vers/product-events-tinybird": "workspace:*",
-    "@vers/service-auth": "workspace:*",
-    "@vers/service-utils": "workspace:*",
     "@vers/sqlite-browser": "workspace:*",
     "@vers/stats": "workspace:*",
     "@vers/styled-system": "workspace:*",
     "@vers/telemetry-otel": "workspace:*",
     "@vers/trace": "workspace:*",
-    "@vers/worldmap": "workspace:*",
     "@zgeoff/std": "catalog:",
     "iron-session": "catalog:",
     "jose": "catalog:",
@@ -88,7 +74,6 @@
     "tiny-invariant": "catalog:",
     "ts-pattern": "catalog:",
     "undici": "catalog:",
-    "xstate": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
@@ -129,8 +114,6 @@
     "@zgeoff/bun-test-extended": "catalog:",
     "@zgeoff/testing": "catalog:",
     "babel-plugin-react-compiler": "catalog:",
-    "fake-indexeddb": "catalog:",
-    "idb": "catalog:",
     "playwright-core": "catalog:",
     "size-limit": "catalog:",
     "typescript": "catalog:",
@@ -138,31 +121,16 @@
   },
   "size-limit": [
     {
-      "name": "client entry chunk (measured 185 KB gzipped)",
+      "name": "client entry chunk (measured 113 KB gzipped)",
       "path": "dist/client/assets/index-*.js",
       "gzip": true,
-      "limit": "204 KB"
+      "limit": "125 KB"
     },
     {
-      "name": "idle shared worker (measured 266 KB gzipped)",
-      "path": [
-        "dist/client/assets/worker-*.js",
-        "!dist/client/assets/worker-election-*.js"
-      ],
-      "gzip": true,
-      "limit": "293 KB"
-    },
-    {
-      "name": "idle dedicated worker (measured 268 KB gzipped)",
-      "path": "dist/client/assets/worker-election-*.js",
-      "gzip": true,
-      "limit": "295 KB"
-    },
-    {
-      "name": "all client scripts (measured 1264 KB gzipped)",
+      "name": "all client scripts (measured 283 KB gzipped)",
       "path": "dist/client/assets/*.js",
       "gzip": true,
-      "limit": "1390 KB"
+      "limit": "312 KB"
     },
     {
       "name": "game page's scripts (measured 1298 KB gzipped)",
@@ -179,10 +147,5 @@
   ],
   "engines": {
     "node": "24.24.0"
-  },
-  "msw": {
-    "workerDirectory": [
-      "public"
-    ]
   }
 }

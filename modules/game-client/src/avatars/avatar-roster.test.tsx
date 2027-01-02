@@ -15,14 +15,16 @@ test('it hands the picked avatar to its owner and marks the active one', async (
         { id: 'one', level: 3, name: 'Karnak', way: 'trade' },
         { id: 'two', level: 1, name: 'Zetha', way: 'self-found' },
       ]}
+      changes={{ onDelete: () => {}, onRename: () => {} }}
       isAtCap={false}
       isPending={false}
       message={null}
+      news={null}
       onSelect={onSelect}
     />,
   );
 
-  const cards = rendered.getAllByRole('button');
+  const cards = rendered.getAllByRole('button', { name: /Level/u });
 
   await user.click(rendered.getByRole('button', { name: /Zetha/u }));
 
@@ -49,6 +51,7 @@ test('it hands the avatar to rename and the avatar to delete to its owner', asyn
       isAtCap={false}
       isPending={false}
       message={null}
+      news={null}
       onSelect={() => {}}
     />,
   );
@@ -68,9 +71,11 @@ test('it holds every card while a pick is pending', () => {
     <AvatarRoster
       activeAvatarID={null}
       avatars={[{ id: 'one', level: 3, name: 'Karnak', way: 'trade' }]}
+      changes={{ onDelete: () => {}, onRename: () => {} }}
       isAtCap
       isPending
       message="Karnak is out on an activity"
+      news={null}
       onSelect={() => {}}
     />,
   );

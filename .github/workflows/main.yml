@@ -334,14 +334,14 @@ jobs:
     needs: [pick-tests, checks, checks-web]
     if: ${{ fromJSON(needs.pick-tests.outputs.runs)['e2e'] }}
     # the renderer specs run one at a time and take most of the suite's time, so their two shards
-    # and the other projects each get a runner; --no-deps drops the wait on the placeholder
-    # project, which runs on its own runner
+    # and the other specs each get a runner; --no-deps drops the wait on the chromium project,
+    # which runs on its own runner
     strategy:
       fail-fast: false
       matrix:
         include:
-          - leg: placeholder
-            projects: --project=chromium --project=firefox --project=webkit
+          - leg: site
+            projects: --project=chromium
           - leg: renderer-1
             projects: --project=chromium-renderer --no-deps --shard=1/2
           - leg: renderer-2
@@ -411,14 +411,11 @@ jobs:
           key: ${{ steps.browser-packages.outputs.key }}-all
 
       - name: Install E2E browsers
-        run: bun run ci:install-e2e-browsers chromium firefox webkit
+        run: bun run ci:install-e2e-browsers chromium
 
       - name: E2E Tests
         id: e2e
         env:
-          # the worker mints an activity start only under a bundled engine hash, and the mock
-          # services the specs run against accept any hash
-          VITE_SIM_ENGINE_HASH: e2e-mock-engine
           E2E_PROJECTS: ${{ matrix.projects }}
         # on CI turbo groups each task's log and prints it when the task ends, so a suite cut off at
         # the job limit printed nothing; streamed, the log shows each test as it finishes
@@ -493,13 +490,12 @@ jobs:
           - app: vers-service-game-replay
             file: services/Dockerfile
             args: SERVICE=replay
-          # app-web bakes the browser DSN, the analytics website id and the engine hash into the
-          # client bundle, and uploads source maps to the error tracker with a build secret. The
-          # Umami site id is public: the browser sends it with every event, so it stays a literal.
+          # app-web bakes the browser DSN and the analytics website id into the client bundle, and
+          # uploads source maps to the error tracker with a build secret. The Umami site id is
+          # public: the browser sends it with every event, so it stays a literal.
           - app: vers-app-web
             file: apps/web/Dockerfile
             args: VITE_UMAMI_WEBSITE_ID=b72918cb-3763-411c-b471-ac694e31d8f4
-            engine-arg: VITE_SIM_ENGINE_HASH
             is-web: true
           - app: vers-bugsink
             file: apps/bugsink/Dockerfile

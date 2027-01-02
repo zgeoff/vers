@@ -2,11 +2,11 @@ import { expect, test } from 'bun:test';
 import { parseArgs, resolveArgs } from 'gunshi';
 import { QA_CAPTURE_ARGS } from './qa-capture-args';
 
-test('it logs the RPC path of every shared worker when no flag narrows the capture', () => {
+test('it logs the API calls of every shared worker when no flag narrows the capture', () => {
   const resolved = resolveArgs(QA_CAPTURE_ARGS, parseArgs([]));
 
   expect(resolved.error).toBeUndefined();
-  expect({ ...resolved.values }).toStrictEqual({ path: '/api/rpc/' });
+  expect({ ...resolved.values }).toStrictEqual({ path: '/api/' });
 });
 
 test('it reads the endpoint, the path filter and the worker url filter', () => {

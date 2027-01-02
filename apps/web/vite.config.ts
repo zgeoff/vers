@@ -49,12 +49,6 @@ export default defineConfig({
     },
   },
 
-  // the dev server's dependency scan never reaches the `new SharedWorker(new URL(...))` target, so
-  // the worker's deps go undiscovered until a browser spins it up and the optimizer re-bundles
-  // mid-session with a full reload. An extra scan entry resolves them from the worker's own root.
-  optimizeDeps: {
-    entries: ['../../libs/game/idle-client/src/worker/worker.ts'],
-  },
   resolve: {
     // `lib-design-system`/`lib-styled-system` pin `react` through the workspace catalog, one
     // minor behind this app's own RSC-required pin — dedupe forces every environment onto this
@@ -82,7 +76,7 @@ function buildMockBackendPlugin(): Plugin {
     name: 'vers:mock-backend',
     async configureServer(viteServer) {
       // Goes through `ssrLoadModule` rather than a plain top-level import: this config file loads
-      // outside Vite's own resolver, and this app's workspace packages (`@vers/contract-*`) are
+      // outside Vite's own resolver, and this app's workspace packages are
       // extensionless-TS source that only that resolver handles.
       const mocks: Record<string, unknown> = await viteServer.ssrLoadModule(
         '/src/mocks/dev-network.ts',

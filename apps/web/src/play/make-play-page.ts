@@ -12,7 +12,7 @@ interface PlayPageOptions {
   readonly savedCopy: 'off' | 'on';
 
   // off leaves the 3D scene out of the game
-  readonly readScene: () => Promise<'off' | 'on'>;
+  readonly scene: 'off' | 'on';
 }
 
 type HeaderList = ReadonlyArray<readonly [string, string]>;
@@ -74,9 +74,8 @@ export function makePlayPage(options: PlayPageOptions): Middleware {
     }
 
     const page = await serve(request, '/play/play.html');
-    const scene = await options.readScene();
 
-    const cookie = buildSceneCookie(scene, request.headers.get('cookie') ?? '');
+    const cookie = buildSceneCookie(options.scene, request.headers.get('cookie') ?? '');
     const cookieHeaders: HeaderList = cookie === null ? [] : [['Set-Cookie', cookie]];
 
     return withHeaders(page, [...pageHeaders, ...cookieHeaders]);

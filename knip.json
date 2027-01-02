@@ -68,19 +68,16 @@
       "entry": [
         "src/routes/**/*.{ts,tsx}",
         "!src/routes/**/-*/**",
-        "src/lib/scene/types.ts",
         "src/start-play.ts",
         "src/start-device-worker.ts",
         "src/start-local-device.ts",
         "src/start-game-worker.ts",
         "src/start-features-worker.ts",
         "src/start-sentry-react.ts",
-        "src/mocks/browser.ts",
         "src/mocks/dev-network.ts",
         "src/test-utils/serve-mock-services.ts",
         "src/test-utils/verify/serve-resend-stub.ts",
         "src/test-utils/verify/serve-umami-stub.ts",
-        "src/test-utils/write-corpus-artifacts.ts",
         "src/test-utils/verify/local/run-local-stack.ts",
         "src/test-utils/run-stub-{command,held-server,local-stack}.ts"
       ]

@@ -112,16 +112,12 @@ react-three-fiber, in `@vers/game-client`.
 - **Manual QA** — a QA pass drives production at `https://versidle.com` with an account under
   `qa.versidle.com`, a debug Chrome, and the `bun run qa:*` scripts that seed accounts, read
   verification email, and log worker traffic ([manual QA](../runbooks/qa.md)).
-- **Load runs** — a local compose stack of images built from the production Dockerfiles takes typed
-  player clients through steady play, synchronized offline returns, and a dependency outage, and
-  reports settlement age and resource use per scenario ([load runs](../runbooks/load.md)).
 
 ## Projects
 
 The workspace globs and the naming rule that derive the project list are in the "Repo structure"
 section of AGENTS.md. These members behave differently from the rest of their set:
-`libs/game/worldmap-content`, `libs/testing/qa-account` and `testing/load-harness` are
-`server-only`, the second because it imports the first and the third because it signs service tokens
-and writes the database directly; `libs/styled-system` is generated output; and
-`libs/game/content-version` is shared by the deploy CLI, the sim-version registry and the content
-digest check, so a content version bump and its recorded digest land in one package.
+`libs/game/worldmap-content` and `libs/testing/qa-account` are `server-only`, the second because it
+imports the first; `libs/styled-system` is generated output; and `libs/game/content-version` is
+shared by the deploy CLI, the sim-version registry and the content digest check, so a content
+version bump and its recorded digest land in one package.

@@ -126,8 +126,8 @@ avatar.
   load from `blob:` a rules file whose hash it has checked.
 - Calls go to `/api/game/`, `/api/features/` and `/api/accounts/` on the same site, so the session's
   cookie needs no change.
-- Set `FEATURE_GAME_RENDERER=false` on the web app to leave the 3D scene out. The saved copy is
-  checked by its hash, so the HTML never changes, and the server tells the page in a cookie.
+- Set `PLAY_SCENE=off` on the web app to leave the 3D scene out. The saved copy is checked by its
+  hash, so the HTML never changes, and the server tells the page in a cookie.
 - Each load of the page counts as one page view in Umami.
 
 ### The device in a worker

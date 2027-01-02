@@ -1,12 +1,6 @@
 import { metrics } from '@opentelemetry/api';
-import type { ServiceName } from '../rpc/service-urls';
 
-export type ServiceCallFailureReason = 'timeout' | 'transport';
-
-export function recordServiceCallFailure(
-  service: ServiceName,
-  reason: ServiceCallFailureReason,
-): void {
+export function recordServiceCallFailure(reason: 'timeout' | 'transport'): void {
   // Resolved through the global metrics API on every call: the SDK returns the same instrument for
   // an identical registration, and resolving late keeps it bound to whichever meter provider the
   // process registered at boot; without one it is the API's no-op.
@@ -15,5 +9,5 @@ export function recordServiceCallFailure(
     unit: '{call}',
   });
 
-  counter.add(1, { reason, service });
+  counter.add(1, { reason, service: 'accounts' });
 }

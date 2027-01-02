@@ -17,6 +17,6 @@ test('it forwards the event to the tracker on the page', () => {
 
 test('it no-ops without a tracker on the page', () => {
   expect(() => {
-    sendAnalyticsEvent('avatar-created');
+    sendAnalyticsEvent('onboarding-complete');
   }).not.toThrow();
 });

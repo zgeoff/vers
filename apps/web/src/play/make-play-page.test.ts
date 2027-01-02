@@ -13,7 +13,7 @@ function setupTest(savedCopy: 'off' | 'on' = 'on') {
   const page = makePlayPage({
     sentryOrigin: 'https://errors.test',
     savedCopy,
-    readScene: () => Promise.resolve('off'),
+    scene: 'off',
     serveFile: (request, next) => {
       const file = files.get(new URL(request.url).pathname);
 

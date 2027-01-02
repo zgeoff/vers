@@ -33,23 +33,6 @@ test('it serves the production build health check and anonymous home page', asyn
   expect(root.headers()['content-type']).toContain('text/html');
 });
 
-test('it serves no mock live-run seeding route from the production app server', async ({
-  codeSource,
-  request,
-}) => {
-  test.skip(codeSource === 'stack', 'the stack runs no activity service to answer the proxy');
-
-  const direct = await request.post('/test/live-run?email=e2e-device-reload%40qa.versidle.com');
-
-  expect(direct.status()).toBe(404);
-
-  const proxied = await request.post(
-    '/api/rpc/activity/test/live-run?email=e2e-device-reload%40qa.versidle.com',
-  );
-
-  expect(proxied.status()).toBe(404);
-});
-
 test('it serves the favicon and the robots policy as static files', async ({ request }) => {
   const icon = await request.get('/favicon.ico');
 
@@ -87,7 +70,7 @@ test('it serves the favicon and the robots policy as static files', async ({ req
   expect(directives).not.toContain('Disallow: /');
 });
 
-test('it leads each address of the original game into the game', async ({ request }) => {
+test('it leads each old address into the game', async ({ request }) => {
   const paths = [
     '/activity',
     '/avatar',

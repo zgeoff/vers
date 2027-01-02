@@ -71,8 +71,8 @@ test('it keeps the one tracker element the router appended across client navigat
 
   invariant(appendedTracker);
 
-  await act(() => router.navigate({ to: '/stash' }));
-  await act(() => router.navigate({ to: '/' }));
+  await act(() => router.navigate({ href: '/stash' }));
+  await act(() => router.navigate({ href: '/' }));
 
   await rendered.findByText('respite');
 

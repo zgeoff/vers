@@ -64,15 +64,12 @@ interface NavRailProps {
   readonly avatarName: string | null;
 
   // a button for each feature, below the stash
-  readonly features?: ReadonlyArray<RailItem>;
+  readonly features: ReadonlyArray<RailItem>;
   readonly hasActivity: boolean;
 }
 
-const NO_FEATURES: ReadonlyArray<RailItem> = [];
-
 export function NavRail(props: Readonly<NavRailProps>) {
-  const features = props.features ?? NO_FEATURES;
-  const groups = [PLAY_GROUP, PLACE_GROUP, [...OWN_ITEMS, ...features, ...HELP_ITEMS]];
+  const groups = [PLAY_GROUP, PLACE_GROUP, [...OWN_ITEMS, ...props.features, ...HELP_ITEMS]];
 
   return (
     <nav aria-label="Game navigation" className={rail}>

@@ -7,16 +7,13 @@ import { AvatarViewer } from './avatar-viewer';
 
 interface SheetProps {
   readonly progression: ReactNode;
-
-  // the original game has none of these to show
-  readonly equipment?: ReactNode;
-  readonly skills?: ReactNode;
-  readonly stats?: ReactNode;
+  readonly equipment: ReactNode;
+  readonly skills: ReactNode;
+  readonly stats: ReactNode;
 }
 
 interface AvatarPanelProps extends SheetProps {
   readonly heading: ReactNode;
-  readonly placeholder?: boolean;
 }
 
 const container = css({
@@ -30,9 +27,9 @@ const container = css({
 });
 
 export function AvatarPanel(props: Readonly<AvatarPanelProps>) {
-  const { heading, placeholder, ...sheet } = props;
+  const { heading, ...sheet } = props;
 
-  useSatellite('avatar-viewer', <AvatarViewer placeholder={placeholder ?? false} />);
+  useSatellite('avatar-viewer', <AvatarViewer />);
 
   return (
     <main className={container}>
@@ -59,16 +56,14 @@ function SheetTab(props: Readonly<SheetProps>) {
   return (
     <div className={threeColumns}>
       <div className={column}>
-        {props.equipment !== undefined && (
-          <ScreenPanel label="Equipment">{props.equipment}</ScreenPanel>
-        )}
+        <ScreenPanel label="Equipment">{props.equipment}</ScreenPanel>
         <ScreenPanel label="Experience">{props.progression}</ScreenPanel>
       </div>
       <div className={column}>
-        {props.stats !== undefined && <ScreenPanel label="Stats">{props.stats}</ScreenPanel>}
+        <ScreenPanel label="Stats">{props.stats}</ScreenPanel>
       </div>
       <div className={column}>
-        {props.skills !== undefined && <ScreenPanel label="Skills">{props.skills}</ScreenPanel>}
+        <ScreenPanel label="Skills">{props.skills}</ScreenPanel>
         <ScreenPanel label="Azimuth — melee↔ranged · light↔heavy · innate↔altered" />
       </div>
     </div>

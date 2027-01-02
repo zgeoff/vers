@@ -9,10 +9,10 @@ export function readTestSigningPrivateKey(): Promise<jose.CryptoKey> {
 }
 
 function readDevPrivateKeyPEM(): string {
-  const key = process.env['SERVICE_AUTH_PRIVATE_KEY'];
+  const key = process.env['SIGNING_KEY'];
 
   if (key === undefined) {
-    throw new Error('$SERVICE_AUTH_PRIVATE_KEY is required');
+    throw new Error('$SIGNING_KEY is required');
   }
 
   return key;

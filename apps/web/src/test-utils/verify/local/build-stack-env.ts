@@ -80,7 +80,6 @@ export function buildWebEnv(request: StackEnvRequest): Record<string, string> {
   const ports = request.ports;
 
   return {
-    ...pickStackEnv(request.stackEnvText, ['SERVICE_AUTH_PRIVATE_KEY']),
     ACCOUNTS_SERVICE_URL: buildURL(ports.services.accounts),
     FEATURES_URL: buildURL(ports.services.features),
     GAME_URL: buildURL(ports.services.game),

@@ -9,7 +9,7 @@ export default defineConfig<E2EOptions>({
   outputDir: '../.stack-test-results',
   testDir: './',
 
-  // what a release must do with no part of the original game running
+  // what a release must do on the images that it ships
   testMatch:
     /(?:enforce-account-form-limit|journey-(?:app-sign-in|local-play|signup)|runtime-analytics-tracker|start-production-boot)\.test\.ts/u,
   projects: [
