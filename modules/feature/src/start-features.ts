@@ -13,7 +13,7 @@ import type { FeatureCalls, FeaturesParts } from './types';
 export async function startFeatures(parts: FeaturesParts) {
   clearRemovedFeatures(parts.file, removals);
 
-  const reader = createReportReader(parts.file);
+  const reader = createReportReader(parts.file, parts.askEveryMs);
   const consumers: Array<{ readonly name: string; readonly next: () => number }> = [];
 
   const handlers = new Map<string, DueHandler>();

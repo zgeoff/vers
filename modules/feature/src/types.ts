@@ -96,6 +96,9 @@ export interface FeaturesParts {
   readonly features: ReadonlyArray<ListedFeature>;
   readonly clock: Clock;
 
+  // how long to wait before asking the game for reports again. A test waits for them in real time
+  readonly askEveryMs?: number | undefined;
+
   // tells an agent of a fault that no caller sees
   readonly reportError: (error: unknown) => void;
 }

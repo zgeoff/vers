@@ -354,6 +354,18 @@ test('it backs off on unknown and resumes from the last copied position', async 
   ]);
 });
 
+test('it asks again after the time that it was given', async () => {
+  const ctx = setupTest();
+  const reader = createReportReader(ctx.file, 100);
+
+  const delay = await reader.poll(
+    () => Promise.resolve({ kind: 'reports', reports: [], last: 0 }),
+    () => 10,
+  );
+
+  expect(delay).toBe(100);
+});
+
 test('it refuses duplicate XP before saving a partial page', () => {
   const ctx = setupTest();
   const second = ctx.report(2);

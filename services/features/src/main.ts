@@ -1,40 +1,10 @@
-import { startFeatures } from '@vers/feature';
-import { featuresShape } from '@vers/feature/tables';
-import { createGameClient } from '@vers/game-http';
-import { createClientOptions, runService, startListener } from '@vers/service-http';
+import { runService } from '@vers/service-http';
 import type { Boot } from '@vers/service-http';
-import { openFile } from '@vers/sqlite';
-import { openBunEngine } from '@vers/sqlite-bun';
-import { statNames } from '@vers/stats/names';
 import { reportUnexpectedError, startTelemetry } from '@vers/telemetry-otel';
-import { features } from './features.generated';
-import { startFeaturesLink } from './start-features-link';
+import { startFeaturesService } from './start-features-service';
 
 export function main(boot: Boot) {
-  const settings = boot.settings;
-
-  boot.beginStep?.('file');
-  const opened = openFile((boot.openEngine ?? openBunEngine)(settings.file), featuresShape);
-
-  if (opened.kind !== 'opened') {
-    throw new Error(`file ${opened.kind}`);
-  }
-
-  return startListener(
-    boot,
-    (link) =>
-      startFeatures({
-        link: startFeaturesLink(link),
-        file: opened.file,
-        features,
-        clock: boot.clock,
-        reportError: (error) => {
-          boot.reportError?.(error);
-        },
-        game: createGameClient(createClientOptions(boot, 'game'), statNames),
-      }),
-    opened.file,
-  );
+  return startFeaturesService(boot);
 }
 
 if (import.meta.main) {
