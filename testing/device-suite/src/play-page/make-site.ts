@@ -13,7 +13,10 @@ interface Site {
 
 // the page as one build of the web server gives it
 export function makeSite(site: Site) {
-  return makePlayPage({
+  const findEdit = (request: Request) =>
+    [...site.edits].find(([script]) => request.url.includes(`/${script}-`))?.[1];
+
+  const page = makePlayPage({
     sentryOrigin: null,
     savedCopy: site.savedCopy,
     scene: 'on',
@@ -26,7 +29,7 @@ export function makeSite(site: Site) {
         return next();
       }
 
-      const edit = [...site.edits].find(([script]) => request.url.includes(`/${script}-`))?.[1];
+      const edit = findEdit(request);
 
       if (edit === undefined) {
         return new Response(file);
@@ -37,4 +40,23 @@ export function makeSite(site: Site) {
       return new Response(edit(script), { headers: { 'content-type': file.type } });
     },
   });
+
+  // A real build gives a changed script a new hash, and the site serves each hashed file as immutable.
+  // An edit keeps the name, so a browser could answer a reload from its copy of the script as it was
+  // before the edit ended. WebKit sometimes does, and Chromium and Firefox fetch it again.
+  return async (request: Request, next: () => Promise<Response>) => {
+    const edited = findEdit(request) !== undefined;
+
+    const response = await page(request, next);
+
+    if (!edited) {
+      return response;
+    }
+
+    const headers = new Headers(response.headers);
+
+    headers.set('Cache-Control', 'no-store');
+
+    return new Response(response.body, { headers, status: response.status });
+  };
 }

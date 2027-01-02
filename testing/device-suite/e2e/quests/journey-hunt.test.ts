@@ -34,7 +34,7 @@ test('it takes two quests, watches them count, and is paid for each once', async
   await page.getByText(/^The hunt is on/u).waitFor();
   await page.getByRole('button', { name: /^Hand in: Bring back/u }).click();
   await page.getByText(/^You don't have what/u).waitFor();
-  await page.goto(new URL('/play/explore/node/0_0', ctx.world.url).href);
+  await page.goto(new URL('/play/explore/node/0_0', page.url()).href);
   await page.getByRole('link', { name: 'Clear the waves' }).click();
   await page.getByText(/waves cleared/u).waitFor();
   await page.getByRole('link', { name: 'Quests' }).click();
@@ -52,7 +52,7 @@ test('it takes two quests, watches them count, and is paid for each once', async
   await dialog.getByRole('region', { name: 'Leaves Sage' }).getByText('1 Wolf head').waitFor();
   await dialog.getByRole('button', { name: 'Agree' }).click();
   await ctx.gold.getByText('125', { exact: true }).waitFor();
-  await page.goto(new URL('/play/quests', ctx.world.url).href);
+  await page.goto(new URL('/play/quests', page.url()).href);
   await ctx.gold.getByText('125', { exact: true }).waitFor();
 
   const done = await page.getByText('Done', { exact: true }).count();
