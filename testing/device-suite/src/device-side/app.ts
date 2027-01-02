@@ -12,6 +12,7 @@ const fullDisk = join(folder, 'disk-is-full');
 await startDesktop({
   site: process.env['SUITE_ORIGIN'] ?? '',
   releases: '',
+  errorReports: '',
   folder,
   downloads,
   openEngine: (path) => {

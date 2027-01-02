@@ -380,6 +380,7 @@
         "@vers/sqlite": "workspace:*",
         "@vers/sqlite-bun": "workspace:*",
         "@vers/stats": "workspace:*",
+        "@vers/telemetry-otel": "workspace:*",
         "@zgeoff/std": "catalog:",
         "tiny-invariant": "catalog:",
         "zod": "catalog:",

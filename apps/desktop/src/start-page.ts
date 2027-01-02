@@ -47,6 +47,21 @@ invariant(container, 'The page has no element for the game');
 const app = createAppLink(systemClock);
 const background = createBackgroundWork({ onError: recordFault });
 
+globalThis.addEventListener('error', (event) => {
+  const cause: unknown = event instanceof ErrorEvent ? event.error : null;
+
+  // the browser's own notices, such as one about a layout that is still changing, hold no error
+  if (cause !== null) {
+    recordFault(cause);
+  }
+});
+
+globalThis.addEventListener('unhandledrejection', (event) => {
+  if (event instanceof PromiseRejectionEvent) {
+    recordFault(event.reason);
+  }
+});
+
 const device = connectDevice(() => {
   const ports = openWindowPort({
     connect: (onLine) => tauri.invoke('connect', { output: new tauri.Channel(onLine) }),

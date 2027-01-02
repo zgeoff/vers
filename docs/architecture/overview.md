@@ -54,7 +54,9 @@ Bugsink keep their data in Postgres on Neon.
 
 - **Observability** — OpenTelemetry sends traces, logs, and metrics to Axiom; the Sentry SDK sends
   errors to Bugsink. The web server and each service start both as they boot, except the replay
-  service, which writes only its log. One trace id follows a request from edge to service.
+  service, which writes only its log. The game's page and a released desktop app send their errors
+  to Bugsink too, and the desktop's reports leave out the names of the computer and of its user's
+  home folder. One trace id follows a request from edge to service.
 - **Error handling** — the services and the web app set failure statuses, and they and the device's
   worker each decide which failures reach Bugsink.
 - **Analytics** — Umami counts site visits and the acquisition funnel, and Tinybird holds the

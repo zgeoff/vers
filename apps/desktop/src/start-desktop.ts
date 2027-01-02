@@ -1,6 +1,8 @@
 import { rm, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { importRules } from '@vers/scripts/import-rules';
+import { reportUnexpectedError, startAppErrorReporting } from '@vers/telemetry-otel/app';
 import { createBackgroundWork, readOptionalText, systemClock } from '@zgeoff/std';
 import { z } from 'zod';
 import { startApp } from './start-app';
@@ -15,6 +17,9 @@ interface DesktopParts extends Pick<
   // the address that the releases of the app are under
   readonly releases: string;
 
+  // takes the faults of a released build. One that nobody released only writes them to its log.
+  readonly errorReports: string;
+
   // starts a command of the system, which outlives this program
   readonly startCommand: (command: ReadonlyArray<string>) => void;
 }
@@ -28,7 +33,17 @@ export async function startDesktop(parts: DesktopParts): Promise<void> {
   const system = process.platform === 'win32' ? 'windows' : 'linux';
   const background = createBackgroundWork({ onError: recordFault });
 
-  const build = await readOptionalText(join(dirname(process.execPath), 'build.txt'));
+  const text = await readOptionalText(join(dirname(process.execPath), 'build.txt'));
+
+  const build = text === undefined ? null : buildSchema.parse(text);
+
+  if (build !== null) {
+    startAppErrorReporting(parts.errorReports, {
+      environment: 'desktop',
+      release: `desktop-${build}`,
+      homeFolder: homedir(),
+    });
+  }
 
   return startApp({
     site: parts.site,
@@ -57,10 +72,10 @@ export async function startDesktop(parts: DesktopParts): Promise<void> {
       parts.startCommand(buildFileCommand(system, path));
     },
     release:
-      build === undefined
+      build === null
         ? null
         : {
-            build: buildSchema.parse(build),
+            build,
             releases: parts.releases,
             system,
             unpack: async (bytes, folder) => {
@@ -92,4 +107,6 @@ export async function startDesktop(parts: DesktopParts): Promise<void> {
 
 function recordFault(fault: unknown) {
   console.error(fault);
+
+  reportUnexpectedError(fault);
 }
