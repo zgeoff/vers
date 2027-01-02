@@ -12,6 +12,9 @@ async function setupTest() {
 
     await page.getByRole('textbox', { name: 'Name' }).fill(name);
     await page.getByRole('button', { name: 'Create Avatar' }).click();
+
+    // the map opens once the avatar exists, and over any page that opened before it
+    await page.getByRole('link', { name: 'Clear the waves' }).waitFor();
     await page.getByRole('link', { name: 'Guild' }).click();
     await page.getByRole('region', { name: 'Create a guild' }).waitFor();
 
