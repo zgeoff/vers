@@ -33,7 +33,6 @@ test('it passes every conformance case collected from its contract', async () =>
         'user.changePassword': { password: 'ConformancePassw0rd', passwordVersion: 0 },
         'user.getCurrentUser': {},
         'user.updateEmail': { email: 'conformance@example.com' },
-        'user.updateUser': { name: 'ConformanceName' },
       },
       rpcPrefix: '/services',
     },

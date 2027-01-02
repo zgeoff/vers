@@ -5,7 +5,6 @@ import { getCurrentUser } from './get-current-user';
 import { getUser } from './get-user';
 import { resetPassword } from './reset-password';
 import { updateEmail } from './update-email';
-import { updateUser } from './update-user';
 import { verifyPassword } from './verify-password';
 
 export const userRouter = {
@@ -16,6 +15,5 @@ export const userRouter = {
   getUser,
   resetPassword,
   updateEmail,
-  updateUser,
   verifyPassword,
 };

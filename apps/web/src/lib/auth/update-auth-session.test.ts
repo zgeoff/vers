@@ -68,13 +68,14 @@ test('it sets the cookie lifetime from the time left until the expiry', async ()
   expect(outcome.setCookies.get('en_session')?.options?.maxAge).toBeWithin(3538, 3541);
 });
 
-test('it drops the takeover marker and its expiry when a sign-in writes a new session over it', async () => {
+test('it drops the tokens and the expiry of the old session when a sign-in writes a new one over it', async () => {
   const outcome = await withRequestContext(
     {
       cookies: {
         en_session: {
           expires: new Date(Date.now() + 60_000).toISOString(),
-          supersededSessionID: 'session-taken-over',
+          refreshToken: 'refresh-1',
+          sessionID: 'session-1',
         },
       },
     },

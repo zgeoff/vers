@@ -31,7 +31,7 @@ test('it answers a page request whose accept list names no HTML type with 406', 
   expect(response.status).toBe(406);
 });
 
-test.each([['/api/rpc/user/getCurrentUser'], ['/_serverFn/abc123'], ['/health']])(
+test.each([['/api/accounts/readToken'], ['/_serverFn/abc123'], ['/health']])(
   'it passes a JSON-only request to %s through',
   async (pathname) => {
     const next = mock(() => Promise.resolve(new Response('served')));
