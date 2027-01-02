@@ -113,14 +113,18 @@ test('it finds a toy that a browser or a window test of the rest of the game pre
   ctx.write('testing/device-suite/e2e/journey-page.test.ts', "await openScreen(page, 'Stall');");
   ctx.write('testing/device-suite/e2e/quests/journey-hunt.test.ts', "await press('Stall');");
   ctx.write('testing/device-suite/window/play-in-window.ts', "await window.press('Stall');");
+  ctx.write('testing/device-suite/window/stall/play-sale.ts', "await window.press('Stall');");
+  ctx.write('testing/device-browser-test/e2e/stall/sale.spec.ts', "await press('Stall');");
 
   const named = await readToyNames(ctx.root, { names: ['stall'], kinds: [], lists: [] });
 
   expect(named).toStrictEqual([
     { path: 'apps/web/e2e/start-home.test.ts', name: 'stall' },
+    { path: 'testing/device-browser-test/e2e/stall/sale.spec.ts', name: 'stall' },
     { path: 'testing/device-suite/e2e/journey-page.test.ts', name: 'stall' },
     { path: 'testing/device-suite/e2e/quests/journey-hunt.test.ts', name: 'stall' },
     { path: 'testing/device-suite/window/play-in-window.ts', name: 'stall' },
+    { path: 'testing/device-suite/window/stall/play-sale.ts', name: 'stall' },
   ]);
 });
 

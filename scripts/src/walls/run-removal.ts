@@ -23,10 +23,9 @@ export async function runRemoval(
     (path) => !plan.folders.some((folder) => path.startsWith(folder)),
   );
 
-  const names = plan.removed.map((feature) => feature.name);
   const kept = contentPaths.filter((path) => paths.includes(path));
 
-  const content = await readContent(root, kept, collectLeaving(names, data.faucets));
+  const content = await readContent(root, kept, collectLeaving(plan.removed, data.faucets));
 
   return runInCopy(root, { paths, files: { ...plan.files, ...content } }, verify);
 }

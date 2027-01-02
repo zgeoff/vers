@@ -92,7 +92,7 @@ function getCapital(word: string) {
 }
 
 function isOwnFile(path: string, name: string) {
-  const [area, folder = '', , inner] = path.split('/');
+  const [area, folder = '', place, inner] = path.split('/');
 
   if (area === 'libs') {
     return folder === `${name}-contract`;
@@ -103,7 +103,9 @@ function isOwnFile(path: string, name: string) {
   }
 
   if (area === 'testing') {
-    return inner === name || inner === `effect-${name}`;
+    return (
+      folder === 'device-suite' && place === 'e2e' && (inner === name || inner === `effect-${name}`)
+    );
   }
 
   return (

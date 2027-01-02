@@ -37,6 +37,12 @@ export async function applyRemoval(
     return { faults, folders: [], contentLines: [] };
   }
 
+  const leaving = collectLeaving(plan.removed, data.faucets);
+
+  const contentLines = contentPaths
+    .filter((path) => existsSync(join(root, path)))
+    .flatMap((path) => pickContentLines(path, readFileSync(join(root, path), 'utf8'), leaving));
+
   for (const folder of plan.folders) {
     rmSync(join(root, folder), { recursive: true, force: true });
   }
@@ -44,13 +50,6 @@ export async function applyRemoval(
   for (const [path, source] of Object.entries(plan.files)) {
     writeFileSync(join(root, path), source);
   }
-
-  const names = plan.removed.map((feature) => feature.name);
-  const leaving = collectLeaving(names, data.faucets);
-
-  const contentLines = contentPaths
-    .filter((path) => existsSync(join(root, path)))
-    .flatMap((path) => pickContentLines(path, readFileSync(join(root, path), 'utf8'), leaving));
 
   return { faults: [], folders: plan.folders, contentLines };
 }

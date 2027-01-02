@@ -1,5 +1,6 @@
 import { isRecord } from '@zgeoff/std';
 import { z } from 'zod';
+import type { FeatureFolder } from './types';
 
 export const contentPaths = [
   'modules/play/starting-content.json',
@@ -7,10 +8,7 @@ export const contentPaths = [
 ];
 
 interface Leaving {
-  // each feature and effect that goes
   readonly names: ReadonlyArray<string>;
-
-  // what they pay, and what the features that stay pay
   readonly unpaid: ReadonlyArray<string>;
   readonly paid: ReadonlyArray<string>;
 }
@@ -18,19 +16,24 @@ interface Leaving {
 const limits = z.array(z.object({ name: z.string() }));
 
 export function collectLeaving(
-  names: ReadonlyArray<string>,
+  removed: ReadonlyArray<Pick<FeatureFolder, 'kind' | 'name'>>,
   faucets: Readonly<Record<string, unknown>>,
 ): Leaving {
+  // an effect can share a feature's name, and pays nothing
+  const payers = new Set(
+    removed.filter((feature) => feature.kind !== 'effect').map((feature) => feature.name),
+  );
+
   const unpaid: Array<string> = [];
   const paid: Array<string> = [];
 
   for (const [feature, perDay] of Object.entries(faucets)) {
-    const list = names.includes(feature) ? unpaid : paid;
+    const list = payers.has(feature) ? unpaid : paid;
 
     list.push(...limits.parse(perDay).map((limit) => limit.name));
   }
 
-  return { names, unpaid, paid };
+  return { names: removed.map((feature) => feature.name), unpaid, paid };
 }
 
 // Lists the lines that name what goes, or an entry that goes with it.
@@ -59,10 +62,8 @@ export function dropContent(value: unknown, leaving: Leaving) {
   const drops = listDrops(value);
 
   const marks = new Set(drops.map((drop) => drop.needs));
-
-  const gone = new Set(
-    leaving.unpaid.filter((name) => marks.has(name) && !leaving.paid.includes(name)),
-  );
+  const sources = new Set([...leaving.paid, ...drops.map((drop) => drop.name)]);
+  const gone = new Set(leaving.unpaid.filter((name) => marks.has(name) && !sources.has(name)));
 
   let content = dropTitledEffects(value, names);
   let count: number;

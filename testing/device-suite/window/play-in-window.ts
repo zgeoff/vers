@@ -136,8 +136,6 @@ test('it keeps the skill that the player chose through the death of its program'
   const first = await ctx.open();
 
   await first.press('Avatar');
-
-  // the page offers this only while the avatar fights with another skill
   await first.press('Choose Heavy swing');
 
   const chosen = await first.waitForText(/Heavy swing\s+.+\s+.+ attack time\s+Chosen/iu);
