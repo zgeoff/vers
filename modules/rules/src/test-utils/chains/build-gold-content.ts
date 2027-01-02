@@ -11,9 +11,9 @@ export function buildGoldContent(): ContentDocument {
   const crafts = soloFeatureNames.map((feature) => ({
     name: `${feature}/sharpen`,
     title: 'Sharpen',
-    fits: ['sword', 'body-armour'],
+    fits: ['sword'],
     price: [{ name: 'wolf-claw', amount: 1 }],
-    change: { kind: 'add' as const, affixes: ['keen', 'sturdy'] },
+    change: { kind: 'add' as const, affixes: ['keen'] },
   }));
 
   const head = {
