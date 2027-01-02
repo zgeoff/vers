@@ -106,7 +106,7 @@ test.each([
     row.path,
   );
 
-  expect(rendered.getByRole('link', { name: /^Engage/u }).textContent).toBe(row.label);
+  expect(rendered.getByRole('link', { name: row.label })).toBeInTheDocument();
 });
 
 test('it marks the destination of an address below it as the current page', () => {

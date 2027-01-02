@@ -16,9 +16,10 @@ asks the player the same question.
   shows `Done`, and can't be taken again.
 - Hunt: once you take "Bring back a wolf's head", wolves can drop a head. Without the quest, they
   never do.
-- Crafting: `/play/crafting` lists each sword with room for another line, each line that the recipe
-  can add with its chance, and a `Sharpen` button with the price. The changed item shows
-  `Just made`.
+- Crafting: `/play/crafting` lists each sword, each line that the recipe can add with its chance,
+  and a `Sharpen` button with the price. A sword that can't take another line stays in the list with
+  the reason, and its button is off. The question lists the lines that can come, with their chances.
+  The changed item shows `Just made`.
 - Refusal: when the shop can't buy an item, such as one that the avatar wears, a line above the list
   says why and what to do. When crafting can't change an item, its button is off, and a line above
   the button says why.

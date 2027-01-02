@@ -184,20 +184,18 @@ function RailButton(props: Readonly<RailButtonProps>) {
   }
 
   const isCurrent = isWithinPath(address.current, item.to);
+  const isMarked = item.to === '/activity' && props.run === 'waiting' && !isCurrent;
 
   return (
     <GameLink
+      {...(isMarked && { 'aria-label': `${item.label}, the run waits for you` })}
       className={css(railButton, isCurrent && railButtonActive)}
       onOpen={props.onOpen}
       to={item.to}
     >
       <item.Glyph className={railGlyph} />
       <span className={railLabel}>{item.label}</span>
-      {item.to === '/activity' && props.run === 'waiting' && !isCurrent && (
-        <span className={waitingMark}>
-          <span className={css({ srOnly: true })}>, the run waits for you</span>
-        </span>
-      )}
+      {isMarked && <span aria-hidden className={waitingMark} />}
     </GameLink>
   );
 }
