@@ -100,8 +100,8 @@ Apply by hand only to follow a step in this runbook or in [provisioning](./provi
      still current and the remaining diff is expected.
    - For a program error, merge a fix. The merge applies it.
    - If Pulumi refuses the plan because a resource is protected, delete the resource in two merges.
-     In the first, keep the resource in the program, or put it back, with `protect: false`. Once
-     that apply has passed, remove the resource in the second.
+     In the first, keep the resource in the program, or put it back, with `protect: false`. Once the
+     first merge's apply has passed, merge the second, which removes the resource.
    - If the apply succeeded and only the record is missing,
      [verify and record the commit](#record-a-manual-apply).
    - If the drift check after the apply found drift, put the console change in the program and merge
