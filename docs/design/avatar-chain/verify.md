@@ -70,7 +70,9 @@ bun verify simulator blast --minutes 5
   default to online. Check an explicit choice against `GET /steps` before reporting success. On a
   mismatch, preserve the run and refuse with instructions to use `up --restart --world offline`.
 - An offline world has one device and no connection. It refuses `set-connection`, `lose-reply`,
-  `delay-reply`, `settle`, `sign-in` and `sign-out`, and its `call` reaches solo features alone.
+  `lose-delivery-reply`, `delay-reply`, `settle`, `sign-in` and `sign-out`. It refuses
+  `kill-service` for the keys and the replay service too, because it has neither. Its `call` reaches
+  solo features alone.
 - Run `testing/core-simulator` as one process listening only on loopback. Keep one interactive world
   from `up` to `down`.
 - In the web app's target registry, launch the simulator by path and call it over HTTP. Never import
@@ -143,6 +145,8 @@ type WorldStep =
   files. It has no web service, because the web service only passes calls on. It runs the real
   replay service, keys service and signer. An offline world starts
   [the local parts](./offline-game.md#the-local-parts).
+- An offline world also plays each fight again as the replay service would. When the local game paid
+  it in another way, `fight-half-paid` breaks.
 - A killed service loses its memory and whatever it had not saved. Its file lives on in the world.
 - `kill-service` with `replay` or `keys` ignores `afterSaves` and drops every call that is running,
   because neither has a file.

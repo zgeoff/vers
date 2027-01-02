@@ -127,7 +127,7 @@ jobs:
       - name: Install Dependencies
         run: bun install --frozen-lockfile
 
-      - run: bun run --cwd services/game codegen
+      - run: bun run codegen:images
 
       - name: Play random runs
         env:
