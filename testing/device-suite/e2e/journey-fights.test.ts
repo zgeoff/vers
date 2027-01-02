@@ -1,5 +1,5 @@
 import { expect, onTestFinished, test } from 'bun:test';
-import { buildGoldContent } from '@vers/rules/fixtures';
+import { buildGoldContent, withStages } from '@vers/rules/fixtures';
 import { startPlayPage } from '../src/play-page/start-play-page';
 
 async function setupTest() {
@@ -16,8 +16,10 @@ async function setupTest() {
     skills: enemy.skills.map((skill) => ({ ...skill, leastMilli: 1000, mostMilli: 1000 })),
   }));
 
+  const weak = { ...content, encounter: { ...content.encounter, archetypes } };
+
   await ctx.world.services.releaseContent({
-    ...content,
+    ...weak,
     activities: [
       ...content.activities,
       {
@@ -28,10 +30,21 @@ async function setupTest() {
         stages: [{ kind: 'arrivals', everyMs: 2000, lastsMs: 9000 }],
       },
     ],
-    encounter: { ...content.encounter, archetypes },
   });
 
-  return { ...ctx, page: await ctx.openDevice() };
+  // a run of two stages, whose enemies drop every item that they can
+  const releaseLongerRun = () => {
+    const drops = weak.drops.map((enemy) => ({
+      enemy: enemy.enemy,
+      gives: enemy.gives.map((drop) =>
+        drop.kind === 'item' ? { ...drop, chance: 1_000_000 } : drop,
+      ),
+    }));
+
+    return ctx.world.services.releaseContent(withStages({ ...weak, drops }, [1, 1]));
+  };
+
+  return { ...ctx, releaseLongerRun, page: await ctx.openDevice() };
 }
 
 test('it marks a beaten enemy without covering its name', async () => {
@@ -69,6 +82,51 @@ test('it marks a beaten enemy without covering its name', async () => {
   const seen = await card.jsonValue();
 
   expect(seen).toStrictEqual({ hasName: true, covered: 0 });
+});
+
+test('it waits after a stage, and finishes the run on another device with another sword', async () => {
+  const ctx = await setupTest();
+
+  await ctx.releaseLongerRun();
+
+  const laptop = ctx.page;
+
+  await laptop.getByRole('textbox', { name: 'Name' }).fill('Sage');
+  await laptop.getByRole('button', { name: 'Create Avatar' }).click();
+  await laptop.getByRole('link', { name: 'Clear the waves' }).click();
+  await laptop.getByText(/^Stage 1 of 2 · 0 of 2 waves cleared/u).waitFor();
+  await laptop.goBack();
+  await laptop.getByText('Wait for me between stages').click();
+  await laptop.getByRole('link', { name: 'Engage' }).click();
+  await laptop.getByRole('heading', { name: 'Stage 1 of 2 won' }).waitFor({ timeout: 60_000 });
+
+  // the stash lists what the game has paid
+  await laptop.getByRole('link', { name: 'Stash' }).click();
+  await laptop.getByRole('listitem').filter({ hasText: 'sword' }).first().waitFor();
+  await laptop.close();
+
+  const phone = await ctx.openDevice();
+
+  await phone.getByRole('button', { name: /^Sage/u }).click();
+  await phone.getByRole('link', { name: 'Engage' }).click();
+  await phone.getByRole('heading', { name: 'Stage 1 of 2 won' }).waitFor();
+  await phone.getByRole('link', { name: 'Change gear' }).click();
+  await phone.getByRole('button', { name: 'Choose weapon' }).click();
+  await phone.getByRole('button', { name: 'Wear' }).first().click();
+  await phone.getByRole('button', { name: 'Take off' }).waitFor();
+  await phone.getByRole('link', { name: 'Engage' }).click();
+  await phone.getByRole('button', { name: 'Go on' }).click();
+  await phone.getByText(/^Stage 2 of 2 · \d of 2 waves cleared/u).waitFor();
+
+  await phone
+    .getByRole('region', { name: 'Last fight' })
+    .getByText('Every wave is down')
+    .waitFor({ timeout: 60_000 });
+
+  // the run is won, so it starts over at its first stage
+  await phone.getByText(/^Stage 1 of 2/u).waitFor();
+
+  expect(ctx.faults).toStrictEqual([]);
 });
 
 test('it plays both kinds of fight on one node, and shows what each is and how it ended', async () => {
