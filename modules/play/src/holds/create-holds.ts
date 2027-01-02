@@ -1,7 +1,8 @@
-import type { GameParts, Holds } from '../types';
+import type { GameParts } from '../types';
 import { pickRetryAnswer } from './pick-retry-answer';
 import { readHeldAvatars } from './read-held-avatars';
 import { readHolds } from './read-holds';
+import type { Holds } from './types';
 import { writeHoldEnd } from './write-hold-end';
 
 interface Parts extends Pick<GameParts, 'clock' | 'file'> {

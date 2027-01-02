@@ -1,7 +1,7 @@
 import type { Tx } from '@vers/sqlite';
 import { play } from '../storage/play';
-import type { HeldAvatar } from '../types';
 import { parseHold } from './parse-hold';
+import type { HeldAvatar } from './types';
 
 export function readHeldAvatars(read: Tx['all']): ReadonlyArray<HeldAvatar> {
   const rows = read(
