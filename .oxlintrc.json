@@ -327,7 +327,7 @@
           {
             "name": "Only modules/sqlite builds queries with Kysely",
             "modules": ["kysely"],
-            "allow": ["sqlite", "tooling", "testing"],
+            "allow": ["sqlite"],
             "reason": "build the query with createQueries"
           },
           {
@@ -425,8 +425,6 @@
         ]
       }
     ],
-    // `executeQuery` implements Kysely's database connection, which calls it
-    // by that name.
     // `getCookie`,`getRequestHeader` and `getRequestIP` stand in for
     // @tanstack/react-start/server exports, which fix the names
     "zgeoff/function-verb": [
@@ -436,7 +434,6 @@
           // GameClient from @vers/device
           "deleteAvatar",
           "deleteCookie",
-          "executeQuery",
           "getCookie",
           "getRequestHeader",
           "getRequestIP"
@@ -534,9 +531,9 @@
       }
     ],
 
-    // the shared config's version minus ignorePattern — baseline(#236)
-    // disable directives sit on their own line above the flagged site, and
-    // demanding a blank line above them separates them from it
+    // the shared config's version plus an ignorePattern: a disable directive
+    // sits on its own line above the flagged site, and a blank line above it
+    // separates the two
     "@stylistic/lines-around-comment": [
       "error",
       {
@@ -585,14 +582,7 @@
 
     // these type-aware rules need real type info (oxlint + tsgolint via
     // `--type-aware --type-check`) -- the non-type-aware engine skips them
-    // silently. All of them are on. The pre-existing backlog (#236) is
-    // baselined inline at each violation site with an
-    // `oxlint-disable-next-line <rule> -- baseline(#236)` comment rather than
-    // left off in config. The ratchet is
-    // `--report-unused-disable-directives-severity error`: fixing a baselined
-    // site makes its directive stale and lint fails until the comment is
-    // deleted, so debt only shrinks from here. New and refactored code is
-    // fully enforced from day one.
+    // silently
     "typescript/consistent-return": "error",
     "typescript/consistent-type-exports": "error",
     "typescript/no-confusing-void-expression": "error",
@@ -618,10 +608,8 @@
     // style/vendor modules are imported wholesale on purpose
     // (vanilla-extract `*.styles` modules, `jest-extended` matchers)
     "import/no-namespace": "off",
-    // leading underscores mark closure-private state in factory functions
-    // (`create-simulation.ts`'s `_rng`, `_avatar`, ...) — not accidental
-    // globals
-    "no-underscore-dangle": "off",
+    // globals that a build, Tauri and the renderer's diagnostics put on the page
+    "no-underscore-dangle": ["error", { "allow": ["__CODE__", "__TAURI__", "__versRenderer"] }],
     // low-level worker/message-port wrapping needs a bare `new Promise`
     // executor with an early-return
     "no-promise-executor-return": "off",

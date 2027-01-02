@@ -24,7 +24,7 @@ design doc, which this file doesn't repeat. Load the skill for the work before y
 | Skill                | Load before                                                                                               |
 | -------------------- | --------------------------------------------------------------------------------------------------------- |
 | `code-style`         | writing, reviewing, or renaming any TypeScript — the shared function-verb taxonomy                        |
-| `project-code-style` | the same, beside `code-style` — vers's own code rules, lint baselines, styling and client state           |
+| `project-code-style` | the same, beside `code-style` — vers's own code rules, lint directives, styling and client state          |
 | `ci-design`          | adding or changing a workflow, a job, a step or a dependency pin — with `project-ci-design`               |
 | `testing`            | designing, writing, or reviewing tests — with `project-testing`                                           |
 | `docs-writing`       | writing or editing any committed prose: `docs/`, READMEs, this file, skills — with `project-docs-writing` |

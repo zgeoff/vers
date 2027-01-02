@@ -1416,7 +1416,6 @@
       "version": "0.0.0",
       "dependencies": {
         "@actions/expressions": "catalog:",
-        "@dotenvx/dotenvx": "catalog:",
         "@vers/caller": "workspace:*",
         "@vers/fight": "workspace:*",
         "@vers/file-copies-litestream": "workspace:*",

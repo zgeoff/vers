@@ -381,7 +381,7 @@ the recording in every runtime below.
 
 ## Designer's calls and assumptions
 
-- **Play under a replaced version counts for 3 days,** as today. The number is one setting.
+- **Play under a replaced version counts for 3 days.** The number is one setting.
 - **Content stays outside the file.** Publishing content then needs no build, and a content change
   is still a new version.
 - **The port returns functions, not bytes.** An app that can't load downloaded code can then answer
