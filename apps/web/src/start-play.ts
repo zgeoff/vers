@@ -170,7 +170,9 @@ const storageAnswer = keepStorage(storage);
 
 const canPlayOffline = await readCanPlayOffline(storage);
 
-const scene = readScene(pickScene(document.cookie), () => document.createElement('canvas'));
+const scene = readScene(pickScene(document.cookie), () =>
+  document.createElement('canvas').getContext('webgl2'),
+);
 
 mountGame(container, {
   device,

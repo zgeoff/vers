@@ -87,7 +87,7 @@ const localSave = {
 };
 
 const sceneSetting = storage.getItem('vers-scene') === 'off' ? 'off' : 'on';
-const scene = readScene(sceneSetting, () => document.createElement('canvas'));
+const scene = readScene(sceneSetting, () => document.createElement('canvas').getContext('webgl2'));
 
 mountGame(container, {
   device,
