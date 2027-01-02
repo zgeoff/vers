@@ -124,9 +124,8 @@ Repo scripts:
   pre-push hook. For a new suite, name its files in the parallel run required by `project-testing`.
   Leave folder, package and repo-wide runs of `bun test` to CI because unrelated tests can time out
   on a small host. CI runs `bun run test`, `bun run build` and `bun run e2e` through turbo.
-- Run unit and integration tests in every JS and TS package with `bun test`. Run the suites in
-  `apps/web/e2e/`, `apps/workshop-web/e2e/` and `testing/device-browser-test/e2e/` with Playwright.
-  Never add vitest.
+- Run unit and integration tests in every JS and TS package with `bun test`. Run the browser suites
+  with the commands in the `project-testing` skill. Never add vitest.
 - CI fails a run when any `bun test` test takes longer than 5 s, whatever timeout the test sets. On
   CI each package's `bun test` writes a JUnit report, and `bun run test:check-slow` reads every
   report and lists the slowest tests.

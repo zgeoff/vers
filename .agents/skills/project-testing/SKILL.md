@@ -80,20 +80,22 @@ metadata:
 
 ## The game's page and the desktop app
 
-- Run the [browser suite](../../../testing/device-suite/e2e/), which holds each toy's journeys in a
-  folder with the toy's name, with `bun run --cwd testing/device-suite test:browser <name>`. Pass
-  `chromium`, `firefox`, `webkit` or `desktop` as the name. `desktop` plays the journeys on the
-  desktop app's program, with Chromium in place of the app's window.
+- Before you run a browser suite on your computer, install its browsers and what they need with
+  `bun run verify:install-browser --with-deps` for Chromium, or
+  `bun x playwright install --with-deps <browser>` for another.
+- Run the [game page's suite](../../../testing/device-suite/e2e/), which also holds the toys'
+  journeys, with `bun run --cwd testing/device-suite test:browser <name>`. Pass `chromium`,
+  `firefox` or `webkit` as the name. Pass `desktop` to play the journeys that both apps share on the
+  desktop app's program, in Chromium.
 - Before the first run, run `bun run codegen:styles`, which also generates the files that the
   services start with. Put `xvfb-run -a` before the command for `firefox`, which draws the map only
   on a display.
-- To play in the app's own window, push your branch and run the `desktop` job of
-  [`main.yml`](../../../.github/workflows/main.yml) on Linux and Windows with
-  `gh workflow run main.yml --ref <branch> -f tests=desktop`. Then open the pictures of the window
-  in the run's `desktop-pictures-linux` and `desktop-pictures-windows` artifacts.
-- To play in the window on your own computer, install what the `desktop` job installs, and Rust. Run
-  `bun run build:desktop <number>`, with any whole number, to pack the app. Then run
-  `bun run --cwd testing/device-suite test:host`, as the job does for your system.
+- To play in the app's own window, push your branch. Then run
+  `gh workflow run main.yml --ref <branch> -f tests=desktop`. When the run ends, open the pictures
+  that its `desktop` job in [`main.yml`](../../../.github/workflows/main.yml) uploads.
+- To play in the window on your own Linux or Windows computer, install Rust and what the `desktop`
+  job installs. Run `bun run build:desktop 2`, because the update test needs a build above 1. Then
+  run `bun run --cwd testing/device-suite test:host`, as the job does for your system.
 
 ## Playwright timeouts
 

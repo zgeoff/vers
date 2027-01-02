@@ -20,8 +20,8 @@ Bun compares the whole run with [the recorded answers](../../modules/rules/chain
 other engines compare with Bun. Run `bun run rules:record` only to record an intended change. Review
 the inputs, refusals, fingerprints and final states together.
 
-- For `compiled`, compare the Bun test executable's results with the full recording. Require `match`
-  for every chain.
+- For `compiled`, compare the Bun test executable's results with the full recording. Require
+  `compiled matched`.
 - `bare` loads the module in a Node VM with only `TextEncoder` added. The VM disables code
   generation from strings and WebAssembly.
 - `chromium`, `firefox` and `webkit` each import the unchanged bytes in a module worker. For a
@@ -51,11 +51,9 @@ envelopes, fact, step and stage state against their hashes. Keep the fixture's 1
 `stage-not-over` because the fight is still running then.
 
 For `starter`, use the chain of that name in
-[the inputs of the shared chains](../../modules/rules/src/test-utils/chains/build-chains.ts). Its
-draft claims 7,200,000 ms with no last step. The linked replay sets `lastStepID` to the last step's
-ID before closing. Clearing the wolf's wave guarantees a sword. Derive the stage key from 32 bytes
-of `01`, `avatar1` and the closing entry's ID. Compare the steps, the closing entry and the sword
-with `starter` in [the recording](../../modules/rules/chains/results.json).
+[the inputs of the shared chains](../../modules/rules/src/test-utils/chains/build-chains.ts).
+Compare its steps, its closing entry and its sword with `starter` in
+[the recording](../../modules/rules/chains/results.json).
 
 Check the [worked example](../design/avatar-chain/drops.md#worked-example) separately. For a closing
 ID of 64 lowercase a's, expect the key

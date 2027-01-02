@@ -85,10 +85,10 @@ These hold for every feature, so keep them here and out of each map. The help ma
   this target's evidence files on your machine.
 - Check a web change on `local`. Run `bun verify use --target local`, then `bun verify up` to start
   the five services, the web server and an email stub. The game is at `/play`.
-- To check the desktop app, drive the screens that it shares with the site on `local`. No target
-  opens the app's window, so run its tests as
-  [project-testing](../project-testing/SKILL.md#the-games-page-and-the-desktop-app) says, and look
-  at the pictures that they take.
+- When your change touches a screen that the desktop app shares with the site, check it on `local`.
+  When it touches the app's window, its start or its update, run the window's tests, as in
+  [project-testing](../project-testing/SKILL.md#the-games-page-and-the-desktop-app). No target opens
+  the window, so look at the pictures that the tests take.
 - `prod` is the deployed game at versidle.com, and it is read-only. Run
   `bun verify use --target prod`, then `bun verify attach`, and drive only the landing page there.
   Its `doctor` check `served-build` fails while main holds web app changes that versidle.com doesn't

@@ -179,7 +179,8 @@ fails when another feature or the core needs an edit. It runs no browser suite. 
 the command removes the feature or effect from your working copy, and lists the content lines still
 to edit.
 
-The command needs Docker, to fetch the Litestream that some of the tests run.
+You need Docker to run these checks, because they
+[fetch Litestream from its image](../../../scripts/install-litestream.sh).
 
 - Remove the shop. Fights still pay XP and drops, online and offline.
 - Remove the guild. Two players still trade.
