@@ -54,8 +54,8 @@ export function MarketLists(props: Readonly<MarketListsProps>) {
 
       const after = await readMarket(props.trading);
 
-      // another player paid, so the gold on the page is out of date
-      if (before && after && countSold(after) > countSold(before)) {
+      // another player paid, or an item came back, so the goods on the page are out of date
+      if (before && after && countEnded(after) > countEnded(before)) {
         screen.askForNews();
       }
 
@@ -210,8 +210,8 @@ export function MarketLists(props: Readonly<MarketListsProps>) {
   );
 }
 
-function countSold(market: Market): number {
-  return market.listings.filter((listing) => listing.state === 'sold').length;
+function countEnded(market: Market): number {
+  return market.listings.filter((listing) => listing.state !== 'open').length;
 }
 
 // where a listing of the player's own stands, in words

@@ -83,11 +83,14 @@ function setupTest() {
       return Promise.resolve(open);
     },
     submit: (batch) => {
-      const answer = apply(batch);
+      const reply = replies.shift();
 
       sent.push(batch.key);
 
-      return Promise.resolve(replies.shift() ?? answer);
+      // what the game refuses moves nothing
+      const answer = reply?.kind === 'refused' ? reply : apply(batch);
+
+      return Promise.resolve(reply ?? answer);
     },
   };
 
@@ -155,6 +158,7 @@ function setupTest() {
   return {
     clock,
     item,
+    ledger,
     holds,
     sent,
     replies,
@@ -218,17 +222,95 @@ test('it offers a player nothing of their own', async () => {
   expect(page).toStrictEqual({ offers: [], nextID: null });
 });
 
-test('it shows no listing that the game refused', async () => {
+test('it keeps no row of a listing that the game refused', async () => {
+  const ctx = setupTest();
+
+  ctx.replies.push({ kind: 'refused', why: 'not-yours' });
+
+  const answer = await ctx.putUp();
+
+  expect([answer, ctx.shared.list(null)]).toStrictEqual([
+    { kind: 'refused', why: 'not-yours' },
+    [],
+  ]);
+});
+
+test('it offers a listing whose answer never reached the market', async () => {
+  const ctx = setupTest();
+
+  ctx.replies.push({ kind: 'unknown' });
+
+  await ctx.putUp();
+
+  const page = await ctx.calls.browse(ctx.bo, { afterID: null });
+
+  expect([page.offers, ctx.shared.read(ctx.listingID)]).toStrictEqual([
+    [{ listingID: ctx.listingID, item: ctx.item, price: 50, endsAtMs: 86_401_000 }],
+    { kind: 'open', sellerID: 'ada', itemID: 'blade', price: 50, endsAtMs: 86_401_000 },
+  ]);
+});
+
+test('it ends a listing no later when a second try of it comes later', async () => {
+  const ctx = setupTest();
+
+  await ctx.calls.putUp(ctx.ada, { itemID: 'blade', price: 50, yes: null });
+
+  ctx.clock.nowMs += 10_000;
+
+  await ctx.putUp();
+
+  const page = await ctx.calls.browse(ctx.bo, { afterID: null });
+
+  expect(page.offers.map((offer) => offer.endsAtMs)).toStrictEqual([86_401_000]);
+});
+
+test('it gives a listing its whole day when its seller agrees long after they were asked', async () => {
+  const ctx = setupTest();
+
+  await ctx.calls.putUp(ctx.ada, { itemID: 'blade', price: 50, yes: null });
+
+  ctx.clock.nowMs = 3_601_000;
+
+  await ctx.putUp();
+
+  const page = await ctx.calls.browse(ctx.bo, { afterID: null });
+
+  expect(page.offers.map((offer) => offer.endsAtMs)).toStrictEqual([90_001_000]);
+});
+
+test('it leaves a listing open that is newer than the list of holds it read', async () => {
   const ctx = setupTest();
 
   await ctx.putUp();
 
-  ctx.holds.clear();
+  const late = createTradingCalls({
+    ledger: { ...ctx.ledger, listHolds: () => Promise.resolve([]) },
+    clock: { now: () => ctx.clock.nowMs },
+  });
 
-  const page = await ctx.calls.browse(ctx.bo, { afterID: null });
-  const mine = await ctx.calls.readMine(ctx.ada);
+  const mine = await late.readMine(ctx.ada);
 
-  expect([page.offers, mine.listings]).toStrictEqual([[], []]);
+  expect([mine.listings.map((listing) => listing.state), ctx.sent]).toStrictEqual([
+    ['open'],
+    [ctx.listingID],
+  ]);
+});
+
+test('it gives back an item that a restore of the game set aside again', async () => {
+  const ctx = setupTest();
+
+  ctx.holds.set(ctx.listingID, {
+    economy: 'trade',
+    holdID: ctx.listingID,
+    owner: { kind: 'avatar', avatarID: 'ada' },
+    itemID: 'blade',
+    terms: [],
+    endedAtMs: null,
+  });
+
+  await ctx.calls.readMine(ctx.ada);
+
+  expect(ctx.holds.get(ctx.listingID)?.endedAtMs).toBe(1000);
 });
 
 test('it keeps one listing when the answer to the first try was lost', async () => {
@@ -262,7 +344,21 @@ test('it lists an item again, as a new listing, after it was taken back', async 
 
   const mine = await ctx.calls.readMine(ctx.ada);
 
-  expect(mine.listings.map((listing) => listing.listingID)).toStrictEqual(['ada/blade/2000']);
+  expect(mine.listings.map((listing) => [listing.listingID, listing.state])).toStrictEqual([
+    ['ada/blade/2000', 'open'],
+    [ctx.listingID, 'closed'],
+  ]);
+});
+
+test('it answers a second try to take an item back as it did the first', async () => {
+  const ctx = setupTest();
+
+  await ctx.putUp();
+  await ctx.calls.takeBack(ctx.ada, { listingID: ctx.listingID });
+
+  const again = await ctx.calls.takeBack(ctx.ada, { listingID: ctx.listingID });
+
+  expect(again).toStrictEqual({ kind: 'done' });
 });
 
 test('it lists nothing for an avatar that cannot trade', async () => {
@@ -370,20 +466,16 @@ test('it gives an item back when its time has passed, and shows the seller that 
   ]);
 });
 
-test('it tries to end a listing again when the game gives no answer', async () => {
+test('it fails on a listing that it cannot end, so the kit counts it and tries again', async () => {
   const ctx = setupTest();
 
   await ctx.putUp();
 
   ctx.replies.push({ kind: 'unknown' });
 
-  await ctx.endListing(ctx.listingID);
+  await expect(ctx.endListing(ctx.listingID)).rejects.toThrow('no answer');
 
-  const before = ctx.shared.read(ctx.listingID)?.kind;
-
-  await ctx.endListing(ctx.listingID);
-
-  expect([before, ctx.shared.read(ctx.listingID)?.kind]).toStrictEqual(['open', 'ran-out']);
+  expect(ctx.shared.read(ctx.listingID)?.kind).toBe('open');
 });
 
 test('it forgets an ended listing once the seller has had a week to read it', async () => {
@@ -399,7 +491,7 @@ test('it forgets an ended listing once the seller has had a week to read it', as
   expect(ctx.shared.read(ctx.listingID)).toBeNull();
 });
 
-test('it forgets a listing that the game refused once its time has passed', async () => {
+test('it forgets a listing that a restored game never held once its time has passed', async () => {
   const ctx = setupTest();
 
   await ctx.putUp();

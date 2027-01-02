@@ -52,7 +52,8 @@ export function TradingPage() {
       const asked = attempt.trade;
       const before = attempt.unanswered;
       const isCheck = asked === before;
-      let hasAgreed = isCheck;
+      // no question comes before an item is taken back
+      let hasAgreed = isCheck || asked.kind === 'take-back';
 
       const answer = await match(asked)
         .with({ kind: 'put-up' }, (sale) =>

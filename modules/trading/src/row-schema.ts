@@ -1,9 +1,10 @@
 import { z } from 'zod';
 
-// what the seller was last asked to agree to for an item, under the item's ID
+// what the seller was last asked to agree to, in the one row of their own
 const draft = z.strictObject({
   kind: z.literal('draft'),
   listingID: z.string(),
+  itemID: z.string(),
   price: z.int().positive(),
 });
 

@@ -1,13 +1,17 @@
 import { submitWithYes } from '@vers/feature';
 import type { DueAvatar, FeatureDeps } from '@vers/feature';
-import type { Ask, AvatarID, Consent, ItemID } from '@vers/ledger-contract';
+import type { Ask, AvatarID, Consent, Hold, ItemID } from '@vers/ledger-contract';
 import { match } from 'ts-pattern';
 import { releaseListing } from './release-listing';
 import type { Listing, Player, Row, Rows } from './types';
 import { writeEnd } from './write-end';
+import { readListedAtMs, writeListing } from './write-listing';
 
-const LISTED_MS = 24 * 3_600_000;
 const PAGE = 500;
+const DRAFT = 'draft';
+
+// how long a seller can take to agree before the listing's day starts again
+const DRAFT_MS = 10 * 60_000;
 
 interface PutUpInput {
   readonly itemID: ItemID;
@@ -28,6 +32,8 @@ interface TakeBackInput {
   readonly listingID: string;
 }
 
+// The game's holds are the listings, and a row only notes when one ends and how it ended. So each
+// call that meets a hold with no row, such as one whose answer was lost, writes the row.
 export function createTradingCalls(deps: FeatureDeps) {
   const ledger = deps.ledger;
   const now = deps.clock.now;
@@ -40,6 +46,10 @@ export function createTradingCalls(deps: FeatureDeps) {
 
   const browse = async (player: Player, input: BrowseInput) => {
     const holds = await ledger.listHolds(input.afterID);
+
+    for (const hold of holds) {
+      writeListing(player.shared, hold);
+    }
 
     const open = holds.flatMap((hold) => {
       const row = readListing(player.shared, hold.holdID);
@@ -66,26 +76,34 @@ export function createTradingCalls(deps: FeatureDeps) {
   const readMine = async (player: Player) => {
     const shared = player.shared;
     const prefix = `${player.avatarID}/`;
-    const listed = listOwn(shared, prefix);
-
-    if (listed.length === 0) {
-      return { listings: [] };
-    }
 
     const holds = await ledger.listHolds(prefix);
 
-    const held = new Map(holds.map((hold) => [hold.holdID, hold]));
+    const own = holds.filter((hold) => hold.holdID.startsWith(prefix));
 
-    for (const row of listed) {
-      if (row.kind === 'open') {
-        await settleListing(shared, row.listingID, held.get(row.listingID)?.terms.length ?? null);
+    for (const hold of own) {
+      if (hold.terms.length === 0) {
+        await endListing(shared, hold.holdID, 'closed');
+      } else {
+        writeListing(shared, hold);
       }
     }
 
-    // a listing with no hold is one that the game refused, or hasn't answered for yet
-    const shown = listOwn(shared, prefix).filter(
-      (row) => row.kind !== 'open' || held.has(row.listingID),
-    );
+    const held = new Set(own.map((hold) => hold.holdID));
+
+    for (const row of listOwn(shared, prefix)) {
+      if (row.kind === 'open' && !held.has(row.listingID)) {
+        await settleListing(shared, row.listingID);
+      }
+    }
+
+    const listed = listOwn(shared, prefix);
+
+    // what the seller can still take back comes first, so a long history never hides it
+    const shown = [
+      ...listed.filter((row) => row.kind === 'open'),
+      ...listed.filter((row) => row.kind !== 'open'),
+    ].slice(0, PAGE);
 
     const items = await readItems(shown.map((row) => row.itemID));
 
@@ -108,14 +126,14 @@ export function createTradingCalls(deps: FeatureDeps) {
     };
   };
 
-  // Writes the end of an open listing that the last call didn't get to write. `terms` is null when
-  // the game has no open hold for it.
-  const settleListing = async (shared: Rows, listingID: string, terms: number | null) => {
-    if (terms === null && (await ledger.readHold(listingID)) === null) {
-      return;
-    }
+  // Writes the end of a listing that the last call didn't get to write. The list of holds can be
+  // older than the listing, so this reads its hold again.
+  const settleListing = async (shared: Rows, listingID: string) => {
+    const hold = await ledger.readHold(listingID);
 
-    if (terms === null || terms === 0) {
+    if (!hold) {
+      shared.update(listingID, () => null);
+    } else if (hold.endedAtMs !== null) {
       await endListing(shared, listingID, 'closed');
     }
   };
@@ -145,56 +163,54 @@ export function createTradingCalls(deps: FeatureDeps) {
       return { kind: 'cannot-trade' as const };
     }
 
-    const draft = player.rows.read(itemID);
-    const asked = draft?.kind === 'draft' && draft.price === price ? draft.listingID : null;
+    const draft = player.rows.read(DRAFT);
+
+    const asked =
+      draft?.kind === 'draft' && draft.itemID === itemID && draft.price === price
+        ? draft.listingID
+        : null;
+
     const earlier = asked === null ? null : await player.readCompletion(asked);
 
     if (earlier?.kind === 'unknown') {
       return earlier;
     }
 
-    if (
-      asked !== null &&
-      earlier?.kind === 'completed' &&
-      readListing(player.shared, asked)?.kind === 'open'
-    ) {
-      return earlier.receipt;
+    if (asked !== null && earlier?.kind === 'completed') {
+      const hold = await ledger.readHold(asked);
+
+      if (hold?.endedAtMs === null) {
+        writeListing(player.shared, hold);
+
+        return earlier.receipt;
+      }
     }
 
     const listingID =
-      asked !== null && earlier?.kind === 'absent'
+      asked !== null && earlier?.kind === 'absent' && now() - readListedAtMs(asked) < DRAFT_MS
         ? asked
         : `${player.avatarID}/${itemID}/${now()}`;
 
     if (listingID !== asked) {
-      player.rows.update(itemID, () => ({ kind: 'draft', listingID, price }));
+      player.rows.update(DRAFT, () => ({ kind: 'draft', listingID, itemID, price }));
     }
 
-    const ask: Ask = {
-      key: listingID,
-      moves: [
-        {
-          kind: 'hold',
-          holdID: listingID,
-          owner: { kind: 'avatar', avatarID: player.avatarID },
-          itemID,
-          terms: [{ kind: 'sell', to: 'anyone', for: { name: 'gold', amount: price } }],
-        },
-      ],
+    const hold: Pick<Hold, 'holdID' | 'itemID' | 'owner' | 'terms'> = {
+      holdID: listingID,
+      owner: { kind: 'avatar', avatarID: player.avatarID },
+      itemID,
+      terms: [{ kind: 'sell', to: 'anyone', for: { name: 'gold', amount: price } }],
     };
 
-    if (input.yes !== null) {
-      const endsAtMs = now() + LISTED_MS;
+    const ask: Ask = { key: listingID, moves: [{ kind: 'hold', ...hold }] };
 
-      // saved before the hold, so each hold has a time at which it ends. A refused one never shows
-      player.shared.update(
-        listingID,
-        () => ({ kind: 'open', sellerID: player.avatarID, itemID, price, endsAtMs }),
-        { dueAtMs: endsAtMs },
-      );
+    const answer = await submitWithYes(ledger, ask, input.yes);
+
+    if (answer.kind === 'done') {
+      writeListing(player.shared, hold);
     }
 
-    return submitWithYes(ledger, ask, input.yes);
+    return answer;
   };
 
   const buy = async (player: Player, input: BuyInput) => {
@@ -234,36 +250,47 @@ export function createTradingCalls(deps: FeatureDeps) {
     const listingID = input.listingID;
     const row = readListing(player.shared, listingID);
 
-    if (row?.kind !== 'open' || row.sellerID !== player.avatarID) {
+    if (row?.sellerID !== player.avatarID) {
       return { kind: 'gone' as const };
     }
 
-    const ended = await releaseListing(ledger, listingID);
+    // the answer to an earlier try was lost
+    if (row.kind === 'closed') {
+      return { kind: 'done' as const };
+    }
+
+    if (row.kind !== 'open') {
+      return { kind: 'gone' as const };
+    }
+
+    const ended = await endListing(player.shared, listingID, 'closed');
 
     return match(ended)
-      .with('done', () => {
-        player.shared.update(listingID, () => null);
-
-        return { kind: 'done' as const };
-      })
-      .with('hold-ended', () => {
-        writeEnd(player.shared, listingID, 'sold', now());
-
-        return { kind: 'gone' as const };
-      })
-      .with('no-such-hold', () => ({ kind: 'gone' as const }))
+      .with('done', () => ({ kind: 'done' as const }))
+      .with('hold-ended', 'no-such-hold', () => ({ kind: 'gone' as const }))
       .with('unknown', () => ({ kind: 'unknown' as const }))
       .exhaustive();
   };
 
   const onDue = async (listingID: string, row: Row, owner: DueAvatar<Row>) => {
-    const ended =
-      row.kind === 'open' ? await endListing(owner.rows, listingID, 'ran-out') : 'no-such-hold';
-
-    // the game never held it, or its seller has had a week to read how it ended
-    if (ended === 'no-such-hold') {
+    // its seller has had a week to read how it ended
+    if (row.kind !== 'open') {
       owner.rows.update(listingID, () => null);
+
+      return;
     }
+
+    const ended = await endListing(owner.rows, listingID, 'ran-out');
+
+    match(ended)
+      .with('done', 'hold-ended', () => {})
+      .with('no-such-hold', () => {
+        owner.rows.update(listingID, () => null);
+      })
+      .with('unknown', () => {
+        throw new Error(`The game gave no answer about the end of ${listingID}`);
+      })
+      .exhaustive();
   };
 
   return { browse, readMine, putUp, buy, takeBack, onDue };
@@ -281,13 +308,23 @@ function canBuy(row: Listing, nowMs: number): boolean {
 }
 
 function listOwn(shared: Rows, prefix: string) {
-  return shared
-    .list(prefix)
-    .flatMap((entry) =>
-      entry.id.startsWith(prefix) && entry.row.kind !== 'draft'
-        ? [{ ...entry.row, listingID: entry.id }]
-        : [],
-    );
+  const own: Array<Listing & { readonly listingID: string }> = [];
+  let afterID: string | null = prefix;
+
+  while (afterID !== null) {
+    const page = shared.list(afterID);
+    const last = page.at(-1)?.id;
+
+    for (const entry of page) {
+      if (entry.id.startsWith(prefix) && entry.row.kind !== 'draft') {
+        own.push({ ...entry.row, listingID: entry.id });
+      }
+    }
+
+    afterID = page.length === PAGE && last?.startsWith(prefix) === true ? last : null;
+  }
+
+  return own;
 }
 
 function buildPurchase(key: string, listingID: string, row: Listing, buyerID: AvatarID): Ask {

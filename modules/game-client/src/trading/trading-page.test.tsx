@@ -401,6 +401,41 @@ test('it keeps a way to check a purchase that got no answer', async () => {
   expect(ctx.page.queryByRole('button', { name: /^Check/u })).not.toBeInTheDocument();
 });
 
+test('it keeps a way to check an item that was taken back with no answer', async () => {
+  const ctx = setupTest({
+    answers: {
+      readMine: [
+        {
+          kind: 'answered',
+          answer: {
+            listings: [
+              {
+                listingID: 'sage/sword/1',
+                item: buildMockItem(),
+                price: 60,
+                endsAtMs: 8_200_000,
+                state: 'open',
+              },
+            ],
+          },
+        },
+      ],
+      browse: [{ kind: 'answered', answer: { offers: [], nextID: null } }],
+      takeBack: [{ kind: 'unknown' }, { kind: 'answered', answer: { kind: 'done' } }],
+    },
+  });
+
+  const takeBack = await ctx.page.findByRole('button', { name: 'Take back Common Rusty sword' });
+
+  await userEvent.click(takeBack);
+  await ctx.page.findByText(/so you may have Common Rusty sword back\./u);
+  await userEvent.click(ctx.page.getByRole('button', { name: 'Check Common Rusty sword' }));
+
+  const message = await ctx.page.findByText('You took Common Rusty sword back.');
+
+  expect(message).toBeInTheDocument();
+});
+
 test('it tells a self-found avatar that it cannot trade, and asks the market nothing', async () => {
   const ctx = setupTest({ economy: 'sage', answers: {} });
 

@@ -74,7 +74,21 @@ function formatGold(amount: number): string {
 }
 
 function formatUnanswered(trade: Trade): string {
-  return trade.kind === 'buy'
-    ? `The market hasn't answered yet, so ${trade.name} may be yours. Check to find out. You can't pay for it twice.`
-    : `The market hasn't answered yet, so ${trade.name} may be for sale. Check to find out.`;
+  const name = trade.name;
+
+  return match(trade.kind)
+    .with(
+      'buy',
+      () =>
+        `The market hasn't answered yet, so ${name} may be yours. Check to find out. You can't pay for it twice.`,
+    )
+    .with(
+      'put-up',
+      () => `The market hasn't answered yet, so ${name} may be for sale. Check to find out.`,
+    )
+    .with(
+      'take-back',
+      () => `The market hasn't answered yet, so you may have ${name} back. Check to find out.`,
+    )
+    .exhaustive();
 }

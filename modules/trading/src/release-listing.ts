@@ -1,4 +1,5 @@
 import type { FeatureLedger } from '@vers/feature';
+import { match } from 'ts-pattern';
 
 // Gives the item back to its seller, unless a buyer was first. Each try sends the same batch.
 export async function releaseListing(ledger: FeatureLedger, listingID: string) {
@@ -8,13 +9,13 @@ export async function releaseListing(ledger: FeatureLedger, listingID: string) {
     consents: [],
   });
 
-  if (answer.kind === 'done' || answer.kind === 'unknown') {
-    return answer.kind;
-  }
-
-  if (answer.kind === 'refused' && (answer.why === 'hold-ended' || answer.why === 'no-such-hold')) {
-    return answer.why;
-  }
-
-  throw new Error(`The game refused to give back ${listingID}: ${JSON.stringify(answer)}`);
+  return match(answer)
+    .with({ kind: 'done' }, () => 'done' as const)
+    .with({ kind: 'unknown' }, () => 'unknown' as const)
+    .with({ kind: 'refused', why: 'hold-ended' }, () => 'hold-ended' as const)
+    .with({ kind: 'refused', why: 'no-such-hold' }, () => 'no-such-hold' as const)
+    .with({ kind: 'refused' }, { kind: 'in-use' }, (refused) => {
+      throw new Error(`The game refused to give back ${listingID}: ${JSON.stringify(refused)}`);
+    })
+    .exhaustive();
 }

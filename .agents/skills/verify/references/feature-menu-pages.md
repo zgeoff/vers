@@ -77,8 +77,9 @@ bun verify browser snapshot --until-text "Your listings"
 ```
 
 Then log out, and sign up as a second player. Sell one of their items to the shop for the gold, open
-the market, and press `Buy Common Rusty sword`. Log in as the seller again to read how the listing
-ended. To see the sale in the game's file, read the gold as above, and the listing's hold:
+the market, press `Buy Common Rusty sword`, and then `Agree`. Log in as the seller again to read how
+the listing ended. To see the sale in the game's file, read the gold as above, and the listing's
+hold:
 
 ```wringer
 bun verify action query-file --service game --query "select id, owner, ended_at_ms from ledger_holds where feature = 'trading'"
