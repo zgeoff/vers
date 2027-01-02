@@ -452,6 +452,7 @@ test('it delivers through the listed instance and drains an in-flight poll befor
       readItemContent: unbuilt,
       openAvatarLedger: unbuilt,
       readAccountID: unbuilt,
+      readAvatarID: unbuilt,
       openLedger: () => ({
         submit: unbuilt,
         readItems: unbuilt,
@@ -612,6 +613,7 @@ test('it starts while the game is away, and answers a call as unknown', async ()
       }),
       readReports: () => Promise.resolve({ kind: 'unknown' }),
       readAccountID: () => Promise.resolve({ kind: 'unknown' }),
+      readAvatarID: unbuilt,
     },
   });
 

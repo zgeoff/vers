@@ -12,6 +12,7 @@ function setupTest() {
     readItemContent: unbuilt,
     readReports: unbuilt,
     readAccountID: unbuilt,
+    readAvatarID: unbuilt,
   });
 
   const routes = createServiceRoutes(router, serviceCallers);

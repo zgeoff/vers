@@ -53,9 +53,13 @@ test('it finds only the current owner of a live avatar after game restart', asyn
     'game',
   );
 
-  const readAccountID = createGameClient(options, statNames).readAccountID;
+  const client = createGameClient(options, statNames);
+  const readAccountID = client.readAccountID;
+  const readAvatarID = client.readAvatarID;
 
   await expect(readAccountID('a')).resolves.toStrictEqual({ kind: 'found', accountID: 'ada' });
   await expect(readAccountID('b')).resolves.toStrictEqual({ kind: 'not-found' });
   await expect(readAccountID('missing')).resolves.toStrictEqual({ kind: 'not-found' });
+  await expect(readAvatarID('A')).resolves.toStrictEqual({ kind: 'found', avatarID: 'a' });
+  await expect(readAvatarID('B')).resolves.toStrictEqual({ kind: 'not-found' });
 });

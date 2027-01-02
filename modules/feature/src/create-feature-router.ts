@@ -23,6 +23,7 @@ export function createFeatureRouter(
               ledger: game.openLedger(feature.id),
               clock,
               readItemContent: game.readItemContent,
+              readAvatarID: game.readAvatarID,
             },
             parts.file,
           ),

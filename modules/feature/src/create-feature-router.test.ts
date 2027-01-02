@@ -39,9 +39,29 @@ function setupTest(fault?: 'output' | 'no-reply' | 'refused') {
     },
   }));
 
+  const finderContract = { probe: oc.input(z.string()).output(z.string()) };
+
+  const finder = listOnlineFeature(
+    'finder',
+    (deps): OnlineFeature<'finder', number, typeof finderContract> => ({
+      id: 'finder',
+      contract: finderContract,
+      rowSchema: z.number(),
+      faucetPerDay: [],
+      figures: [],
+      calls: {
+        probe: async (_player, name) => {
+          const found = await deps.readAvatarID(name);
+
+          return found.kind === 'found' ? found.avatarID : found.kind;
+        },
+      },
+    }),
+  );
+
   const router = createFeatureRouter({
     file: opened.file,
-    features: [planted],
+    features: [planted, finder],
     clock: { now: () => 10 },
     game: {
       readAccountID: () => {
@@ -51,6 +71,7 @@ function setupTest(fault?: 'output' | 'no-reply' | 'refused') {
 
         return Promise.resolve({ kind: 'found', accountID: 'one' });
       },
+      readAvatarID: (name) => Promise.resolve({ kind: 'found', avatarID: `${name}-1` }),
       readReports: unbuilt,
       readItemContent: unbuilt,
       readCompletion: (feature, avatarID, key) => {
@@ -179,6 +200,28 @@ test('it gives shared rows to the calls of a feature that runs on the server alo
   expectTypeOf<Player<Feature<'counter', number, typeof contract>>>().not.toHaveProperty('shared');
 });
 
+test('it has the game find an avatar by its name for a feature that needs other players', async () => {
+  const ctx = setupTest();
+
+  const answer = await ctx.router.call(ctx.player, {
+    feature: 'finder',
+    name: 'probe',
+    avatarID: 'ada',
+    input: 'bo',
+  });
+
+  expect(answer).toStrictEqual({ kind: 'answered', answer: 'bo-1' });
+});
+
+test('it lets no completely offline feature look for another avatar', () => {
+  type OnlineParts = Parameters<Parameters<typeof listOnlineFeature>[1]>[0];
+
+  type SoloParts = Parameters<Parameters<typeof listFeature>[1]>[0];
+
+  expectTypeOf<OnlineParts>().toHaveProperty('readAvatarID');
+  expectTypeOf<SoloParts>().not.toHaveProperty('readAvatarID');
+});
+
 test('it lets two players change one shared row, apart from the rows of each', async () => {
   const file = openTestFile().file;
 
@@ -207,7 +250,7 @@ test('it lets two players change one shared row, apart from the rows of each', a
   const ledger = { submit: unbuilt, readItems: unbuilt, listHolds: unbuilt, readHold: unbuilt };
 
   const instance = planted.create(
-    { ledger, clock: { now: () => 10 }, readItemContent: unbuilt },
+    { ledger, clock: { now: () => 10 }, readItemContent: unbuilt, readAvatarID: unbuilt },
     file,
   );
 

@@ -168,6 +168,12 @@ interface FeatureDeps {
   readonly readItemContent: () => Promise<ItemContent>; // the live items and recipes
 }
 
+// what a feature tagged `online` is made with
+interface OnlineDeps extends FeatureDeps {
+  // the avatar that has this name now, in upper or lower case
+  readonly readAvatarID: (name: string) => Promise<AvatarAnswer | Unknown>;
+}
+
 interface Feature<ID extends string, Row, Contract extends FeatureContract> {
   readonly id: ID; // its folder's name, for good. Batches and holds are stored under it
   readonly contract: Contract;
@@ -450,7 +456,7 @@ feature that holds items, also release each hold whose terms
 
 These must fail the type check: a feature that has another's ID, a call that its contract lacks, a
 figure under another feature's name, `listGear` on `ledger`, an `onReport` that waits, and `shared`
-in a feature with no `online` tag.
+or `readAvatarID` in a feature with no `online` tag.
 
 ## Designer's calls and assumptions
 

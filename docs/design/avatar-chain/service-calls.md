@@ -100,6 +100,7 @@ interface CallsToGame {
   ) => Promise<Completion>;
   readonly readReports: (after: number, limit: number) => Promise<ReportPage | Unknown>;
   readonly readAccountID: (avatarID: AvatarID) => Promise<AccountAnswer>;
+  readonly readAvatarID: (name: string) => Promise<AvatarAnswer | Unknown>;
   readonly readItemContent: () => Promise<ItemContent>; // the live content's items and recipes
 }
 
@@ -118,6 +119,10 @@ type AccountAnswer =
   | Unknown
   | { readonly kind: 'found'; readonly accountID: AccountID }
   | { readonly kind: 'not-found' }; // or the avatar was deleted
+
+type AvatarAnswer =
+  | { readonly kind: 'found'; readonly avatarID: AvatarID }
+  | { readonly kind: 'not-found' }; // no avatar has the name now
 ```
 
 The game accepts only the operations of the requested ledger.

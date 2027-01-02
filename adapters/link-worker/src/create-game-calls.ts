@@ -43,6 +43,7 @@ function buildCalls(send: SendPortCall) {
     readItemContent: () => sendRead(send, 'readItemContent', []),
     readReports: (after: number, limit: number) => sendWrite(send, 'readReports', [after, limit]),
     readAccountID: (avatarID: string) => sendWrite(send, 'readAccountID', [avatarID]),
+    readAvatarID: (name: string) => sendWrite(send, 'readAvatarID', [name]),
   };
 }
 
