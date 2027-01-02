@@ -1,10 +1,8 @@
 import type { Plan } from '@vers/play/contract';
 import type { SavedAvatar } from '../../types';
 import { isPlaying } from '../is-playing';
+import type { RunChoice } from './types';
 
-export type RunChoice = Partial<Pick<Plan, 'afterDefeat' | 'atBreak'>>;
-
-// The plan that a choice makes, and the time that play goes on from.
 export function pickRunChoice(
   avatar: Pick<SavedAvatar, 'play' | 'sent'>,
   choice: RunChoice,

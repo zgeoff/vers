@@ -1,6 +1,6 @@
 import type { Run, StoreAnswer } from '../../types';
 import { pickRunChoice } from './pick-run-choice';
-import type { RunChoice } from './pick-run-choice';
+import type { RunChoice } from './types';
 
 interface RunChoiceWrite {
   readonly run: Run;

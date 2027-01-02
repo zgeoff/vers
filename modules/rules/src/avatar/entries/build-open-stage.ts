@@ -84,7 +84,6 @@ export function buildOpenStage(): Entries['open-stage'] {
       const stage = pickStage(core, entry.run);
       const isStart = entry.run.kind === 'start';
 
-      // a next stage needs a break, and a start can't pass one
       if (!stage || (isStart && core.runBreak)) {
         return { kind: 'refused', reason: 'run-at-break' };
       }

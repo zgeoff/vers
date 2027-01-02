@@ -54,12 +54,15 @@ for the break, and go on:
 bun verify browser goto /play/explore/node/0_0
 bun verify browser click --role link --name "Clear the waves"
 bun verify browser snapshot --until-text "waves cleared"
-bun verify browser goto /play/explore/current
-bun verify browser check --label "Wait for me between stages"
-bun verify browser goto /play/activity
+bun verify browser click --role link --name Explore
+bun verify browser click --role link --name "Clear the waves"
+bun verify browser click --text "Wait for me between stages"
+bun verify browser click --role link --name Engage
 bun verify browser snapshot --until-text "of 3 won" --wait-ms 90000
 bun verify browser click --role button --name "Go on"
 ```
+
+Keep to the links, because a page load at `/play/explore/current` opens the map in its place.
 
 To drive the other kind, click `Hold out` and wait for `You held out for 60 s`, with `--wait-ms`
 at 90000. To show that the game paid, read the avatar's row before the start and again after the

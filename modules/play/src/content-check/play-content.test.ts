@@ -31,13 +31,18 @@ test('it has more wolves in each stage of the starting run than any before it ca
 
   invariant(run);
 
-  const sizes = run.stages.flatMap((stage) =>
-    stage.kind === 'waves'
-      ? [stage.waveCountMin * stage.waveSizeMin, stage.waveCountMax * stage.waveSizeMax]
-      : [],
-  );
+  const sizes = run.stages
+    .filter((stage) => stage.kind === 'waves')
+    .map((stage) => ({
+      least: stage.waveCountMin * stage.waveSizeMin,
+      most: stage.waveCountMax * stage.waveSizeMax,
+    }));
 
-  expect(sizes).toStrictEqual([2, 6, 8, 8, 9, 12]);
+  expect(sizes).toStrictEqual([
+    { least: 2, most: 6 },
+    { least: 8, most: 8 },
+    { least: 9, most: 12 },
+  ]);
 });
 
 test('it names the field that no fight can use', () => {
