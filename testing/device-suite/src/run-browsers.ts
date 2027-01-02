@@ -61,8 +61,14 @@ const JOURNEY_FILES = [
   ...new Bun.Glob('./e2e/*/*.test.ts').scanSync(),
 ];
 
-// only a site has tabs, and a copy that a browser saves of it
-const SITE_FILES = ['./e2e/journey-copy.test.ts', './e2e/journey-offline-tabs.test.ts'];
+// Only a site has tabs, and a copy that a browser saves of it. Only there does the avatar stop once
+// its page is closed, because the app's program plays on.
+const SITE_FILES = [
+  './e2e/journey-copy.test.ts',
+  './e2e/journey-offline-tabs.test.ts',
+  './e2e/journey-welcome-back.test.ts',
+];
+
 const files = [...new Bun.Glob('./e2e/*.test.ts').scanSync()];
 
 const deviceFiles = files.filter(

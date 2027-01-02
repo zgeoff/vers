@@ -1,5 +1,7 @@
 import { expect, onTestFinished, test } from 'bun:test';
+import { buildGoldContent } from '@vers/rules/fixtures';
 import { waitFor } from '@zgeoff/testing';
+import invariant from 'tiny-invariant';
 import { startPlayPage } from '../src/play-page/start-play-page';
 
 async function setupTest() {
@@ -31,13 +33,42 @@ test('it makes an avatar, wins a fight and shows what the game paid', async () =
   expect(ctx.faults).toStrictEqual([]);
 });
 
+test('it opens the screen that the player presses while another one still opens', async () => {
+  const ctx = await setupTest();
+
+  await ctx.startFight();
+
+  const codex = await ctx.page.getByRole('link', { name: 'Codex' }).boundingBox();
+  const shop = await ctx.page.getByRole('link', { name: 'Shop' }).boundingBox();
+
+  invariant(codex && shop, 'The navigation shows no links');
+
+  // the mouse presses at once, where a click of a link would wait until it can be reached
+  await ctx.page.mouse.click(codex.x + 10, codex.y + 10);
+  await ctx.page.mouse.click(shop.x + 10, shop.y + 10);
+  await ctx.page.getByRole('heading', { name: 'Shop' }).waitFor();
+
+  expect(ctx.faults).toStrictEqual([]);
+});
+
 test('it tells the site of a fight as it starts and once it is won, and never twice', async () => {
   const ctx = await setupTest();
+
+  const content = buildGoldContent();
+  const [waves] = content.activities;
+
+  invariant(waves, 'The content has no fight');
+
+  // the test watches two fights, and would spend ten seconds on their starts alone
+  await ctx.world.services.releaseContent({
+    ...content,
+    activities: [{ ...waves, startCostMs: 1000 }],
+  });
 
   await ctx.startFight();
   await ctx.page.getByText('server has every finished fight').waitFor();
 
-  // the run repeats, so the page has seen the end of the first fight by the second
+  // the run repeats, so the page has seen the end of the first fight by the end of the second
   await waitFor(
     () => {
       expect(ctx.world.events.length).toBeGreaterThanOrEqual(5);
