@@ -255,11 +255,11 @@ interface Report {
   readonly stream: string; // 'play', or the feature's folder
   readonly avatarID: AvatarID;
   readonly number: number; // 1, 2, 3… for each stream and avatar
-  readonly playedAtMs: number; // when the fight was played. In 'play', never before the last one
-  readonly figures: ReadonlyArray<Figure>;
+  readonly playedAtMs: number; // never after the play arrived. In 'play', never before the last one
+  readonly figures: ReadonlyArray<NamedFigure>;
   readonly worn: ReadonlyArray<Worn>; // gear at stage start, as in the reports design
 }
-type Figure = { name: FigureName; subject: string; amount: number }; // a misspelt name won't compile
+type NamedFigure = { name: string; subject: string; amount: number }; // a sender's names are typed
 // modules/fight
 type FightEvent =
   | { kind: 'died'; who: FighterID; by: FighterID }

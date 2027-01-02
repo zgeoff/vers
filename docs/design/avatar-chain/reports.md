@@ -44,7 +44,8 @@ interface Report {
   readonly avatarID: AvatarID;
   readonly number: number; // 1, 2, 3… for each stream and avatar, with no gap
   readonly playedAtMs: number;
-  readonly figures: ReadonlyArray<NamedFigure<string>>; // 1 to 200. The feature of one can be gone
+  // 1 to 200, including settled XP on play reports. The feature that sent one can be gone
+  readonly figures: ReadonlyArray<NamedFigure<string>>;
   readonly worn: ReadonlyArray<Worn>; // what the stage was opened with
 }
 
@@ -54,7 +55,7 @@ interface NamedFigure<Name extends string> {
   readonly amount: number; // a whole number from 0 up
 }
 
-// what a fight counts. A play report ends with the XP that it settled, as 'play/xp'
+// what a fight counts
 type Figure = NamedFigure<Extract<FigureName, `fight/${string}`>>;
 
 interface Worn {
