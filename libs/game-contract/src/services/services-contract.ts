@@ -33,6 +33,11 @@ const ownerSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('not-found') }),
 ]);
 
+const avatarAnswerSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('found'), avatarID }),
+  z.strictObject({ kind: z.literal('not-found') }),
+]);
+
 export const servicesContract = {
   submit: oc.input(z.strictObject({ feature, batch: batchSchema })).output(ledgerAnswerSchema),
   readHold: oc.input(z.strictObject({ feature, holdID: nameSchema })).output(holdSchema.nullable()),
@@ -46,5 +51,6 @@ export const servicesContract = {
   readItemContent: oc.output(buildItemContentSchema(nameSchema)),
   readReports: oc.input(pageSchema).output(reportPageSchema),
   readAccountID: oc.input(z.strictObject({ avatarID })).output(ownerSchema),
+  readAvatarID: oc.input(z.strictObject({ name: nameSchema })).output(avatarAnswerSchema),
   ...toolsContract,
 };

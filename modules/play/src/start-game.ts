@@ -17,6 +17,7 @@ import { returnGear } from './gear/return-gear';
 import { createHolds } from './holds/create-holds';
 import { describeHold } from './holds/describe-hold';
 import { readHolds } from './holds/read-holds';
+import { readAvatarID } from './names/read-avatar-id';
 import { readNames } from './names/read-names';
 import { createSignInNumber, openAvatar, readWriter } from './open-avatar';
 import { createSettlement } from './payment/create-settlement';
@@ -422,6 +423,7 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
 
           return Promise.resolve({ kind: 'found', accountID });
         },
+        readAvatarID: (name) => Promise.resolve(file.run((tx) => readAvatarID(tx, name))),
         readReports: async (after, limit) => {
           const page = await reports.readReports(after, limit);
 

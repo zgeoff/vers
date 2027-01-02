@@ -31,6 +31,7 @@ await startLocalFeatures({
     readCompletion: true,
     readReports: true,
     readAccountID: true,
+    readAvatarID: true,
     readItemContent: true,
   }),
   clock: systemClock,

@@ -8,6 +8,7 @@ import type {
   FeatureDeps,
   InputOf,
   ListedFeature,
+  OnlineDeps,
   OnlineFeature,
 } from './types';
 
@@ -30,7 +31,7 @@ export function listFeature<const ID extends string, Row, Contract extends Featu
 
 export function listOnlineFeature<const ID extends string, Row, Contract extends FeatureContract>(
   folder: ID,
-  create: (deps: FeatureDeps) => OnlineFeature<NoInfer<ID>, Row, Contract>,
+  create: (deps: OnlineDeps) => OnlineFeature<NoInfer<ID>, Row, Contract>,
 ): ListedFeature {
   return {
     id: folder,

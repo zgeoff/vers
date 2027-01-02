@@ -56,6 +56,15 @@ export function createServicesRouter(game: CallsToGame) {
 
       return owner;
     }),
+    readAvatarID: os.readAvatarID.handler(async (options) => {
+      const avatar = await game.readAvatarID(options.input.name);
+
+      if (avatar.kind === 'unknown') {
+        throw new ORPCError('SERVICE_UNAVAILABLE');
+      }
+
+      return avatar;
+    }),
   };
 }
 

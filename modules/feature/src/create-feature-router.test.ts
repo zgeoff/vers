@@ -51,6 +51,7 @@ function setupTest(fault?: 'output' | 'no-reply' | 'refused') {
 
         return Promise.resolve({ kind: 'found', accountID: 'one' });
       },
+      readAvatarID: unbuilt,
       readReports: unbuilt,
       readItemContent: unbuilt,
       readCompletion: (feature, avatarID, key) => {
@@ -179,6 +180,15 @@ test('it gives shared rows to the calls of a feature that runs on the server alo
   expectTypeOf<Player<Feature<'counter', number, typeof contract>>>().not.toHaveProperty('shared');
 });
 
+test('it lets no completely offline feature look for another avatar', () => {
+  type OnlineParts = Parameters<Parameters<typeof listOnlineFeature>[1]>[0];
+
+  type SoloParts = Parameters<Parameters<typeof listFeature>[1]>[0];
+
+  expectTypeOf<OnlineParts>().toHaveProperty('readAvatarID');
+  expectTypeOf<SoloParts>().not.toHaveProperty('readAvatarID');
+});
+
 test('it lets two players change one shared row, apart from the rows of each', async () => {
   const file = openTestFile().file;
 
@@ -207,7 +217,7 @@ test('it lets two players change one shared row, apart from the rows of each', a
   const ledger = { submit: unbuilt, readItems: unbuilt, listHolds: unbuilt, readHold: unbuilt };
 
   const instance = planted.create(
-    { ledger, clock: { now: () => 10 }, readItemContent: unbuilt },
+    { ledger, clock: { now: () => 10 }, readItemContent: unbuilt, readAvatarID: unbuilt },
     file,
   );
 

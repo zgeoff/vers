@@ -15,6 +15,11 @@ export interface FeatureDeps {
   readonly readItemContent: CallsToGame['readItemContent'];
 }
 
+// what a feature with the tag `online` is made with, which can look for another player's avatar
+export interface OnlineDeps extends FeatureDeps {
+  readonly readAvatarID: CallsToGame['readAvatarID'];
+}
+
 export interface Feature<
   ID extends string,
   Row,
@@ -139,7 +144,7 @@ export type OutputOf<Procedure extends FeatureContract[string]> = z.input<
 export interface ListedFeature {
   readonly id: string;
   readonly create: (
-    deps: FeatureDeps,
+    deps: OnlineDeps,
     file: SQLiteFile,
   ) => {
     readonly names: ReadonlyArray<string>;
