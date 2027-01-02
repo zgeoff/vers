@@ -271,6 +271,15 @@ test('it reads past the figure of a feature that has since gone', () => {
   expect(ctx.kills('wolves')).toBe(2);
 });
 
+test('it looks again soon after it has read every report', () => {
+  const ctx = setupTest();
+  const deliver = ctx.counter('wolves');
+
+  ctx.reader.copy(0, { kind: 'reports', reports: [ctx.report(1)], last: 1 }, 10);
+
+  expect([deliver(), deliver()]).toStrictEqual([250, 250]);
+});
+
 test('it refuses a skipped number without advancing either cursor', () => {
   const ctx = setupTest();
   const deliver = ctx.counter('wolves');

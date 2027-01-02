@@ -71,6 +71,10 @@ const playReportSchema = storedReportSchema
       report.figures.slice(0, -1).every((figure) => figure.name !== 'play/xp'),
   );
 
+// The kit asks the game for reports once a second. Reading its own copy costs no call, so a feature
+// hears of a fight soon after the copy does.
+const READ_AGAIN_MS = 250;
+
 export function createReportReader(file: SQLiteFile) {
   const after = () => file.read(readCursor('play'))[0]?.position ?? 0;
 
@@ -218,7 +222,7 @@ export function createReportReader(file: SQLiteFile) {
           single = false;
         }
 
-        return count === limit ? 0 : 1000;
+        return count === limit ? 0 : READ_AGAIN_MS;
       } catch (error) {
         if (!failed || error instanceof StorageError || error instanceof ReplacedError) {
           throw error;
