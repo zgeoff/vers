@@ -293,8 +293,7 @@ Beside each procedure's own tests, keep a test for each of these:
 
 - **The game checks avatar ownership against its own records.** The accounts service can sign a yes
   without calling the game.
-- **One file for accounts, and no hosted database.** Sign-in would be the only part of the game that
-  needs one.
+- **One file for accounts, and no hosted database.**
 - **Return the browser to a local address.** A `vers://` link would require registration during
   installation and extra setup for some Linux packages.
 - **Assumes `Bun.secrets` works in a compiled program.** Save and read one secret in the first
