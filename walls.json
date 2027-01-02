@@ -226,6 +226,7 @@
       "InputOf",
       "ListedFeature",
       "OnlineAvatar",
+      "OnlineDeps",
       "OnlineFeature",
       "OutputOf",
       "PayAnswer",

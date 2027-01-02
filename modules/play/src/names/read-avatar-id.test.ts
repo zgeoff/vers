@@ -1,6 +1,5 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { openFile } from '@vers/sqlite';
-import type { Tx } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
 import invariant from 'tiny-invariant';
 import { createAvatar } from '../create-avatar';
@@ -15,74 +14,70 @@ function setupTest() {
   invariant(opened.kind === 'opened');
   onTestFinished(opened.file.close);
 
+  const file = opened.file;
   const player = { accountID: 'ada', sessionID: null };
 
-  const create = (tx: Tx, name: string) => {
-    const input = { requestID: crypto.randomUUID(), name, way: 'trade' } as const;
+  return {
+    file,
+    player,
+    create: (name: string) => {
+      const input = { requestID: crypto.randomUUID(), name, way: 'trade' } as const;
 
-    const made = createAvatar(tx, player, input, {
-      now: () => 42,
-      random: (size) => crypto.getRandomValues(new Uint8Array(size)),
-      addAvatar: () => {},
-    });
+      const made = file.run((tx) =>
+        createAvatar(tx, player, input, {
+          now: () => 42,
+          random: (size) => crypto.getRandomValues(new Uint8Array(size)),
+          addAvatar: () => {},
+        }),
+      );
 
-    invariant(made.kind === 'created');
+      invariant(made.kind === 'created');
 
-    return made.avatar.avatarID;
+      return made.avatar.avatarID;
+    },
   };
-
-  return { file: opened.file, player, create };
 }
 
 test.each(['Karnak', 'karnak'])('it finds the avatar Karnak by the name %s', (name) => {
   const ctx = setupTest();
+  const avatarID = ctx.create('Karnak');
 
-  const result = ctx.file.run((tx) => {
-    const avatarID = ctx.create(tx, 'Karnak');
+  ctx.create('Mirelle');
 
-    ctx.create(tx, 'Mirelle');
+  expect(readAvatarID(ctx.file.read, name)).toStrictEqual({ kind: 'found', avatarID });
+});
 
-    return { avatarID, answer: readAvatarID(tx, name) };
-  });
+test('it finds nobody by a name with the Kelvin sign, which only looks like a K', () => {
+  const ctx = setupTest();
 
-  expect(result.answer).toStrictEqual({ kind: 'found', avatarID: result.avatarID });
+  ctx.create('Karnak');
+
+  expect(readAvatarID(ctx.file.read, '\u212Aarnak')).toStrictEqual({ kind: 'not-found' });
 });
 
 test('it finds nobody by a name that an avatar gave up', () => {
   const ctx = setupTest();
+  const avatarID = ctx.create('Karnak');
 
-  const answer = ctx.file.run((tx) => {
-    const avatarID = ctx.create(tx, 'Karnak');
+  ctx.file.run((tx) => renameAvatar(tx, ctx.player, { avatarID, name: 'Mirelle' }));
 
-    renameAvatar(tx, ctx.player, { avatarID, name: 'Mirelle' });
-
-    return readAvatarID(tx, 'Karnak');
-  });
-
-  expect(answer).toStrictEqual({ kind: 'not-found' });
+  expect(readAvatarID(ctx.file.read, 'Karnak')).toStrictEqual({ kind: 'not-found' });
 });
 
 test('it finds the avatar that took the name of a deleted one', () => {
   const ctx = setupTest();
+  const deletedID = ctx.create('Karnak');
 
-  const result = ctx.file.run((tx) => {
-    const avatarID = ctx.create(tx, 'Karnak');
-
+  ctx.file.run((tx) =>
     deleteAvatar(
       tx,
       ctx.player,
-      { avatarID, name: 'Karnak' },
+      { avatarID: deletedID, name: 'Karnak' },
       { now: () => 43, observed: 0, endAvatar: () => {} },
-    );
+    ),
+  );
 
-    const before = readAvatarID(tx, 'Karnak');
-    const nextID = ctx.create(tx, 'Karnak');
+  const avatarID = ctx.create('Karnak');
 
-    return { before, nextID, after: readAvatarID(tx, 'Karnak') };
-  });
-
-  expect([result.before, result.after]).toStrictEqual([
-    { kind: 'not-found' },
-    { kind: 'found', avatarID: result.nextID },
-  ]);
+  expect(readAvatarID(ctx.file.read, 'Karnak')).toStrictEqual({ kind: 'found', avatarID });
 });

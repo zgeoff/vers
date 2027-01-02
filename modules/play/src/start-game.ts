@@ -423,7 +423,7 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
 
           return Promise.resolve({ kind: 'found', accountID });
         },
-        readAvatarID: (name) => Promise.resolve(file.run((tx) => readAvatarID(tx, name))),
+        readAvatarID: (name) => Promise.resolve(readAvatarID(file.read, name)),
         readReports: async (after, limit) => {
           const page = await reports.readReports(after, limit);
 
