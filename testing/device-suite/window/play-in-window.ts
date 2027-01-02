@@ -109,6 +109,9 @@ test('it keeps the gold of a sale through the death of its program', async () =>
   // a run that went on while the app is closed would put its rewards over the second window's shop
   await first.press('Engage');
   await first.press('END RUN');
+
+  // the map shows before the end of the run is saved
+  await first.waitUntilGone('Engage');
   await first.press('Shop');
   await first.press('Sell ');
   await first.press('Agree');

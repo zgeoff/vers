@@ -14,11 +14,25 @@ export async function openWindow(parts: WindowParts) {
   const driver = await open(parts);
 
   return {
-    press: (name: string) => {
-      const path = `//*[self::a or self::button][not(@disabled)][normalize-space()="${name}" or starts-with(@aria-label, "${name}")]`;
+    press: (name: string) =>
+      waitFor(() => driver.click(buildPressPath(name)), {
+        timeoutMs: WAIT_MS,
+        intervalMs: 50,
+        label: name,
+      }),
 
-      return waitFor(() => driver.click(path), { timeoutMs: WAIT_MS, intervalMs: 50, label: name });
-    },
+    // until nothing that a person can press has the name
+    waitUntilGone: (name: string) =>
+      waitFor(
+        async () => {
+          const count = await driver.countElements(buildPressPath(name));
+
+          if (count > 0) {
+            throw new Error(`The window still offers ${name}`);
+          }
+        },
+        { timeoutMs: WAIT_MS },
+      ),
     type: (text: string) =>
       waitFor(() => driver.type('//input[@type="text" or not(@type)]', text), {
         timeoutMs: WAIT_MS,
@@ -50,4 +64,8 @@ export async function openWindow(parts: WindowParts) {
     close: driver.close,
     stop: driver.stop,
   };
+}
+
+function buildPressPath(name: string): string {
+  return `//*[self::a or self::button][not(@disabled)][normalize-space()="${name}" or starts-with(@aria-label, "${name}")]`;
 }

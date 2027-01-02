@@ -33,8 +33,9 @@ async function listOnLinux(): Promise<ReadonlyArray<AppProcess>> {
     .split('\n')
     .filter((line) => line !== '')
     .map((line) => {
-      const [id = '', path = ''] = line.split(' ');
+      // the rest is the whole command, because its path can hold a space
+      const end = line.indexOf(' ');
 
-      return { id: Number(id), path };
+      return { id: Number(line.slice(0, end)), path: line.slice(end + 1) };
     });
 }

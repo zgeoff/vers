@@ -36,6 +36,7 @@ test('it stays where the player went before the game knew whose it is', async ()
   const game = openGame({ device: stub.device, path: '/', play: buildStubPlay({ writeKnown }) });
 
   // a browser that draws the change between two screens shows the old one until it has begun
+  const begin = mock<() => void>();
   const supports = spyOn(CSS, 'supports').mockReturnValue(true);
 
   onTestFinished(() => {
@@ -44,7 +45,11 @@ test('it stays where the player went before the game knew whose it is', async ()
   });
 
   Object.assign(document, {
-    startViewTransition: () => ({ ready: Promise.resolve(), finished: Promise.resolve() }),
+    startViewTransition: (options: Readonly<{ update: () => void }>) => {
+      begin.mockImplementation(options.update);
+
+      return { ready: Promise.resolve(), finished: Promise.resolve() };
+    },
   });
 
   await userEvent.click(game.getByRole('link', { name: 'Codex' }));
@@ -55,6 +60,9 @@ test('it stays where the player went before the game knew whose it is', async ()
     expect(writeKnown).toHaveBeenCalled();
   });
 
+  act(begin);
+
+  expect(document.title).toBe('vers | Codex');
   expect(game.visited).toStrictEqual(['/', '/codex']);
 });
 

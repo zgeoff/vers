@@ -34,6 +34,7 @@ export async function openWindowsDriver(parts: WindowParts): Promise<WindowDrive
 
       return z.string().parse(text);
     },
+    countElements: (path) => page.locator(`xpath=${path}`).count(),
     click: (path) => page.locator(`xpath=${path}`).first().click({ timeout: TRY_MS }),
     type: (path, text) => page.locator(`xpath=${path}`).first().fill(text, { timeout: TRY_MS }),
     readPicture: () => page.screenshot(),
