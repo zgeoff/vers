@@ -2,7 +2,7 @@ import { readChangedPathsSince } from '../deploy/read-changed-paths-since';
 import { readCommitRelation } from '../deploy/read-commit-relation';
 
 interface InfraChangeOptions {
-  // the base the drift check reads until an apply is recorded: the commit before the push
+  // the base until an apply is recorded: the commit before the push
   readonly beforeSHA: string;
   readonly cwd?: string;
 
@@ -21,7 +21,7 @@ const INFRA_PATHS = [
   'package.json',
   'bun.lock',
   'scripts/src/infra/**',
-  'scripts/src/bin/infra-plan-check.ts',
+  'scripts/src/bin/infra-preview.ts',
   'scripts/src/bin/infra-step.ts',
   'scripts/src/bin/pulumi-stack.ts',
 ];
@@ -33,7 +33,7 @@ export function hasInfraChange(changedPaths: ReadonlyArray<string>): boolean {
 }
 
 // A commit that is the last applied one or older applies nothing, such as a rerun of an old run.
-// Until an apply is recorded every run plans, so a change the guard held stays pending.
+// Until an apply is recorded every run applies, so a change whose apply failed stays pending.
 export async function readInfraChange(options: Readonly<InfraChangeOptions>): Promise<InfraChange> {
   if (options.appliedSHA === undefined) {
     return { base: options.beforeSHA, changed: true };

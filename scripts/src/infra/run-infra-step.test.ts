@@ -20,7 +20,6 @@ async function setupTest() {
 
 test.each([
   ['drift', 'preview --refresh --diff --expect-no-changes'],
-  ['drift-before', 'preview --refresh --diff --expect-no-changes'],
   ['drift-after', 'preview --refresh --diff --expect-no-changes'],
   ['apply', 'up --refresh --yes --skip-preview --diff'],
 ])('it runs the %s step as pulumi %s', async (stepName, pulumiArgs) => {
@@ -132,8 +131,7 @@ test('it refuses a step name the workflows never use, and runs nothing', async (
 
   expect(result).toStrictEqual({
     exitCode: 2,
-    output:
-      "infra-step: no step named 'destroy'; name one of drift, drift-before, apply, drift-after\n",
+    output: "infra-step: no step named 'destroy'; name one of drift, apply, drift-after\n",
   });
 
   const wasRun = await Bun.file(recordPath).exists();

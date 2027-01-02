@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { parsePulumiPlan } from './parse-pulumi-plan';
 
-test("it reads each step's op and URN, the diagnostics and the change summary", () => {
+test("it reads each step's op and URN, and the diagnostics", () => {
   const text = JSON.stringify({
     config: { 'vers-infra:zoneId': 'f00d' },
     steps: [
@@ -24,15 +24,13 @@ test("it reads each step's op and URN, the diagnostics and the change summary", 
       },
     ],
     diagnostics: [{ severity: 'warning', message: 'provider is slow\n' }],
-    changeSummary: { same: 40, update: 1 },
   });
 });
 
-test('it reads a plan without diagnostics or a change summary as empty ones', () => {
+test('it reads a plan without diagnostics as one with none', () => {
   expect(parsePulumiPlan('{"steps": []}')).toStrictEqual({
     steps: [],
     diagnostics: [],
-    changeSummary: {},
   });
 });
 

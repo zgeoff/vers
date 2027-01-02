@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 // A deployment of this environment records an apply of a commit's program to the prod stack, by the
-// infra job or by a person. A passed run shows no apply: a held plan leaves it green.
+// infra job or by a person. A passed run shows no apply: a run that finds no change applies nothing.
 export const INFRA_DEPLOYMENT_ENVIRONMENT = 'infra-prod';
 
 export interface GitHubOptions {
