@@ -30,9 +30,7 @@
         "workspaces": [
           "apps/*",
           "services/*",
-          "contracts/*",
           "libs/*",
-          "libs/{core,data,game,service,testing}/*",
           "modules/*",
           "adapters/*",
           "testing/*",
@@ -40,7 +38,7 @@
           "scripts"
         ],
         "zones": {
-          "package": ["{apps,services,contracts,libs,modules,adapters,testing}/**"],
+          "package": ["{apps,services,libs,modules,adapters,testing}/**"],
           "app": ["apps/**"],
           "service": [
             "services/{accounts,features,game,keys,replay}",
@@ -108,22 +106,6 @@
           ],
           "testing": ["testing/**"],
           "tooling": ["scripts/**", "infra/**", "*.ts"],
-          // The original game. Its folders predate the layout that the zones above hold.
-          "old": [
-            "contracts/**",
-            "libs/{core,data,game,service,testing}/**",
-            "services/{activity,avatar,keys-old,replay-old}",
-            "services/{activity,avatar,keys-old,replay-old}/**"
-          ],
-          "old-service": [
-            "services/{activity,avatar,keys-old,replay-old}",
-            "services/{activity,avatar,keys-old,replay-old}/**"
-          ],
-          "old-lib": ["contracts/**", "libs/{core,data,game,service,testing}/**"],
-          "old-server-only": [
-            "libs/{game/worldmap-content,testing/qa-account}",
-            "libs/{game/worldmap-content,testing/qa-account}/**"
-          ],
           "test": [
             "**/*.{test,spec,bench}.{ts,tsx,js}",
             "**/test-utils",
@@ -134,7 +116,6 @@
             "**/test-setup.ts",
             "modules/*/{examples,fixtures}",
             "modules/*/{examples,fixtures}/**",
-            "libs/game/idle-client/memory-outbox",
             "modules/*/src/examples.ts"
           ]
         },
@@ -236,14 +217,14 @@
           {
             "name": "A service never imports another service or an app",
             "from": ["service"],
-            "to": ["service", "old-service", "app"],
+            "to": ["service", "app"],
             "allowWithin": "services/*",
             "reason": "call the other service through its contract"
           },
           {
             "name": "An app never imports a service",
             "from": ["app"],
-            "to": ["service", "old-service"],
+            "to": ["service"],
             "reason": "call the service through its contract"
           },
           {
@@ -254,27 +235,10 @@
             "reason": "move the code that both need into a module, and give each app its own start file"
           },
           {
-            "name": "An original lib or a script never imports a service or an app",
-            "from": ["old-lib", "tooling"],
-            "to": ["service", "old-service", "app"],
-            "reason": "move the code that both need into a lib or a module"
-          },
-          {
-            "name": "An original service never imports a new service or an app",
-            "from": ["old-service"],
+            "name": "A script never imports a service or an app",
+            "from": ["tooling"],
             "to": ["service", "app"],
-            "reason": "call the other service through its contract"
-          },
-          {
-            "name": "Only a server imports the original server-only code",
-            "from": ["package", "tooling"],
-            "to": ["old-server-only"],
-            "ignore": [
-              "services/{activity,avatar,keys-old,replay-old}/**",
-              "libs/{game/worldmap-content,testing/qa-account}/**",
-              "testing/**"
-            ],
-            "reason": "a page would ship the secrets it reads"
+            "reason": "move the code that both need into a lib or a module"
           },
           {
             "name": "Only a start file imports an adapter",
@@ -362,14 +326,14 @@
           },
           {
             "name": "Only modules/sqlite builds queries with Kysely",
-            "modules": ["kysely", "kysely-postgres-js", "postgres"],
-            "allow": ["sqlite", "old", "tooling", "testing"],
+            "modules": ["kysely"],
+            "allow": ["sqlite", "tooling", "testing"],
             "reason": "build the query with createQueries"
           },
           {
             "name": "Only device-browser talks to IndexedDB",
             "modules": ["idb"],
-            "allow": ["device-browser", "old", "test"],
+            "allow": ["device-browser", "test"],
             "reason": "store it through the device's own store"
           },
           {
@@ -390,7 +354,7 @@
               "@opentelemetry/exporter-*",
               "@opentelemetry/resources"
             ],
-            "allow": ["telemetry", "old", "test", "testing"],
+            "allow": ["telemetry", "test", "testing"],
             "reason": "record through @opentelemetry/api, and start the export in the start file"
           },
           {
@@ -430,8 +394,7 @@
               "adapter-for-workshop",
               "adapter-for-libs",
               "lib",
-              "testing",
-              "old"
+              "testing"
             ],
             "reason": "add the package to its zone in .oxlintrc.json, which decides what it may import"
           }
@@ -458,18 +421,13 @@
           "apps/web/src/lib/qa-seed/make-accounts-qa-call.ts",
           "apps/web/src/lib/rpc/verify-access-token.ts",
           "apps/web/src/server/make-rate-limiter.ts",
-          "apps/web/src/server/make-umami-proxy.ts",
-          "services/activity/src/handlers/create-qa-account.ts",
-          "services/activity/src/resolve-sim-version-stamp.ts",
-          "services/activity/src/wake/make-replay-waker.ts",
-          "services/replay-old/src/dispatch/run-replay-segment.ts",
-          "services/replay-old/src/worker/apply-match.ts"
+          "apps/web/src/server/make-umami-proxy.ts"
         ]
       }
     ],
     // `executeQuery` implements Kysely's database connection, which calls it
-    // by that name; `seed` is the export kysely-ctl runs from a seeds/ file;
-    // `getCookie`, `getRequestHeader` and `getRequestIP` stand in for
+    // by that name.
+    // `getCookie`,`getRequestHeader` and `getRequestIP` stand in for
     // @tanstack/react-start/server exports, which fix the names
     "zgeoff/function-verb": [
       "error",
@@ -481,8 +439,7 @@
           "executeQuery",
           "getCookie",
           "getRequestHeader",
-          "getRequestIP",
-          "seed"
+          "getRequestIP"
         ]
       }
     ],
@@ -557,19 +514,7 @@
     "zgeoff/feature-folders": [
       "error",
       {
-        "pending": [
-          "apps/web",
-          "contracts/activity",
-          "contracts/replay",
-          "adapters/mail-resend",
-          "libs/data/db",
-          "libs/game/game-utils",
-          "libs/game/idle-core",
-          "modules/worldmap",
-          "testing/mock-services",
-          "services/activity",
-          "services/replay-old"
-        ]
+        "pending": ["apps/web", "adapters/mail-resend", "modules/worldmap"]
       }
     ],
 
@@ -582,15 +527,9 @@
           "apps/web",
           "infra",
           "adapters/mail-resend",
-          "libs/data/db",
-          "libs/game/idle-client",
-          "libs/game/idle-core",
           "modules/worldmap",
-          "libs/service/service-auth",
           "testing/test-utils",
-          "scripts",
-          "services/keys-old",
-          "services/replay-old"
+          "scripts"
         ]
       }
     ],
@@ -636,7 +575,6 @@
       {
         "allow": [
           "@zgeoff/bun-test-extended",
-          "@vers/utils/disable-zod-jit",
           "fake-indexeddb/auto",
           "**/augment-bun-test.ts",
           "./disable-zod-jit",
@@ -713,92 +651,8 @@
       }
     },
     {
-      "files": [
-        "libs/core/flags/src/env-flag-provider.ts",
-        "libs/data/db/kysely.config.ts",
-        "libs/data/db/src/test-support/resolve-test-db-target.ts",
-        "libs/data/db/test-setup.ts",
-        "libs/game/idle-client/test-setup.ts",
-        "libs/service/service-utils/src/otel/read-telemetry-resource.ts"
-      ],
-      "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["process.env"] }] }
-    },
-    {
-      "files": ["libs/data/db/src/build-migrator.ts"],
-      "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["node:fs"] }] }
-    },
-    {
-      "files": [
-        "libs/data/db/src/create-db.ts",
-        "libs/game/idle-client/src/worker/load-activity-start.ts"
-      ],
-      "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["Date"] }] }
-    },
-    {
-      "files": [
-        "libs/game/game-utils/src/create-seed.ts",
-        "libs/game/idle-client/src/worker/create-debug-recorder.ts",
-        "libs/game/idle-client/src/worker/create-worker-demux.ts",
-        "libs/game/idle-client/src/worker/create-worker-runtime.ts",
-        "libs/game/idle-client/src/worker/handle-read-debug-snapshot-message.ts",
-        "libs/game/idle-client/src/worker/worker-lifecycle-machine.ts"
-      ],
-      "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["Date.now"] }] }
-    },
-    {
-      "files": ["libs/data/db/src/test-support/build-cloned-db-name.ts"],
-      "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["process.pid"] }] }
-    },
-    {
-      "files": [
-        "libs/data/db/src/test-support/is-test-container-reachable.ts",
-        "libs/data/db/src/test-support/start-stalling-proxy.ts"
-      ],
-      "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["node:net"] }] }
-    },
-    {
-      "files": ["libs/data/db/src/test-support/read-clone-owner-prefix.ts"],
-      "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["node:fs", "node:os"] }] }
-    },
-    {
-      "files": ["libs/data/db/src/test-support/read-current-branch.ts"],
-      "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["node:child_process"] }] }
-    },
-    {
-      "files": ["libs/data/db/src/test-support/remove-orphaned-clones.ts"],
-      "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["process.kill"] }] }
-    },
-    {
       "files": ["libs/design-system/src/bin/write-scene-colors.ts"],
       "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["Bun.write"] }] }
-    },
-    {
-      "files": [
-        "libs/contract-base/src/link/make-link-fetch.ts",
-        "libs/game/idle-client/src/submission/create-activity-service-client.ts"
-      ],
-      "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["fetch"] }] }
-    },
-    {
-      "files": ["libs/service/service-runtime/src/create-service.ts"],
-      "rules": {
-        "zgeoff/no-domain-io": [
-          "error",
-          { "allow": ["process.env", "process.exit", "process.off", "process.once"] }
-        ]
-      }
-    },
-    {
-      "files": ["libs/service/service-runtime/src/logging/configure-logging.ts"],
-      "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["process.stdout"] }] }
-    },
-    {
-      // kysely-ctl names a migration or a seed `<timestamp>_<name>.ts` and loads it
-      // by that name, so the generated names stay as they are
-      "files": ["**/libs/data/db/migrations/**", "**/libs/data/db/seeds/**"],
-      "rules": {
-        "unicorn/filename-case": "off"
-      }
     },
     {
       // the trace storage constructs AsyncLocalStorage lazily through a
@@ -806,7 +660,7 @@
       // barrel never touch node:async_hooks at module evaluation; a named
       // import moves that access back to module scope under bundlers that
       // stub the builtin, silently reintroducing the browser throw
-      "files": ["**/libs/service/service-utils/src/**", "**/adapters/telemetry-otel/src/**"],
+      "files": ["**/adapters/telemetry-otel/src/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -898,11 +752,8 @@
     {
       // the numeric rule polices only the deterministic simulation core, whose arithmetic must
       // replay to byte-identical results across engine builds
-      // (docs/architecture/game/game-simulation.md#the-deterministic-core)
+      // (docs/design/avatar-chain/walls.md#the-fights-code)
       "files": [
-        "**/libs/game/idle-core/src/**",
-        "**/libs/game/game-utils/src/**",
-        "**/libs/game/item-gen/src/**",
         "libs/{canonical-json,report}/**",
         "modules/chain/**",
         "modules/effect-*/**",
@@ -969,8 +820,6 @@
     "**/libs/design-system/src/styled-system/**",
     "**/libs/design-system/src/scene-colors.generated.ts",
     "**/libs/styled-system/styled-system/**",
-    "**/.ladle/**",
-    // kysely-codegen output: generated, so lint has nothing to teach it
-    "**/schema.generated.ts"
+    "**/.ladle/**"
   ]
 }

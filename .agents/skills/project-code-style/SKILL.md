@@ -3,9 +3,9 @@ name: project-code-style
 description:
   "vers's own TypeScript rules beside the shared code-style skill: function names that a library or
   an oRPC contract sets, lint baselines and the lint rules never disabled, type-only modules,
-  untyped database columns, single-statement writes, third-party packages, Panda CSS styling and
-  screens, and Zustand client state. Load it beside code-style before you write, review or rename
-  TypeScript in vers."
+  untyped database columns, database writes, third-party packages, Panda CSS styling and screens,
+  and Zustand client state. Load it beside code-style before you write, review or rename TypeScript
+  in vers."
 metadata:
   kind: rule-set
 ---
@@ -43,20 +43,13 @@ metadata:
 
 - Put each type that two or more files in a directory use in that directory's `types.ts`, and create
   the file when it doesn't exist. Never write another module whose exports are all types.
-- Read the value of an untyped jsonb or text column through the `.parse` of its zod schema, so a
-  malformed row fails at the read. Import the schema from the contract package of the service that
-  owns the table, such as `EncounterNodeSchema` from `@vers/contract-activity`. When your code wrote
-  the value and still holds its typed form, use that typed form instead.
-- Pass a value that TypeScript can't prove fits a column's `Json` type through
-  [`toJSON`](../../../libs/data/db/src/to-json.ts) from `@vers/db` before you write it.
+- Read the value of an untyped text column through the `.parse` of its zod schema, so a malformed
+  row fails at the read. When your code wrote the value and still holds its typed form, use that
+  typed form instead.
 
 ## Database writes
 
-- Keep a single-row invariant true in one statement: a conditional `UPDATE` or `DELETE … RETURNING`,
-  an `INSERT … ON CONFLICT`, or a data-modifying CTE. One statement leaves no open transaction
-  behind when a serverless process dies.
-- Open `db.transaction()` only for an invariant across several rows.
-- In a SQLite file, put the whole change in one
+- Put the whole change in one
   [`file.run`](../../../docs/design/avatar-chain/sqlite.md#opening-and-using-a-file), which never
   waits.
 
@@ -92,8 +85,7 @@ Keep client state in Zustand, and the server cache in TanStack Query.
 - Build one store per package, in one call to Zustand's `create`. Spread into it the slice
   factories, one per file, each named `create-<concern>-slice.ts`, where `<concern>` names the
   fields it holds. Make each factory return only its fields' initial values, never functions.
-- Add a second store only for a separate domain, such as the satellite registry beside the scene
-  state in `@vers/game-client/rendering`.
+- Add a second store only for a separate domain.
 - Keep functions out of the store. Write state through one setter per file (`set-*.ts`,
   `toggle-*.ts`) that calls `setState`, so a worker or an engine callback can write outside React.
 - Call `setState` once per event. When an event changes several fields, write one setter for the

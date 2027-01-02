@@ -144,19 +144,6 @@ test('it passes over a machine whose image has no digest', () => {
 test.each([
   { title: 'an app with no machine', machines: [] },
   {
-    title: 'a scheduled machine',
-    machines: [
-      {
-        config: {
-          env: { GIT_SHA: 'beadfee' },
-          metadata: { fly_release_version: '12' },
-          schedule: 'hourly',
-        },
-        image_ref: { registry: 'ghcr.io', repository: 'acme/game', digest: 'sha256:3f9c2a7e' },
-      },
-    ],
-  },
-  {
     title: 'a machine with no commit',
     machines: [
       {

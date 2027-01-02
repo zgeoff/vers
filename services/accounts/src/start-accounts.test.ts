@@ -287,13 +287,3 @@ test.each([
 
   expect(reply.status).toBe(401);
 });
-
-test('it answers nothing at the path of the original services', async () => {
-  const ctx = await setupTest();
-
-  const reply = await ctx.app.handle(
-    new Request('http://accounts/rpc/session/getSigningKeys', { method: 'POST' }),
-  );
-
-  expect(reply.status).toBe(404);
-});

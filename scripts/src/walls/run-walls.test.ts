@@ -26,7 +26,6 @@ function setupTest() {
       'modules/rules',
       'modules/stats',
     ],
-    old: [],
     names: {},
   };
 

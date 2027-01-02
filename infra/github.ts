@@ -119,13 +119,6 @@ const productionMainBranchPolicy = new github.RepositoryEnvironmentDeploymentPol
   { repository, environment: productionEnvironment.environment, branchPattern: 'main' },
 );
 
-const serviceAuthJWKSVariable = new github.ActionsEnvironmentVariable('service-auth-jwks', {
-  repository,
-  environment: productionEnvironment.environment,
-  variableName: 'SERVICE_AUTH_JWKS',
-  value: new pulumi.Config('vers-infra').requireSecret('serviceAuthJWKS'),
-});
-
 const sentryDSNVariable = new github.ActionsEnvironmentVariable('vite-sentry-dsn', {
   repository,
   environment: productionEnvironment.environment,
@@ -166,9 +159,8 @@ const flyAPITokenSecret = new github.ActionsEnvironmentSecret('fly-api-token', {
   value: requireEnv('FLY_API_TOKEN'),
 });
 
-// a key scoped to the vers Neon project, for the backup branch the migrate job creates; the
-// program's own NEON_API_KEY is the provider's key, so this one arrives under another name. It
-// goes to `release`, the migrate job's environment, which the program doesn't manage yet
+// a key scoped to the vers Neon project; the program's own NEON_API_KEY is the provider's key, so
+// this one arrives under another name. It goes to `release`, which the program doesn't manage yet
 const neonAPIKeySecret = new github.ActionsEnvironmentSecret('neon-api-key', {
   repository,
   environment: 'release',
@@ -197,7 +189,6 @@ export const labelCount = labels.labels.apply((entries) => entries?.length ?? 0)
 export const mainProtectionRulesetName = mainProtectionRuleset.name;
 export const productionEnvironmentName = productionEnvironment.environment;
 export const productionBranchPattern = productionMainBranchPolicy.branchPattern;
-export const serviceAuthJWKSVariableName = serviceAuthJWKSVariable.variableName;
 export const sentryDSNVariableName = sentryDSNVariable.variableName;
 export const dotenvAppWebDevSecretName = dotenvAppWebDevSecret.secretName;
 export const dotenvAppWebE2ESecretName = dotenvAppWebE2ESecret.secretName;

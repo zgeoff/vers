@@ -1,15 +1,15 @@
 # Auth
 
-The web edge and the domain services split authentication and step-up authorization by role. The
-edge runs the credential and code flows, holds the session cookie, and signs the service-to-service
-token for its own outbound calls. Durable state lives in the accounts service: sessions, step-up
-transactions and grants, password credentials, reset tokens and TOTP verifications. It holds them in
-one SQLite file, `accounts.db`, makes each change in one transaction, and runs one transaction at a
-time. The accounts service also sends the emails that carry a code or a reset link. A queued email
-is a row in the same file, so a restart loses none. Services never authenticate with cookies. The
-edge validates the session and passes each service a short-lived token naming the acting user when
-the call has one. A service trusts the token's claims and nothing else
-([service contracts](./service-contracts.md)).
+The web edge and the accounts service split authentication and step-up authorization by role. The
+edge runs the credential and code flows, holds the session cookie, and signs a token for each call
+it makes to a service. Durable state lives in the accounts service: sessions, step-up transactions
+and grants, password credentials, reset tokens and TOTP verifications. It holds them in one SQLite
+file, `accounts.db`, makes each change in one transaction, and runs one transaction at a time. The
+accounts service also sends the emails that carry a code or a reset link. A queued email is a row in
+the same file, so a restart loses none. Services never authenticate with cookies. The edge validates
+the session and passes each service a short-lived token naming the acting user when the call has
+one. A service trusts the token's claims and nothing else
+([checking the caller](../../design/avatar-chain/service-calls.md#checking-the-caller)).
 
 ## Session lifecycle
 
@@ -108,9 +108,9 @@ redeems once, and only for the pending transaction's mutation and session. A red
 not match leaves the grant in place. The database cascade-deletes a grant with its session, so a
 logout revokes it, and the accounts service sweeps expired grants each time it issues one.
 
-Only the edge's server code requests a grant, after it checks the code. The browser proxy
-([service contracts](./service-contracts.md#the-client-side)) refuses every call to the accounts
-service, so a browser cannot consume a pending transaction it created itself.
+Only the edge's server code requests a grant, after it checks the code. The edge passes none of the
+browser's calls on to these procedures, so a browser cannot consume a pending transaction it created
+itself.
 
 ## TOTP verification
 
@@ -132,27 +132,6 @@ up again. The service refuses to create a session or change the password with an
 nothing that began with the old password takes effect after a reset or a change. The service stores
 a reset token as its hash, the token reaches the user only through the URL in the reset email, and
 the reset matches it in constant time. A reset or a change clears the stored token.
-
-## Service-to-service tokens
-
-The original game's services answer at `/rpc`. Every call to `/rpc` over the private network carries
-a short-lived JWT signed with an Ed25519 keypair. The accounts service answers only at `/services`,
-under [the callers' token](../../design/avatar-chain/service-calls.md#checking-the-caller).
-
-In a token for `/rpc`, the issuer claim and the key id both name the minting service, the subject
-names the acting user and is omitted for a verified-anonymous call, an optional session claim names
-the acting session, and the audience is the target service's registered audience. Every issuer holds
-a private key that no other app holds: the web edge for its calls to the original game's services,
-the replay service for its calls toward the keys service and the version-pinned replay providers,
-and the activity service for its calls toward the keys service and the wake call a committed append
-sends toward the replay service.
-
-The service runtime verifies every token sent to `/rpc` before any RPC handler runs, against a key
-set registering every issuer's public key under its key id. A token's claimed issuer must be a known
-issuer and equal its key id, and the signature validates only against that issuer's registered key.
-Each service declares the issuers it accepts, so a leaked minting key reaches only the services that
-name its issuer. The runtime rejects a bad token with a plain 401 and a token from an issuer the
-service does not accept with a plain 403 ([service contracts](./service-contracts.md)).
 
 ## QA seeding route
 
@@ -179,13 +158,9 @@ The edge checks each request to `/api/qa` in this order:
 The edge sends an admitted request to the service that owns the procedure, and the QA token never
 leaves the edge. The `qa` group refuses an email address outside `qa.versidle.com`, so the QA token
 reaches no player's account. The edge signs each call with the web app's own key, as
-[a call between the new services](../../design/avatar-chain/service-calls.md#calls-between-services)
-is signed. These checks keep a browser out of the QA procedures:
-
-- The browser proxy answers a browser call to a QA procedure with 404
-  ([service contracts](./service-contracts.md#the-client-side)).
-- The accounts service and the game service each take the calls from the web app's key alone, on a
-  path that the edge never forwards for a browser.
+[a call between services](../../design/avatar-chain/service-calls.md#calls-between-services) is
+signed. The accounts service and the game service each take the calls from the web app's key alone,
+on a path that the edge never forwards for a browser, so a browser can't reach a QA procedure.
 
 In production, each web app machine gives each client IP 100 requests a minute to any path under
 `/api/qa`, whatever the method. No other path shares that budget.

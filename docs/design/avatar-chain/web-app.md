@@ -141,17 +141,8 @@ avatar.
 
 ## The screens
 
-The original screens, map and fight view move into `modules/game-client` with their tests, and look
-and feel the same: the frame, navigation, 3D scene, world map, avatar viewer, fight plates,
-portraits, attack bars and result panel.
-
-| Screen that moves                                  | What it stops using                                       |
-| -------------------------------------------------- | --------------------------------------------------------- |
-| Activity, explore, current node, respite and stash | The server's check of the active avatar, and router links |
-| Avatar, and the map's codex                        | Content drawn on the server                               |
-| The avatar list, and the form that makes one       | Server functions that redirect                            |
-| Navigation, the scene and notices                  | Server functions and router hooks                         |
-| Game settings                                      | The page that they shared with account settings           |
+`modules/game-client` holds every screen, the map and the fight view. None of them uses a server
+function, a router hook or content drawn on the server, so each app can show them.
 
 - The fight view draws the frames that the device sends, and floats a number for each hit that takes
   life. It never works out a result.
@@ -236,13 +227,11 @@ Show the progress, the levels, the drops and the kills of the time away, once.
 - The page's policy blocks an inline script, and the device's worker refuses a rules file whose hash
   is wrong.
 - Two tabs, a shared worker that dies, and a browser with no shared workers.
-- Move the original browser cases with their screens.
 
 ## Decisions
 
 - **One address has every way to play,** and the game lives under `/play`.
 - **Fights never run on the page's side,** in this app or any other.
-- **The original screens stay as they are,** and move.
 
 ## Designer's calls and assumptions
 

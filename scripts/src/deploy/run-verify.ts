@@ -1,4 +1,3 @@
-import { checkSharedSecrets } from './check-shared-secrets';
 import { checkTarget } from './check-target';
 import { loadDeployManifest } from './load-deploy-manifest';
 import { pickVerifyTargets } from './pick-verify-targets';
@@ -6,10 +5,8 @@ import { planIPPosture } from './plan-ip-posture';
 import { readAppState } from './read-app-state';
 import { readChangesSince } from './read-changes-since';
 import { readFleetRelations } from './read-fleet-relations';
-import { readFlySecrets } from './read-fly-secrets';
 import { readIPList } from './read-ip-list';
 import { runProbes } from './run-probes';
-import type { DeployTarget, SharedSecretHolder } from './types';
 
 export async function runVerify(deployed: ReadonlyArray<string> | null): Promise<void> {
   const manifest = await loadDeployManifest();
@@ -52,35 +49,7 @@ export async function runVerify(deployed: ReadonlyArray<string> | null): Promise
     }
   }
 
-  const holders = await readSharedSecretHolders(targets);
-
-  const sharedSecretFindings = checkSharedSecrets(holders);
-
-  if (holders.length > 0 && sharedSecretFindings.length === 0) {
-    console.log('✓ fleet — every shared secret holds one value');
-  }
-
-  for (const finding of sharedSecretFindings) {
-    failed = true;
-
-    console.error(`✗ fleet — ${finding}`);
-  }
-
   if (failed) {
     process.exitCode = 1;
   }
-}
-
-function readSharedSecretHolders(
-  targets: ReadonlyArray<DeployTarget>,
-): Promise<ReadonlyArray<SharedSecretHolder>> {
-  const declaring = targets.filter((target) => (target.sharedSecrets ?? []).length > 0);
-
-  return Promise.all(
-    declaring.map(async (target) => ({
-      app: target.app,
-      secrets: await readFlySecrets(target.app),
-      sharedSecrets: target.sharedSecrets ?? [],
-    })),
-  );
 }

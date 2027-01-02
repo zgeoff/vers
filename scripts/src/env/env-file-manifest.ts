@@ -11,9 +11,4 @@ export const ENV_FILE_MANIFEST: ReadonlyArray<EnvFileManifestEntry> = [
     targetPath: 'apps/web/.env.development.local',
     vault: 'vers-ci',
   },
-  {
-    itemTitle: 'DOTENV_LIBS_DATA_DB (libs/data/db .env.local)',
-    targetPath: 'libs/data/db/.env.local',
-    vault: 'vers',
-  },
 ];

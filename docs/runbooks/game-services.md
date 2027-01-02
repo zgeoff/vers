@@ -11,8 +11,6 @@ each Fly org. To replace one key later, follow
 | `vers-service-game-keys`   | `services/keys`     | none            |
 | `vers-service-game-replay` | `services/replay`   | none            |
 
-Never touch `vers-service-keys` and `vers-service-replay`, which run the original game.
-
 You need `fly`, `op`, `gh`, `jq` and OpenSSL, signed in to the vers Fly org, the `vers` vault in
 1Password and `zgeoff/vers` on GitHub. Run every step in one bash shell, because later steps use the
 folder that step 2 makes. No step prints a secret.

@@ -12,40 +12,23 @@
 
 ## Architecture
 
-How the platform is built — system design, data flows, and operational wiring.
+How vers is built and run.
 
-- [Overview](./architecture/overview.md) — system architecture, request path, and the project layout
-
-### Services
-
-- [Auth](./architecture/services/auth.md) — sessions, step-up 2FA, OTP/TOTP verification, and
-  service-to-service tokens
-- [Service contracts](./architecture/services/service-contracts.md) — contract-first oRPC mechanics
-  and change discipline
-
-### Game
-
-- [Game simulation](./architecture/game/game-simulation.md) — the deterministic client sim, activity
-  starts, and checkpoint streams
-- [Seed chain](./architecture/game/seed-chain.md) — the forward sequence of positions each activity
-  draws from: where a chain starts, how its two anchors move, and what a rejection undoes
-- [Game entropy](./architecture/game/game-entropy.md) — entropy sources, sealed salt, and reward
-  provenance
-- [Item generation](./architecture/game/item-generation.md) — the entropy-agnostic interpreter that
-  turns a digest into item content: roll streams, versioned tables, craft constraints
+- [How vers fits together](./design/avatar-chain/architecture.md) — the layers, the folders, the
+  services, and how a fight becomes pay. Start here
+- [Overview](./architecture/overview.md) — what runs in production, and the path of a request
+- [Auth](./architecture/services/auth.md) — sessions, step-up 2FA, and OTP/TOTP verification
+- [Avatar rules](./architecture/game/avatar-rules.md) — what starting and ending a fight does to an
+  avatar
 - [World map](./architecture/game/worldmap.md) — the per-avatar infinite graph: public hex-lattice
   geometry, server-sealed content, reveal projection, and biome terrain
-- [Replay verification](./architecture/game/replay-verification.md) — the queue-fed verifier,
-  settlement, and the sim-version registry that keeps old engine builds replayable
-- [Glossary](./architecture/game/glossary.md) — the terms the game docs share, each defined once
 
 ## Designs
 
 What the finished game is.
 
-- [One chain for everything an avatar does](./design/avatar-chain/README.md) — the avatar's rules,
-  the versioned file that the device and the server both run, how play is sent and proved, the
-  device's half, and the tools that try content and attack the new core
+- [The design of vers](./design/avatar-chain/README.md) — every design, by what you want to build:
+  the apps, the device, the servers, the avatar and its fights, items and features, and the tests
 - [Follow a fight from the tap to the pay](./design/avatar-chain/fight-to-pay.md) — what happens to
   a fight watched, away, offline or on a second device, and every way that play is lost
 
@@ -56,20 +39,14 @@ Procedures an operator or an agent runs by hand.
 - [Rules file](./runbooks/rules-file.md) — play the same recorded chains on each engine
 - [SQLite trials](./runbooks/sqlite-trials.md) — time forced writes and check recovery on Fly and in
   Safari
-- [Provisioning](./runbooks/provisioning.md) — stand the Fly fleet, the Neon project, and agent
-  database access up from nothing, and tear them down
+- [Provisioning](./runbooks/provisioning.md) — rebuild production after losing its Fly apps or the
+  trackers' databases
 - [Infra](./runbooks/infra.md) — the vers-infra Pulumi program's resource sets, credentials, setup,
   and deploy
-- [Dev database](./runbooks/dev-database.md) — local migrations, Neon branches for experiments, and
-  the per-worktree clones MCP sessions use
-- [Database restore](./runbooks/database-restore.md) — move `main` back in time after an incident,
-  bring players back onto the restored state, and rehearse the restore
 - [Restore a server's file](./runbooks/server-files.md) — bring back a service's SQLite file from
   its copy in R2, and give a new service its copies
 - [The game's services](./runbooks/game-services.md) — create the Fly apps that run the game, with
   their keys and secrets, and reach the running game
-- [Checkpoint archive](./runbooks/checkpoint-archive.md) — the daily sweep that archives verified
-  checkpoint rows to R2, how to turn it on, and how to restore one activity's rows
 - [Manual QA](./runbooks/qa.md) — QA accounts, the inbox and the browser tools for a manual pass
   against production
 
@@ -85,8 +62,8 @@ The game's design language and systems.
   the activity/encounter structure they defend inside
 - [Economy modes and reward integrity](./game-design/economy-modes.md) — economy modes and the
   reward-design rules
-- [Crafting entropy](./game-design/crafting-entropy.md) — sealed pre-commit salt, craft positions,
-  and item lineage
+- [Crafting entropy](./game-design/crafting-entropy.md) — what a player knows before a craft, and
+  which rolls stay sealed
 - [Base classes](./game-design/base-classes.md) — a class as a signature mechanic, the class-design
   laws, and the specialization model
 - [Base class template](./game-design/base-class-template.md) — the fill-in sheet for speccing a

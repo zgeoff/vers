@@ -1,1 +1,0 @@
-export const MAX_CATCH_UP_BATCH_CHECKPOINTS = 500;

@@ -366,9 +366,9 @@ in [the formats' examples](./formats.md#examples).
   craft makes a new rules version, which costs each device one small download.
 - **The revision covers all item content.** Ask the player to consent again after any change to item
   content.
-- **Rarities, weights and groups are the original's,** and so is the way that they pick a rarity and
-  its affixes. The base comes from the enemy's drop, and a roll is a share from 0 to 999 of the
-  affix's range. A share of drops is easier to tune than a chance for each affix.
+- **The content sets the rarities, weights and groups** that pick an item's rarity and affixes. The
+  base comes from the enemy's drop, and a roll is a share from 0 to 999 of the affix's range. A
+  share of drops is easier to tune than a chance for each affix.
 - **Assumes that one line for each affix is enough.** When an affix first needs two, make `line` a
   list.
 

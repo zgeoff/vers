@@ -172,24 +172,9 @@ test('it refuses a planted mistake with each import rule', () => {
       rules: ['A service never imports another service or an app'],
     },
     {
-      path: 'services/game/src/planted-original.ts',
-      source: "import '@vers/service-activity';",
-      rules: ['A service never imports another service or an app'],
-    },
-    {
-      path: 'services/activity/src/planted-new.ts',
-      source: "import '@vers/game';",
-      rules: ['An original service never imports a new service or an app'],
-    },
-    {
-      path: 'libs/game/idle-client/src/planted-service.ts',
-      source: "import '@vers/game';",
-      rules: ['An original lib or a script never imports a service or an app'],
-    },
-    {
       path: 'scripts/src/planted-service.ts',
-      source: "import '@vers/service-activity';",
-      rules: ['An original lib or a script never imports a service or an app'],
+      source: "import '@vers/game';",
+      rules: ['A script never imports a service or an app'],
     },
     {
       path: 'services/game/src/planted-app.ts',
@@ -205,16 +190,6 @@ test('it refuses a planted mistake with each import rule', () => {
       path: 'apps/web/src/planted-app.ts',
       source: "import '@vers/desktop/start-program';",
       rules: ['An app never imports another app'],
-    },
-    {
-      path: 'apps/web/src/planted-secret.ts',
-      source: "import '@vers/worldmap-content';",
-      rules: ['Only a server imports the original server-only code'],
-    },
-    {
-      path: 'libs/game/idle-client/src/planted-secret.ts',
-      source: "import '@vers/worldmap-content';",
-      rules: ['Only a server imports the original server-only code'],
     },
     {
       path: 'services/game/src/planted-adapter.ts',
@@ -384,7 +359,6 @@ test('it accepts the imports that each kind of file is allowed', () => {
     'apps/web/src/start-planted.ts': "import '@vers/local-game';",
     'apps/workshop-web/src/planted.ts': "import '@vers/workshop-contract';",
     'apps/web/src/planted.test.ts': "import '@vers/test-utils';",
-    'services/activity/src/planted.ts': "import '@vers/worldmap-content';",
     'testing/foundation/src/planted.ts': "import '@vers/game'; import '@vers/ledger';",
   };
 

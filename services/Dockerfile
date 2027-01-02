@@ -7,7 +7,7 @@ WORKDIR /app
 # --- prune the workspace down to what the service's package needs ---
 FROM base AS pruner
 
-# the service's folder under services/, which each app's fly.toml and compose service set
+# the service's folder under services/, which each app's fly.toml sets
 ARG SERVICE
 
 COPY . .
@@ -30,11 +30,6 @@ RUN --mount=type=cache,target=/root/.bun/install/cache \
 FROM base AS builder
 
 ARG SERVICE
-
-# the sim version a replay image serves: bakes the engine hash into the compiled binary's
-# `process.env.SIM_ENGINE_HASH` read, so the value is fixed at build time and the deployed
-# binary answers with it regardless of the runtime environment.
-ARG SIM_ENGINE_HASH
 
 COPY --from=pruner /app/out/json/ .
 
@@ -59,7 +54,7 @@ RUN bun run --if-present codegen
 # a binary holds only the workers that are named as entrypoints beside its own: the one that watches
 # the main thread, and a service's own `src/*-worker.ts`.
 RUN mkdir /tmp/bin && \
-  for entry in serve:server main:server server-file:server-file drain:drain serve-provider:provider; do \
+  for entry in main:server server-file:server-file; do \
     source="src/${entry%%:*}.ts"; \
     if [ -f "$source" ]; then \
       workers=""; \
@@ -67,7 +62,6 @@ RUN mkdir /tmp/bin && \
         workers="--entry-naming [name].[ext] ../../adapters/service-http/src/watch.ts $(ls src/*-worker.ts 2>/dev/null)"; \
       fi; \
       bun build "$source" $workers --compile --development --target=bun-linux-x64-musl \
-        ${SIM_ENGINE_HASH:+--define "process.env.SIM_ENGINE_HASH='$SIM_ENGINE_HASH'"} \
         --outfile "/tmp/bin/${entry#*:}" || exit 1; \
     fi; \
   done

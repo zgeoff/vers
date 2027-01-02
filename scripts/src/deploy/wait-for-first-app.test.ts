@@ -16,8 +16,6 @@ test.each([
   const state = {
     deployedSHA: 'abc123',
     machines: [machine],
-    scheduledMachines: [],
-    serviceImage: null,
   };
 
   expect(isServing(state, row.relation)).toBeTrue();
@@ -39,8 +37,6 @@ test.each([
   const state = {
     deployedSHA: 'abc123',
     machines: [machine],
-    scheduledMachines: [],
-    serviceImage: null,
   };
 
   expect(isServing(state, row.relation)).toBeFalse();
@@ -52,15 +48,13 @@ test('it holds the next app back until the first has a health check to read', ()
   const state = {
     deployedSHA: 'abc123',
     machines: [machine],
-    scheduledMachines: [],
-    serviceImage: null,
   };
 
   expect(isServing(state, 'same')).toBeFalse();
 });
 
 test('it holds the next app back while the first has no machine', () => {
-  const state = { deployedSHA: null, machines: [], scheduledMachines: [], serviceImage: null };
+  const state = { deployedSHA: null, machines: [] };
 
   expect(isServing(state, 'missing')).toBeFalse();
 });

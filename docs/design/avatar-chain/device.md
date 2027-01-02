@@ -245,13 +245,13 @@ type DeviceFault =
 | Port            | In a browser                                                                                         | In the desktop's Bun program                         |
 | --------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
 | `PlayStore`     | IndexedDB, through `runAtomicWrites`                                                                 | `play.db`, through `sqlite-bun`                      |
-| `WriterLock`    | The original Web Locks election, around a shared worker or one tab's worker                          | One running program, and a lock on the save's folder |
+| `WriterLock`    | A Web Locks election, around a shared worker or one tab's worker                                     | One running program, and a lock on the save's folder |
 | `SessionSource` | IndexedDB. The page writes the account's ID after a login, and clears it after a sign-out            | The system's keychain                                |
 | `GameClient`    | `device-http`, which calls the web service with [the player's token](./accounts.md#the-player-token) | The same                                             |
 | `RulesFiles`    | Read from the game, checked by hash and saved in IndexedDB                                           | The same, saved on disk                              |
 | `WakeSource`    | `setVisible`, and the browser's `online` event                                                       | `setVisible`                                         |
 | `ScreenFeed`    | [The interface](#the-interface)                                                                      | The same                                             |
-| `FaultReporter` | The original report of a worker's fault                                                              | The same report, from Bun                            |
+| `FaultReporter` | A report of each worker's fault to the error tracker                                                 | The same report, from Bun                            |
 
 Completely offline, `SessionSource` gives the one account made with the save, and `GameClient` sends
 each call to the local game's worker. Both come from [`modules/local-game`](./offline-game.md). That

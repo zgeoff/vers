@@ -1,28 +1,19 @@
 import { expect, test } from 'bun:test';
 import { parseHostTarget } from './parse-host-target';
 
-test('it marks the local compose database as a loopback target', () => {
-  expect(
-    parseHostTarget('DATABASE_URL', 'postgresql://admin:password@localhost:5433/vers'),
-  ).toStrictEqual({ host: 'localhost:5433', isLoopback: true, protocol: 'postgresql:' });
+test('it marks the local web server as a loopback target', () => {
+  expect(parseHostTarget('--origin', 'http://localhost:4000')).toStrictEqual({
+    host: 'localhost:4000',
+    isLoopback: true,
+    protocol: 'http:',
+  });
 });
 
 test('it marks a numeric loopback address as a loopback target', () => {
-  expect(
-    parseHostTarget('DATABASE_URL', 'postgresql://admin:password@127.0.0.1:32999/vers'),
-  ).toStrictEqual({ host: '127.0.0.1:32999', isLoopback: true, protocol: 'postgresql:' });
-});
-
-test('it marks a hosted database as a non-loopback target', () => {
-  expect(
-    parseHostTarget(
-      'DATABASE_URL',
-      'postgresql://neondb_owner:secret@ep-example-123456.ap-southeast-2.aws.neon.tech/vers?sslmode=verify-full',
-    ),
-  ).toStrictEqual({
-    host: 'ep-example-123456.ap-southeast-2.aws.neon.tech',
-    isLoopback: false,
-    protocol: 'postgresql:',
+  expect(parseHostTarget('--origin', 'http://127.0.0.1:32999')).toStrictEqual({
+    host: '127.0.0.1:32999',
+    isLoopback: true,
+    protocol: 'http:',
   });
 });
 

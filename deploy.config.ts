@@ -12,51 +12,6 @@ export default defineDeployManifest({
       trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
     },
     {
-      app: 'vers-service-activity',
-      configDir: 'services/activity',
-      dockerfile: 'services/Dockerfile',
-      exposure: 'flycast',
-      sharedSecrets: ['DATABASE_URL'],
-      trigger: { kind: 'turbo-affected', pkg: '@vers/service-activity' },
-    },
-    {
-      app: 'vers-service-avatar',
-      configDir: 'services/avatar',
-      dockerfile: 'services/Dockerfile',
-      exposure: 'flycast',
-      sharedSecrets: ['DATABASE_URL'],
-      trigger: { kind: 'turbo-affected', pkg: '@vers/service-avatar' },
-    },
-    {
-      app: 'vers-service-keys',
-      configDir: 'services/keys-old',
-      dockerfile: 'services/Dockerfile',
-      exposure: 'flycast',
-      trigger: { kind: 'turbo-affected', pkg: '@vers/service-keys-old' },
-    },
-    {
-      app: 'vers-service-replay',
-      buildArgsFromEnv: ['SIM_ENGINE_HASH', 'BUN_VERSION'],
-      configDir: 'services/replay-old',
-      dockerfile: 'services/Dockerfile',
-      exposure: 'flycast',
-      scheduledMachines: [
-        {
-          command: ['/usr/local/bin/drain'],
-          env: { KEYS_SERVICE_URL: 'http://vers-service-keys.flycast' },
-          name: 'replay-drainer',
-          region: 'syd',
-          schedule: 'hourly',
-        },
-      ],
-      sharedSecrets: ['DATABASE_URL'],
-
-      // Engine retention: 3 days now, 7 at the MVP, 14 at public release. Each retained version
-      // keeps its own provider app alive, so the window is raised only at a release gate.
-      simVersionProvider: { region: 'syd', retentionDays: 3 },
-      trigger: { kind: 'turbo-affected', pkg: '@vers/service-replay-old' },
-    },
-    {
       app: 'vers-service-game',
       configDir: 'services/game',
       dockerfile: 'services/Dockerfile',

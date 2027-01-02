@@ -53,7 +53,7 @@ pre-commit:
       run: node_modules/.bin/format-codemod --quiet {staged_files}
       stage_fixed: true
     - name: codegen:styles
-      glob: '{apps,services,contracts,libs,modules/game-client,infra}/**/*.{ts,tsx}'
+      glob: '{apps,services,libs,modules/game-client,infra}/**/*.{ts,tsx}'
       run: bun run codegen:styles
     # last so it scans what the fixers above re-staged; needs the gitleaks
     # binary on PATH (mise: `mise use -g gitleaks`)

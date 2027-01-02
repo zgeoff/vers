@@ -2,9 +2,8 @@
 name: project-docs-writing
 description:
   "vers's own docs rules beside the shared docs-writing skill: game-design notes, no decision
-  records, the game glossary, and two banned words that the prose check misses. Load it beside
-  docs-writing before you write, edit or review committed prose in vers, a PR description or an
-  issue."
+  records, and two banned words that the prose check misses. Load it beside docs-writing before you
+  write, edit or review committed prose in vers, a PR description or an issue."
 metadata:
   kind: rule-set
 ---
@@ -31,12 +30,6 @@ metadata:
   architecture doc that covers that code.
 - Leave the reason for a decision out of every architecture doc, and the alternatives it rejected
   out of every doc. Both go in the PR description.
-
-## The game glossary
-
-- In every doc under `docs/game-design/` and `docs/architecture/game/`, and in their diagrams, use
-  the term that [`glossary.md`](../../../docs/architecture/game/glossary.md) defines.
-- When a game term appears in two or more docs, define it in the glossary, once.
 
 ## Banned words
 

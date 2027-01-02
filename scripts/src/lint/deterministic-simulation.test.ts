@@ -116,7 +116,7 @@ test('it allows constants in the simulation, and clocks in its tests and in othe
   expect(files).toStrictEqual([]);
 });
 
-test('it requires a namespace import of AsyncLocalStorage in the trace packages', async () => {
+test('it requires a namespace import of AsyncLocalStorage in the trace adapter', async () => {
   const ctx = setupTest();
 
   const source =
@@ -124,11 +124,7 @@ test('it requires a namespace import of AsyncLocalStorage in the trace packages'
 
   const files = await ctx.readFaults('no-restricted-imports', {
     'adapters/telemetry-otel/src/trace/adapter-trace.ts': source,
-    'libs/service/service-utils/src/trace/service-trace.ts': source,
   });
 
-  expect(files.toSorted()).toStrictEqual([
-    'adapters/telemetry-otel/src/trace/adapter-trace.ts',
-    'libs/service/service-utils/src/trace/service-trace.ts',
-  ]);
+  expect(files.toSorted()).toStrictEqual(['adapters/telemetry-otel/src/trace/adapter-trace.ts']);
 });

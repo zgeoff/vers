@@ -42,8 +42,6 @@ export function checkTarget(
     findings.push(`stale: ${staleReason}`);
   }
 
-  findings.push(...checkScheduledMachines(target, state));
-
   return findings;
 }
 
@@ -149,30 +147,4 @@ function findUnreportedImageFinding(state: AppState): string | null {
 
 function isSuppressedByMixedImages(staleReason: string, mixedImageFinding: string | null): boolean {
   return mixedImageFinding !== null && staleReason === NO_TRUSTWORTHY_SHA_REASON;
-}
-
-function checkScheduledMachines(target: DeployTarget, state: AppState): ReadonlyArray<string> {
-  const findings: Array<string> = [];
-
-  for (const declared of target.scheduledMachines ?? []) {
-    const matches = state.scheduledMachines.filter((machine) => machine.name === declared.name);
-
-    if (matches.length === 0) {
-      findings.push(`scheduled machine ${declared.name} missing`);
-      continue;
-    }
-
-    if (matches.length > 1) {
-      findings.push(`scheduled machine ${declared.name} has ${matches.length} machines`);
-    }
-
-    if (
-      state.serviceImage !== null &&
-      matches.some((machine) => machine.image !== state.serviceImage)
-    ) {
-      findings.push(`scheduled machine ${declared.name} image differs from service machines`);
-    }
-  }
-
-  return findings;
 }

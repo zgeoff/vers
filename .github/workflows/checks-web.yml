@@ -1,5 +1,5 @@
-# The checks that need more than the shared checks job gives: the generated code, the Postgres test
-# container, the Turbo cache and the full git history. pr.yml and main.yml call it as `checks-web`.
+# The checks that need more than the shared checks job gives: the generated code, the Turbo
+# cache and the full git history. pr.yml and main.yml call it as `checks-web`.
 # It runs the unit tests of every package and the web build, and holds no secret and no write token.
 name: Checks web (reusable)
 
@@ -89,7 +89,7 @@ jobs:
       # CI never commits, but skip hook install/execution regardless
       LEFTHOOK: 0
     steps:
-      # The content digest reads the base commit, HEAD^1, which is the base branch's tip on a pull
+      # The rules check reads the base commit, HEAD^1, which is the base branch's tip on a pull
       # request and the previous commit on a main run. A positive fetch-depth fetches only the
       # event's commit and its history, where 0 fetches every branch and tag; 2147483647 is git's
       # infinite depth, so the clone is not shallow. blob:none fetches a file's contents only when
@@ -144,14 +144,8 @@ jobs:
       - name: Boundaries
         run: bun run boundaries
 
-      # stale generated contracts fail here; the coverage leg catches a
-      # required key missing from a service's dev env files or either
-      # compose stack
       - name: Check Env Contracts
         run: bun run env:contract:check
-
-      - name: Check Env Coverage
-        run: bun run env:coverage
 
       # every op:// reference that .mcp.json, the workflows and infra/ read is listed by name in
       # secrets-manifest.json, and every listed one is still read
@@ -166,12 +160,6 @@ jobs:
       - name: Check Doc Paths
         run: bun run docs:check-paths
 
-      # a change to item-gen, roll-crypto or worldmap-content fails here unless it ships as a new
-      # content version, because a retained activity mints through the interpreter its version pins;
-      # the base ref's recorded digests stay as they were
-      - name: Check Content Digest
-        run: bun run content:check-digest --base HEAD^1
-
       - name: Compare the rules in Bun, both compiled replay checks and a bare engine
         env:
           RULES_BASE: HEAD^1
@@ -183,16 +171,13 @@ jobs:
       - name: Shell Lint
         run: bun run lint:shell
 
-      # 4 turbo tasks on the 4-vCPU runner: on a full cache miss this measured 73 s against 71 s
-      # at turbo's default 10. Each package keeps a plain bun test, because --parallel=1 isolates
-      # every file and measured 157-190 s
-      - name: Start Test Database
-        run: bun run pg:test-container:start
-
       # the tests of the servers' file copies run the program that the service images ship
       - name: Install Litestream
         run: bun run litestream:install
 
+      # 4 turbo tasks on the 4-vCPU runner: on a full cache miss this measured 73 s against 71 s
+      # at turbo's default 10. Each package keeps a plain bun test, because --parallel=1 isolates
+      # every file and measured 157-190 s
       - name: Unit Tests
         run:
           bun run test --concurrency=4 -- --reporter=junit --reporter-outfile=test-report.junit.xml

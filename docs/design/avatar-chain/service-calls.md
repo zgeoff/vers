@@ -223,14 +223,14 @@ interface PublicKeys {
 
 **Secrets:**
 
-| Service    | Holds                                                                                        |
-| ---------- | -------------------------------------------------------------------------------------------- |
-| `game`     | Its signing key                                                                              |
-| `features` | Its signing key, and any key that one feature needs for an outside system                    |
-| `accounts` | [Two signing keys](./accounts.md#the-keys), the original sign-in's secrets and the email key |
-| `keys`     | The loot key roots                                                                           |
-| `replay`   | None                                                                                         |
-| `web`      | Its signing key, and the keys that seal the original cookies                                 |
+| Service    | Holds                                                                                    |
+| ---------- | ---------------------------------------------------------------------------------------- |
+| `game`     | Its signing key                                                                          |
+| `features` | Its signing key, and any key that one feature needs for an outside system                |
+| `accounts` | [Two signing keys](./accounts.md#the-keys), the key for session tokens and the email key |
+| `keys`     | The loot key roots                                                                       |
+| `replay`   | None                                                                                     |
+| `web`      | Its signing key, and the keys that seal its cookies                                      |
 
 - Each service reads only its own secrets, apart from its settings. A public key is a setting.
 - Every service but the replay service, `web` included, also holds the key that sends its telemetry.

@@ -27,7 +27,6 @@ const strings = z.array(z.string());
 
 const schema = z.strictObject({
   core: strings,
-  old: strings,
   names: z.record(z.string(), strings),
 });
 
@@ -93,9 +92,8 @@ export async function runWalls(
       names: toys,
       kinds: readFolders('modules/fight/src/encounters'),
       lists: Object.keys(expected),
-      old: walls.old,
     }),
-    readSlotNames(process.cwd(), walls.old),
+    readSlotNames(process.cwd()),
   ]);
 
   if (writing) {

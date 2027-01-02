@@ -90,7 +90,11 @@ function setupTest() {
     return { done };
   };
 
-  const seed = async (goodForMs = 1_000_000, selected = true, timeLeftMs: number | null = null) => {
+  const writePlay = async (
+    goodForMs = 1_000_000,
+    selected = true,
+    timeLeftMs: number | null = null,
+  ) => {
     const version = {
       number: 7,
       contentVersion: 'one',
@@ -190,7 +194,7 @@ function setupTest() {
   };
 
   const setupMovedTap = async () => {
-    await seed();
+    await writePlay();
 
     let epoch = 1;
 
@@ -249,7 +253,7 @@ function setupTest() {
     ports,
     controller,
     start,
-    seed,
+    writePlay,
     elapse: (elapsedMs: number) => {
       time += elapsedMs;
     },
@@ -263,7 +267,7 @@ function setupTest() {
 test('it says that the app is too old on an outdated delivery and retains the unsent start', async () => {
   const ctx = setupTest();
 
-  await ctx.seed();
+  await ctx.writePlay();
 
   const update = Promise.withResolvers<void>();
 
@@ -318,16 +322,14 @@ test.each(['revealNodes', 'readContent'] as const)(
   async (call) => {
     const ctx = setupTest();
 
-    await ctx.seed();
+    await ctx.writePlay();
 
     const saved = await ctx.store.readAvatar('a');
 
     const news = saved?.sent.news;
     const version = news?.versions[0];
 
-    if (!news || !version) {
-      throw new Error('missing version');
-    }
+    invariant(news && version, 'the saved play has a version');
 
     const update = Promise.withResolvers<string>();
 
@@ -374,7 +376,7 @@ test.each(['revealNodes', 'readContent'] as const)(
 test('it refuses a start once all advertised versions have expired, and the server may still take play', async () => {
   const ctx = setupTest();
 
-  await ctx.seed();
+  await ctx.writePlay();
 
   ctx.advance(1_000_001);
 
@@ -402,16 +404,14 @@ test('it refuses a start once all advertised versions have expired, and the serv
 test('it prepares the newest compatible version received during delivery', async () => {
   const ctx = setupTest();
 
-  await ctx.seed();
+  await ctx.writePlay();
 
   const saved = await ctx.store.readAvatar('a');
 
   const news = saved?.sent.news;
   const version = news?.versions[0];
 
-  if (!news || !version) {
-    throw new Error('missing version');
-  }
+  invariant(news && version, 'the saved play has a version');
 
   const prepared: Array<number> = [];
   const changed = Promise.withResolvers<void>();
@@ -518,7 +518,7 @@ test('it stops the first run before resuming on the retained store', async () =>
 test('it saves an opening under the loaded rules and closes offline without issuing payment', async () => {
   const ctx = setupTest();
 
-  await ctx.seed();
+  await ctx.writePlay();
 
   const running = await ctx.start();
 
@@ -555,7 +555,7 @@ test('it saves an opening under the loaded rules and closes offline without issu
 test('it keeps a stored close through a restart until the complete reward scan matches', async () => {
   const ctx = setupTest();
 
-  await ctx.seed();
+  await ctx.writePlay();
 
   const running = await ctx.start();
 
@@ -580,9 +580,7 @@ test('it keeps a stored close through a restart until the complete reward scan m
   const close = saved?.summary.closes[0];
   const news = saved?.sent.news;
 
-  if (!saved || !close || !news) {
-    throw new Error('Expected an offline close');
-  }
+  invariant(close && news, 'the time offline closed a stage');
 
   const cursors: Array<string | null> = [];
   const published = Promise.withResolvers<void>();
@@ -657,7 +655,7 @@ test('it keeps a stored close through a restart until the complete reward scan m
 test('it closes a finished fight once and ends its repeat when the player leaves after it', async () => {
   const ctx = setupTest();
 
-  await ctx.seed();
+  await ctx.writePlay();
 
   const running = await ctx.start();
 
@@ -703,7 +701,7 @@ test('it closes a finished fight once and ends its repeat when the player leaves
 test('it goes on with its repeat when a page leaves a run on another node', async () => {
   const ctx = setupTest();
 
-  await ctx.seed();
+  await ctx.writePlay();
 
   const running = await ctx.start();
 
@@ -731,7 +729,7 @@ test('it goes on with its repeat when a page leaves a run on another node', asyn
 test('it refuses a start of an activity that the content no longer has', async () => {
   const ctx = setupTest();
 
-  await ctx.seed();
+  await ctx.writePlay();
 
   const content = buildContent();
 
@@ -756,7 +754,7 @@ test('it refuses a start of an activity that the content no longer has', async (
 test('it keeps its repeat while the newest content, which may have the activity, is not here', async () => {
   const ctx = setupTest();
 
-  await ctx.seed();
+  await ctx.writePlay();
 
   const seeded = await ctx.store.readAvatar('a');
 
@@ -824,7 +822,7 @@ test('it keeps its repeat while the newest content, which may have the activity,
 test('it ends its repeat when the newest content no longer has the activity', async () => {
   const ctx = setupTest();
 
-  await ctx.seed();
+  await ctx.writePlay();
 
   const seeded = await ctx.store.readAvatar('a');
 
@@ -894,7 +892,7 @@ test('it ends its repeat when the newest content no longer has the activity', as
 test('it tells the pages when the player changes what a defeat does', async () => {
   const ctx = setupTest();
 
-  await ctx.seed();
+  await ctx.writePlay();
 
   const running = await ctx.start();
 
@@ -1002,7 +1000,7 @@ test('it asks for the content of a new avatar again at once when the first call 
 test('it asks for new content again within seconds when the call after a delivery fails', async () => {
   const ctx = setupTest();
 
-  await ctx.seed();
+  await ctx.writePlay();
 
   const saved = await ctx.store.readAvatar('a');
 
@@ -1147,7 +1145,7 @@ test('it asks at once for the rules of an avatar that a game with no version yet
 test('it asks again within seconds for an avatar that opened while another one sent', async () => {
   const ctx = setupTest();
 
-  await ctx.seed();
+  await ctx.writePlay();
 
   const saved = await ctx.store.readAvatar('a');
 
@@ -1411,7 +1409,7 @@ test('it asks around clears and caches only facts game returns', async () => {
 test('it records absence and acknowledges only displayed IDs on the active writer', async () => {
   const ctx = setupTest();
 
-  await ctx.seed();
+  await ctx.writePlay();
 
   const running = await ctx.start();
 
@@ -1432,9 +1430,7 @@ test('it records absence and acknowledges only displayed IDs on the active write
 
     const close = away?.summary.closes[0];
 
-    if (!away || !close) {
-      throw new Error('missing close');
-    }
+    invariant(close, 'leaving the stage closed it');
 
     expect(close.seen).toBeFalse();
 
@@ -1468,7 +1464,7 @@ test('it records absence and acknowledges only displayed IDs on the active write
 test('it waits for a delayed close and an outstanding delivery before confirming sendAll', async () => {
   const ctx = setupTest();
 
-  await ctx.seed();
+  await ctx.writePlay();
 
   const saving = Promise.withResolvers<void>();
   const resume = Promise.withResolvers<void>();
@@ -1579,7 +1575,7 @@ test('it waits for a delayed close and an outstanding delivery before confirming
 test('it refuses to open an unsaved avatar during a fight and shows catch-up progress', async () => {
   const ctx = setupTest();
 
-  await ctx.seed();
+  await ctx.writePlay();
 
   const statuses: Array<string> = [];
 
@@ -1620,7 +1616,7 @@ test('it refuses to open an unsaved avatar during a fight and shows catch-up pro
 test('it increases the retry interval after unanswered deliveries', async () => {
   const ctx = setupTest();
 
-  await ctx.seed();
+  await ctx.writePlay();
 
   const first = Promise.withResolvers<() => void>();
   const second = Promise.withResolvers<number>();
@@ -1666,7 +1662,7 @@ test('it increases the retry interval after unanswered deliveries', async () => 
 test('it sends the fights of a catch-up together once it ends', async () => {
   const ctx = setupTest();
 
-  await ctx.seed();
+  await ctx.writePlay();
 
   const deliveries: Array<number> = [];
 
@@ -1720,16 +1716,14 @@ test('it sends the fights of a catch-up together once it ends', async () => {
 test('it starts over a missing pinned file only for the matching stage and charges from now', async () => {
   const ctx = setupTest();
 
-  await ctx.seed();
+  await ctx.writePlay();
 
   const initial = await ctx.store.readAvatar('a');
 
   const news = initial?.sent.news;
   const pinned = news?.versions[0];
 
-  if (!news || !pinned) {
-    throw new Error('missing news');
-  }
+  invariant(news && pinned, 'the saved play has a version');
 
   let missing = false;
 
@@ -1803,7 +1797,7 @@ test('it starts over a missing pinned file only for the matching stage and charg
 test('it refuses the second simultaneous start and stale visibility writes', async () => {
   const ctx = setupTest();
 
-  await ctx.seed();
+  await ctx.writePlay();
 
   const running = await ctx.start();
 
@@ -1890,7 +1884,7 @@ test.each(['retry', 'stop'] as const)(
     const play = async (wakes: Array<number>, restart: boolean) => {
       const ctx = setupTest();
 
-      await ctx.seed(86_400_000);
+      await ctx.writePlay(86_400_000);
 
       const content = buildContent();
 
@@ -2014,7 +2008,7 @@ test.each(['retry', 'stop'] as const)(
 test('it says when play with no connection ends, and its last fight starts by then', async () => {
   const ctx = setupTest();
 
-  await ctx.seed(200_000_000, true, 86_400_000);
+  await ctx.writePlay(200_000_000, true, 86_400_000);
 
   const content = buildContent();
 
@@ -2072,7 +2066,7 @@ test('it says when play with no connection ends, and its last fight starts by th
 test('it still says how long play goes on between two fights of a repeat, and no more once the run ends', async () => {
   const ctx = setupTest();
 
-  await ctx.seed(200_000_000, true, 86_400_000);
+  await ctx.writePlay(200_000_000, true, 86_400_000);
 
   const content = buildContent();
 
@@ -2128,7 +2122,7 @@ test('it still says how long play goes on between two fights of a repeat, and no
 test('it says why an open fight stands still when its rules are not on this device', async () => {
   const ctx = setupTest();
 
-  await ctx.seed();
+  await ctx.writePlay();
 
   const running = await ctx.start();
 
@@ -2155,7 +2149,7 @@ test('it says why an open fight stands still when its rules are not on this devi
 test('it refuses both stage taps without a selection', async () => {
   const ctx = setupTest();
 
-  await ctx.seed(undefined, false);
+  await ctx.writePlay(undefined, false);
 
   const running = await ctx.start();
 
@@ -2360,7 +2354,7 @@ test('it sends all play when a later write to the save comes while the play that
 test('it refuses a stale stage before loading rules or shifting time', async () => {
   const ctx = setupTest();
 
-  await ctx.seed();
+  await ctx.writePlay();
 
   const running = await ctx.start();
 
@@ -2389,13 +2383,11 @@ test('it refuses a stale stage before loading rules or shifting time', async () 
 test('it refuses stale starts and leaves on another avatar even with the same stage ID', async () => {
   const ctx = setupTest();
 
-  await ctx.seed();
+  await ctx.writePlay();
 
   const first = await ctx.store.readAvatar('a');
 
-  if (!first) {
-    throw new Error('Missing seeded avatar');
-  }
+  invariant(first, 'the avatar is seeded');
 
   await ctx.store.writeBase(null, {
     identity: { ...first.identity, avatarID: 'b', historyID: 'second' },
@@ -2480,7 +2472,7 @@ test('it refuses stale starts and leaves on another avatar even with the same st
 test('it releases the writer while a rules load is pending', async () => {
   const ctx = setupTest();
 
-  await ctx.seed();
+  await ctx.writePlay();
 
   const running = await ctx.start();
 
@@ -2517,7 +2509,7 @@ test('it releases the writer while a rules load is pending', async () => {
 test('it stops automatic play and notifications when the sign-in changes accounts', async () => {
   const ctx = setupTest();
 
-  await ctx.seed();
+  await ctx.writePlay();
 
   let owner = 'owner';
 
@@ -2563,7 +2555,7 @@ test.each([
 ])('it tells the screens $title', async (row) => {
   const ctx = setupTest();
 
-  await ctx.seed();
+  await ctx.writePlay();
 
   const told = spyOn(ctx.ports.screens, 'publishFight');
 
@@ -2605,7 +2597,7 @@ test.each([
 test('it drains a saved tap before shutdown returns', async () => {
   const ctx = setupTest();
 
-  await ctx.seed();
+  await ctx.writePlay();
 
   const saved = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
@@ -2665,7 +2657,7 @@ test('it drains a saved tap before shutdown returns', async () => {
 test('it finishes a pinned fight after refusing an expired replacement', async () => {
   const ctx = setupTest();
 
-  await ctx.seed(6000);
+  await ctx.writePlay(6000);
 
   const running = await ctx.start();
 
@@ -2697,7 +2689,7 @@ test('it finishes a pinned fight after refusing an expired replacement', async (
 test('it counts saved steps toward the cutoff on a second cold return', async () => {
   const ctx = setupTest();
 
-  await ctx.seed();
+  await ctx.writePlay();
 
   const running = await ctx.start();
 
@@ -2746,7 +2738,7 @@ test('it counts saved steps toward the cutoff on a second cold return', async ()
 test('it removes the account in the same write as its last avatar', async () => {
   const ctx = setupTest();
 
-  await ctx.seed();
+  await ctx.writePlay();
 
   const shown: Array<Promise<unknown>> = [];
 
@@ -2794,7 +2786,7 @@ test('it removes the account in the same write as its last avatar', async () => 
 test('it stays signed in when the only avatar was deleted', async () => {
   const ctx = setupTest();
 
-  await ctx.seed();
+  await ctx.writePlay();
 
   const removed = Promise.withResolvers<void>();
 

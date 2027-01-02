@@ -26,7 +26,7 @@ test('it finds a planted ./workshop export, and every other use of the name in g
   ctx.write('modules/rules/src/samples.ts', 'export const startWorkshopStage = 1;');
   ctx.write('modules/rules/chains/workshop.json', '{}');
   ctx.write('services/game/src/workshop/index.ts', 'export {};');
-  ctx.write('libs/core/math/src/index.ts', '// the workshop calls this');
+  ctx.write('libs/math/src/index.ts', '// the workshop calls this');
   ctx.write('services/game/.env.example', 'WORKSHOP_URL=');
   ctx.write('apps/operator-cli/src/read-game.ts', "const url = env['WORKSHOP_GAME_URL'];");
   ctx.write('testing/foundation/src/check-tools.ts', "runScript(['workshop', 'content']);");
@@ -38,7 +38,7 @@ test('it finds a planted ./workshop export, and every other use of the name in g
   expect(named).toStrictEqual([
     'adapters/game-http/src/index.ts',
     'apps/operator-cli/src/read-game.ts',
-    'libs/core/math/src/index.ts',
+    'libs/math/src/index.ts',
     'modules/rules/chains/workshop.json',
     'modules/rules/package.json',
     'modules/rules/src/samples.ts',

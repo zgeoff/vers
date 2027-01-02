@@ -10,9 +10,6 @@
 /.vim/*.json
 /.vscode/*.json         linguist-language=JSON5
 
-# Collapse codegen output in diffs; review bots skip linguist-generated files
-/libs/data/db/src/schema.generated.ts linguist-generated
-
 # Third-party agent skills, kept as published; the skill checks skip them
 .agents/skills/neon-postgres/** linguist-vendored
 .agents/skills/neon-postgres-branches/** linguist-vendored

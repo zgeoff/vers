@@ -85,7 +85,7 @@ libs/       device-contract  game-contract  ledger-contract  replay-contract
             caller  canonical-json  product-events  report  trace
 testing/    core-simulator  foundation  ledger-checks  rules-file  sqlite-test
             device-suite  device-browser-test  contract-snapshot  test-signer
-            test-accounts  mock-services  service-test-utils  client-test-utils  test-utils
+            test-accounts  mock-services  client-test-utils  test-utils
 infra/  scripts/  docs/  patches/
 ```
 
@@ -99,7 +99,6 @@ Here is what the packages with the least obvious names are for.
 | `testing/device-browser-test` | Runs the device's store and SQLite in real browsers                 |
 | `testing/test-accounts`       | Holds the commands that make and reset a test account               |
 | `testing/contract-snapshot`   | Writes the `contract.json` that a lib commits for its oRPC contract |
-| `testing/service-test-utils`  | Gives a service's tests their callers, tokens and test database     |
 
 Each feature after the shop adds a contract lib of its own. `fight` stays out of `rules` so that an
 effect can use it and still be ripped out.

@@ -1,2 +1,0 @@
-[test]
-preload = ["@zgeoff/testing/preload", "@zgeoff/bun-test-extended", "./test-setup.ts"]

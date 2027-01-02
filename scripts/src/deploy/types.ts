@@ -15,23 +15,6 @@ export interface DeployTarget {
   // the build args that the images job in main.yml bakes into the image, which the env checks count as covered
   readonly buildArgsFromEnv?: ReadonlyArray<string>;
   readonly probes?: ReadonlyArray<Probe>;
-  readonly scheduledMachines?: ReadonlyArray<ScheduledMachine>;
-  readonly sharedSecrets?: ReadonlyArray<string>;
-
-  readonly simVersionProvider?: SimVersionProvider;
-}
-
-interface SimVersionProvider {
-  readonly region: string;
-  readonly retentionDays: number;
-}
-
-export interface ScheduledMachine {
-  readonly name: string;
-  readonly command: ReadonlyArray<string>;
-  readonly schedule: 'hourly' | 'daily' | 'weekly' | 'monthly';
-  readonly region?: string;
-  readonly env?: Readonly<Record<string, string>>;
 }
 
 export type DeployTrigger =
@@ -63,9 +46,7 @@ export interface AppRelease {
 
 export interface AppState {
   readonly machines: ReadonlyArray<AppMachine>;
-  readonly scheduledMachines: ReadonlyArray<ScheduledMachineState>;
   readonly deployedSHA: string | null;
-  readonly serviceImage: string | null;
 }
 
 export interface AppMachine {
@@ -81,12 +62,6 @@ interface MachineCheck {
   readonly status: string;
 }
 
-export interface ScheduledMachineState {
-  readonly id: string;
-  readonly name: string;
-  readonly image: string;
-}
-
 export interface MachineSweepTarget {
   readonly id: string;
   readonly image: string | null;
@@ -95,16 +70,6 @@ export interface MachineSweepTarget {
 export type MachineCountAction =
   | { readonly kind: 'start'; readonly machineID: string }
   | { readonly kind: 'stop'; readonly machineID: string }
-  | { readonly kind: 'destroy'; readonly machineID: string };
-
-export type ScheduledMachineAction =
-  | { readonly kind: 'create'; readonly machine: ScheduledMachine; readonly image: string }
-  | {
-      readonly kind: 'update-image';
-      readonly machineID: string;
-      readonly image: string;
-      readonly machine: ScheduledMachine;
-    }
   | { readonly kind: 'destroy'; readonly machineID: string };
 
 export interface ChangeSet {
@@ -117,14 +82,6 @@ export type CommitRelation = 'missing' | 'same' | 'ancestor' | 'descendant' | 'd
 export interface IgnorePattern {
   readonly glob: string;
   readonly negated: boolean;
-}
-
-export interface FleetImage {
-  readonly repository: string;
-
-  // null when the fleet was deployed by digest, or its machines disagree on the tag
-  readonly tag: string | null;
-  readonly digest: string;
 }
 
 interface AllocateFlycastIPAction {
@@ -153,10 +110,4 @@ export interface IPPosturePlan {
 export interface FlySecret {
   readonly name: string;
   readonly digest: string;
-}
-
-export interface SharedSecretHolder {
-  readonly app: string;
-  readonly sharedSecrets: ReadonlyArray<string>;
-  readonly secrets: ReadonlyArray<FlySecret>;
 }

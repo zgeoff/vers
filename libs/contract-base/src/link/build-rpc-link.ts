@@ -3,11 +3,14 @@ import { COMMON_ERROR_STATUSES, MalformedResponseError, ORPCError, onError } fro
 import type { RPCLinkOptions } from '@orpc/client/fetch';
 import { RPCLink } from '@orpc/client/fetch';
 import { makeAnswerCheckInterceptor } from './make-answer-check-interceptor';
+import type { LinkFetch } from './make-link-fetch';
 import { makeLinkFetch } from './make-link-fetch';
 
-export function buildRPCLink<T extends ClientContext>(
-  options: Readonly<Omit<RPCLinkOptions<T>, 'interceptors'>>,
-): RPCLink<T> {
+type Options<T extends ClientContext> = Readonly<
+  Omit<RPCLinkOptions<T>, 'fetch' | 'interceptors'>
+> & { readonly fetch: LinkFetch<T> };
+
+export function buildRPCLink<T extends ClientContext>(options: Options<T>): RPCLink<T> {
   return new RPCLink<T>({
     ...options,
     fetch: makeLinkFetch(options.fetch),

@@ -3,10 +3,7 @@ import { existsSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { parseEnv } from 'node:util';
-import { readSettings } from '@vers/service-http';
 import { waitFor } from '@zgeoff/testing';
-import invariant from 'tiny-invariant';
 import { main } from './main';
 import { createTestBoot } from './test-utils/create-test-boot';
 import { createTestClient } from './test-utils/create-test-client';
@@ -24,19 +21,6 @@ async function setupTest() {
 
   return { ...parts, folder, path };
 }
-
-test('it starts with the committed development settings', async () => {
-  const text = await Bun.file(join(import.meta.dir, '../.env.development')).text();
-
-  const result = readSettings('accounts', { ...parseEnv(text), FILE: ':memory:' });
-
-  invariant(result.kind === 'settings', 'the development settings are complete');
-
-  const ctx = await setupTest();
-  const running = await main({ ...ctx.boot, settings: result.settings });
-
-  await expect(running.stop()).toResolve();
-});
 
 test('it refuses one key for tokens and yeses before it opens the file', async () => {
   const ctx = await setupTest();

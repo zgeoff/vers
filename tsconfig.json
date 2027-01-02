@@ -24,7 +24,6 @@
     "adapters/mail-resend",
     "libs/design-system",
     "libs/styled-system",
-    "libs/game/idle-client",
     "modules/game-client",
     "testing/client-test-utils",
     "testing/device-browser-test",
