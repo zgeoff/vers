@@ -99,8 +99,8 @@ When either of two guards hides the other's absence, remove both in one patch, a
 
 ### The numbered play situations
 
-Each of these situations has to hold, unless a design here changes it. Make the tests tell apart
-what this table names.
+Each of these situations has to hold, unless a design here changes it. This table says what the
+tests must tell apart.
 
 | Cases  | What to try, and what to tell apart                                                                                                                                                                                                                                           |
 | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
