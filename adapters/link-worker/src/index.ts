@@ -10,6 +10,8 @@ export { openProgramPort } from './device/open-program-port';
 export { openWindowPort } from './device/open-window-port';
 export { openWorkerPort } from './device/open-worker-port';
 export { serveDevice } from './device/serve-device';
+export { startWorkers } from './workers/start-workers';
+export type { WorkerState, WorkerStates } from './workers/types';
 export const systemClock = { now: Date.now };
 
 export function randomBytes(byteCount: number) {
