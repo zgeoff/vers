@@ -268,10 +268,13 @@ jobs:
 
       - run: bun run --cwd services/game codegen
 
-      # the window finds a second start of the app through the session's bus
+      # The window finds a second start of the app through the session's bus. Xvfb starts afresh each
+      # time its last program leaves, as an update does, and drops a program that connects just then.
       - name: Play in the window on Linux
         if: ${{ matrix.system == 'linux' }}
-        run: xvfb-run -a dbus-run-session -- bun run --cwd testing/device-suite test:host
+        run: >-
+          xvfb-run -a --server-args='-screen 0 1280x1024x24 -noreset' dbus-run-session -- bun run
+          --cwd testing/device-suite test:host
 
       # The runner's programs run as an administrator, and then the web view reads its options from
       # here alone. Git's bash would read each slash as a path.

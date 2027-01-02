@@ -17,7 +17,18 @@ export async function openWindow(parts: WindowParts) {
     press: (name: string) => {
       const path = `//*[self::a or self::button][not(@disabled)][normalize-space()="${name}" or starts-with(@aria-label, "${name}")]`;
 
-      return waitFor(() => driver.click(path), { timeoutMs: WAIT_MS, intervalMs: 50, label: name });
+      return waitFor(
+        async () => {
+          try {
+            await driver.click(path);
+          } catch (error) {
+            const text = await driver.readText();
+
+            throw new Error(`The window takes no press on ${name}: ${text}`, { cause: error });
+          }
+        },
+        { timeoutMs: WAIT_MS, intervalMs: 50 },
+      );
     },
     type: (text: string) =>
       waitFor(() => driver.type('//input[@type="text" or not(@type)]', text), {
