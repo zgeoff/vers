@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { startFeaturesLink } from '@vers/features/link';
 import { createGameClient } from '@vers/game-http';
 import { startGameLink } from '@vers/game/link';
-import { createTrustingReplay, openSavedAccount, startLocalGame } from '@vers/local-game';
+import { buildYes, createTrustingReplay, openSavedAccount, startLocalGame } from '@vers/local-game';
 import { startLocalFeatures } from '@vers/local-game/features';
 import { image } from '@vers/local-game/image';
 import { saveShape } from '@vers/local-game/tables';
@@ -54,6 +54,7 @@ export function createLocalServices(parts: LocalParts) {
   const trusting = createTrustingReplay(importRules);
   const playFight = createFightPlayer(importRules);
   const wrongProofs: Array<string> = [];
+  let yeses = 0;
 
   const replay: typeof trusting = {
     ...trusting,
@@ -76,6 +77,15 @@ export function createLocalServices(parts: LocalParts) {
   return {
     accountID: saved.accountID,
     wrongProofs,
+
+    // named by a count, because the world's random bytes have to go to the same uses as online
+    signYes: (avatarID: string, nowMs: number) => {
+      yeses += 1;
+
+      const consent = buildYes(avatarID, new Uint8Array(16).fill(yeses), nowMs);
+
+      return { kind: 'signed' as const, consent };
+    },
     createReleases: (release: Omit<Parameters<typeof createLocalReleases>[0], 'built'>) =>
       createLocalReleases({ ...release, built }),
     stop: () => {

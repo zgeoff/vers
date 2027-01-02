@@ -14,6 +14,19 @@ const kind = z
   .default('online')
   .parse(process.env['VERS_VERIFY_WORLD']);
 
+if (kind === 'offline') {
+  // the local game starts on a file that git doesn't keep, and this writes it from the working copy
+  const codegen = Bun.spawnSync([process.execPath, 'run', 'codegen'], {
+    cwd: join(import.meta.dir, '../../modules/local-game'),
+    stdout: 'ignore',
+    stderr: 'inherit',
+  });
+
+  if (!codegen.success) {
+    throw new Error('The codegen of the local game failed');
+  }
+}
+
 const world = await createWorld({ kind, seed: 1 });
 
 const server = serve({

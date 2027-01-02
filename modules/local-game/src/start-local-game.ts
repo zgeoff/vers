@@ -1,5 +1,5 @@
 import { startGame } from '@vers/play';
-import type { ContentInput } from '@vers/play';
+import type { ContentInput, RunningGame } from '@vers/play';
 import type { AddVersion, GameParts } from '@vers/play/contract';
 import { gameShape } from '@vers/play/tables';
 import { faucets } from './faucets.generated';
@@ -42,9 +42,22 @@ export async function startLocalGame(parts: LocalGameParts) {
     reportError: parts.reportError,
   });
 
+  try {
+    await addImage(game, parts.image);
+  } catch (error) {
+    // it already answers the page, and without these rules nothing can be played on it
+    await game.stop();
+
+    throw error;
+  }
+
+  return game;
+}
+
+async function addImage(game: RunningGame, built: LocalGameParts['image']) {
   const image = {
-    rulesFile: parts.image.rulesFile,
-    content: { kind: 'released', document: parts.image.content },
+    rulesFile: built.rulesFile,
+    content: { kind: 'released', document: built.content },
   } as const;
 
   const first = await game.addFirstVersion({ ...image, checkedAgainst: null });
@@ -54,6 +67,4 @@ export async function startLocalGame(parts: LocalGameParts) {
 
     await game.addVersion({ ...image, checkedAgainst: live.number });
   }
-
-  return game;
 }

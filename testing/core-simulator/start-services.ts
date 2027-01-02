@@ -454,7 +454,9 @@ export async function startServices(
   };
 
   const signYes = async (avatarID: string, feature: string, ask: Ask): Promise<Consent> => {
-    const signed = await signer.signYes(session, { by: avatarID, feature, ...ask });
+    const signed = local
+      ? local.signYes(avatarID, clock.now())
+      : await signer.signYes(session, { by: avatarID, feature, ...ask });
 
     assert.equal(signed.kind, 'signed');
 

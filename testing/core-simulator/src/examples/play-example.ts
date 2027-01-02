@@ -28,7 +28,18 @@ export async function playExample(world: PlayedWorld, example: SoloExample) {
 
   // it counts the starts of the process
   delete tables['process'];
-  const left = { answers, tables, reports: world.reports, batches: world.batches };
+
+  const left = {
+    answers,
+    tables,
+    reports: world.reports,
+    batches: world.batches,
+
+    // an offline game pays at once, so the device groups the same play into other deliveries
+    sent: world.deliveries.flatMap((delivery) =>
+      delivery.input.links.map((link) => ({ link, outcome: delivery.reply.outcome })),
+    ),
+  };
 
   // online and offline have accounts of their own, and here both stand for the same player
   const renamed: unknown = JSON.parse(

@@ -1,7 +1,7 @@
 import { expect, onTestFinished, test } from 'bun:test';
-import { checkWorld } from '../../check-world';
+import assert from 'node:assert/strict';
+import { buildEntry } from '@vers/chain';
 import { createWorld } from '../../create-world';
-import { startWorld } from '../../start-world';
 
 async function setupTest() {
   const world = await createWorld({ kind: 'offline', seed: 12 });
@@ -69,13 +69,43 @@ test('it refuses a step that a completely offline player has no way to take', as
 });
 
 test('it finds a pay that a replay would not prove', async () => {
-  const world = await startWorld(12, { kind: 'offline' });
+  const source = await createWorld({ kind: 'offline', seed: 12 });
 
-  onTestFinished(() => world.stop());
+  await source.run({ kind: 'open-tab', device: 'laptop' });
+  await source.run({ kind: 'earn-pay' });
 
-  const broken = await checkWorld({ ...world, wrongProofs: ['an-entry'] }, 'now');
+  const links = source.deliveries.flatMap((delivery) => delivery.input.links);
+  const sent = source.deliveries.find((delivery) => delivery.input.links.length > 0)?.input;
 
-  expect(broken).toStrictEqual([
-    { rule: 'fight-half-paid', detail: 'a replay proves another pay' },
-  ]);
+  await source.stop();
+
+  const end = links.findIndex((link) => link.kind === 'entry' && link.entry.role === 'closes');
+  const close = links[end];
+
+  assert.ok(sent && close?.kind === 'entry');
+
+  const altered = buildEntry({
+    ...close.entry,
+    stated: {
+      ...close.entry.stated,
+      pay: { drops: [{ enemy: 'wolf', count: 90 }], marks: [], figures: [] },
+    },
+  });
+
+  // the same seed gives this world the same avatar, with the same history
+  const ctx = await setupTest();
+
+  await ctx.run({ kind: 'open-tab', device: 'laptop' });
+
+  await ctx.world.callGame((client) =>
+    client.deliver({
+      ...sent,
+      links: [...links.slice(0, end), { kind: 'entry', entry: altered }],
+    }),
+  );
+
+  const broken = await ctx.world.rest();
+
+  expect(ctx.world.wrongProofs).toStrictEqual([altered.id]);
+  expect(broken).toContain('fight-half-paid');
 });

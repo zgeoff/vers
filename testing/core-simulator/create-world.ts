@@ -399,6 +399,7 @@ export async function createWorld(options: Options) {
 
       // the calls below go straight to the services, past every device
       deliveries: world.deliveries,
+      wrongProofs: world.wrongProofs,
       callGame: world.callGame,
       callFeature: world.callFeature,
     };
