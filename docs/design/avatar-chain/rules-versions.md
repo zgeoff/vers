@@ -28,7 +28,7 @@ Each app carries the newest file, for a completely offline game.
 These sit outside it, so changing them makes no version:
 
 - the device's plan, delivery, storage and screens;
-- prices and quests, which no fight reads;
+- quests and a shop's prices, which no fight reads;
 - the loot key's root, because a device never sees what it rolls;
 - a node's contents, which are stored when the node is revealed and never change after that.
 

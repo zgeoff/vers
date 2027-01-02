@@ -33,6 +33,7 @@ interface TestGame {
     readonly readAccount: () => Promise<unknown>;
   };
   readonly readAccountID: (avatarID: string) => Promise<unknown>;
+  readonly readItemContent: () => Promise<unknown>;
 }
 
 function setupTest() {
@@ -73,6 +74,7 @@ function setupTest() {
         openLedger: true,
         openAvatarLedger: true,
         readAccountID: true,
+        readItemContent: true,
       }),
     saves: createPageClient<TestSaveCalls>(page.port1, { loadSave: true }),
     client: createPageClient<TestCalls>(page.port1, {
@@ -243,6 +245,19 @@ test('it serves a second features port with the same account', async () => {
     accountID: 'saved-account',
     owner: { avatarID: 'avatar-1' },
   });
+});
+
+test('it gives the features side the live recipes', async () => {
+  const ctx = setupTest();
+
+  await ctx.link.open(
+    buildMockGameCalls({}, { readItemContent: () => Promise.resolve({ crafts: ['sharpen'] }) }),
+  );
+
+  const peer = await openGamePeer(ctx.featuresPort);
+  const content = await ctx.createGame(peer).readItemContent();
+
+  expect(content).toStrictEqual({ crafts: ['sharpen'] });
 });
 
 test('it closes the port of a features worker once another takes its place', async () => {

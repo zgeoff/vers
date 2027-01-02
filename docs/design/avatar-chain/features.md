@@ -165,6 +165,7 @@ In an online game the page needs a connection, and without one it says why it is
 interface FeatureDeps {
   readonly ledger: FeatureLedger; // the ledger design's, bound to the feature's folder
   readonly clock: Clock;
+  readonly readItemContent: () => Promise<ItemContent>; // the live items and recipes
 }
 
 interface Feature<ID extends string, Row, Contract extends FeatureContract> {

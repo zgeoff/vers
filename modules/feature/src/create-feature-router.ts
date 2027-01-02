@@ -18,7 +18,14 @@ export function createFeatureRouter(
       (feature) =>
         [
           feature.id,
-          feature.create({ ledger: game.openLedger(feature.id), clock }, parts.file),
+          feature.create(
+            {
+              ledger: game.openLedger(feature.id),
+              clock,
+              readItemContent: game.readItemContent,
+            },
+            parts.file,
+          ),
         ] as const,
     ),
   );

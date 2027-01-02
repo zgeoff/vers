@@ -128,6 +128,7 @@ const items: ItemContent = {
       name: 'crafting/sharpen',
       title: 'Sharpen',
       fits: ['sword'],
+      price: [{ name: 'gold', amount: 50 }],
       change: { kind: 'add', affixes: ['jagged', 'keen'] },
     },
   ],
@@ -165,6 +166,7 @@ interface CraftContent {
   name: Name; // starts with the folder of the feature that offers it
   title: string;
   fits: ReadonlyArray<ItemClass>;
+  price: ReadonlyArray<Count>; // at least one counted thing, such as gold or claws
   change: { kind: 'add'; affixes: ReadonlyArray<Name> }; // one of these, in an empty slot
 }
 ```
@@ -288,8 +290,8 @@ revision to check which recipe produced the result.
   with the same item, craft and revision gives the same result under any batch key.
 - The page can show the recipe, the chances and the range before the player says yes. The result
   shows only after the batch is done, because a device never gets the craft key.
-- The crafting feature owns each craft's price, and refuses a craft that it has no price for. The
-  ledger doesn't check a price: the player's yes names it. A price can be gold, claws or both.
+- Read each price from the live recipe, and put it in the batch as a `burn` beside the craft. The
+  ledger doesn't check a price: the player's yes names it.
 - An online avatar crafts only with a connection, because the ledger is in the game service. The
   offline game runs the same code on its own save.
 - Breaking an item down for gold or materials isn't a craft. It is a `burn` and a payment, as a
@@ -304,7 +306,10 @@ revision to check which recipe produced the result.
   its `most`;
 - a `slots` outside 0 to 10, a `least` over its `most`, or an amount that isn't a safe integer. An
   affix's range is at most 1,000,000,000,000 wide;
-- a craft whose name doesn't start with a feature's folder and a `/`.
+- a craft whose name doesn't start with a feature's folder and a `/`, or whose feature needs a
+  server;
+- a craft with no price, or a price that names a counted thing twice, names one that the content
+  lacks, or asks for more of it than an avatar can hold.
 
 ## Worked example
 
@@ -318,7 +323,7 @@ in [the formats' examples](./formats.md#examples).
 | Affix | `jagged`           | Sword, 50,000 to 100,000 `bleeding/chance`         |
 | Affix | `keen`             | Sword, 500 to 1,000 `fight/damage`                 |
 | Affix | `sturdy`           | Sword or body armour, 1,000 to 10,000 `fight/life` |
-| Craft | `crafting/sharpen` | Sword, adds `jagged` or `keen`                     |
+| Craft | `crafting/sharpen` | Sword, 50 gold, adds `jagged` or `keen`            |
 
 - Wolf 0 drops a common rusty sword with 2,000 damage and no affixes.
 - Wolf 7 drops a magic one with `keen` at 477, for 739 more damage.
@@ -361,9 +366,9 @@ in [the formats' examples](./formats.md#examples).
 
 ## Designer's calls and assumptions
 
-- **Crafts live in the content, and the crafting feature holds only their prices.** The game service
-  then makes the item from what was published, so a mistake in a feature can't invent one. Adding a
-  craft makes a new rules version, which costs each device one small download.
+- **Crafts and their prices live in the content.** The game service then makes the item from what
+  was published, so a mistake in a feature can't invent one. Changing a recipe makes a new rules
+  version, which costs each device one small download.
 - **The revision covers all item content.** Ask the player to consent again after any change to item
   content.
 - **The content sets the rarities, weights and groups** that pick an item's rarity and affixes. The

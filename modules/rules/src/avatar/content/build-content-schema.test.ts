@@ -227,12 +227,41 @@ test('it refuses a craft whose feature is absent', () => {
     name: 'smith/sharpen',
     title: 'Sharpen',
     fits: ['sword'],
+    price: [{ name: 'wolf-claw', amount: 5 }],
     change: { kind: 'add', affixes: ['sturdy'] },
   };
 
   const items = { ...content.items, crafts: [craft] };
 
   expect(buildContentSchema([], []).safeParse({ ...content, items }).success).toBe(false);
+});
+
+test.each([
+  { title: 'nothing', price: [] },
+  { title: 'a counted thing that the content lacks', price: [{ name: 'silver', amount: 1 }] },
+  { title: 'more than an avatar can hold', price: [{ name: 'wolf-claw', amount: 1_000_001 }] },
+  { title: 'less than one', price: [{ name: 'wolf-claw', amount: 0 }] },
+  {
+    title: 'one thing twice',
+    price: [
+      { name: 'wolf-claw', amount: 1 },
+      { name: 'wolf-claw', amount: 2 },
+    ],
+  },
+])('it refuses a craft that costs $title', (row) => {
+  const content = buildContent();
+
+  const craft = {
+    name: 'smith/sharpen',
+    title: 'Sharpen',
+    fits: ['sword'],
+    price: row.price,
+    change: { kind: 'add', affixes: ['sturdy'] },
+  };
+
+  const items = { ...content.items, crafts: [craft] };
+
+  expect(buildContentSchema([], ['smith']).safeParse({ ...content, items }).success).toBe(false);
 });
 
 test('it keeps the affixes and crafts of a class whose last base is retired', () => {
@@ -242,6 +271,7 @@ test('it keeps the affixes and crafts of a class whose last base is retired', ()
     name: 'smith/sharpen',
     title: 'Sharpen',
     fits: ['sword'],
+    price: [{ name: 'wolf-claw', amount: 5 }],
     change: { kind: 'add', affixes: ['sturdy'] },
   };
 

@@ -10,6 +10,10 @@ export function hashItemContent(content: ItemContent): string {
       lines: base.lines.map((line) => ({ ...line })),
     })),
     affixes: content.affixes.map((affix) => ({ ...affix, line: { ...affix.line } })),
-    crafts: content.crafts.map((craft) => ({ ...craft, change: { ...craft.change } })),
+    crafts: content.crafts.map((craft) => ({
+      ...craft,
+      price: craft.price.map((count) => ({ ...count })),
+      change: { ...craft.change },
+    })),
   });
 }

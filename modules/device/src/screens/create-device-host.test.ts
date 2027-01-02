@@ -362,7 +362,20 @@ test("it reads an open fight's titles and skills, and what the newest version st
             encounter: { ...content.encounter, archetypes: [] },
             stats: [{ name: 'fight/damage', title: 'old damage', unit: 'points' } as const],
             effects: [{ id: 'bleeding', title: 'Old bleeding', kind: 'debuff' } as const],
-            items: { ...content.items, rarities: [], bases: [], affixes: [] },
+            items: {
+              rarities: [],
+              bases: [],
+              affixes: [],
+              crafts: [
+                {
+                  name: 'smith/hone',
+                  title: 'Hone',
+                  fits: ['sword'],
+                  price: [{ name: 'old-claw', amount: 1 }],
+                  change: { kind: 'add', affixes: ['keen'] } as const,
+                },
+              ],
+            },
             counted: [{ name: 'old-claw', title: 'Old claw', trades: true, most: 10 }],
             gear: {
               ...content.gear,
@@ -389,6 +402,7 @@ test("it reads an open fight's titles and skills, and what the newest version st
       contentVersion: '0',
       activities: [{ activityID: 'map-fight', title: 'Clear the waves' }],
       titles: [
+        { kind: 'craft', name: 'smith/hone', title: 'Hone' },
         { kind: 'counted', name: 'old-claw', title: 'Old claw' },
         { kind: 'enemy', name: 'wolf', title: 'Wolf' },
         { kind: 'rarity', name: 'common', title: 'Common' },

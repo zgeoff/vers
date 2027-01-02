@@ -3,3 +3,4 @@
 export * from './avatar/content/resolve-effect-stats';
 export * from './avatar/resolve-threshold';
 export * from './is-rules-file';
+export { soloFeatureNames } from './features.generated';

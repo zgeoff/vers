@@ -6,6 +6,7 @@ export const serviceCallers = {
   readAccount: ['features'],
   listGear: ['features'],
   readCompletion: ['features'],
+  readItemContent: ['features'],
   readReports: ['features'],
   readAccountID: ['features'],
   readLive: ['operator', 'release'],

@@ -1,7 +1,7 @@
 import type { Clock, KeyAnswer, Link, RunningService, Unknown } from '@vers/caller';
 import type { Json } from '@vers/canonical-json';
 import type { Entry, Stated, Step } from '@vers/chain';
-import type { Item } from '@vers/item';
+import type { Item, ItemContent } from '@vers/item';
 import type {
   Account,
   AvatarLedger,
@@ -277,6 +277,9 @@ export interface CallsToGame {
   ) => Promise<Completion>;
   readonly openLedger: (feature: string) => FeatureLedger;
   readonly openAvatarLedger: (avatarID: AvatarID) => AvatarLedger;
+
+  // the live rarities, bases, affixes and crafts. The hash of them is a craft's revision
+  readonly readItemContent: () => Promise<ItemContent>;
   readonly readReports: (after: number, limit: number) => Promise<ReportPage | Unknown>;
   readonly readAccountID: (avatarID: AvatarID) => Promise<AccountAnswer>;
 }

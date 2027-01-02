@@ -94,6 +94,7 @@ function setupTest() {
             readCompletion: true,
             readReports: true,
             readAccountID: true,
+            readItemContent: true,
           }),
           features: [probe],
           clock: systemClock,

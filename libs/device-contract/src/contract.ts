@@ -53,7 +53,7 @@ const listedAvatarSchema = z.strictObject({
 });
 
 const titleSchema = z.strictObject({
-  kind: z.enum(['affix', 'base', 'counted', 'enemy', 'rarity']),
+  kind: z.enum(['affix', 'base', 'counted', 'craft', 'enemy', 'rarity']),
   name: id,
   title: id,
 });

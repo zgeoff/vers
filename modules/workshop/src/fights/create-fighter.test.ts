@@ -172,6 +172,7 @@ test('it plays content that names a registered craft', () => {
     name: 'crafting/sharpen',
     title: 'Sharpen',
     fits: ['sword'],
+    price: [{ name: 'wolf-claw', amount: 5 }],
     change: { kind: 'add', affixes: ['keen'] },
   };
 

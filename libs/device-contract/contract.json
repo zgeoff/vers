@@ -863,7 +863,7 @@
                             "properties": {
                               "kind": {
                                 "type": "string",
-                                "enum": ["affix", "base", "counted", "enemy", "rarity"]
+                                "enum": ["affix", "base", "counted", "craft", "enemy", "rarity"]
                               },
                               "name": { "type": "string", "minLength": 1 },
                               "title": { "type": "string", "minLength": 1 }

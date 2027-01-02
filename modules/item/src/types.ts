@@ -1,4 +1,4 @@
-import type { ItemClass, ItemOf, Name } from '@vers/ledger-contract';
+import type { Count, ItemClass, ItemOf, Name } from '@vers/ledger-contract';
 import type { StatLine, StatName } from '@vers/stats';
 
 export type Item = ItemOf<StatName>;
@@ -41,5 +41,6 @@ export interface CraftContent {
   readonly name: Name;
   readonly title: string;
   readonly fits: ReadonlyArray<ItemClass>;
+  readonly price: ReadonlyArray<Count>;
   readonly change: { readonly kind: 'add'; readonly affixes: ReadonlyArray<Name> };
 }

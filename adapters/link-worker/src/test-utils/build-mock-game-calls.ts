@@ -36,6 +36,7 @@ export function buildMockGameCalls(
       }),
       openAvatarLedger: () => ({ readAccount: refuseCall, listGear: refuseCall }),
       readCompletion: refuseCall,
+      readItemContent: refuseCall,
       readReports: refuseCall,
       readAccountID: refuseCall,
       ...services,

@@ -59,7 +59,12 @@ function setupTest(options: Options = {}) {
     },
   };
 
-  const calls = createQuestCalls({ ledger, clock: { now: () => 50 } });
+  const calls = createQuestCalls({
+    ledger,
+    readItemContent: unbuilt,
+    clock: { now: () => 50 },
+  });
+
   const yes = { by: 'ada', signature: 'test', untilMs: 100 };
 
   return { calls, player, rows, batches, state, yes, done };

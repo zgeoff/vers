@@ -3,7 +3,7 @@ import type { RouterContractClient } from '@orpc/contract';
 import { NoReplyError } from '@vers/caller';
 import { createServiceLink, readAnswer } from '@vers/caller/service-client';
 import type { ServiceClientOptions } from '@vers/caller/service-client';
-import { contract } from '@vers/game-contract';
+import { buildItemContentSchema, contract } from '@vers/game-contract';
 import { batchSchema, buildGearRowSchema, buildItemSchema } from '@vers/ledger-contract';
 import type { GearRowOf } from '@vers/ledger-contract';
 import type { CallsToGame } from '@vers/play/contract';
@@ -24,6 +24,7 @@ export function createGameClient(
   const link = createServiceLink(contract.services, peer, options);
   const client: RouterContractClient<typeof contract.services> = createORPCClient(link);
   const items = z.array(buildItemSchema(z.enum(statNames)));
+  const itemContent = buildItemContentSchema(z.enum(statNames));
   const gear = z.array(buildGearRowSchema(z.enum(statNames)));
 
   return {
@@ -53,6 +54,11 @@ export function createGameClient(
     }),
     readCompletion: (feature, avatarID, key) =>
       readAnswer(client.readCompletion({ feature, avatarID, key })),
+    readItemContent: async () => {
+      const content = await client.readItemContent();
+
+      return readStats(itemContent, content);
+    },
     readReports: (after, limit) => readAnswer(client.readReports({ after, limit })),
     readAccountID: (avatarID) => readAnswer(client.readAccountID({ avatarID })),
   };

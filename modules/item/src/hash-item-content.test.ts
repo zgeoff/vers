@@ -25,7 +25,13 @@ test('it changes when any part of a recipe changes', () => {
       },
     ],
     crafts: [
-      { name: 'a/b', title: 'B', fits: ['sword'], change: { kind: 'add', affixes: ['keen'] } },
+      {
+        name: 'a/b',
+        title: 'B',
+        fits: ['sword'],
+        price: [{ name: 'gold', amount: 1 }],
+        change: { kind: 'add', affixes: ['keen'] },
+      },
     ],
   };
 
@@ -43,13 +49,19 @@ test('it changes when any part of a recipe changes', () => {
     change: { kind: 'add', affixes: [] } as const,
   }));
 
+  const dearer = content.crafts.map((craft) => ({
+    ...craft,
+    price: [{ name: 'gold', amount: 2 }],
+  }));
+
   const hashes = [
     content,
     { ...content, rarities },
     { ...content, bases },
     { ...content, affixes },
     { ...content, crafts },
+    { ...content, crafts: dearer },
   ].map((changed) => hashItemContent(changed));
 
-  expect(new Set(hashes).size).toBe(5);
+  expect(new Set(hashes).size).toBe(6);
 });

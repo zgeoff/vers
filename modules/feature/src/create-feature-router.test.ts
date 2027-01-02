@@ -52,6 +52,7 @@ function setupTest(fault?: 'output' | 'no-reply' | 'refused') {
         return Promise.resolve({ kind: 'found', accountID: 'one' });
       },
       readReports: unbuilt,
+      readItemContent: unbuilt,
       readCompletion: (feature, avatarID, key) => {
         lookups.push([feature, avatarID, key]);
 
@@ -204,7 +205,11 @@ test('it lets two players change one shared row, apart from the rows of each', a
   );
 
   const ledger = { submit: unbuilt, readItems: unbuilt, listHolds: unbuilt, readHold: unbuilt };
-  const instance = planted.create({ ledger, clock: { now: () => 10 } }, file);
+
+  const instance = planted.create(
+    { ledger, clock: { now: () => 10 }, readItemContent: unbuilt },
+    file,
+  );
 
   const add = (avatarID: string, input: number) =>
     instance.serve(

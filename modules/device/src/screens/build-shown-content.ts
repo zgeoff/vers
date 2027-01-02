@@ -64,6 +64,11 @@ function buildTitles(content: ContentDocument): ShownContent['titles'] {
       name: affix.name,
       title: affix.title,
     })),
+    ...items.crafts.map((craft) => ({
+      kind: 'craft' as const,
+      name: craft.name,
+      title: craft.title,
+    })),
     ...content.counted.map((thing) => ({
       kind: 'counted' as const,
       name: thing.name,

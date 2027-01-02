@@ -122,6 +122,30 @@ test.each([
   ]);
 });
 
+test('it gives a feature the live items and recipes, and no older ones', async () => {
+  const ctx = await setupTest();
+
+  const content = buildContent();
+
+  ctx.replies.push({ kind: 'match' }, { kind: 'match' });
+
+  await ctx.addVersion();
+
+  const craft = {
+    name: 'smith/edge',
+    title: 'Edge',
+    fits: ['sword'],
+    price: [{ name: 'wolf-claw', amount: 5 }],
+    change: { kind: 'add' as const, affixes: ['sturdy'] },
+  };
+
+  await ctx.addVersion({ ...content, items: { ...content.items, crafts: [craft] } });
+
+  const items = await ctx.calls.services.readItemContent();
+
+  expect(items).toStrictEqual({ ...content.items, crafts: [craft] });
+});
+
 test('it tells the device of a mark with the ID that the ledger gave it', async () => {
   const ctx = await setupTest();
 

@@ -12,6 +12,7 @@ export type { FeatureLedger, GearRow } from '@vers/play/contract';
 export interface FeatureDeps {
   readonly ledger: FeatureLedger;
   readonly clock: Clock;
+  readonly readItemContent: CallsToGame['readItemContent'];
 }
 
 export interface Feature<

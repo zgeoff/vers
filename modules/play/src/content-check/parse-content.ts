@@ -1,10 +1,10 @@
 import { stringifyCanonical } from '@vers/canonical-json';
 import { buildContentSchema } from '@vers/rules/content';
-import { resolveEffectStats } from '@vers/rules/tools';
+import { resolveEffectStats, soloFeatureNames } from '@vers/rules/tools';
 import type { ParsedContent, PublishedContent } from './types';
 
 const stats = resolveEffectStats();
-const contentSchema = buildContentSchema(stats, []);
+const contentSchema = buildContentSchema(stats, soloFeatureNames);
 
 // A publish and a check also hold content to what every published version promised, because players
 // keep what they earned from a thing that has since left the content.
@@ -16,7 +16,7 @@ export function parseContent(value: unknown, published?: PublishedContent): Pars
   }
 
   const history = { previous: published.earlier, active: [published.live] };
-  const kept = parseWith(buildContentSchema(stats, [], history), value);
+  const kept = parseWith(buildContentSchema(stats, soloFeatureNames, history), value);
 
   if (kept.kind === 'parsed') {
     return kept;

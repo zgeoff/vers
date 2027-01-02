@@ -118,6 +118,17 @@ test.each<{
     others: ['Rare Rusty sword is free again.'],
   },
   {
+    title: 'an item that a craft replaces',
+    move: {
+      kind: 'craft',
+      by: 'sage',
+      itemID: 'sword',
+      craft: 'smith/sharpen',
+      revision: 'seen',
+    },
+    others: ['Sharpen changes Rare Rusty sword for good.'],
+  },
+  {
     title: 'goods that go to an avatar that was deleted',
     move: {
       kind: 'give',
@@ -168,6 +179,7 @@ test.each<{
         { kind: 'rarity', name: 'rare', title: 'Rare' },
         { kind: 'base', name: 'rusty-sword', title: 'Rusty sword' },
         { kind: 'counted', name: 'gold', title: 'gold' },
+        { kind: 'craft', name: 'smith/sharpen', title: 'Sharpen' },
       ],
       stats: [],
     },
