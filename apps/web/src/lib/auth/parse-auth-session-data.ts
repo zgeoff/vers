@@ -6,7 +6,6 @@ const authSessionDataSchema = z.object({
   expires: z.string().exactOptional(),
   refreshToken: z.string().exactOptional(),
   sessionID: z.string().exactOptional(),
-  supersededSessionID: z.string().exactOptional(),
   userID: z.string().exactOptional(),
 } satisfies Record<keyof AuthSessionData, z.ZodType>);
 

@@ -57,9 +57,7 @@ a game origin.
 1. On the Mac, run `bun run --cwd testing/sqlite-test trial`. Open
    `http://127.0.0.1:23168/trial.html`. For iPhone, serve only the `dist` folder that the trial
    builds in `testing/sqlite-test` at a trusted HTTPS origin accessible to the phone. Open
-   `/trial.html` there. Check that the server serves `.wasm` as `application/wasm`. Send
-   `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` on
-   `trial.html`, `trial.js`, `trial-worker.js`, `sqlite-worker.js` and `sqlite3.wasm`.
+   `/trial.html` there. Check that the server serves `.wasm` as `application/wasm`.
 2. Choose **Run suite**. Expect **Suite passed**. Choose **Download results**. Save each download
    under a different name outside Safari.
 3. Choose **Arm**. At **Kill now**, save the receipt and copy the full URL including the fragment.

@@ -1,13 +1,7 @@
-import type { SessionOptions } from 'iron-session';
-import {
-  AUTH_SESSION_DEFAULT_TTL_SECONDS,
-  readAuthSessionConfig,
-} from '../lib/auth/read-auth-session-config';
 import { getClientIPAddress } from './get-client-ip-address';
 import type { Middleware } from './middleware';
-import { readSessionID } from './read-session-id';
 
-type RateLimitTier = 'accounts' | 'default' | 'qa' | 'rpc' | 'strict' | 'strong';
+type RateLimitTier = 'accounts' | 'default' | 'qa' | 'strict' | 'strong';
 
 interface RateLimitBucket {
   readonly limit: number;
@@ -31,7 +25,6 @@ interface MakeRateLimiterOptions {
 
 export function makeRateLimiter(options: MakeRateLimiterOptions): Middleware {
   const clock = options.clock ?? { now: Date.now };
-  const sessionConfig = readAuthSessionConfig(AUTH_SESSION_DEFAULT_TTL_SECONDS);
 
   const windows = new Map<string, RateLimitWindow>();
 
@@ -39,37 +32,31 @@ export function makeRateLimiter(options: MakeRateLimiterOptions): Middleware {
     accounts: { limit: 60 * options.maxMultiple, windowMs: 60_000 },
     default: { limit: 1000 * options.maxMultiple, windowMs: 60_000 },
     qa: { limit: 100 * options.maxMultiple, windowMs: 60_000 },
-    rpc: { limit: 60 * options.maxMultiple, windowMs: 60_000 },
     strict: { limit: 10 * options.maxMultiple, windowMs: 60_000 },
     strong: { limit: 100 * options.maxMultiple, windowMs: 60_000 },
   };
 
-  return async (request, next) => {
+  return (request, next) => {
     const tier = options.tier ?? pickRateLimitTier(request);
     const bucket = buckets[tier];
-
-    const key =
-      tier === 'rpc'
-        ? await resolveRPCRateLimitKey(request, sessionConfig)
-        : `${tier}:${getClientIPAddress(request)}`;
-
+    const key = `${tier}:${getClientIPAddress(request)}`;
     const now = clock.now();
     const window = advanceRateLimitWindow({ key, now, windowMs: bucket.windowMs, windows });
 
     if (window.count > bucket.limit) {
       const retryAfterSeconds = Math.max(1, Math.ceil((window.resetAt - now) / 1000));
 
-      return new Response('Too Many Requests', {
-        headers: { 'retry-after': String(retryAfterSeconds) },
-        status: 429,
-      });
+      return Promise.resolve(
+        new Response('Too Many Requests', {
+          headers: { 'retry-after': String(retryAfterSeconds) },
+          status: 429,
+        }),
+      );
     }
 
     return next();
   };
 }
-
-const RPC_PATH_PREFIX = '/api/rpc';
 
 const STRICT_ROUTES: ReadonlyArray<string> = [
   '/login',
@@ -91,10 +78,6 @@ const SAFE_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD']);
 function pickRateLimitTier(request: Request): RateLimitTier {
   const pathname = new URL(request.url).pathname;
 
-  if (pathname === RPC_PATH_PREFIX || pathname.startsWith(`${RPC_PATH_PREFIX}/`)) {
-    return 'rpc';
-  }
-
   if (pathname === QA_PATH_PREFIX || pathname.startsWith(`${QA_PATH_PREFIX}/`)) {
     return 'qa';
   }
@@ -110,15 +93,6 @@ function pickRateLimitTier(request: Request): RateLimitTier {
   }
 
   return SAFE_METHODS.has(request.method) ? 'strong' : 'strict';
-}
-
-async function resolveRPCRateLimitKey(
-  request: Request,
-  sessionConfig: Readonly<SessionOptions>,
-): Promise<string> {
-  const sessionID = await readSessionID(request, sessionConfig);
-
-  return sessionID === null ? `rpc:ip:${getClientIPAddress(request)}` : `rpc:session:${sessionID}`;
 }
 
 interface AdvanceRateLimitWindowOptions {

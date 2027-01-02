@@ -127,7 +127,7 @@ type RecordReader = { readonly read: (key: RecordKey) => Json | undefined };
 interface Sources {
   readonly content: ContentDocument;
   readonly facts: FactReader;
-  readonly mapSeed: number; // today's userSeed; gives a node's neighbours
+  readonly mapSeed: number; // the avatar's own; gives a node's neighbours
 }
 
 interface RuleContext extends Sources {

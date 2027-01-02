@@ -144,7 +144,7 @@ test('it signs out for an expired access token whose subject is not the cookie u
   expect(outcome.cookies['en_session']).toBeUndefined();
 });
 
-test('it reports superseded for a fresh access token whose session row is gone', async () => {
+test('it signs out and clears the cookie for a fresh access token whose session row is gone', async () => {
   const userID = createId();
 
   const accessToken = await createTestAccessToken(userID);
@@ -163,89 +163,8 @@ test('it reports superseded for a fresh access token whose session row is gone',
     () => loadSessionActor(),
   );
 
-  expect(outcome.value).toStrictEqual({ kind: 'superseded' });
-  expect(outcome.cookies['en_session']).toStrictEqual({ supersededSessionID: 'evicted-session' });
-});
-
-test('it reports superseded with no network call for a cookie that holds only the takeover marker', async () => {
-  const mockSession = buildContractMock({
-    baseUrl: SERVICE_URLS.accounts,
-    contract: accountsContract,
-    prefix: '/services',
-    resolveContext: resolveSessionContext,
-  }).session;
-
-  let callCount = 0;
-
-  network.use(
-    mockSession.getSession.handler(() => {
-      callCount += 1;
-
-      return null;
-    }),
-  );
-
-  const outcome = await withRequestContext(
-    { cookies: { en_session: { supersededSessionID: 'evicted-session' } } },
-    () => loadSessionActor(),
-  );
-
-  expect(outcome.value).toStrictEqual({ kind: 'superseded' });
-  expect(outcome.cookies['en_session']).toStrictEqual({ supersededSessionID: 'evicted-session' });
-  expect(callCount).toBe(0);
-});
-
-test('it signs out and drops the marker when this browser signed the same session out itself', async () => {
-  const outcome = await withRequestContext(
-    {
-      cookies: {
-        en_session: { supersededSessionID: 'session-signed-out-here' },
-        en_signed_out: { sessionID: 'session-signed-out-here' },
-      },
-    },
-    () => loadSessionActor(),
-  );
-
   expect(outcome.value).toStrictEqual({ kind: 'signed-out' });
   expect(outcome.cookies['en_session']).toBeUndefined();
-});
-
-test('it signs out, marking no takeover, for a deleted session this browser signed out itself', async () => {
-  const userID = createId();
-
-  const accessToken = await createTestAccessToken(userID);
-
-  const outcome = await withRequestContext(
-    {
-      cookies: {
-        en_session: {
-          accessToken,
-          refreshToken: 'refresh-1',
-          sessionID: 'session-signed-out-here',
-          userID,
-        },
-        en_signed_out: { sessionID: 'session-signed-out-here' },
-      },
-    },
-    () => loadSessionActor(),
-  );
-
-  expect(outcome.value).toStrictEqual({ kind: 'signed-out' });
-  expect(outcome.cookies['en_session']).toBeUndefined();
-});
-
-test('it still reports the takeover when the sign-out record names an earlier session', async () => {
-  const outcome = await withRequestContext(
-    {
-      cookies: {
-        en_session: { supersededSessionID: 'session-taken-over' },
-        en_signed_out: { sessionID: 'session-signed-out-before' },
-      },
-    },
-    () => loadSessionActor(),
-  );
-
-  expect(outcome.value).toStrictEqual({ kind: 'superseded' });
 });
 
 test('it hits getSession at most once per request for a fresh access token', async () => {
@@ -352,7 +271,7 @@ test('it refreshes a stale access token once, updates the cookie, and returns th
   expect(outcome.cookies['en_session']).not.toContainEntry(['refreshToken', 'refresh-1']);
 });
 
-test('it reports superseded when the refresh finds no row to rotate', async () => {
+test('it signs out and clears the cookie when the refresh finds no row to rotate', async () => {
   const staleAccessToken = await createTestAccessToken('some-user', '-1s');
 
   const outcome = await withRequestContext(
@@ -369,14 +288,11 @@ test('it reports superseded when the refresh finds no row to rotate', async () =
     () => loadSessionActor(),
   );
 
-  expect(outcome.value).toStrictEqual({ kind: 'superseded' });
-
-  expect(outcome.cookies['en_session']).toStrictEqual({
-    supersededSessionID: 'session-with-no-matching-row',
-  });
+  expect(outcome.value).toStrictEqual({ kind: 'signed-out' });
+  expect(outcome.cookies['en_session']).toBeUndefined();
 });
 
-test('it signs out without superseding when the session reached its own expiry', async () => {
+test('it signs out and clears the cookie when the session reached its own expiry', async () => {
   const session = await db.sessionCollection.create({
     expiresAt: new Date(Date.now() - 1000),
     refreshToken: 'refresh-1',

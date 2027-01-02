@@ -2,10 +2,9 @@
 name: project-code-style
 description:
   "vers's own TypeScript rules beside the shared code-style skill: function names that a library or
-  an oRPC contract sets, lint baselines and the lint rules never disabled, type-only modules,
-  untyped database columns, database writes, third-party packages, Panda CSS styling and screens,
-  and Zustand client state. Load it beside code-style before you write, review or rename TypeScript
-  in vers."
+  an oRPC contract sets, when to disable a lint rule, type-only modules, untyped database columns,
+  database writes, third-party packages, Panda CSS styling and screens, and Zustand client state.
+  Load it beside code-style before you write, review or rename TypeScript in vers."
 metadata:
   kind: rule-set
 ---
@@ -28,13 +27,11 @@ metadata:
 
 ## Lint directives
 
-- Baseline a violation that predates a rule with
-  `// oxlint-disable-next-line <rule> -- baseline(#236)` on the line above it. Use `#236`, the issue
-  that turned the type-aware rules on, in each comment. Never turn the rule off in config, because
-  that stops lint checking every new line too. When you fix a baselined site, delete its comment.
-- Never baseline a type assertion.
-- Never disable `zgeoff/no-jsdoc` or `zgeoff/max-consecutive-line-comments` in code you write,
-  inline or by baseline. Put generated output in `ignorePatterns` in `.oxlintrc.json`.
+- When one line has to break a rule, disable the rule for that line alone, with
+  `// oxlint-disable-next-line <rule> -- <reason>` above it. Never turn the rule off in config for
+  one line, because that stops lint checking every new line too.
+- Find the rules you can't disable in the "Comments" section of `code-style`. When generated output
+  breaks one, add the output to `ignorePatterns` in `.oxlintrc.json`.
 - Never disable `vers/no-unportable-math`. The simulation core must replay to the same bytes on
   every engine build. When the rule rejects an operation, read its error, and rewrite the operation
   with one the rule allows.

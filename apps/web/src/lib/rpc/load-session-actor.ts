@@ -1,9 +1,6 @@
 import { isDefinedError, safe } from '@orpc/client';
 import { getRequest } from '@tanstack/react-start/server';
-import { isSupersededAuthSession } from '../auth/is-superseded-auth-session';
-import { markAuthSessionSuperseded } from '../auth/mark-auth-session-superseded';
 import { readAuthSession } from '../auth/read-auth-session';
-import { readSignedOutSessionID } from '../auth/read-signed-out-session-id';
 import { removeAuthSession } from '../auth/remove-auth-session';
 import { updateAuthSession } from '../auth/update-auth-session';
 import { sessionExistenceClient } from './clients/session-existence-client';
@@ -12,17 +9,10 @@ import { verifyAccessToken } from './verify-access-token';
 
 export type SessionActorOutcome =
   | { readonly kind: 'actor'; readonly sessionID: string; readonly userID: string }
-  | { readonly kind: 'signed-out' }
-  | { readonly kind: 'superseded' };
+  | { readonly kind: 'signed-out' };
 
 export async function loadSessionActor(): Promise<SessionActorOutcome> {
   const session = await readAuthSession();
-
-  // a browser a takeover displaced keeps hearing it on every call until it signs in again, so the
-  // worker learns of it even when one of the page's own calls reached the proxy first
-  if (session.supersededSessionID !== undefined && isSupersededAuthSession(session)) {
-    return resolveDeletedSession(session.supersededSessionID);
-  }
 
   if (
     session.userID === undefined ||
@@ -46,10 +36,12 @@ export async function loadSessionActor(): Promise<SessionActorOutcome> {
   if (verdict.kind === 'valid') {
     const stillExists = await checkSessionStillExists(session.sessionID, session.userID);
 
-    // the row is gone while the token this call carries is still valid: only a deletion does that,
-    // never an expiry, which leaves the row in place for the refresh path below to judge
+    // a token stays valid after its session is deleted, so a late response can put one back in the
+    // cookie of a browser that has signed out
     if (!stillExists) {
-      return resolveDeletedSession(session.sessionID);
+      await removeAuthSession();
+
+      return { kind: 'signed-out' };
     }
 
     return { kind: 'actor', sessionID: session.sessionID, userID: session.userID };
@@ -57,14 +49,10 @@ export async function loadSessionActor(): Promise<SessionActorOutcome> {
 
   const refreshed = await resolveRefreshedTokens(session.sessionID, session.refreshToken);
 
-  if (refreshed === 'expired') {
+  if (refreshed === null) {
     await removeAuthSession();
 
     return { kind: 'signed-out' };
-  }
-
-  if (refreshed === 'superseded') {
-    return resolveDeletedSession(session.sessionID);
   }
 
   await updateAuthSession({
@@ -73,22 +61,6 @@ export async function loadSessionActor(): Promise<SessionActorOutcome> {
   });
 
   return { kind: 'actor', sessionID: session.sessionID, userID: session.userID };
-}
-
-// a takeover and this browser's own sign-out both delete the session row; only the sign-out leaves
-// its record in en_signed_out, which a late response from a call sent before it cannot overwrite
-async function resolveDeletedSession(sessionID: string): Promise<SessionActorOutcome> {
-  const signedOutSessionID = await readSignedOutSessionID();
-
-  if (signedOutSessionID === sessionID) {
-    await removeAuthSession();
-
-    return { kind: 'signed-out' };
-  }
-
-  await markAuthSessionSuperseded(sessionID);
-
-  return { kind: 'superseded' };
 }
 
 const sessionExistenceCache = new WeakMap<Request, Map<string, Promise<boolean>>>();
@@ -126,16 +98,14 @@ interface RefreshedTokens {
   readonly refreshToken: string;
 }
 
-type RefreshFailure = 'expired' | 'superseded';
-
 // concurrent calls for one session share a single refresh: racing the refresh call trips the
 // service's refresh-token reuse detection, which revokes the session
-const inFlightRefreshes = new Map<string, Promise<RefreshFailure | RefreshedTokens>>();
+const inFlightRefreshes = new Map<string, Promise<null | RefreshedTokens>>();
 
 async function resolveRefreshedTokens(
   sessionID: string,
   refreshToken: string,
-): Promise<RefreshFailure | RefreshedTokens> {
+): Promise<null | RefreshedTokens> {
   const existing = inFlightRefreshes.get(sessionID);
 
   if (existing !== undefined) {
@@ -156,7 +126,7 @@ async function resolveRefreshedTokens(
 async function runRefresh(
   sessionID: string,
   refreshToken: string,
-): Promise<RefreshFailure | RefreshedTokens> {
+): Promise<null | RefreshedTokens> {
   const [error, tokens] = await safe(
     sessionRefreshClient.refreshTokens({ id: sessionID, refreshToken }),
   );
@@ -166,7 +136,7 @@ async function runRefresh(
   }
 
   if (isDefinedError(error)) {
-    return error.code === 'SESSION_EXPIRED' ? 'expired' : 'superseded';
+    return null;
   }
 
   throw error;

@@ -75,14 +75,17 @@ test('it keeps what one start published for the next start', async () => {
 
   const counted = [{ name: 'fang', title: 'Fang', trades: true, most: 10 }];
   const drops = [{ enemy: 'wolf', gives: [] }];
+  const gold = buildGoldContent();
+  const items = { ...gold.items, crafts: [] };
 
   // a publish plays sample fights of each activity
-  const activities = buildGoldContent().activities.slice(0, 1);
+  const activities = gold.activities.slice(0, 1);
+  const published = { ...pulled, activities, counted, drops, items };
 
-  await first.content.publish({ content: { ...pulled, activities, counted, drops } });
+  await first.content.publish({ content: published });
 
   const next = await ctx.start();
   const repulled = await next.content.pull({});
 
-  expect(repulled).toStrictEqual({ ...pulled, contentVersion: '2', activities, counted, drops });
+  expect(repulled).toStrictEqual({ ...published, contentVersion: '2' });
 });

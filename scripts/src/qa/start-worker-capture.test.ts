@@ -10,7 +10,7 @@ function setupTest() {
   const startCapture = () => {
     const stop = startWorkerCapture({
       endpoint: devtools.endpoint,
-      pathFilter: '/api/rpc/',
+      pathFilter: '/api/game/',
       print: (line) => {
         lines.push(line);
       },

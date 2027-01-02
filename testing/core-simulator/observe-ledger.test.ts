@@ -145,6 +145,32 @@ test('it finds a sale of an item that the same batch has just freed', () => {
   expect(ctx.readErrors()).toStrictEqual([[], ['item sword', 'count ada/gold', 'count /gold']]);
 });
 
+test('it accepts a craft that burns one item and makes the one that its ID names', () => {
+  const ctx = setupTest();
+  const craft = { kind: 'craft', by: 'ada', itemID: 'sword', craft: 'smith/edge', revision: 'a' };
+  const made = '131eb3bfc8b23b603e6a8309555f0e057643801f0c711f63fea7e2d515659243';
+
+  ctx.record('sharpen', [craft], ['ada'], {
+    items: [{ owner: 'ada', itemID: made }],
+    counts: ctx.before.counts,
+  });
+
+  expect(ctx.readErrors()).toStrictEqual([[]]);
+});
+
+test('it finds a craft that left the old item behind, with no yes from its owner', () => {
+  const ctx = setupTest();
+  const craft = { kind: 'craft', by: 'ada', itemID: 'sword', craft: 'smith/edge', revision: 'a' };
+  const made = '131eb3bfc8b23b603e6a8309555f0e057643801f0c711f63fea7e2d515659243';
+
+  ctx.record('sharpen', [craft], [], {
+    items: [...ctx.before.items, { owner: 'ada', itemID: made }],
+    counts: ctx.before.counts,
+  });
+
+  expect(ctx.readErrors()).toStrictEqual([['consent ada', 'item sword']]);
+});
+
 test('it finds goods that left the seller beside a sale, with no yes for them', () => {
   const ctx = setupTest();
 

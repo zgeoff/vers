@@ -9,7 +9,6 @@ import { UsernameSchema } from './username-schema';
 
 const CreateUserConflictDataSchema = z.object({ field: z.enum(['email', 'username']) });
 const UpdateEmailConflictDataSchema = z.object({ field: z.literal('email') });
-const UpdateUserConflictDataSchema = z.object({ field: z.literal('username') });
 
 const VerifyPasswordOutputSchema = z.discriminatedUnion('success', [
   z.object({ passwordVersion: z.int(), success: z.literal(true), userID: z.string() }),
@@ -136,20 +135,6 @@ export const userContract = {
         CONFLICT: {
           data: UpdateEmailConflictDataSchema,
           message: 'A user with that email already exists',
-        },
-        NOT_FOUND: { data: z.object({}), message: 'User not found' },
-      }),
-    ),
-
-  updateUser: authedRoute
-    .meta(openapi({ method: 'PATCH', path: '/users/me', summary: "Update the caller's profile" }))
-    .input(z.object({ name: NameSchema.optional(), username: UsernameSchema.optional() }))
-    .output(z.object({ updatedID: z.string() }))
-    .errors(
-      defineErrors({
-        CONFLICT: {
-          data: UpdateUserConflictDataSchema,
-          message: 'A user with that username already exists',
         },
         NOT_FOUND: { data: z.object({}), message: 'User not found' },
       }),

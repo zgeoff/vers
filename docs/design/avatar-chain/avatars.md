@@ -116,9 +116,9 @@ listing.
 
 ## Designer's calls and assumptions
 
-- **Names, their length and 5 avatars of each way are today's rules.** The one change is that names
-  that differ only in upper and lower case count as the same, so nobody can pass for another player
-  in a trade.
+- **A name has 3 to 16 letters, and an account has at most 5 avatars of each way.** Names that
+  differ only in upper and lower case count as the same, so nobody can pass for another player in a
+  trade.
 - **A name is free once its avatar is deleted.** Turned down: keeping it taken, which would stop a
   player from using their own name again.
 - **An offline avatar has the self-found economy,** so the ledger needs no third kind.

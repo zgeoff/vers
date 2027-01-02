@@ -451,7 +451,10 @@ export async function runJourney(journey: Journey) {
     assert.ok(reward);
     assert.equal(reward['xp'], end.core.xp - core.xp);
 
-    const [item] = readRows(reward['items']);
+    const items = readRows(reward['items']);
+
+    // an example can add a line to its item, and the starting recipe takes swords alone
+    const item = items.find((row) => mode !== 'example' || isSwordWithRoom(row));
 
     if (item) {
       const id = item['id'];
@@ -481,12 +484,18 @@ export async function runJourney(journey: Journey) {
 
 // The game takes no more play than the time that has passed, and a journey sends whole fights at once.
 // So this moves the services' clock on by what the game asks it to wait.
-async function deliverInTime(services: Services, deliver: () => Promise<unknown>) {
+// The opening can wait for time of its own, and then the close.
+async function deliverInTime(
+  services: Services,
+  deliver: () => Promise<unknown>,
+  waits = 2,
+): Promise<unknown> {
   const reply = await deliver();
 
   const outcome = isRecord(reply) ? reply['outcome'] : null;
 
   if (
+    waits === 0 ||
     !isRecord(outcome) ||
     outcome['reason'] !== 'not-enough-time' ||
     typeof outcome['retryAfterMs'] !== 'number'
@@ -496,7 +505,15 @@ async function deliverInTime(services: Services, deliver: () => Promise<unknown>
 
   passExampleTime(services.directory, outcome['retryAfterMs']);
 
-  return deliver();
+  return deliverInTime(services, deliver, waits - 1);
+}
+
+function isSwordWithRoom(item: Record<string, unknown>) {
+  const affixes = item['affixes'];
+
+  return (
+    item['class'] === 'sword' && Array.isArray(affixes) && affixes.length < Number(item['slots'])
+  );
 }
 
 function readRows(value: unknown): ReadonlyArray<Record<string, unknown>> {
