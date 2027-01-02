@@ -4,8 +4,8 @@ interface Words {
   // the item, as the page calls it
   readonly name: string;
 
-  // what the player tried to do with it
-  readonly verb: 'change' | 'sell';
+  // what the player tried to do with it, such as "wear"
+  readonly verb: string;
 
   // what the failed try left as it was
   readonly unchanged: string;

@@ -309,7 +309,7 @@ test('it keeps an item in the list that is up for sale, and says how to change i
   expect(button).toBeDisabled();
 
   expect(
-    ctx.page.getByText('Common Rusty sword is held elsewhere. Take it back to change it.'),
+    ctx.page.getByText('Common Rusty sword is held elsewhere. Take it back before you change it.'),
   ).toBeInTheDocument();
 });
 
