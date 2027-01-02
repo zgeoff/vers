@@ -8,7 +8,7 @@ import type {
   FailedSave,
   LostOpen,
   Upgrade,
-} from '@vers/device-browser-test';
+} from '../src/types';
 import { readCaseNames } from './read-case-names';
 import { test } from './test';
 

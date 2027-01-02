@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 // Playwright's loader can't import the shared cases, so Bun lists them.
 export function readCaseNames(): ReadonlyArray<string> {
   const output = execFileSync('bun', ['run', '--silent', 'case-names'], {
-    cwd: fileURLToPath(new URL('../../../testing/device-browser-test', import.meta.url)),
+    cwd: fileURLToPath(new URL('..', import.meta.url)),
     encoding: 'utf8',
   });
 

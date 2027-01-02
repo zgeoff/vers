@@ -5,25 +5,21 @@
   "scripts": {
     "prebuild": "test -n \"$TURBO_HASH\" || bun run --cwd ../.. codegen:styles --filter=@vers/design-system",
     "build": "bun src/bin/build.ts",
-    "test": "bun test --randomize src",
-    "test:offline": "playwright test"
+    "test": "bun test --randomize src"
   },
   "dependencies": {
     "@logtape/logtape": "catalog:",
-    "@vers/feature": "workspace:*",
     "@vers/game-client": "workspace:*",
     "@vers/link-worker": "workspace:*",
     "@vers/local-game": "workspace:*",
     "@vers/play": "workspace:*",
-    "@vers/shop": "workspace:*",
-    "@vers/sqlite": "workspace:*",
     "@vers/sqlite-browser": "workspace:*"
   },
   "devDependencies": {
-    "@playwright/test": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
-    "@vers/device-browser-test": "workspace:*",
+    "@vers/feature": "workspace:*",
+    "@vers/sqlite": "workspace:*",
     "@vers/sqlite-test": "workspace:*",
     "typescript": "catalog:"
   }

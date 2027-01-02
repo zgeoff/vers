@@ -159,7 +159,7 @@ Repo scripts:
   Leave folder, package and repo-wide runs to CI because unrelated tests can time out on a small
   host. CI runs `bun run test`, `bun run build` and `bun run e2e` through turbo.
 - Run unit and integration tests in every JS and TS package with `bun test`. Run the suites in
-  `apps/web/e2e/` and `apps/offline/e2e/` with Playwright. Never add vitest. Start
+  `apps/web/e2e/` and `testing/device-browser-test/e2e/` with Playwright. Never add vitest. Start
   `bun run pg:test-container:start` before a postgres-backed suite.
 - CI fails a run when any `bun test` test takes longer than 5 s, whatever timeout the test sets. On
   CI each package's `bun test` writes a JUnit report, and `bun run test:check-slow` reads every

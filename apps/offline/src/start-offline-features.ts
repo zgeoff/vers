@@ -1,10 +1,7 @@
-import { startFeatures } from '@vers/feature';
-import { featuresShape } from '@vers/feature/tables';
 import { createFeaturesLink, createGameCalls, openGamePeer, systemClock } from '@vers/link-worker';
+import { startLocalFeatures } from '@vers/local-game/features';
 import type { CallsToGame } from '@vers/play/contract';
 import type { BrowserFiles } from '@vers/sqlite-browser';
-import { soloFeatures } from './features.generated';
-import { startFile } from './files/start-file';
 
 interface OfflineFeaturesParts {
   readonly files: Pick<BrowserFiles, 'open'>;
@@ -24,22 +21,14 @@ export async function startOfflineFeatures(parts: OfflineFeaturesParts) {
     readAccountID: true,
   });
 
-  const file = startFile(parts.files, featuresShape);
-
-  const link = createFeaturesLink({
-    pagePort: parts.pagePort,
-    accountID: peer.accountID,
-    release: parts.release,
-  });
-
-  return startFeatures({
-    link,
-    file,
+  return startLocalFeatures({
+    files: parts.files,
+    link: createFeaturesLink({
+      pagePort: parts.pagePort,
+      accountID: peer.accountID,
+      release: parts.release,
+    }),
     game,
-    features: soloFeatures,
     clock: systemClock,
-
-    // nothing leaves this computer, where the features log each fault
-    reportError: () => {},
   });
 }

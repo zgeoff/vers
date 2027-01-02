@@ -25,11 +25,16 @@ flowchart LR
 ### The local parts
 
 ```ts
-// modules/local-game. An app's start file for the device's side calls it, and nothing else does
-const local = await startLocalGame({ save, content, rulesFile, clock, random });
-// → { session, game, features, stop }: the two ports that the device and the screens' calls need
+// modules/local-game. In an app, only a start file calls these, each in a worker of its own
+const game = await startLocalGame({
+  files, // opens game.db and save.db
+  createLink, // gets the save's account, and serves the device and the features worker as it
+  clock,
+  random,
+});
+const features = await startLocalFeatures({ files, link, game: gameCalls, clock });
 
-// inside the game's worker. Its stand-ins and its day's limit are all that differ from the service
+// inside startLocalGame. Its stand-ins and its day's limit are all that differ from the service
 const game = await startGame({
   file,
   replay: trustingReplay, // takes the device's word, and rolls the drops

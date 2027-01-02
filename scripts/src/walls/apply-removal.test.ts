@@ -34,7 +34,7 @@ function setupTest() {
     'modules/game-client/src',
     'services/features/src',
     'services/game/src',
-    'apps/offline/src',
+    'modules/local-game/src',
     'libs/report/src',
   ]) {
     mkdirSync(join(root, folder), { recursive: true });

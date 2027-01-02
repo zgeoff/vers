@@ -153,7 +153,7 @@
             "allow": ["core"],
             "allowWithin": "modules/*",
             "ignore": [
-              "{services/features,apps/offline}/src/features.generated.ts",
+              "{services/features,modules/local-game}/src/features.generated.ts",
               "modules/rules/src/effects.generated.ts",
               "modules/*-and-*/**",
               "testing/**"

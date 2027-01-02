@@ -37,7 +37,7 @@ function setupTest() {
   }
 
   write('services/features/package.json', packages);
-  write('apps/offline/package.json', packages);
+  write('modules/local-game/package.json', packages);
 
   write(
     'modules/game-client/package.json',
@@ -205,10 +205,10 @@ test('it removes only the feature and joint registration in a copy', async () =>
 
     expect(read('services/features/package.json')).toContain('@vers/badge');
     expect(read('services/features/package.json')).not.toContain('@vers/counter');
-    expect(read('apps/offline/package.json')).not.toContain('@vers/counter');
+    expect(read('modules/local-game/package.json')).not.toContain('@vers/counter');
     expect(read('services/features/src/features.generated.ts')).not.toContain('createCounter');
     expect(read('modules/game-client/package.json')).not.toContain('@vers/counter');
-    expect(read('apps/offline/src/features.generated.ts')).not.toContain('counter');
+    expect(read('modules/local-game/src/features.generated.ts')).not.toContain('counter');
     expect(read('services/features/src/features.generated.ts')).toContain('createBadge');
     expect(read('modules/game-client/src/screens.generated.ts')).not.toContain('counter');
 
