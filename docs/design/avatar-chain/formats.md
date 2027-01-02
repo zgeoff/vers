@@ -157,7 +157,7 @@ info.
 | Roll           | Key                           | Message                                                                         | Result                                           |
 | -------------- | ----------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------ |
 | A node's seed  | The node key                  | `vers/node-seed/v1\|<cx>\|<cy>\|<mapSeed>`                                      | 16 bytes, as 32 hex characters                   |
-| Its contents   | The node key                  | `vers/worldmap-descriptor/v1\|<cx>\|<cy>\|<mapSeed>`, as today                  | The first 4 bytes, big-endian, as `contentsRoll` |
+| Its contents   | The node key                  | `vers/worldmap-descriptor/v1\|<cx>\|<cy>\|<mapSeed>`                            | The first 4 bytes, big-endian, as `contentsRoll` |
 | A fight's seed | The node's seed, as 16 bytes  | `vers/fight/v1\|<avatarID>\|<nodeID>\|<startNumber>\|<stageNumber>`             | 16 bytes, as 32 hex characters                   |
 | A fight's roll | The fight's seed, as 16 bytes | `vers/fight-roll/v1\|<sourceID>\|<skillID>\|<effectID>\|<targetID>\|<rollName>` | 16 bytes, as the RNG's starting state            |
 | A drop         | The stage key                 | `vers/drop-roll/v1\|<dropNumber>\|<name>`, with the name of what may drop       | All 32 bytes, into the roll stream               |
@@ -175,8 +175,8 @@ info.
 - The roll stream is `buildRollStream` with the domain `vers/roll-stream/position/v1`. It is in
   `modules/rolls`, with the RNG that a fight's rolls use. [The drops design](./drops.md#constraints)
   and [the items design](./items.md) say in what order a drop and a craft draw from it.
-- A node's difficulty is `getDifficulty`, raised to 1 where that gives 0. Enemies, XP and drops all
-  use the raised number, as they do in today's `buildSimulationInput`.
+- A node's difficulty is `getDifficulty`, raised to 1 where that gives 0. Enemies and XP both use
+  the raised number.
 
 ### Examples
 

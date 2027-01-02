@@ -344,7 +344,7 @@ the write and a second opening before settlement.
 
 - Every write is one transaction over all it touches. It lands whole or not at all, even when the
   code throws partway through. IndexedDB commits what was put before a throw, so its adapter aborts
-  the transaction, as `runAtomicWrites` does today.
+  the transaction.
 - A reply may land while a save is under way, so `writeLinks` and `writeBase` check inside the
   transaction that the avatar is still at the point they were worked out from. If it isn't, they
   answer `moved`.

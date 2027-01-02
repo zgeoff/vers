@@ -244,7 +244,7 @@ type DeviceFault =
 
 | Port            | In a browser                                                                                         | In the desktop's Bun program                         |
 | --------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| `PlayStore`     | IndexedDB, through `runAtomicWrites`                                                                 | `play.db`, through `sqlite-bun`                      |
+| `PlayStore`     | IndexedDB, through `adapters/device-browser`                                                         | `play.db`, through `sqlite-bun`                      |
 | `WriterLock`    | A Web Locks election, around a shared worker or one tab's worker                                     | One running program, and a lock on the save's folder |
 | `SessionSource` | IndexedDB. The page writes the account's ID after a login, and clears it after a sign-out            | The system's keychain                                |
 | `GameClient`    | `device-http`, which calls the web service with [the player's token](./accounts.md#the-player-token) | The same                                             |

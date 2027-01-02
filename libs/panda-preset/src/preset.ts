@@ -54,10 +54,6 @@ export const preset = definePreset({
   theme: {
     extend: {
       keyframes: {
-        fadeIn: {
-          from: { opacity: '0' },
-          to: { opacity: '1' },
-        },
         fadeOut: {
           from: { opacity: '1' },
           to: { opacity: '0' },
@@ -100,8 +96,6 @@ export const preset = definePreset({
             self: { value: '#e5c79c' },
             selfDeep: { value: '#d8a56e' },
             world: { value: '#5eead4' },
-            worldBright: { value: '#7ff0e2' },
-            worldDeep: { value: '#2dd4bf' },
           },
           bg: {
             canvas: { value: '#05070f' },
