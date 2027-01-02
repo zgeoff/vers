@@ -33,7 +33,7 @@ export function createCraftingCalls(deps: Pick<FeatureDeps, 'ledger' | 'readItem
     const gear = await player.goods.listGear(input.afterID);
 
     const recipes = collectRecipes(content);
-    const free = gear.flatMap((row) => (row.kind === 'free' ? [row.item] : []));
+    const items = gear.map((row) => row.item);
 
     return {
       revision: hashItemContent(content),
@@ -42,7 +42,7 @@ export function createCraftingCalls(deps: Pick<FeatureDeps, 'ledger' | 'readItem
         title: recipe.title,
         price: recipe.price.map((count) => ({ ...count })),
       })),
-      offers: collectOffers(free, recipes, content),
+      offers: collectOffers(items, recipes, content),
       nextID: gear.length === 500 ? (gear.at(-1)?.item.id ?? null) : null,
     };
   };

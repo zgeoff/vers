@@ -53,6 +53,29 @@ function setupTest(options: CraftingOptions) {
           value: { by: 'sage', untilMs: 1, signature: 'signed' },
         }),
 
+      // what the game itself says of the craft, beside what the crafting page shows
+      readNames: (call) =>
+        Promise.resolve({
+          kind: 'answered',
+          value: {
+            items: [],
+            avatars: [],
+            crafts: call.input.crafts.map((craft) => ({
+              ...craft,
+              adds: [
+                {
+                  affix: 'jagged',
+                  title: 'Jagged',
+                  stat: 'bleeding/chance',
+                  least: 200_000,
+                  most: 400_000,
+                  chance: 1_000_000,
+                },
+              ],
+            })),
+          },
+        }),
+
       // each read finds that the goods changed
       readGoods: () => {
         changeNumber += 1;
@@ -150,6 +173,9 @@ test('it changes the item once the player agrees, and shows what it made', async
 
   const agree = await ctx.page.findByRole('button', { name: 'Agree' });
 
+  // the question takes its words from the game, and none from this page
+  await ctx.page.findByText(/^100%: Jagged, /u);
+
   ctx.gear[0] = {
     kind: 'free',
     item: buildMockItem({
@@ -245,6 +271,48 @@ test.each([
 
   expect(button).toBeDisabled();
   expect(ctx.page.getByText(row.text)).toBeInTheDocument();
+});
+
+test.each([
+  {
+    title: 'has no room',
+    hasRoom: false,
+    text: 'Common Rusty sword has no room for another line.',
+  },
+  {
+    title: 'has all that the recipe adds',
+    hasRoom: true,
+    text: 'Common Rusty sword already has every kind of line that Sharpen adds.',
+  },
+])('it keeps an item in the list that $title, and says why it takes no craft', async (row) => {
+  const offers = [{ itemID: 'sword', craft: 'crafting/sharpen', hasRoom: row.hasRoom, adds: [] }];
+  const ctx = setupTest({ answers: [buildMockOffers({ offers })] });
+
+  const entry = await ctx.page.findByRole('listitem');
+
+  expect(entry.textContent).toBe(`Common Rusty sword+2 damage${row.text}Sharpen for 50 gold`);
+  expect(ctx.page.getByRole('button', { name: 'Sharpen Common Rusty sword' })).toBeDisabled();
+});
+
+test('it keeps an item in the list that is up for sale, and says how to change it', async () => {
+  const ctx = setupTest({ answers: [buildMockOffers()] });
+
+  ctx.gear.splice(0, 1, {
+    kind: 'held',
+    item: buildMockItem(),
+    holdID: 'listing',
+    feature: 'trading',
+  });
+
+  const button = await ctx.page.findByRole('button', { name: 'Sharpen Common Rusty sword' });
+
+  expect(button).toBeDisabled();
+
+  expect(
+    ctx.page.getByText(
+      'Common Rusty sword is set aside, such as for a sale. Take it back to change it.',
+    ),
+  ).toBeInTheDocument();
 });
 
 test('it shows a price that went down to a player who comes back to the page', async () => {
@@ -354,7 +422,7 @@ test('it names what was paid when another tab crafted the item first', async () 
   expect(message).toBeInTheDocument();
 });
 
-test('it says so when no item has room for a line', async () => {
+test('it says so when no recipe fits what the player owns', async () => {
   const ctx = setupTest({ answers: [buildMockOffers({ offers: [] })] });
 
   const message = await ctx.page.findByText(/^Nothing to craft on/u);

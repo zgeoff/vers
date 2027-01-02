@@ -2,6 +2,7 @@ import {
   accountSchema,
   buildGearRowSchema,
   buildItemSchema,
+  craftLineSchema,
   nameSchema,
   toListSchema,
 } from '@vers/ledger-contract';
@@ -40,9 +41,29 @@ const itemSchema = buildItemSchema(nameSchema);
 const ownedItemSchema = z.strictObject({ item: itemSchema, ownerName: name.nullable() });
 const namedAvatarSchema = z.strictObject({ avatarID, name });
 
+const askedCraftSchema = z.strictObject({
+  itemID: id,
+  craft: nameSchema,
+  revision: nameSchema,
+});
+
+const namedCraftSchema = z.strictObject({
+  ...askedCraftSchema.shape,
+
+  // none when the craft can't change the item, or its revision isn't the live one
+  adds: toListSchema(z.array(craftLineSchema)),
+});
+
+const namesInputSchema = z.strictObject({
+  itemIDs: ids,
+  avatarIDs: ids,
+  crafts: toListSchema(z.array(askedCraftSchema).max(100)),
+});
+
 const namesSchema = z.strictObject({
   items: toListSchema(z.array(ownedItemSchema)),
   avatars: toListSchema(z.array(namedAvatarSchema)),
+  crafts: toListSchema(z.array(namedCraftSchema)),
 });
 
 // what a screen asks of the game itself. The device's contract carries the same calls to the device
@@ -55,7 +76,7 @@ export const screenCalls = {
     input: z.strictObject({ avatarID, afterID: id.nullable() }),
     output: goodsSchema,
   },
-  readNames: { input: z.strictObject({ itemIDs: ids, avatarIDs: ids }), output: namesSchema },
+  readNames: { input: namesInputSchema, output: namesSchema },
   createAvatar: { input: z.strictObject({ requestID: id, name, way }), output: createdSchema },
   listAvatars: { output: toListSchema(z.array(listedAvatarSchema)) },
   renameAvatar: {

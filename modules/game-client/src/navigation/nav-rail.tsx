@@ -58,12 +58,15 @@ const divider = css({
   marginY: '1',
 });
 
+// a waiting run stands between two stages until the player says to go on
+type RunState = 'going' | 'none' | 'waiting';
+
 interface NavRailProps {
   readonly avatarName: string | null;
 
   // a button for each feature, below the stash
   readonly features: ReadonlyArray<RailItem>;
-  readonly hasActivity: boolean;
+  readonly run: RunState;
 }
 
 export function NavRail(props: Readonly<NavRailProps>) {
@@ -80,11 +83,11 @@ export function NavRail(props: Readonly<NavRailProps>) {
       {shown.map((item) => (
         <Fragment key={item.to}>
           {GROUP_STARTS.has(item.to) && <span aria-hidden className={divider} />}
-          <RailButton hasActivity={props.hasActivity} item={item} />
+          <RailButton run={props.run} item={item} />
         </Fragment>
       ))}
-      {!fits && <MoreItems hasActivity={props.hasActivity} items={items.slice(shown.length)} />}
-      <RailButton hasActivity={props.hasActivity} item={SETTINGS_ITEM} />
+      {!fits && <MoreItems run={props.run} items={items.slice(shown.length)} />}
+      <RailButton run={props.run} item={SETTINGS_ITEM} />
     </nav>
   );
 }
@@ -105,7 +108,7 @@ function readRailSlots(): number {
 }
 
 interface RailButtonProps {
-  readonly hasActivity: boolean;
+  readonly run: RunState;
   readonly item: RailItem;
   readonly onOpen?: () => void;
 }
@@ -125,6 +128,7 @@ const railButton = css.raw({
   gap: '1',
   height: { base: 'rail', md: '[3.5rem]' },
   justifyContent: 'center',
+  position: 'relative',
   transitionDuration: 'fast',
   transitionProperty: '[color, background-color, border-color]',
   width: { base: '[3.25rem]', md: 'rail' },
@@ -154,13 +158,23 @@ const railLabel = css({
   textTransform: 'uppercase',
 });
 
+const waitingMark = css({
+  backgroundColor: 'accent.barrier',
+  borderRadius: 'full',
+  height: '2.5',
+  position: 'absolute',
+  right: '1.5',
+  top: '1.5',
+  width: '2.5',
+});
+
 function RailButton(props: Readonly<RailButtonProps>) {
   const address = useAddress();
   const item = props.item;
 
   // the engagement view has nothing to show without a running activity — a click would only
   // bounce off its guard, so the rail entry stays inert until one is live
-  if (item.to === '/activity' && !props.hasActivity) {
+  if (item.to === '/activity' && props.run === 'none') {
     return (
       <span aria-disabled="true" className={css(railButton, railButtonDisabled)}>
         <item.Glyph className={railGlyph} />
@@ -169,20 +183,25 @@ function RailButton(props: Readonly<RailButtonProps>) {
     );
   }
 
+  const isCurrent = isWithinPath(address.current, item.to);
+  const isMarked = item.to === '/activity' && props.run === 'waiting' && !isCurrent;
+
   return (
     <GameLink
-      className={css(railButton, isWithinPath(address.current, item.to) && railButtonActive)}
+      {...(isMarked && { 'aria-label': `${item.label}, the run waits for you` })}
+      className={css(railButton, isCurrent && railButtonActive)}
       onOpen={props.onOpen}
       to={item.to}
     >
       <item.Glyph className={railGlyph} />
       <span className={railLabel}>{item.label}</span>
+      {isMarked && <span aria-hidden className={waitingMark} />}
     </GameLink>
   );
 }
 
 interface MoreItemsProps {
-  readonly hasActivity: boolean;
+  readonly run: RunState;
   readonly items: ReadonlyArray<RailItem>;
 }
 
@@ -229,7 +248,7 @@ function MoreItems(props: Readonly<MoreItemsProps>) {
           {props.items.map((item) => (
             <RailButton
               key={item.to}
-              hasActivity={props.hasActivity}
+              run={props.run}
               item={item}
               onOpen={() => panelRef.current?.hidePopover()}
             />

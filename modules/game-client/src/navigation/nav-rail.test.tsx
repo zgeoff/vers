@@ -10,7 +10,7 @@ test('it links every rail destination to its route, with each feature below the 
     <NavRail
       avatarName="Karnak"
       features={[{ Glyph: Icon.Forge, label: 'Forge', to: '/explore/node/forge' }]}
-      hasActivity
+      run="going"
     />,
   );
 
@@ -40,7 +40,7 @@ test('it folds the last buttons that the window has no room for, and never the s
         label: `Toy ${index}`,
         to: `/explore/node/${index}`,
       }))}
-      hasActivity
+      run="going"
     />,
   );
 
@@ -61,7 +61,7 @@ test('it folds the last buttons that the window has no room for, and never the s
 
 test("it draws the chosen destination's label in one colour, against its fill", () => {
   const rendered = renderWithAddress(
-    <NavRail avatarName="Karnak" features={[]} hasActivity />,
+    <NavRail avatarName="Karnak" features={[]} run="going" />,
     '/stash',
   );
 
@@ -75,17 +75,43 @@ test("it draws the chosen destination's label in one colour, against its fill", 
 });
 
 test('it disables the Engage destination when no activity is running', () => {
-  const rendered = renderWithAddress(
-    <NavRail avatarName="Karnak" features={[]} hasActivity={false} />,
-  );
+  const rendered = renderWithAddress(<NavRail avatarName="Karnak" features={[]} run="none" />);
 
   expect(rendered.queryByRole('link', { name: /Engage/u })).not.toBeInTheDocument();
   expect(rendered.getByText('Engage').closest('[aria-disabled="true"]')).not.toBeNull();
 });
 
+test.each([
+  {
+    title: 'marks the Engage destination while a run waits',
+    run: 'waiting',
+    path: '/explore',
+    label: 'Engage, the run waits for you',
+  },
+  {
+    title: 'leaves Engage plain while a run goes on',
+    run: 'going',
+    path: '/explore',
+    label: 'Engage',
+  },
+  {
+    title: 'leaves Engage plain on the page of the waiting run',
+    run: 'waiting',
+    path: '/activity',
+    label: 'Engage',
+  },
+] as const)('it $title', (row) => {
+  const rendered = renderWithAddress(
+    <NavRail avatarName="Karnak" features={[]} run={row.run} />,
+    row.path,
+  );
+
+  expect(rendered.getByRole('link', { name: row.label })).toBeInTheDocument();
+});
+
 test('it marks the destination of an address below it as the current page', () => {
   const rendered = renderWithAddress(
-    <NavRail avatarName="Karnak" features={[]} hasActivity />,
+    <NavRail avatarName="Karnak" features={[]} run="going" />,
     '/explore/node/3_1',
   );
 

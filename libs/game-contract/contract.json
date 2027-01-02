@@ -1950,9 +1950,31 @@
                     "maxItems": 500,
                     "type": "array",
                     "items": { "type": "string", "minLength": 1 }
+                  },
+                  "crafts": {
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "itemID": { "type": "string", "minLength": 1 },
+                        "craft": {
+                          "type": "string",
+                          "minLength": 1,
+                          "pattern": "^[^\\uD800-\\uDFFF]+$"
+                        },
+                        "revision": {
+                          "type": "string",
+                          "minLength": 1,
+                          "pattern": "^[^\\uD800-\\uDFFF]+$"
+                        }
+                      },
+                      "required": ["itemID", "craft", "revision"],
+                      "additionalProperties": false
+                    }
                   }
                 },
-                "required": ["itemIDs", "avatarIDs"],
+                "required": ["itemIDs", "avatarIDs", "crafts"],
                 "additionalProperties": false
               }
             }
@@ -2096,9 +2118,66 @@
                         "required": ["avatarID", "name"],
                         "additionalProperties": false
                       }
+                    },
+                    "crafts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "itemID": { "type": "string", "minLength": 1 },
+                          "craft": {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "^[^\\uD800-\\uDFFF]+$"
+                          },
+                          "revision": {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "^[^\\uD800-\\uDFFF]+$"
+                          },
+                          "adds": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "affix": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                },
+                                "title": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                },
+                                "stat": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                },
+                                "least": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "most": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "chance": { "type": "integer", "minimum": 0, "maximum": 1000000 }
+                              },
+                              "required": ["affix", "title", "stat", "least", "most", "chance"],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": ["itemID", "craft", "revision", "adds"],
+                        "additionalProperties": false
+                      }
                     }
                   },
-                  "required": ["items", "avatars"],
+                  "required": ["items", "avatars", "crafts"],
                   "additionalProperties": false
                 }
               }

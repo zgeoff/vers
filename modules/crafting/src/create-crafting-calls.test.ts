@@ -172,13 +172,13 @@ function setupTest() {
   };
 }
 
-test('it lists its own recipes, and what each can add to each free item', async () => {
+test('it lists its own recipes, and what each can add to each item that it fits', async () => {
   const ctx = setupTest();
 
   ctx.gear.push(
     { kind: 'free', item: { ...ctx.sword, id: 'full', slots: 0 } },
     { kind: 'free', item: { ...ctx.sword, id: 'vest', class: 'body-armour' } },
-    { kind: 'held', item: { ...ctx.sword, id: 'held' }, holdID: 'h', feature: 'market' },
+    { kind: 'held', item: { ...ctx.sword, id: 'held', slots: 0 }, holdID: 'h', feature: 'market' },
   );
 
   const page = await ctx.calls.listOffers(ctx.player, { afterID: null });
@@ -192,6 +192,7 @@ test('it lists its own recipes, and what each can add to each free item', async 
       {
         itemID: 'blade',
         craft: 'crafting/sharpen',
+        hasRoom: true,
         adds: [
           {
             affix: 'jagged',
@@ -211,6 +212,8 @@ test('it lists its own recipes, and what each can add to each free item', async 
           },
         ],
       },
+      { itemID: 'full', craft: 'crafting/sharpen', hasRoom: false, adds: [] },
+      { itemID: 'held', craft: 'crafting/sharpen', hasRoom: false, adds: [] },
     ],
     nextID: null,
   });

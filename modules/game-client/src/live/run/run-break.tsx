@@ -6,6 +6,7 @@ import { GameLink } from '../../address/game-link';
 import { useContent } from '../../device/reads/use-content';
 import { useGameParts } from '../../device/use-game-parts';
 import { formatRefusal } from './format-refusal';
+import { LiveWaitField } from './live-wait-field';
 
 const panel = css({
   display: 'flex',
@@ -79,6 +80,7 @@ export function RunBreak(props: Readonly<RunBreakProps>) {
         </Button>
       </div>
       {hasFailed && <Text role="alert">{reason ?? 'That did not go through. Try again.'}</Text>}
+      <LiveWaitField isWaiting />
       {props.lastFight}
     </section>
   );

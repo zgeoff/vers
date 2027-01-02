@@ -107,6 +107,18 @@ test('it lets the player pick a fight on the map with the 3D scene off', async (
 
   expect(fight).toBeInTheDocument();
   expect(game.container.querySelectorAll('canvas')).toHaveLength(1);
+  expect(game.queryByText(/^The map needs WebGL2/u)).not.toBeInTheDocument();
+});
+
+test('it says what the map needs where it cannot be drawn, and still offers a fight', async () => {
+  const stub = createStubDevice(buildMockAvatar());
+  const game = openGame({ device: stub.device, path: '/explore', scene: 'unsupported' });
+
+  const fight = await game.findByRole('link', { name: 'Clear the waves' });
+
+  expect(fight).toBeInTheDocument();
+  expect(game.getByText(/^The map needs WebGL2/u)).toBeInTheDocument();
+  expect(game.container.querySelectorAll('canvas')).toHaveLength(1);
 });
 
 test('it shows a button for each feature of the generated list', async () => {

@@ -213,14 +213,21 @@ interface OwnGoods {
 `Account` and `GearRow` are [the ledger's](./ledger.md#reading).
 
 ```ts
-// libs/game-contract. What any player may know of another's goods, for the question before a yes
+// libs/game-contract. What any player may know of another's goods, and what a craft may add to an
+// item, for the question before a yes
 
-await game.readNames({ itemIDs: [axe], avatarIDs: [bo] }); // 500 of each at most
-// → { items: [{ item, ownerName: 'Karnak' }], avatars: [{ avatarID: bo, name: 'Rowan' }] }
+await game.readNames({
+  itemIDs: [axe], // 500 items and 500 avatars at most
+  avatarIDs: [bo],
+  crafts: [{ itemID: sword, craft: 'crafting/sharpen', revision }], // 100 at most
+});
+// → { items: [{ item, ownerName: 'Karnak' }], avatars: [{ avatarID: bo, name: 'Rowan' }],
+//     crafts: [{ itemID: sword, craft, revision, adds: [each line, with its chance] }] }
 ```
 
 The game leaves out an ID that it doesn't know, and an avatar that was deleted. An item that is
-burnt, or whose owner was deleted, has a null `ownerName`.
+burnt, or whose owner was deleted, has a null `ownerName`. A craft has no `adds` when it can't
+change the item, or when its revision isn't the live one.
 
 ### Who is calling
 

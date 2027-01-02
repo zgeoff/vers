@@ -53,6 +53,28 @@ test('it opens the screen that the player presses while another one still opens'
   expect(ctx.faults).toStrictEqual([]);
 });
 
+test('it plays without the map in a browser that cannot draw it, and says what the map needs', async () => {
+  const ctx = await setupTest();
+
+  // a browser with no graphics for the page gives neither of these
+  await ctx.page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+
+    Object.defineProperty(Navigator.prototype, 'gpu', { value: undefined });
+  });
+
+  await ctx.page.reload();
+  await ctx.startFight();
+  await ctx.page.getByRole('link', { name: 'Explore' }).click();
+  await ctx.page.getByText(/^The map needs WebGL2/u).waitFor();
+
+  await openScreen(ctx.page, 'Stash');
+
+  await ctx.page.getByRole('heading', { name: 'Stash' }).waitFor();
+
+  expect(ctx.faults).toStrictEqual([]);
+});
+
 test('it gives a screen the whole width of a phone, above the menu', async () => {
   const ctx = await setupTest();
 

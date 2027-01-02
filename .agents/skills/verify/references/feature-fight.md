@@ -16,7 +16,9 @@ plays each fight again, and the game pays its XP and items once the two match.
   several stages, the line with the waves cleared starts with `Stage 1 of 3`.
 - Break: with `Wait for me between stages` ticked in the node's panel, the run stops after each
   stage but the last. `/play/activity` then shows `Stage 1 of 3 won`, with `Go on`, `Change gear`
-  and `End run`.
+  and `End run`, and with the same tick box. Clear it, and the run goes on by itself. While the run
+  waits, `Engage` in the navigation has a dot on the other screens, and its name there is
+  `Engage, the run waits for you`.
 - Effects: a small mark on a fighter's plate shows each effect at work on it, such as `Bleeding`.
   The life that an effect takes floats up as a small number, and a hit's as a large one.
 - Last fight: once a fight has ended, a `Last fight` panel beside the avatar's plate shows its

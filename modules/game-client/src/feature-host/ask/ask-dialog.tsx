@@ -115,7 +115,7 @@ export function AskDialog(props: Readonly<AskDialogProps>) {
           <>
             {names.hasFailed && (
               <Text role="alert">
-                The game can&apos;t say whose goods these are. It is asked again in a moment.
+                The game can&apos;t say yet what you would agree to. It is asked again in a moment.
               </Text>
             )}
             <Spinner />

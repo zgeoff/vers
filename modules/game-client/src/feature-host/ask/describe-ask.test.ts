@@ -126,7 +126,22 @@ test.each<{
       craft: 'smith/sharpen',
       revision: 'seen',
     },
-    others: ['Sharpen changes Rare Rusty sword for good.'],
+    others: [
+      'Sharpen changes Rare Rusty sword for good. It adds one of these lines:',
+      '25%: Jagged, +20% to +40% bleeding chance',
+      '75%: Keen, +2 to +4 damage',
+    ],
+  },
+  {
+    title: 'a craft that can add nothing any more',
+    move: {
+      kind: 'craft',
+      by: 'sage',
+      itemID: 'sword',
+      craft: 'smith/sharpen',
+      revision: 'old',
+    },
+    others: ["Sharpen can't add anything to Rare Rusty sword now."],
   },
   {
     title: 'goods that go to an avatar that was deleted',
@@ -172,6 +187,32 @@ test.each<{
         },
       ],
       avatars: [{ avatarID: 'rowan', name: 'Rowan' }],
+      crafts: [
+        {
+          itemID: 'sword',
+          craft: 'smith/sharpen',
+          revision: 'seen',
+          adds: [
+            {
+              affix: 'jagged',
+              title: 'Jagged',
+              stat: 'bleeding/chance',
+              least: 200_000,
+              most: 400_000,
+              chance: 250_000,
+            },
+            {
+              affix: 'keen',
+              title: 'Keen',
+              stat: 'fight/damage',
+              least: 2000,
+              most: 4000,
+              chance: 750_000,
+            },
+          ],
+        },
+        { itemID: 'sword', craft: 'smith/sharpen', revision: 'old', adds: [] },
+      ],
     },
     words: {
       titles: [
@@ -181,7 +222,10 @@ test.each<{
         { kind: 'counted', name: 'gold', title: 'gold' },
         { kind: 'craft', name: 'smith/sharpen', title: 'Sharpen' },
       ],
-      stats: [],
+      stats: [
+        { stat: 'bleeding/chance', title: 'bleeding chance', unit: 'chance' },
+        { stat: 'fight/damage', title: 'damage', unit: 'points' },
+      ],
     },
   });
 

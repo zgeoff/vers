@@ -2,6 +2,7 @@ import type { Count, Goods, Move, Party } from '@vers/ledger-contract';
 import { match } from 'ts-pattern';
 import type { ItemWords } from '../../items';
 import { buildItemWords } from '../../live/items/build-item-words';
+import { formatCraftLine } from '../../live/items/format-craft-line';
 import { pickTitle } from '../../live/items/pick-title';
 import type { ContentWords, OwnedRow } from '../../live/items/types';
 import type { NamedGoods } from './types';
@@ -18,7 +19,7 @@ interface AskInput {
   // what the avatar owns, as the game last listed it
   readonly owned: ReadonlyArray<OwnedRow>;
 
-  // what the game calls everything else in the moves
+  // what the game calls everything else in the moves, and what each craft may add
   readonly named: NamedGoods;
   readonly words: ContentWords;
 }
@@ -27,12 +28,12 @@ interface AskWords {
   readonly leaves: ReadonlyArray<ItemWords>;
   readonly comes: ReadonlyArray<ItemWords>;
 
-  // what the player agrees to beside that, one sentence each
+  // what the player agrees to beside that, one line of text each
   readonly others: ReadonlyArray<string>;
 }
 
-// What the ledger will do with the avatar's goods, by name. It reads the moves alone, and no words
-// from the feature, so the player agrees to what they sign.
+// What the ledger will do with the avatar's goods, by name. It reads the moves and the game's own
+// answers, and no words from the feature, so the player agrees to what they sign.
 export function describeAsk(input: AskInput): AskWords {
   const parts = input.moves.map((move) => describeMove(move, input));
 
@@ -103,11 +104,30 @@ function describeMove(move: Move, input: AskInput): Partial<AskWords> {
 
       return { others: [`${nameItem(hold.itemID)} is set aside${end}.`] };
     })
-    .with({ kind: 'craft' }, (craft) => ({
-      others: [
-        `${pickTitle(input.words.titles, 'craft', craft.craft)} changes ${nameItem(craft.itemID)} for good.`,
-      ],
-    }))
+    .with({ kind: 'craft' }, (craft) => {
+      const title = pickTitle(input.words.titles, 'craft', craft.craft);
+      const name = nameItem(craft.itemID);
+
+      const adds =
+        input.named.crafts.find(
+          (known) =>
+            known.itemID === craft.itemID &&
+            known.craft === craft.craft &&
+            known.revision === craft.revision,
+        )?.adds ?? [];
+
+      // the ledger refuses such a craft, and moves nothing
+      if (adds.length === 0) {
+        return { others: [`${title} can't add anything to ${name} now.`] };
+      }
+
+      return {
+        others: [
+          `${title} changes ${name} for good. It adds one of these lines:`,
+          ...adds.map((line) => formatCraftLine(line, input.words.stats)),
+        ],
+      };
+    })
     .with({ kind: 'release' }, (release) => {
       const row = input.owned.find(
         (owned) =>

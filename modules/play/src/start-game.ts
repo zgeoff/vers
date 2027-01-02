@@ -282,7 +282,12 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
       owners.run(input.avatarID, (owner) => readGoods(owner.tx, player, input, owner.ledger)),
     readNames: (_player, input) =>
       Promise.resolve(
-        file.run((tx) => readNames(tx, input, ledger.transaction(tx).readOwnedItems)),
+        file.run((tx) =>
+          readNames(tx, input, {
+            readOwnedItems: ledger.transaction(tx).readOwnedItems,
+            readItemContent: () => store.readNewestContent()?.items ?? null,
+          }),
+        ),
       ),
     prepareGear: (player, input) =>
       owners.run(input.avatarID, (owner) => prepareGear(owner.tx, player, input, owner.ledger)),

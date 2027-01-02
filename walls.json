@@ -59,7 +59,7 @@
       "Item",
       "ItemContent",
       "RarityContent",
-      "collectCraftAffixes",
+      "collectCraftLines",
       "craftItem",
       "hashItemContent",
       "readItemLines",

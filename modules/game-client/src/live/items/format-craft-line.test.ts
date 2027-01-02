@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { formatPossibleLine } from './format-possible-line';
+import { formatCraftLine } from './format-craft-line';
 
 test('it gives the chance of a line, and the range of what it adds', () => {
   const line = {
@@ -11,7 +11,7 @@ test('it gives the chance of a line, and the range of what it adds', () => {
     chance: 500_000,
   };
 
-  const text = formatPossibleLine(line, [
+  const text = formatCraftLine(line, [
     { stat: 'bleeding/chance', title: 'bleeding chance', unit: 'chance' },
   ]);
 
@@ -28,7 +28,7 @@ test('it gives a line that this device has no words for', () => {
     chance: 1_000_000,
   };
 
-  expect(formatPossibleLine(line, [])).toBe('100%: New, +2 to +4 new/stat');
+  expect(formatCraftLine(line, [])).toBe('100%: New, +2 to +4 new/stat');
 });
 
 test('it shows that a line takes away', () => {
@@ -41,5 +41,5 @@ test('it shows that a line takes away', () => {
     chance: 1_000_000,
   };
 
-  expect(formatPossibleLine(line, [])).toBe('100%: Dull, -2 to -1 fight/damage');
+  expect(formatCraftLine(line, [])).toBe('100%: Dull, -2 to -1 fight/damage');
 });

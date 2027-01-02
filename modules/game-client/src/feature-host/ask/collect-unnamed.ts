@@ -9,24 +9,27 @@ interface AskedMoves {
   readonly owned: ReadonlyArray<OwnedRow>;
 }
 
-// the items that the avatar lacks and the other avatars, whose names only the game can tell
+// what only the game can tell: the items that the avatar lacks, the other avatars, and what each
+// craft may add
 export function collectUnnamed(input: AskedMoves): Unnamed {
   const parts = input.moves.map(collectIDs);
 
   const owned = new Set(input.owned.map((row) => row.item.id));
-  const itemIDs = new Set(parts.flatMap((part) => part.itemIDs));
-  const avatarIDs = new Set(parts.flatMap((part) => part.avatarIDs));
+  const itemIDs = new Set(parts.flatMap((part) => part.itemIDs ?? []));
+  const avatarIDs = new Set(parts.flatMap((part) => part.avatarIDs ?? []));
 
   avatarIDs.delete(input.avatarID);
 
   return {
     itemIDs: [...itemIDs].filter((itemID) => !owned.has(itemID)),
     avatarIDs: [...avatarIDs],
+    crafts: parts.flatMap((part) => part.crafts ?? []),
   };
 }
 
-function collectIDs(move: Move): Unnamed {
+function collectIDs(move: Move): Partial<Unnamed> {
   return match(move)
+    .returnType<Partial<Unnamed>>()
     .with({ kind: 'burn' }, (burn) => ({
       itemIDs: burn.goods.items,
       avatarIDs: [burn.from.avatarID],
@@ -40,7 +43,10 @@ function collectIDs(move: Move): Unnamed {
       itemIDs: [hold.itemID],
       avatarIDs: hold.terms.flatMap((term) => (term.to === 'anyone' ? [] : term.to)),
     }))
-    .with({ kind: 'craft' }, (craft) => ({ itemIDs: [craft.itemID], avatarIDs: [] }))
-    .with({ kind: 'release' }, () => ({ itemIDs: [], avatarIDs: [] }))
+    .with({ kind: 'craft' }, (craft) => ({
+      itemIDs: [craft.itemID],
+      crafts: [{ itemID: craft.itemID, craft: craft.craft, revision: craft.revision }],
+    }))
+    .with({ kind: 'release' }, () => ({}))
     .exhaustive();
 }
