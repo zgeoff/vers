@@ -5,8 +5,8 @@ import type { FightPage, SettledFight } from './types';
 
 const PAGE_SIZE = 500;
 
-// Play settles between two pages, and a fight that settles behind the last page waits for the next
-// run of the tool. A ranking over weeks of play loses nothing by it.
+// Play settles between two pages. A fight that settles behind the last page is missing until the
+// tool runs again.
 export function readSettledFights(read: Tx['all'], afterID: string | null): FightPage {
   const over = play
     .selectFrom('play_entries as opened')

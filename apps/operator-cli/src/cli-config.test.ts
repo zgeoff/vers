@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { createRouterClient } from '@orpc/server';
 import type { ToolCalls } from '@vers/play/contract';
 import { buildCLISnapshot, runContractCLI } from '@zgeoff/orpc-cli';
+import invariant from 'tiny-invariant';
 import { cliConfig } from './cli-config';
 import { createOperatorRouter } from './create-operator-router';
 
@@ -44,10 +45,13 @@ function setupTest() {
     end: fight.end,
   }));
 
-  // 30 fights to a page
   const fights: ToolCalls['fights'] = {
     list: (input) => {
-      const from = all.findIndex((fight) => fight.entryID === input.afterID) + 1;
+      const lastIndex = all.findIndex((fight) => fight.entryID === input.afterID);
+
+      invariant(input.afterID === null || lastIndex !== -1, 'Expected the ID of a fight');
+
+      const from = lastIndex + 1;
       const page = all.slice(from, from + 30);
       const isLast = from + 30 >= all.length;
 
@@ -147,6 +151,19 @@ test('it ranks the avatars in a table for a person, beside the share of all', as
     'sage    25.0%      43.8%        60',
     'Every avatar, those left out too: 43.8%',
     'Left out, with under 50 fights: 1',
+  ]);
+});
+
+test.each([
+  { name: 'every avatar has too few fights', shareOfAll: 0.5, leftOut: 1, shown: '50.0%' },
+  { name: 'nobody has fought', shareOfAll: null, leftOut: 0, shown: 'no fights yet' },
+])('it shows a person the share of all when $name', (row) => {
+  const text = cliConfig.overrides['fights.rankLeavers'].human({ avatars: [], ...row });
+
+  expect(text.split('\n')).toStrictEqual([
+    'Avatar  Abandoned  All avatars  Fights',
+    `Every avatar, those left out too: ${row.shown}`,
+    `Left out, with under 50 fights: ${row.leftOut}`,
   ]);
 });
 

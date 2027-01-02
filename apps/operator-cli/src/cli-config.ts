@@ -13,11 +13,11 @@ export const cliConfig = {
             ...answer.avatars.map((avatar) => [
               avatar.avatarID,
               formatShare(avatar.share),
-              formatShare(answer.shareOfAll ?? 0),
+              formatShareOfAll(answer.shareOfAll),
               String(avatar.fights),
             ]),
           ]),
-          `Every avatar, those left out too: ${formatShare(answer.shareOfAll ?? 0)}`,
+          `Every avatar, those left out too: ${formatShareOfAll(answer.shareOfAll)}`,
           `Left out, with under 50 fights: ${answer.leftOut}`,
         ].join('\n'),
     },
@@ -62,6 +62,10 @@ function formatTable(cells: ReadonlyArray<ReadonlyArray<string>>) {
 
 function formatShare(share: number) {
   return `${(share * 100).toFixed(1)}%`;
+}
+
+function formatShareOfAll(share: number | null) {
+  return share === null ? 'no fights yet' : formatShare(share);
 }
 
 interface Difference {
