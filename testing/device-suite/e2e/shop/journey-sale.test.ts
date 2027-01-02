@@ -1,6 +1,6 @@
 import { expect, onTestFinished, test } from 'bun:test';
-import { buildGoldContent } from '@vers/rules/fixtures';
 import invariant from 'tiny-invariant';
+import { buildQuickContent } from '../../src/play-page/build-quick-content';
 import { openScreen } from '../../src/play-page/open-screen';
 import { startPlayPage } from '../../src/play-page/start-play-page';
 
@@ -9,7 +9,7 @@ async function setupTest() {
 
   onTestFinished(ctx.stop);
 
-  const content = buildGoldContent();
+  const content = buildQuickContent();
 
   // each enemy drops every item that it can
   const drops = content.drops.map((enemy) => ({

@@ -1,5 +1,5 @@
 import { expect, onTestFinished, test } from 'bun:test';
-import { buildGoldContent } from '@vers/rules/fixtures';
+import { buildQuickContent } from '../../src/play-page/build-quick-content';
 import { openScreen } from '../../src/play-page/open-screen';
 import { startPlayPage } from '../../src/play-page/start-play-page';
 
@@ -8,7 +8,7 @@ async function setupTest() {
 
   onTestFinished(ctx.stop);
 
-  const content = buildGoldContent();
+  const content = buildQuickContent();
   const items = content.items;
 
   // each enemy drops a plain sword and claws, and the recipe adds damage alone
@@ -33,8 +33,7 @@ async function setupTest() {
     },
   });
 
-  // with no 3D map, because the desktop page sends one message a frame, and the map slows each frame
-  const page = await ctx.openDevice({ canPlayOffline: true });
+  const page = await ctx.openDevice();
 
   // ends the run, so no later fight changes what the avatar owns
   const winSword = async () => {

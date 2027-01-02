@@ -1,5 +1,5 @@
 import { expect, onTestFinished, test } from 'bun:test';
-import { buildGoldContent } from '@vers/rules/fixtures';
+import { buildQuickContent } from '../src/play-page/build-quick-content';
 import { startPlayPage } from '../src/play-page/start-play-page';
 
 async function setupTest() {
@@ -7,7 +7,7 @@ async function setupTest() {
 
   onTestFinished(ctx.stop);
 
-  const content = buildGoldContent();
+  const content = buildQuickContent();
 
   // each enemy drops every item that it can
   const drops = content.drops.map((enemy) => ({
@@ -48,7 +48,7 @@ test('it keeps the way out of the welcome back in its place while the rewards ar
   const open = await ctx.closeGame(ctx.page);
 
   // fault: the game is closed for longer than the fight lasts
-  await Bun.sleep(20_000);
+  await Bun.sleep(16_000);
 
   const reopened = await open();
 

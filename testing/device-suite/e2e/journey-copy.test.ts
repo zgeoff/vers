@@ -2,13 +2,14 @@ import { expect, onTestFinished, test } from 'bun:test';
 import { buildGoldContent, withWaves } from '@vers/rules/fixtures';
 import { waitFor } from '@zgeoff/testing';
 import { startBrowserPage } from '../src/play-page/start-browser-page';
+import type { DeviceOptions } from '../src/play-page/types';
 
-async function setupTest() {
+async function setupTest(options: DeviceOptions = {}) {
   const ctx = await startBrowserPage();
 
   onTestFinished(ctx.stop);
 
-  const page = await ctx.openDevice();
+  const page = await ctx.openDevice(options);
 
   const startFight = async () => {
     await page.getByRole('textbox', { name: 'Name' }).fill('Sage');
@@ -63,7 +64,8 @@ async function setupTest() {
 }
 
 test('it opens and plays with no connection, and sends the play later', async () => {
-  const ctx = await setupTest();
+  // the copy holds the files of the map too
+  const ctx = await setupTest({ drawsMap: true });
 
   await ctx.startFight();
   await ctx.waitUntilSaved();
@@ -88,7 +90,8 @@ test('it opens and plays with no connection, and sends the play later', async ()
 });
 
 test('it opens a newer version once the player asks, and the fight goes on', async () => {
-  const ctx = await setupTest();
+  // the newer version opens the map with no connection, so its copy must hold the map's files
+  const ctx = await setupTest({ drawsMap: true });
   const before = await ctx.readBuild(ctx.page);
 
   await ctx.startFight();
@@ -101,15 +104,24 @@ test('it opens a newer version once the player asks, and the fight goes on', asy
   // the newer version is on the device already, so the button needs no connection
   await ctx.setOnline(false);
   await ctx.page.getByRole('button', { name: 'Update' }).click();
-  await ctx.page.getByText('A new version of the game is ready.').waitFor({ state: 'detached' });
+
+  // the older page is there for a moment after its message has gone
+  await waitFor(
+    async () => {
+      const after = await ctx.readBuild(ctx.page);
+
+      expect(after).not.toBe(before);
+    },
+    { timeoutMs: 20_000 },
+  );
+
   await ctx.waitUntilSaved();
-
-  const after = await ctx.readBuild(ctx.page);
-
   await ctx.page.getByRole('link', { name: 'Engage' }).click();
   await ctx.page.getByRole('button', { name: 'END RUN' }).waitFor();
 
-  expect(after).not.toBe(before);
+  const offers = await ctx.page.getByText('A new version of the game is ready.').count();
+
+  expect(offers).toBe(0);
 });
 
 test('it plays on in a newer version that opens for the first time with no connection, and takes the newer rules', async () => {

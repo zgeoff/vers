@@ -1,5 +1,5 @@
 import { expect, onTestFinished, test } from 'bun:test';
-import { buildGoldContent } from '@vers/rules/fixtures';
+import { buildQuickContent } from '../../src/play-page/build-quick-content';
 import { startPlayPage } from '../../src/play-page/start-play-page';
 
 async function setupTest() {
@@ -7,7 +7,7 @@ async function setupTest() {
 
   onTestFinished(ctx.stop);
 
-  const content = buildGoldContent();
+  const content = buildQuickContent();
 
   // each wolf lives long enough to bleed, and is too weak to win
   const archetypes = content.encounter.archetypes.map((enemy) => ({

@@ -77,7 +77,7 @@ export async function startBrowserPage(): Promise<BrowserPage> {
       await context.addCookies([{ name: 'account', value: accountID, url: world.url.href }]);
     }
 
-    if (options.canPlayOffline === true) {
+    if (options.drawsMap !== true) {
       await context.addCookies([{ name: 'vers-scene', value: 'off', url: world.url.href }]);
     }
 

@@ -1,5 +1,5 @@
 import { expect, onTestFinished, test } from 'bun:test';
-import { buildGoldContent } from '@vers/rules/fixtures';
+import { buildQuickContent } from '../../src/play-page/build-quick-content';
 import { openScreen } from '../../src/play-page/open-screen';
 import { startPlayPage } from '../../src/play-page/start-play-page';
 
@@ -8,10 +8,9 @@ async function setupTest() {
 
   onTestFinished(ctx.stop);
 
-  await ctx.world.services.releaseContent(buildGoldContent());
+  await ctx.world.services.releaseContent(buildQuickContent());
 
-  // with no 3D map, because the desktop page sends one message a frame, and the map slows each frame
-  const page = await ctx.openDevice({ canPlayOffline: true });
+  const page = await ctx.openDevice();
 
   await page.getByRole('textbox', { name: 'Name' }).fill('Sage');
   await page.getByRole('button', { name: 'Create Avatar' }).click();
