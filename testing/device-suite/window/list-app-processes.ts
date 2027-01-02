@@ -1,6 +1,6 @@
 import { basename } from 'node:path';
 import { $ } from 'bun';
-import { z } from 'zod';
+import { listWindowsPrograms } from './list-windows-programs';
 
 interface AppProcess {
   readonly id: number;
@@ -9,21 +9,10 @@ interface AppProcess {
 
 // The running programs of each app in the folder.
 export async function listAppProcesses(folder: string): Promise<ReadonlyArray<AppProcess>> {
-  const found = process.platform === 'win32' ? await listOnWindows() : await listOnLinux();
+  const found = process.platform === 'win32' ? listWindowsPrograms() : await listOnLinux();
 
   // Windows can write the folders above it in two ways
   return found.filter((one) => one.path.includes(basename(folder)));
-}
-
-const listSchema = z.array(z.object({ id: z.number(), path: z.string() }));
-
-async function listOnWindows(): Promise<ReadonlyArray<AppProcess>> {
-  const list = `@(Get-Process vers-* | Select-Object @{n='id';e={$_.Id}}, @{n='path';e={$_.Path}})`;
-  const command = `ConvertTo-Json -Compress -InputObject ${list}`;
-
-  const found: unknown = await $`powershell -NoProfile -Command ${command}`.json();
-
-  return listSchema.parse(found);
 }
 
 async function listOnLinux(): Promise<ReadonlyArray<AppProcess>> {
