@@ -5,7 +5,7 @@ test.each([
   {
     answer: { kind: 'done', moved: [] },
     hasAgreed: true,
-    text: 'Sharpen changed Rare Sword, for 50 Gold.',
+    text: 'You changed Rare Sword, for 50 Gold.',
   },
   { answer: { kind: 'cancelled' }, hasAgreed: false, text: 'You left Rare Sword as it was.' },
   {

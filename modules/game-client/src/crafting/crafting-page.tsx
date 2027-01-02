@@ -89,11 +89,14 @@ export function CraftingPage() {
         await readAgain();
       }
 
+      // another tab may have crafted this item first, for another price
+      const price = answer.kind === 'done' ? collectPaid(answer.moved) : recipe.price;
+
       const message = formatCraft({
         answer,
         recipe: recipe.title,
         name: item.name,
-        price: formatPrice(recipe.price, content?.titles ?? []),
+        price: formatPrice(price, content?.titles ?? []),
         hasAgreed,
       });
 
@@ -161,7 +164,13 @@ export function CraftingPage() {
 
 type CraftReply = Awaited<ReturnType<ReturnType<typeof useFeature<typeof contract>>['craft']>>;
 
-function pickMadeID(moved: Extract<CraftReply, { kind: 'done' }>['moved']): string | null {
+type Moved = Extract<CraftReply, { kind: 'done' }>['moved'];
+
+function collectPaid(moved: Moved) {
+  return moved.flatMap((part) => (part.kind === 'count' ? [part.count] : []));
+}
+
+function pickMadeID(moved: Moved): string | null {
   const made = moved.find((part) => part.kind === 'item' && part.from === null);
 
   return made?.kind === 'item' ? made.itemID : null;

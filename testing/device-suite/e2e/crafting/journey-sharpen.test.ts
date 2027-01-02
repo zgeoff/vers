@@ -72,7 +72,7 @@ test('it sharpens a sword once the player agrees, and the avatar wears it', asyn
   await ctx.page.getByText(/^You left .*sword as it was/iu).waitFor();
   await sharpen.click();
   await dialog.getByRole('button', { name: 'Agree' }).click();
-  await ctx.page.getByText(/^Sharpen changed .*sword, for 1 wolf claw\.$/iu).waitFor();
+  await ctx.page.getByText(/^You changed .*sword, for 1 wolf claw\.$/iu).waitFor();
   await ctx.page.getByText('Just made').waitFor();
   await ctx.page.getByText(/^Keen: \+[\d.]+ damage$/u).waitFor();
   await ctx.page.getByRole('link', { name: 'Avatar', exact: true }).click();

@@ -12,7 +12,7 @@ interface CraftOutcome {
   readonly recipe: string;
   readonly name: string;
 
-  // what the player was asked to pay, in words
+  // what the player paid, or was asked to pay, in words
   readonly price: string;
 
   // whether the player's yes went out
@@ -25,7 +25,7 @@ export function formatCraft(outcome: CraftOutcome): string {
   const unchanged = `You paid nothing, and ${name} is as it was.`;
 
   return match(outcome.answer)
-    .with({ kind: 'done' }, () => `${outcome.recipe} changed ${name}, for ${outcome.price}.`)
+    .with({ kind: 'done' }, () => `You changed ${name}, for ${outcome.price}.`)
     .with({ kind: 'cancelled' }, () => `You left ${name} as it was.`)
     .with(
       { kind: 'recipe-changed' },

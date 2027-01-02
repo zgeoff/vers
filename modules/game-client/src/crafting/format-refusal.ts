@@ -1,5 +1,5 @@
+import { pickTitle } from '../live/items/pick-title';
 import type { ContentWords, Goods } from '../live/items/types';
-import { formatPrice } from './format-price';
 import type { CraftChoice } from './types';
 
 // Why the game would refuse this craft, or null. The game checks it too, but only once the player
@@ -25,5 +25,5 @@ export function formatRefusal(
 
   return missing.length === 0
     ? null
-    : `${choice.recipe.title} costs ${formatPrice(missing, titles)}, and you have less.`;
+    : `You had too little ${missing.map((cost) => pickTitle(titles, 'counted', cost.name)).join(' and ')} for ${choice.recipe.title}.`;
 }

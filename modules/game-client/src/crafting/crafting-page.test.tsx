@@ -161,7 +161,7 @@ test('it changes the item once the player agrees, and shows what it made', async
   };
 
   await userEvent.click(agree);
-  await ctx.page.findByText('Sharpen changed Common Rusty sword, for 50 gold.');
+  await ctx.page.findByText('You changed Common Rusty sword, for 50 gold.');
 
   const made = await ctx.page.findByText('Just made');
 
@@ -232,7 +232,7 @@ test.each([
     title: 'a price that the player cannot pay',
     gold: 49,
     gear: {},
-    text: 'Sharpen costs 50 gold, and you have less.',
+    text: 'You had too little gold for Sharpen.',
   },
 ])('it refuses $title before it asks the player', async (row) => {
   const ctx = setupTest({
@@ -298,7 +298,17 @@ test('it keeps a way to check a craft with no answer', async () => {
       null,
       null,
       null,
-      { kind: 'done', moved: [] },
+      {
+        kind: 'done',
+        moved: [
+          {
+            kind: 'count',
+            count: { name: 'gold', amount: 50 },
+            from: { kind: 'avatar', avatarID: 'sage' },
+            to: null,
+          },
+        ],
+      },
       buildMockOffers({ offers: [] }),
     ],
   });
@@ -307,10 +317,36 @@ test('it keeps a way to check a craft with no answer', async () => {
   await ctx.press('Agree');
   await ctx.press('Check Common Rusty sword');
 
-  const message = await ctx.page.findByText('Sharpen changed Common Rusty sword, for 50 gold.');
+  const message = await ctx.page.findByText('You changed Common Rusty sword, for 50 gold.');
 
   expect(message).toBeInTheDocument();
   expect(ctx.page.queryByRole('button', { name: /^Check/u })).not.toBeInTheDocument();
+});
+
+test('it names what was paid when another tab crafted the item first', async () => {
+  const ctx = setupTest({
+    answers: [
+      buildMockOffers(),
+      {
+        kind: 'done',
+        moved: [
+          {
+            kind: 'count',
+            count: { name: 'gold', amount: 60 },
+            from: { kind: 'avatar', avatarID: 'sage' },
+            to: null,
+          },
+        ],
+      },
+      buildMockOffers({ offers: [] }),
+    ],
+  });
+
+  await ctx.press('Sharpen Common Rusty sword');
+
+  const message = await ctx.page.findByText('You changed Common Rusty sword, for 60 gold.');
+
+  expect(message).toBeInTheDocument();
 });
 
 test('it says so when no item has room for a line', async () => {
