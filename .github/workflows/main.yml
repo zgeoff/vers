@@ -437,7 +437,7 @@ jobs:
           WALLS: ${{ matrix.walls }}
         run: >-
           xvfb-run -a --server-args='-screen 0 1280x1024x24 -noreset' dbus-run-session -- bun run
-          walls $WALLS
+          walls "$WALLS"
 
   e2e:
     needs: [pick-tests, checks, checks-web]

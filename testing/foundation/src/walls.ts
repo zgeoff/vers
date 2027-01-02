@@ -8,7 +8,10 @@ import { startOnlineExample } from './start-online-example';
 const shapes = [accountsShape, featuresShape, gameShape, saveShape];
 let built = false;
 
-process.exitCode = await runWalls(process.argv.slice(2), shapes, async () => {
+// a job of the nightly removal passes all of its arguments as one
+const args = process.argv.slice(2).flatMap((arg) => arg.split(' '));
+
+process.exitCode = await runWalls(args, shapes, async () => {
   if (!built) {
     const build = Bun.spawn([process.execPath, 'scripts/src/bin/write-game-image.ts'], {
       stdout: 'inherit',
