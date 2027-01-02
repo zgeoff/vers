@@ -16,7 +16,6 @@ interface Evening {
   readonly leavesLosses: boolean;
 }
 
-// Plays fights one after another, then ends the run.
 export async function playFights(world: World, device: Device, evening: Evening) {
   const avatarID = evening.avatarID;
 

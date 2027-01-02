@@ -15,12 +15,9 @@ interface LeaverRanking {
 
   // across every avatar, those left out among them. Null with no fights
   readonly shareOfAll: number | null;
-
-  // the avatars with too few fights to rank
   readonly leftOut: number;
 }
 
-// Each avatar's share of abandoned fights, the highest first.
 export function rankLeavers(
   fights: ReadonlyArray<Pick<SettledFight, 'avatarID' | 'end'>>,
 ): LeaverRanking {

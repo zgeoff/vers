@@ -14,7 +14,6 @@ export interface FightPage {
 }
 
 export interface SettledFight {
-  // the entry that opened it
   readonly entryID: string;
   readonly avatarID: string;
 

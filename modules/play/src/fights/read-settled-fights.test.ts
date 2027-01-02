@@ -77,6 +77,6 @@ test('it gives 500 fights to a page, and the rest after the last one', () => {
   const second = ctx.read(first.nextID);
   const ids = [...first.fights, ...second.fights].map((fight) => fight.entryID);
 
-  expect(second.nextID).toBeNull();
+  expect([first.fights.length, second.fights.length, second.nextID]).toStrictEqual([500, 1, null]);
   expect(ids).toIncludeSameMembers(starts.slice(0, -1).map((start) => start.entry.id));
 });

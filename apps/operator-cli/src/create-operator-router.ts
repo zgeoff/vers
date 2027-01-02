@@ -16,9 +16,7 @@ export function createOperatorRouter(openGame: () => Promise<OperatorCalls>) {
         const game = await openGame();
         const fights = await readFights(game.fights);
 
-        const ranking = rankLeavers(fights);
-
-        return { ...ranking, avatars: [...ranking.avatars] };
+        return rankLeavers(fights);
       }),
     },
     holds: {

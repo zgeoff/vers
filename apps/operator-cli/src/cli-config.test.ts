@@ -34,18 +34,27 @@ function setupTest() {
     },
   };
 
-  // 30 fights on each of two pages
+  const all = [
+    ...Array.from({ length: 45 }, () => ({ avatarID: 'sage', end: 'ended' as const })),
+    ...Array.from({ length: 15 }, () => ({ avatarID: 'sage', end: 'left' as const })),
+    ...Array.from({ length: 20 }, () => ({ avatarID: 'wren', end: 'replaced' as const })),
+  ].map((fight, index) => ({
+    entryID: `fight-${index}`,
+    avatarID: fight.avatarID,
+    end: fight.end,
+  }));
+
+  // 30 fights to a page
   const fights: ToolCalls['fights'] = {
     list: (input) => {
-      const isFirst = input.afterID === null;
+      const from = all.findIndex((fight) => fight.entryID === input.afterID) + 1;
+      const page = all.slice(from, from + 30);
+      const isLast = from + 30 >= all.length;
 
-      const page = Array.from({ length: 30 }, (_, index) => ({
-        entryID: `${String(isFirst)}-${index}`,
-        avatarID: 'sage',
-        end: isFirst ? ('ended' as const) : ('left' as const),
-      }));
-
-      return Promise.resolve({ fights: page, nextID: isFirst ? 'ended-29' : null });
+      return Promise.resolve({
+        fights: page,
+        nextID: isLast ? null : (page.at(-1)?.entryID ?? null),
+      });
     },
   };
 
@@ -122,9 +131,9 @@ test('it ranks the avatars over every page of fights as JSON', async () => {
   const ranked = await ctx.run('fights', 'rank-leavers');
 
   expect(JSON.parse(ranked.stdout)).toStrictEqual({
-    avatars: [{ avatarID: 'sage', fights: 60, abandoned: 30, share: 0.5 }],
-    shareOfAll: 0.5,
-    leftOut: 0,
+    avatars: [{ avatarID: 'sage', fights: 60, abandoned: 15, share: 0.25 }],
+    shareOfAll: 0.4375,
+    leftOut: 1,
   });
 });
 
@@ -135,8 +144,9 @@ test('it ranks the avatars in a table for a person, beside the share of all', as
 
   expect(ranked.stdout.trim().split('\n')).toStrictEqual([
     'Avatar  Abandoned  All avatars  Fights',
-    'sage    50.0%      50.0%        60',
-    'Left out, with under 50 fights: 0',
+    'sage    25.0%      43.8%        60',
+    'Every avatar, those left out too: 43.8%',
+    'Left out, with under 50 fights: 1',
   ]);
 });
 

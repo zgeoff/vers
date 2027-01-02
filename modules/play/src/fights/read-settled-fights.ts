@@ -1,11 +1,12 @@
 import type { Tx } from '@vers/sqlite';
+import invariant from 'tiny-invariant';
 import { play } from '../storage/play';
 import type { FightPage, SettledFight } from './types';
 
 const PAGE_SIZE = 500;
 
-// Every avatar's settled fights, a page at a time, by the entry that opened each. A fight is over
-// once its avatar's next start or close is settled too, and one that still goes on is left out.
+// Play settles between two pages, and a fight that settles behind the last page waits for the next
+// run of the tool. A ranking over weeks of play loses nothing by it.
 export function readSettledFights(read: Tx['all'], afterID: string | null): FightPage {
   const over = play
     .selectFrom('play_entries as opened')
@@ -57,5 +58,7 @@ function pickEnd(nextRole: string, end: string | null): SettledFight['end'] {
     return 'replaced';
   }
 
-  return end === 'left' ? 'left' : 'ended';
+  invariant(end === 'ended' || end === 'left', 'Expected the end of a settled close');
+
+  return end;
 }

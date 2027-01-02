@@ -17,6 +17,7 @@ export const cliConfig = {
               String(avatar.fights),
             ]),
           ]),
+          `Every avatar, those left out too: ${formatShare(answer.shareOfAll ?? 0)}`,
           `Left out, with under 50 fights: ${answer.leftOut}`,
         ].join('\n'),
     },
