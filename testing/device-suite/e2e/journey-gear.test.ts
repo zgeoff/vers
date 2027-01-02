@@ -100,14 +100,14 @@ test('it wears a sword that it won during a fight, hits harder in the next, and 
 
   const reopened = await browser.newPage();
 
-  await reopened.goto(new URL('/play/avatar', ctx.world.url).href);
+  await reopened.goto(new URL('/play/avatar', ctx.page.url()).href);
   await reopened.getByText('Take off').waitFor();
 
   const kept = await ctx.readDamage('next', reopened);
 
   expect(kept).toBe(worn);
 
-  await reopened.goto(new URL('/play/activity', ctx.world.url).href);
+  await reopened.goto(new URL('/play/activity', ctx.page.url()).href);
 
   // no wave shows while the device catches up, and END RUN asks first until it has
   await reopened.getByText('0 of 2 waves cleared').waitFor();

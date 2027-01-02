@@ -246,15 +246,22 @@ jobs:
       - name: Install the web view, its driver and a display
         run: >-
           sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev
-          libayatana-appindicator3-dev webkit2gtk-driver xvfb
+          libayatana-appindicator3-dev webkit2gtk-driver xvfb dbus
 
       - name: Build the app
         run: bun run build:desktop
 
       - run: bun run --cwd services/game codegen
 
+      # the window finds a second start of the app through the session's bus
       - name: Play in the window
-        run: xvfb-run -a bun run --cwd testing/device-suite test:host
+        run: xvfb-run -a dbus-run-session -- bun run --cwd testing/device-suite test:host
+
+      - name: Install Chromium
+        run: bun run verify:install-browser --with-deps
+
+      - name: Play the browser's journeys in the app
+        run: bun run --cwd testing/device-suite test:browser desktop
 
   # the page over a whole running game, in the browser that it is written for
   workshop-page:

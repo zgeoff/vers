@@ -5,8 +5,12 @@
   "build": { "frontendDist": "../dist" },
   "app": {
     "withGlobalTauri": true,
-    "windows": [{ "label": "main", "title": "vers", "width": 1280, "height": 800 }],
-    "security": { "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost" }
+    "windows": [
+      { "label": "main", "create": false, "title": "vers", "width": 1280, "height": 800 }
+    ],
+    "security": {
+      "csp": "default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' ipc: http://ipc.localhost; base-uri 'none'; form-action 'none'"
+    }
   },
   "bundle": {
     "active": false,

@@ -83,7 +83,7 @@ test.each<{ title: string; status: Partial<ShownStatus>; lines: ReadonlyArray<st
     title: 'that the device could not save, and that there is no connection',
     status: { isOffline: true, doing: { kind: 'stopped', reason: 'cannot-save' } },
     lines: [
-      'No connection to the game. This device could not save, so play has stopped. Free up storage for this site, then reload.',
+      'No connection to the game. This device could not save, so play has stopped. Free up storage on this device, then open the game again.',
     ],
   },
   {

@@ -1,44 +1,22 @@
-import { createServers } from '@vers/device-http';
-import { importRules } from '@vers/scripts/import-rules';
 import { openBunEngine } from '@vers/sqlite-bun';
-import { statNames } from '@vers/stats/names';
-import { systemClock } from '@zgeoff/std';
-import { startProgram } from './start-program';
+import { startDesktop } from './start-desktop';
 
-// the window starts this program with the save's folder, and reads its output as messages
-const [folder] = process.argv.slice(2);
+// the window passes the folder of the app's files and the player's downloads, and reads what this
+// program writes as messages
+const [folder, downloads] = process.argv.slice(2);
 
-if (folder === undefined) {
-  throw new Error("Pass the save's folder as the first argument");
+if (folder === undefined || downloads === undefined) {
+  throw new Error("Pass the folder of the app's files, then the downloads folder");
 }
 
-// nobody can sign in here yet, so the device waits
-const session = { readSession: () => Promise.resolve(null) };
-
-const servers = createServers({
-  origin: 'https://versidle.com',
-  clock: systemClock,
-  statNames,
-  session,
-  send: fetch,
-  sendWithSession: fetch,
-});
-
-await startProgram({
-  ...servers,
+await startDesktop({
+  // a check of the app can name another site
+  site: process.env['VERS_SITE_URL'] ?? 'https://versidle.com',
   folder,
-  importRules,
-  session,
-  clock: systemClock,
+  downloads,
   openEngine: openBunEngine,
-  input: console,
-  writeLine: (line) => {
-    process.stdout.write(`${line}\n`);
-  },
-  faults: {
-    recordFault: (fault) => {
-      process.stderr.write(`${fault.kind}\n`);
-    },
+  startCommand: (command) => {
+    Bun.spawn([...command], { stdio: ['ignore', 'ignore', 'ignore'] }).unref();
   },
 });
 

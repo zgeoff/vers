@@ -10,7 +10,8 @@
   },
   "dependencies": {
     "@vers/device": "workspace:*",
-    "@zgeoff/std": "catalog:"
+    "@zgeoff/std": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@types/bun": "catalog:",

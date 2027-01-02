@@ -12,6 +12,9 @@ export function createLinePort(writeLine: (line: string) => void): LinePort {
 
   let isOpen = true;
 
+  // what came before anything listened, as a MessagePort keeps it until it starts
+  let early: Array<MessageEvent> | null = [];
+
   const close = () => {
     if (isOpen) {
       isOpen = false;
@@ -21,7 +24,19 @@ export function createLinePort(writeLine: (line: string) => void): LinePort {
   };
 
   return {
-    addEventListener: events.addEventListener.bind(events),
+    addEventListener: (...args: Parameters<EventTarget['addEventListener']>) => {
+      events.addEventListener(...args);
+
+      if (args[0] === 'message' && early) {
+        const kept = early;
+
+        early = null;
+
+        for (const event of kept) {
+          events.dispatchEvent(event);
+        }
+      }
+    },
     postMessage: (message: unknown) => {
       if (isOpen) {
         writeLine(formatLine(message));
@@ -31,7 +46,13 @@ export function createLinePort(writeLine: (line: string) => void): LinePort {
       const message = isOpen ? parseLine(line) : null;
 
       if (message) {
-        events.dispatchEvent(new MessageEvent('message', message));
+        const event = new MessageEvent('message', message);
+
+        if (early) {
+          early.push(event);
+        } else {
+          events.dispatchEvent(event);
+        }
       } else {
         // a call whose line was lost would wait for ever
         close();

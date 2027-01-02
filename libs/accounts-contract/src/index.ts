@@ -27,6 +27,7 @@ export {
   servicesContract,
   signYesInputSchema,
   swapAppCodeInputSchema,
+  swapAppCodeOutputSchema,
 } from './services/services-contract';
 
 export { sessionContract } from './session/session-contract';

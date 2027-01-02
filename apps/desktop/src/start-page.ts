@@ -1,6 +1,31 @@
-import type { ShownItem } from '@vers/device-contract';
+// first so it runs before any imported module builds a schema
+import './disable-zod-jit';
+import '@fontsource/chakra-petch/500.css';
+import '@fontsource/chakra-petch/600.css';
+import '@fontsource/chakra-petch/700.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
+import '@fontsource/ibm-plex-mono/600.css';
+import '@fontsource/manrope/400.css';
+import '@fontsource/manrope/500.css';
+import '@fontsource/manrope/600.css';
+import '@fontsource/manrope/700.css';
+import './styled-system/styles.css';
+import './page/loading.css';
+import { createPageAddress } from '@vers/game-client/address';
+import { mountGame } from '@vers/game-client/game';
+import {
+  createAvatarChoice,
+  createPlay,
+  createTrouble,
+  readPlayKind,
+} from '@vers/game-client/kinds';
 import { connectDevice, openWindowPort } from '@vers/link-worker';
-import { createBackgroundWork, systemClock } from '@zgeoff/std';
+import { createBackgroundWork, ignoreRejection, systemClock } from '@zgeoff/std';
+import invariant from 'tiny-invariant';
+import type { AppState } from './app-calls/app-contract';
+import { createAppLink } from './page/create-app-link';
+import { createSettingsStorage } from './page/create-settings-storage';
 
 // what Tauri puts on the page's window
 declare global {
@@ -12,55 +37,150 @@ declare global {
   };
 }
 
-const RETRY_MS = 250;
+// the app holds the whole game, so it opens with no connection
+const COPY = { isSaved: true, hasUpdate: false };
 const tauri = globalThis.__TAURI__.core;
+const container = document.querySelector('#game');
 
-const device = connectDevice(() =>
-  openWindowPort({
+invariant(container, 'The page has no element for the game');
+
+const app = createAppLink(systemClock);
+const background = createBackgroundWork({ onError: recordFault });
+
+const device = connectDevice(() => {
+  const ports = openWindowPort({
     connect: (onLine) => tauri.invoke('connect', { output: new tauri.Channel(onLine) }),
     send: (line) => tauri.invoke('send', { line }),
-  }),
+  });
+
+  app.connect(ports.app);
+
+  return ports;
+});
+
+const settings = await app.askUntilAnswered((program) => program.readSettings());
+
+const storage = createSettingsStorage(settings, (key, value) =>
+  app.askUntilAnswered((program) => program.writeSetting({ key, value })),
 );
 
-const background = createBackgroundWork({
-  onError: (error) => {
-    writeText('doing', String(error));
+const kind = readPlayKind(storage);
+const choice = createAvatarChoice(storage, kind);
+const trouble = createTrouble();
+
+const localSave = {
+  download: () => app.ask((program) => program.downloadSave(), false),
+  load: async (file: Blob) => {
+    const answer = await app.ask((program) => program.loadSave(file), {
+      kind: 'refused',
+      why: 'cannot-open',
+    });
+
+    if (answer.kind === 'loaded') {
+      choice.write(null);
+
+      openPage('/play/avatars');
+    }
+
+    return answer;
+  },
+};
+
+mountGame(container, {
+  device,
+  play: createPlay({
+    kind,
+    local: storage,
+    session: sessionStorage,
+    clock: systemClock,
+    canPlayOffline: true,
+    localSave: kind === 'offline' ? localSave : null,
+    trouble: { read: trouble.read, subscribe: trouble.subscribe, retry: reload },
+    openPage,
+  }),
+  address: createPageAddress('/play', globalThis),
+  clock: systemClock,
+  choice,
+  openSignIn: () => app.ask((program) => program.signIn(), false),
+  openAccount: () => app.ask((program) => program.openAccount(), false),
+
+  // only the site's own pages ask for this
+  takeSignOut: () => null,
+  endSession: async (accountID) => {
+    const hasEnded = await app.ask((program) => program.endSession({ accountID }), false);
+
+    if (hasEnded) {
+      openPage('/play');
+    }
+
+    return hasEnded;
+  },
+  copy: {
+    read: () => COPY,
+    subscribe: () => () => {},
+    update: () => {},
+  },
+
+  // no system clears the folder of an app when it is short of space
+  readStorage: () => Promise.resolve('kept'),
+  scene: storage.getItem('vers-scene') === 'off' ? 'off' : 'on',
+  recordFault,
+  recordEvent: (event) => {
+    // the server knows none of the fights that no account played
+    if (kind === 'account' && event.name !== 'avatar_created') {
+      ignoreRejection(
+        app.ask((program) => program.recordEvent(event), undefined),
+        'losing an event has no effect on the play that it is about',
+      );
+    }
   },
 });
 
-background.run('show the game', showGame);
+globalThis.addEventListener('online', () => {
+  background.run('say that the connection is back', () =>
+    app.ask((program) => program.wake(), undefined),
+  );
+});
 
-// what the device does, and how far its fight is, until the window closes
-async function showGame() {
-  for (;;) {
-    const avatars = await device.listAvatars();
+let signInID: AppState['signInID'] | undefined;
 
-    const first = 'kind' in avatars ? undefined : avatars[0];
+background.run('follow the app', () =>
+  app.follow((state) => {
+    trouble.write(state.trouble);
 
-    if (first) {
-      for await (const item of device.watch({ avatarID: first.avatarID })) {
-        showItem(item);
-      }
-    } else {
-      await systemClock.sleep(RETRY_MS);
+    // a new sign-in starts the game afresh, as the site's login page does in a browser
+    if (signInID !== undefined && state.signInID !== null && state.signInID !== signInID) {
+      reload();
     }
-  }
+
+    signInID = state.signInID;
+  }),
+);
+
+function openPage(path: string) {
+  background.run('open a page', async () => {
+    await storage.flush();
+
+    location.assign(path);
+  });
 }
 
-function showItem(item: ShownItem) {
-  if (item.kind === 'status') {
-    writeText('doing', item.status.doing.kind);
-  }
+function reload() {
+  background.run('load the page again', async () => {
+    await storage.flush();
 
-  if (item.kind === 'frame') {
-    writeText('fight', `${item.stageID} at ${item.frame.atMs} ms`);
-  }
+    location.reload();
+  });
 }
 
-function writeText(id: string, text: string) {
-  const element = document.querySelector(`#${id}`);
+function recordFault(cause: unknown) {
+  const error = cause instanceof Error ? cause : new Error(String(cause));
 
-  if (element) {
-    element.textContent = text;
-  }
+  ignoreRejection(
+    app.ask(
+      (program) => program.recordFault({ message: error.message, stack: error.stack ?? null }),
+      undefined,
+    ),
+    'a fault that no program takes is lost',
+  );
 }

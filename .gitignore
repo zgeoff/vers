@@ -91,6 +91,7 @@ memory.md
 todo.md
 
 ## Panda — generated output only; libs/styled-system is a real package
+apps/desktop/src/styled-system/
 apps/web/src/styled-system/
 apps/workshop-web/src/styled-system/
 libs/design-system/src/styled-system/

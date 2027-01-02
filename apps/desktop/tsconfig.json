@@ -2,7 +2,7 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "lib": ["ESNext", "DOM", "DOM.Iterable", "WebWorker"],
-    "types": ["bun", "node", "@zgeoff/bun-test-extended"]
+    "types": ["bun", "node", "vite/client", "@zgeoff/bun-test-extended"]
   },
   "include": ["src"]
 }

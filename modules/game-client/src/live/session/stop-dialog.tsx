@@ -21,7 +21,7 @@ export function StopDialog(props: Readonly<StopDialogProps>) {
     >
       <Text>
         {isUnsaved
-          ? 'The run stopped at the last save it could keep. Free up storage for this site, then reload to continue. If this repeats, this browser cannot keep the game’s progress.'
+          ? 'The run stopped at the last save it could keep. Free up storage on this device, then open the game again to continue. If this repeats, this device cannot keep the game’s progress.'
           : 'The run stopped because its saved part doesn’t play back the same, which is a fault in the game. Every fight before it is kept. Start another one from the map to go on.'}
       </Text>
     </Dialog>

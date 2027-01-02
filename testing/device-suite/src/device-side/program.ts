@@ -1,5 +1,6 @@
 import { readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
+import { startFolderDevice } from '@vers/desktop/start-folder-device';
 import { startProgram } from '@vers/desktop/start-program';
 import type { PlayPorts } from '@vers/device';
 import { importRules } from '@vers/scripts/import-rules';
@@ -33,14 +34,32 @@ const side = await startControl(origin, session);
 let writes = 0;
 let armed: Control['dieAt'] = null;
 
-await startProgram({
+const device = await startFolderDevice({
   ...side.ports,
   folder,
   importRules,
   openEngine,
+
+  // the page's own port tells this device that the connection is back
+  wakes: { subscribe: () => () => {} },
+});
+
+await startProgram({
+  play: Promise.resolve({
+    openPage: device.openPage,
+    server: side.ports.server,
+    stop: device.stop,
+  }),
+
+  // these tests ask the device alone
+  serveApp: () => {},
+  mustRestart: () => false,
   input: console,
   writeLine: (line) => {
     process.stdout.write(`${line}\n`);
+  },
+  reportError: (error) => {
+    console.error(error);
   },
 });
 

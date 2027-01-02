@@ -130,7 +130,7 @@ export function AvatarCreateForm(props: AvatarCreateFormProps) {
             <Text className={modeWarningStyles} role="alert">
               Completely Offline is permanent. This avatar needs no account and no connection, and
               it lives on this device alone. It can never trade or come online, and it is gone if
-              this browser’s data is deleted.
+              the game’s data here is deleted.
             </Text>
           )}
           {errors.way !== undefined && (

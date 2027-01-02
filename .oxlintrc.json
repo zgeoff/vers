@@ -816,6 +816,7 @@
     "**/*timestamp*.mjs",
     "apps/web/vendor/**",
     "**/infra/sdks/**",
+    "**/apps/desktop/src/styled-system/**",
     "**/apps/web/src/styled-system/**",
     "**/libs/design-system/src/styled-system/**",
     "**/libs/design-system/src/scene-colors.generated.ts",

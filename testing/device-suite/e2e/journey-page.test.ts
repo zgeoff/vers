@@ -75,7 +75,7 @@ test('it says that play stopped because the device could not save, and what to d
   const news = await ctx.page.getByTestId('play-news').textContent();
 
   expect(news).toBe(
-    'This device could not save, so play has stopped. Free up storage for this site, then reload.',
+    'This device could not save, so play has stopped. Free up storage on this device, then open the game again.',
   );
 });
 
@@ -127,9 +127,7 @@ test('it asks before a sign-out loses play, and signs out once the server answer
 
   await ctx.page.getByRole('button', { name: 'Log out' }).click();
   await ctx.page.getByRole('button', { name: 'Log out anyway' }).click();
-  await ctx.page.waitForURL(new URL('/', ctx.world.url).href);
-  await ctx.page.goto(new URL('/play', ctx.world.url).href);
-  await ctx.page.getByText('Sign in to play').waitFor();
+  await ctx.waitForSignOut(ctx.page);
 });
 
 // 51

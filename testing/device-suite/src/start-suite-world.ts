@@ -201,6 +201,10 @@ export async function startSuiteWorld(
       }
 
       // the site ends its session, whose cookie the browser then lacks
+      if (url.pathname === '/api/accounts/endAppSession') {
+        return Response.json({});
+      }
+
       if (url.pathname === '/api/sign-out') {
         return new Response(null, {
           status: 204,
@@ -354,9 +358,14 @@ function sendAsIs(_name: string, send: () => Promise<Response>) {
   return send();
 }
 
-// a header or a plain cookie stands in for the player's session
+const APP_TOKEN = 'Bearer app-';
+
+// a header, a plain cookie or the desktop app's token stands in for the player's session
 function readAccountID(request: Request): string {
   const cookies = new Bun.CookieMap(request.headers.get('cookie') ?? '');
 
-  return request.headers.get('x-account') ?? cookies.get('account') ?? '';
+  const sent = request.headers.get('authorization') ?? '';
+  const ofApp = sent.startsWith(APP_TOKEN) ? sent.slice(APP_TOKEN.length) : null;
+
+  return request.headers.get('x-account') ?? ofApp ?? cookies.get('account') ?? '';
 }

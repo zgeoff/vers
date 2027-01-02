@@ -1,2 +1,46 @@
+import type { Page } from '@playwright/test';
+import type { startSuiteWorld } from '../start-suite-world';
+
 // changes a script of the page as the site gives it
 export type EditScript = (script: string) => string;
+
+export interface DeviceOptions {
+  readonly isSignedIn?: boolean;
+
+  // it can hold the files of an offline game, and draws no 3D map, which a test host does slowly
+  readonly canPlayOffline?: boolean;
+}
+
+// The game as a player has it, in a browser on the site or in the window of the desktop app.
+export interface PlayPage {
+  readonly world: Awaited<ReturnType<typeof startSuiteWorld>>;
+  readonly faults: ReadonlyArray<string>;
+
+  // another device of the same player, with a save of its own
+  readonly openDevice: (options?: DeviceOptions) => Promise<Page>;
+
+  // nothing of the site answers, as in flight mode
+  readonly setOnline: (value: boolean) => Promise<void>;
+
+  // no save of this page's device works from now on
+  readonly fillDisk: (page: Page) => Promise<void>;
+
+  // the enemies of a completely offline game drop each item that they can, on each later device
+  readonly dropEverything: () => void;
+
+  // answers once this device can open the game with no connection
+  readonly waitUntilSaved: (page: Page) => Promise<void>;
+
+  // answers once the page is the one that a player sees after a sign-out
+  readonly waitForSignOut: (page: Page) => Promise<void>;
+
+  // presses the button, and answers with the path of the file
+  readonly downloadSave: (page: Page) => Promise<string>;
+
+  // answers once a save that loads has begun to take its place beside the one that plays
+  readonly waitForSecondSave: (page: Page) => Promise<void>;
+
+  // ends the device at once, and answers with a page of the one that follows
+  readonly crash: (page: Page) => Promise<Page>;
+  readonly stop: () => Promise<void>;
+}

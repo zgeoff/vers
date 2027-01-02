@@ -1,21 +1,21 @@
-import { createLinePort } from './create-line-port';
-import type { LinePort } from './create-line-port';
+import { createLinePorts } from './create-line-ports';
+import type { LinePorts } from './create-line-ports';
 import { formatHello } from './format-hello';
 
-// The page's port to the program beside its window. The program may still be writing to the page
+// The page's ports to the program beside its window. The program may still be writing to the page
 // that this one replaced, so this one takes nothing until the program has answered its hello.
-export function openProgramPort(writeLine: (line: string) => void): LinePort {
+export function openProgramPort(writeLine: (line: string) => void): LinePorts {
   const hello = formatHello(crypto.randomUUID());
-  const port = createLinePort(writeLine);
+  const ports = createLinePorts(writeLine);
   let isAnswered = false;
 
   writeLine(hello);
 
   return {
-    ...port,
+    ...ports,
     receive: (line) => {
       if (isAnswered) {
-        port.receive(line);
+        ports.receive(line);
       } else {
         isAnswered = line === hello;
       }

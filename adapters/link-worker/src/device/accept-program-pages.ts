@@ -1,6 +1,5 @@
-import { createLinePort } from './create-line-port';
-import type { LinePort } from './create-line-port';
-import type { LinkPort } from './types';
+import { createLinePorts } from './create-line-ports';
+import type { LinePorts } from './create-line-ports';
 
 interface ProgramPages {
   readonly receive: (line: string) => void;
@@ -13,9 +12,9 @@ interface ProgramPages {
 // reload.
 export function acceptProgramPages(
   writeLine: (line: string) => void,
-  onPage: (port: LinkPort) => void,
+  onPage: (ports: LinePorts) => void,
 ): ProgramPages {
-  let current: LinePort | undefined;
+  let current: LinePorts | undefined;
 
   return {
     receive: (line) => {
@@ -26,12 +25,12 @@ export function acceptProgramPages(
       }
 
       current?.close();
-      const port = createLinePort(writeLine);
+      const ports = createLinePorts(writeLine);
 
-      current = port;
+      current = ports;
 
       writeLine(line);
-      onPage(port);
+      onPage(ports);
     },
     close: () => {
       current?.close();

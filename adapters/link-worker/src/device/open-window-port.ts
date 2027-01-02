@@ -1,5 +1,5 @@
 import { createBackgroundWork } from '@zgeoff/std';
-import type { LinePort } from './create-line-port';
+import type { LinePorts } from './create-line-ports';
 import { openProgramPort } from './open-program-port';
 
 export interface WindowCommands {
@@ -10,8 +10,8 @@ export interface WindowCommands {
   readonly send: (line: string) => Promise<unknown>;
 }
 
-// The page's port to the program, through the window that owns the program.
-export function openWindowPort(commands: WindowCommands): LinePort {
+// The page's ports to the program, through the window that owns the program.
+export function openWindowPort(commands: WindowCommands): LinePorts {
   const background = createBackgroundWork({
     onError: () => {
       port.close();

@@ -6,6 +6,7 @@ import {
 } from '@vers/accounts-contract';
 import { match } from 'ts-pattern';
 import type { PlayerAccounts } from '../types';
+import { findBearerToken } from './find-bearer-token';
 import { parseJSONObject } from './parse-json-object';
 import { readBoundedBody } from './read-bounded-body';
 import { recordRefusedOrigin } from './record-refused-origin';
@@ -106,12 +107,6 @@ async function readSessionToken(
   }
 
   return { kind: 'session', refreshToken: await config.readCookieToken(request) };
-}
-
-function findBearerToken(request: Request): string | undefined {
-  const header = request.headers.get('authorization') ?? '';
-
-  return /^Bearer (?<token>\S+)$/u.exec(header)?.groups?.['token'];
 }
 
 interface Reply {
