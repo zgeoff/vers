@@ -1,7 +1,7 @@
 import { createPortClient } from './ports/create-port-client';
 import type { SendPortCall } from './ports/types';
 
-type PageClient<Calls> = {
+export type PageClient<Calls> = {
   readonly [Name in keyof Calls]: Calls[Name] extends (
     player: infer _Player,
     ...args: infer Args
