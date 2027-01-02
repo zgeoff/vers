@@ -1,7 +1,7 @@
 import { expect, onTestFinished, test } from 'bun:test';
-import { buildGoldContent } from '@vers/rules/fixtures';
 import { waitFor } from '@zgeoff/testing';
 import invariant from 'tiny-invariant';
+import { buildQuickContent } from '../src/play-page/build-quick-content';
 import { openScreen } from '../src/play-page/open-screen';
 import { readWaitingFights } from '../src/play-page/read-waiting-fights';
 import { startPlayPage } from '../src/play-page/start-play-page';
@@ -215,17 +215,7 @@ test('it draws each life bar at the number above it, in every frame', async () =
 test('it tells the site of a fight as it starts and once it is won, and never twice', async () => {
   const ctx = await setupTest();
 
-  const content = buildGoldContent();
-  const [waves] = content.activities;
-
-  invariant(waves, 'The content has no fight');
-
-  // the test watches two fights, and would spend ten seconds on their starts alone
-  await ctx.world.services.releaseContent({
-    ...content,
-    activities: [{ ...waves, startCostMs: 1000 }],
-  });
-
+  await ctx.world.services.releaseContent(buildQuickContent());
   await ctx.startFight();
   await ctx.page.getByText('server has every finished fight').waitFor();
 

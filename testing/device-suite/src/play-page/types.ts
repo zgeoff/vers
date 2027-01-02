@@ -13,8 +13,8 @@ export interface DeviceOptions {
   // it can hold the files of an offline game
   readonly canPlayOffline?: boolean;
 
-  // true for a test that needs the 3D map, because a test host draws it so slowly that each fight
-  // takes up to three times as long in Chromium
+  // true for a test that needs the 3D map, which a host with no graphics card draws so slowly that a
+  // journey in Chromium took two to three times as long
   readonly drawsMap?: boolean;
 
   // false in a browser that cannot draw the map

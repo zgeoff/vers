@@ -1,5 +1,5 @@
 import { expect, onTestFinished, test } from 'bun:test';
-import { buildGoldContent } from '@vers/rules/fixtures';
+import { buildQuickContent } from '../../src/play-page/build-quick-content';
 import { openScreen } from '../../src/play-page/open-screen';
 import { startPlayPage } from '../../src/play-page/start-play-page';
 
@@ -8,7 +8,7 @@ async function setupTest() {
 
   onTestFinished(ctx.stop);
 
-  const content = buildGoldContent();
+  const content = buildQuickContent();
 
   // each enemy drops every item that it can, and the gold to buy one
   const drops = content.drops.map((enemy) => ({
@@ -31,7 +31,7 @@ async function setupTest() {
   // Opens the market in a browser of the player's own, with what one fight gave them. It ends the run,
   // so no later fight changes what they own.
   const openMarket = async (accountID: string, name: string) => {
-    const page = await ctx.openDevice({ accountID, canPlayOffline: true });
+    const page = await ctx.openDevice({ accountID });
 
     await page.getByRole('textbox', { name: 'Name' }).fill(name);
     await page.getByRole('button', { name: 'Create Avatar' }).click();

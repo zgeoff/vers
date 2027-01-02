@@ -9,7 +9,7 @@ async function setupTest() {
 
   // opens the guild screen in a browser of the player's own, with a new avatar
   const openGuild = async (accountID: string, name: string) => {
-    const page = await ctx.openDevice({ accountID, canPlayOffline: true });
+    const page = await ctx.openDevice({ accountID });
 
     await page.getByRole('textbox', { name: 'Name' }).fill(name);
     await page.getByRole('button', { name: 'Create Avatar' }).click();

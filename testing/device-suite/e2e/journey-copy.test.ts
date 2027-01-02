@@ -103,15 +103,24 @@ test('it opens a newer version once the player asks, and the fight goes on', asy
   // the newer version is on the device already, so the button needs no connection
   await ctx.setOnline(false);
   await ctx.page.getByRole('button', { name: 'Update' }).click();
-  await ctx.page.getByText('A new version of the game is ready.').waitFor({ state: 'detached' });
+
+  // the older page is there for a moment after its message has gone
+  await waitFor(
+    async () => {
+      const after = await ctx.readBuild(ctx.page);
+
+      expect(after).not.toBe(before);
+    },
+    { timeoutMs: 20_000 },
+  );
+
   await ctx.waitUntilSaved();
-
-  const after = await ctx.readBuild(ctx.page);
-
   await ctx.page.getByRole('link', { name: 'Engage' }).click();
   await ctx.page.getByRole('button', { name: 'END RUN' }).waitFor();
 
-  expect(after).not.toBe(before);
+  const offers = await ctx.page.getByText('A new version of the game is ready.').count();
+
+  expect(offers).toBe(0);
 });
 
 test('it plays on in a newer version that opens for the first time with no connection, and takes the newer rules', async () => {
