@@ -157,3 +157,53 @@ test('it fails once five pulls have failed, and creates no container', async () 
     sleep: [['1'], ['2'], ['4'], ['8']],
   });
 });
+
+test('it reads a zero-padded wait as decimal seconds', async () => {
+  const ctx = setupTest();
+
+  createStubBin(ctx.stubDirectory, 'docker', {
+    answers: [
+      { args: ['image', 'inspect'], exitCode: 1 },
+      { args: ['pull'], exitCode: 1, stderr: '502 Bad Gateway\n' },
+      { args: ['pull'], exitCode: 1, stderr: '502 Bad Gateway\n' },
+      { args: ['pull'] },
+      { args: ['create'], stdout: 'c0ffee\n' },
+      { args: ['cp'] },
+      { args: ['rm'], stdout: 'c0ffee\n' },
+    ],
+  });
+
+  const result = await runBashScript({
+    ...ctx,
+    args: [],
+    commands: ['dirname', 'sed', 'mkdir'],
+    env: { LITESTREAM_PULL_WAIT: '08' },
+  });
+
+  expect({
+    exitCode: result.exitCode,
+    sleep: ctx.sleep.readCalls().map((call) => call.argv),
+  }).toStrictEqual({ exitCode: 0, sleep: [['8'], ['16']] });
+});
+
+test('it refuses a wait that is not a whole number of seconds, and pulls nothing', async () => {
+  const ctx = setupTest();
+  const docker = createStubBin(ctx.stubDirectory, 'docker', { answers: [{ args: ['image'] }] });
+
+  const result = await runBashScript({
+    ...ctx,
+    args: [],
+    commands: ['dirname', 'sed', 'mkdir'],
+    env: { LITESTREAM_PULL_WAIT: '1.5' },
+  });
+
+  expect({ result, docker: docker.readCalls() }).toStrictEqual({
+    result: {
+      exitCode: 2,
+      stdout: '',
+      stderr:
+        "install-litestream: LITESTREAM_PULL_WAIT must be a whole number of seconds, not '1.5'\n",
+    },
+    docker: [],
+  });
+});

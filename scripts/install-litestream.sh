@@ -13,6 +13,13 @@ cd "$(dirname "$0")/.."
 attempts=5
 wait_seconds="${LITESTREAM_PULL_WAIT:-5}"
 
+if [[ ! "$wait_seconds" =~ ^[0-9]+$ ]]; then
+  echo "install-litestream: LITESTREAM_PULL_WAIT must be a whole number of seconds, not '$wait_seconds'" >&2
+  exit 2
+fi
+# 10# reads the value as decimal, so a leading zero is no octal prefix
+wait_seconds=$((10#$wait_seconds))
+
 image="$(sed -nE 's/^COPY --from=(litestream\/litestream:[^ ]+).*/\1/p' services/Dockerfile)"
 
 if ! docker image inspect "$image" > /dev/null 2>&1; then
