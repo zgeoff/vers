@@ -1,8 +1,6 @@
 import type { Name } from '@vers/ledger-contract';
 import type { AffixContent, Item, ItemContent } from './types';
 
-// The affixes that a craft picks one of for this item, by weight. Empty when the content lacks the
-// craft, or when it doesn't fit the item.
 export function collectCraftAffixes(
   item: Item,
   craftName: Name,
