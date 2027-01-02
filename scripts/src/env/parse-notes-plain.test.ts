@@ -5,11 +5,11 @@ test('it reads the notesPlain field value out of op item JSON', () => {
   const raw = {
     fields: [
       { label: 'username', value: 'me@example.com' },
-      { label: 'notesPlain', value: 'DATABASE_URL="postgres://user:pass@host/db"' },
+      { label: 'notesPlain', value: 'GAME_URL="http://user:pass@host/path"' },
     ],
   };
 
-  expect(parseNotesPlain(raw, 'my-item')).toBe('DATABASE_URL="postgres://user:pass@host/db"');
+  expect(parseNotesPlain(raw, 'my-item')).toBe('GAME_URL="http://user:pass@host/path"');
 });
 
 test('it preserves embedded newlines in the notesPlain value', () => {

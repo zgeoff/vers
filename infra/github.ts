@@ -138,13 +138,6 @@ const dotenvAppWebE2ESecret = new github.ActionsSecret('dotenv-app-web-e2e', {
   value: requireEnv('DOTENV_APP_WEB_E2E'),
 });
 
-const databaseURLSecret = new github.ActionsEnvironmentSecret('database-url', {
-  repository,
-  environment: productionEnvironment.environment,
-  secretName: 'DATABASE_URL',
-  value: requireEnv('DATABASE_URL'),
-});
-
 const discordWebhookURLSecret = new github.ActionsEnvironmentSecret('discord-webhook-url', {
   repository,
   environment: productionEnvironment.environment,
@@ -157,15 +150,6 @@ const flyAPITokenSecret = new github.ActionsEnvironmentSecret('fly-api-token', {
   environment: productionEnvironment.environment,
   secretName: 'FLY_API_TOKEN',
   value: requireEnv('FLY_API_TOKEN'),
-});
-
-// a key scoped to the vers Neon project; the program's own NEON_API_KEY is the provider's key, so
-// this one arrives under another name. It goes to `release`, which the program doesn't manage yet
-const neonAPIKeySecret = new github.ActionsEnvironmentSecret('neon-api-key', {
-  repository,
-  environment: 'release',
-  secretName: 'NEON_API_KEY',
-  value: requireEnv('NEON_BACKUP_API_KEY'),
 });
 
 const sentryAuthTokenSecret = new github.ActionsEnvironmentSecret('sentry-auth-token', {
@@ -192,8 +176,6 @@ export const productionBranchPattern = productionMainBranchPolicy.branchPattern;
 export const sentryDSNVariableName = sentryDSNVariable.variableName;
 export const dotenvAppWebDevSecretName = dotenvAppWebDevSecret.secretName;
 export const dotenvAppWebE2ESecretName = dotenvAppWebE2ESecret.secretName;
-export const databaseURLSecretName = databaseURLSecret.secretName;
 export const discordWebhookURLSecretName = discordWebhookURLSecret.secretName;
 export const flyAPITokenSecretName = flyAPITokenSecret.secretName;
-export const neonAPIKeySecretName = neonAPIKeySecret.secretName;
 export const sentryAuthTokenSecretName = sentryAuthTokenSecret.secretName;

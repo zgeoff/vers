@@ -4,11 +4,11 @@ import { renderEnvContract } from './render-env-contract';
 test('it renders single-line key arrays with a trailing newline', () => {
   const rendered = renderEnvContract({
     optional: ['LOG_LEVEL', 'PORT'],
-    required: ['DATABASE_URL'],
+    required: ['SESSION_SECRET'],
   });
 
   expect(rendered).toBe(
-    '{\n  "optional": ["LOG_LEVEL", "PORT"],\n  "required": ["DATABASE_URL"]\n}\n',
+    '{\n  "optional": ["LOG_LEVEL", "PORT"],\n  "required": ["SESSION_SECRET"]\n}\n',
   );
 });
 
