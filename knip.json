@@ -82,6 +82,7 @@
         "src/test-utils/run-stub-{command,held-server,local-stack}.ts"
       ]
     },
+    "modules/*": { "entry": ["src/examples.ts"] },
     "modules/fight": {
       "entry": ["src/*.bench.ts"]
     },

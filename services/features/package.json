@@ -15,6 +15,7 @@
     "@vers/feature-contract": "workspace:*",
     "@vers/file-copies-litestream": "workspace:*",
     "@vers/game-http": "workspace:*",
+    "@vers/quests": "workspace:*",
     "@vers/service-http": "workspace:*",
     "@vers/shop": "workspace:*",
     "@vers/sqlite": "workspace:*",

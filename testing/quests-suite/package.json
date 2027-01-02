@@ -1,0 +1,18 @@
+{
+  "name": "@vers/quests-suite",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "bun test --randomize"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "@vers/core-simulator": "workspace:*",
+    "@vers/quests-contract": "workspace:*",
+    "@zgeoff/bun-test-extended": "catalog:",
+    "@zgeoff/testing": "catalog:",
+    "typescript": "catalog:",
+    "zod": "catalog:"
+  }
+}

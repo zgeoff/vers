@@ -1,15 +1,12 @@
 import { expect, onTestFinished, test } from 'bun:test';
-import { join } from 'node:path';
 import { toSettledResult } from '@zgeoff/std';
 import { createWorld } from '../../create-world';
 import type { WorldKind } from '../types';
+import { EXAMPLES } from './constants';
 import { playExample } from './play-example';
-import { readExamples } from './read-examples';
 
 function setupTest() {
   return {
-    readExamples: () => readExamples(join(import.meta.dir, '../../../../modules')),
-
     // one world at a time, because each one takes the process's only meter provider
     openWorld: async (kind: WorldKind, seed: number) => {
       const world = await createWorld({ kind, seed });
@@ -31,34 +28,27 @@ function setupTest() {
   };
 }
 
-test('it leaves the same rows online and completely offline after each example', async () => {
-  const ctx = setupTest();
+test.each(EXAMPLES)(
+  'it leaves the same rows online and completely offline after $name',
+  async (example) => {
+    const ctx = setupTest();
 
-  const examples = await ctx.readExamples();
+    const online = await ctx.openWorld('online', 12);
+    const played = await playExample(online, example);
 
-  const rows = { online: new Map<string, unknown>(), offline: new Map<string, unknown>() };
-  const broken: Array<string> = [];
+    await online.stop();
 
-  for (const example of examples) {
-    for (const kind of ['online', 'offline'] as const) {
-      const world = await ctx.openWorld(kind, 12);
-      const played = await playExample(world, example);
+    const offline = await ctx.openWorld('offline', 12);
+    const local = await playExample(offline, example);
 
-      await world.stop();
-
-      rows[kind].set(example.name, played.left);
-      broken.push(...played.rules);
-    }
-  }
-
-  expect(broken).toStrictEqual([]);
-  expect(rows.offline).toStrictEqual(rows.online);
-});
+    expect([...played.rules, ...local.rules]).toStrictEqual([]);
+    expect(local.left).toStrictEqual(played.left);
+  },
+);
 
 test('it refuses offline play and offline calls online, and keeps nothing of them', async () => {
   const ctx = setupTest();
 
-  const examples = await ctx.readExamples();
   const offline = await ctx.openWorld('offline', 12);
 
   await offline.run({ kind: 'open-tab', device: 'laptop' });
@@ -82,7 +72,7 @@ test('it refuses offline play and offline calls online, and keeps nothing of the
 
   const calls = [];
 
-  for (const step of examples.flatMap((example) => example.steps)) {
+  for (const step of EXAMPLES.flatMap((example) => example.steps)) {
     if (step.kind === 'call') {
       const answer = await online.callFeature(step.feature, step.name, step.sent, offline.avatarID);
 

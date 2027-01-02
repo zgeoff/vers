@@ -26,7 +26,7 @@ const onReport = (
   { rows, sendReport }: ReportedAvatar<QuestRow, 'quests'>,
 ): undefined => {
   rows.updateAll((row, questID) => {
-    if (report.stream !== 'play' || report.playedAtMs <= row.takenAtMs) return row;
+    if (report.playedAtMs <= row.takenAtMs) return row;
     const kills = row.kills + sumFigures(report, 'fight/kills', 'wolf');
     const goal = goals[questID] ?? 0;
     if (row.kills < goal && kills >= goal) {

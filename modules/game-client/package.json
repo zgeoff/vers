@@ -28,6 +28,7 @@
     "@vers/feature-contract": "workspace:*",
     "@vers/ledger-contract": "workspace:*",
     "@vers/product-events": "workspace:*",
+    "@vers/quests-contract": "workspace:*",
     "@vers/shop-contract": "workspace:*",
     "@vers/styled-system": "workspace:*",
     "@vers/worldmap": "workspace:*",

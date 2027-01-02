@@ -124,5 +124,8 @@ export async function readFormattedList(path: string, source: string) {
     throw new Error(`check 1: invalid generated list ${path}`);
   }
 
-  return formatted.code;
+  // the repo's format check wants a blank line on each side of a list that takes several lines
+  return formatted.code
+    .replaceAll(/^(?<last>[\])}].*;\n)(?=export )/gmu, '$<last>\n')
+    .replaceAll(/^(?<line>.*;\n)(?=export .*[[{(]$)/gmu, '$<line>\n');
 }

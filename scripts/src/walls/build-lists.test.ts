@@ -121,6 +121,33 @@ export const onlineScreens = [] as const;
   ]);
 });
 
+test('it puts a blank line on each side of a list that takes several lines', async () => {
+  const long = `['${'name'.repeat(15)}', '${'name'.repeat(15)}']`;
+
+  const source = `export const a = [1];
+export const b = ${long};
+export const c = ${long};
+export const d = [1];
+export const e = [1];
+`;
+
+  const formatted = await readFormattedList('list.generated.ts', source);
+
+  expect(formatted.match(/^(?:export.*|\].*|)$/gmu)).toStrictEqual([
+    'export const a = [1];',
+    '',
+    'export const b = [',
+    '];',
+    '',
+    'export const c = [',
+    '];',
+    '',
+    'export const d = [1];',
+    'export const e = [1];',
+    '',
+  ]);
+});
+
 test('it lists the screens of the features that only the server runs', () => {
   const lists = buildLists({
     features: [
