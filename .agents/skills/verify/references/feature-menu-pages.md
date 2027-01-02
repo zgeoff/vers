@@ -112,7 +112,7 @@ bun verify action query-file --service features --query "select id, row from fea
 ## Gotchas
 
 - An open market page reads the offers again once a minute. Load it again to see a new listing at
-  once. An open guild page reads the guild again every 10 seconds.
+  once. A guild page in the tab in front reads the guild again every 10 seconds.
 - When two items have the same name, a click by that name fails. Click one by the `--ref` that the
   snapshot gave it.
 - Only fights that you start after you take a quest count for it. A fight counts once the game has

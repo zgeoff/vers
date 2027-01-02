@@ -14,8 +14,9 @@ import { GuildPage } from './guild-page';
 
 type Call = DeviceInputs['server']['callFeature'];
 
-// what the features service answers to each call by its name, in turn. The last one stays
-type Answers = Readonly<Record<string, ReadonlyArray<FeatureAnswer>>>;
+// what the features service answers to each call by its name, in turn. The last one stays, and
+// `never` leaves the call waiting
+type Answers = Readonly<Record<string, ReadonlyArray<FeatureAnswer | 'never'>>>;
 
 // the player's avatar is `sage`, and the game knows three names
 function setupTest(scripted: Answers) {
@@ -25,10 +26,12 @@ function setupTest(scripted: Answers) {
     const listed = answers.get(call.input.name) ?? [];
     const answer = listed.length > 1 ? listed.shift() : listed[0];
 
-    return Promise.resolve({
-      kind: 'answered' as const,
-      value: answer ?? { kind: 'unknown' as const },
-    });
+    return answer === 'never'
+      ? new Promise<never>(() => {})
+      : Promise.resolve({
+          kind: 'answered' as const,
+          value: answer ?? { kind: 'unknown' as const },
+        });
   });
 
   const stub = createStubDevice(buildMockAvatar(), {
@@ -109,7 +112,7 @@ test('it says what a guild can be called, and sends nothing, when the name is wr
   const field = await ctx.page.findByRole('textbox', { name: 'Guild name' });
 
   await userEvent.type(field, 'Oak 7{Enter}');
-  await ctx.page.findByText("A guild's name has 3 to 24 letters, with one space between words");
+  await ctx.page.findByText('Use 3 to 24 letters and spaces, with one space between words');
 
   expect(ctx.listCalls('create')).toStrictEqual([]);
 });
@@ -290,6 +293,39 @@ test('it disbands a guild only once the leader says so again', async () => {
   await ctx.page.findByText('You disbanded Iron Oak.');
 
   expect(ctx.listCalls('disband')).toStrictEqual([{ guildID: 'sage/1' }]);
+});
+
+test('it keeps the name that the player types while an earlier ask waits', async () => {
+  const ctx = setupTest({
+    readGuild: [
+      {
+        kind: 'answered',
+        answer: {
+          guild: {
+            guildID: 'sage/1',
+            name: 'Iron Oak',
+            leaderID: 'sage',
+            memberIDs: ['sage'],
+            invitedIDs: [],
+          },
+          invitations: [],
+        },
+      },
+    ],
+    invite: ['never'],
+  });
+
+  const field = await ctx.page.findByRole('textbox', { name: 'Avatar name' });
+
+  await userEvent.type(field, 'Rowan{Enter}');
+  await ctx.page.findByText('Asking the guild…');
+
+  // user-event misses that a form reset empties its field
+  await userEvent.clear(field);
+  await userEvent.type(field, 'Fern{Enter}');
+
+  expect(field).toHaveValue('Fern');
+  expect(ctx.listCalls('invite')).toStrictEqual([{ guildID: 'sage/1', name: 'Rowan' }]);
 });
 
 test('it says that an ask may have gone through when no answer came', async () => {

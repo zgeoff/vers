@@ -8,7 +8,9 @@ interface NameFormProps {
   readonly error: string;
   readonly isName: (name: string) => boolean;
   readonly label: string;
-  readonly onName: (name: string) => void;
+
+  // false when the name wasn't sent, and the form keeps it
+  readonly onName: (name: string) => boolean;
 }
 
 // one name, and the button that sends it
@@ -28,9 +30,8 @@ export function NameForm(props: Readonly<NameFormProps>) {
 
         setHasFailed(!isName);
 
-        if (isName) {
+        if (isName && props.onName(name)) {
           event.currentTarget.reset();
-          props.onName(name);
         }
       }}
     >

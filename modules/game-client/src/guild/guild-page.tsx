@@ -64,9 +64,13 @@ export function GuildPage() {
           guild={guild}
           onAsk={(ask) => {
             // the button stays enabled, so it keeps the focus
-            if (!press.isPending) {
-              press.mutate(ask);
+            if (press.isPending) {
+              return false;
             }
+
+            press.mutate(ask);
+
+            return true;
           }}
         />
       )}

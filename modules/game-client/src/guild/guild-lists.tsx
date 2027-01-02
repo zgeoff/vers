@@ -12,10 +12,13 @@ import { NameForm } from './name-form';
 import { readGuildView } from './read-guild-view';
 import type { GuildAsk, GuildClient, ShownGuild, ShownInvitation } from './types';
 
+// false when an earlier ask still waits, and this one isn't sent
+type OnAsk = (ask: GuildAsk) => boolean;
+
 interface GuildListsProps {
   readonly accountID: string;
   readonly guild: GuildClient;
-  readonly onAsk: (ask: GuildAsk) => void;
+  readonly onAsk: OnAsk;
 }
 
 // other players join, leave and invite while the page is open
@@ -57,12 +60,10 @@ export function GuildLists(props: Readonly<GuildListsProps>) {
         <GuildSection title="Create a guild">
           <NameForm
             button="Create guild"
-            error="A guild's name has 3 to 24 letters, with one space between words"
+            error="Use 3 to 24 letters and spaces, with one space between words"
             isName={(name) => guildNameSchema.safeParse(name).success}
             label="Guild name"
-            onName={(name) => {
-              props.onAsk({ kind: 'create', name });
-            }}
+            onName={(name) => props.onAsk({ kind: 'create', name })}
           />
         </GuildSection>
       )}
@@ -73,7 +74,7 @@ export function GuildLists(props: Readonly<GuildListsProps>) {
 interface InvitationsProps {
   readonly invitations: ReadonlyArray<ShownInvitation>;
   readonly isInGuild: boolean;
-  readonly onAsk: (ask: GuildAsk) => void;
+  readonly onAsk: OnAsk;
 }
 
 function Invitations(props: Readonly<InvitationsProps>) {
@@ -144,7 +145,7 @@ function formatName(name: string | null): string {
 interface OwnGuildProps {
   readonly avatarID: string;
   readonly guild: ShownGuild;
-  readonly onAsk: (ask: GuildAsk) => void;
+  readonly onAsk: OnAsk;
 }
 
 const actions = css({ display: 'flex', gap: '2' });
@@ -202,9 +203,7 @@ function OwnGuild(props: Readonly<OwnGuildProps>) {
             error="An avatar's name has 3 to 16 letters"
             isName={(entered) => /^[A-Za-z]{3,16}$/u.test(entered)}
             label="Avatar name"
-            onName={(entered) => {
-              props.onAsk({ kind: 'invite', guildID, name: entered });
-            }}
+            onName={(entered) => props.onAsk({ kind: 'invite', guildID, name: entered })}
           />
         </GuildSection>
       )}
@@ -241,9 +240,9 @@ function OwnGuild(props: Readonly<OwnGuildProps>) {
         <Text>The guild ends for every member, and nobody can bring it back.</Text>
         <Button
           onClick={() => {
-            setIsDisbanding(false);
+            const isSent = props.onAsk({ kind: 'disband', guildID, name });
 
-            props.onAsk({ kind: 'disband', guildID, name });
+            setIsDisbanding(!isSent);
           }}
           type="button"
         >

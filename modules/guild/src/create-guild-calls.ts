@@ -3,9 +3,6 @@ import type { AvatarID } from '@vers/ledger-contract';
 import { listGuilds } from './list-guilds';
 import type { Player, Row } from './types';
 
-// a new invitation takes the place of the oldest, so avatars that never answer block nobody
-const MOST_INVITED = 20;
-
 interface CreateInput {
   readonly name: string;
 }
@@ -61,7 +58,7 @@ export function createGuildCalls(deps: OnlineDeps) {
       return { kind: 'already-in' as const };
     }
 
-    const invitedIDs = [...removeID(guild.invitedIDs, avatarID), avatarID].slice(-MOST_INVITED);
+    const invitedIDs = [...removeID(guild.invitedIDs, avatarID), avatarID];
 
     player.shared.update(input.guildID, () => ({ ...guild, invitedIDs }));
 
@@ -71,9 +68,6 @@ export function createGuildCalls(deps: OnlineDeps) {
   return { readGuild, create, invite, accept, decline, handOver, leave, disband };
 }
 
-// how many invitations one avatar sees at once
-const MOST_SHOWN = 20;
-
 function readGuild(player: Player) {
   const guilds = listGuilds(player.shared);
 
@@ -81,7 +75,6 @@ function readGuild(player: Player) {
     guild: guilds.find((guild) => guild.memberIDs.includes(player.avatarID)) ?? null,
     invitations: guilds
       .filter((guild) => guild.invitedIDs.includes(player.avatarID))
-      .slice(0, MOST_SHOWN)
       .map((guild) => ({ guildID: guild.guildID, name: guild.name, leaderID: guild.leaderID })),
   };
 }
@@ -107,7 +100,7 @@ function accept(player: Player, input: Target) {
 
   const guild = player.shared.read(input.guildID);
 
-  if (!guild?.invitedIDs.includes(avatarID)) {
+  if (guild === null || !guild.invitedIDs.includes(avatarID)) {
     return { kind: 'gone' as const };
   }
 

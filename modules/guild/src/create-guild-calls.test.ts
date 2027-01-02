@@ -194,19 +194,6 @@ test('it takes no more than 20 members', async () => {
   expect(answer).toStrictEqual({ kind: 'full' });
 });
 
-test('it drops the oldest invitation for the twenty-first', async () => {
-  const ctx = setupTest();
-
-  ctx.calls.create(ctx.ada, { name: 'Iron Wolves' });
-
-  const names = Array.from({ length: 20 }, (_, index) => `avatar-${index}`);
-
-  await ctx.calls.invite(ctx.ada, { guildID: ctx.guildID, name: 'Bo' });
-  await Promise.all(names.map((name) => ctx.calls.invite(ctx.ada, { guildID: ctx.guildID, name })));
-
-  expect(ctx.calls.readGuild(ctx.ada).guild?.invitedIDs).toStrictEqual(names);
-});
-
 test('it drops an invitation that the avatar declines', async () => {
   const ctx = setupTest();
 
