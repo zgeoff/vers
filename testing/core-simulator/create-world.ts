@@ -455,7 +455,7 @@ interface Run {
   seed: number;
   steps: ReadonlyArray<Step>;
   hasProcesses?: boolean | undefined;
-  trace?: boolean;
+  trace?: boolean | undefined;
 }
 
 // a replay's own process takes about a second to start, a fifth of a test's 5 s on CI
