@@ -5,11 +5,14 @@ import { buildSceneTransitionTypes, getSceneState, resolveSceneState } from '../
 
 // Shows the next screen in a view transition whose types say how the scene changes. A browser that
 // can't type a transition shows it at once.
-export function runSceneTransition(next: SceneContribution, update: () => void) {
+export function runSceneTransition(
+  next: SceneContribution,
+  update: () => void,
+): ViewTransition | null {
   if (!hasTypedTransitions()) {
     update();
 
-    return;
+    return null;
   }
 
   const previous = getSceneState();
@@ -23,6 +26,8 @@ export function runSceneTransition(next: SceneContribution, update: () => void) 
 
   ignoreRejection(transition.ready, 'the next transition skips one that still runs');
   ignoreRejection(transition.finished, 'a screen that breaks reports its own fault');
+
+  return transition;
 }
 
 function hasTypedTransitions() {

@@ -1,5 +1,6 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { waitFor } from '@zgeoff/testing';
+import invariant from 'tiny-invariant';
 import { startPlayPage } from '../src/play-page/start-play-page';
 
 async function setupTest() {
@@ -27,6 +28,24 @@ test('it makes an avatar, wins a fight and shows what the game paid', async () =
   await ctx.page.getByText('server has every finished fight').waitFor();
   await ctx.page.getByRole('link', { name: 'Avatar', exact: true }).click();
   await ctx.page.getByText(/XP: [1-9]/u).waitFor();
+
+  expect(ctx.faults).toStrictEqual([]);
+});
+
+test('it opens the screen that the player presses while another one still opens', async () => {
+  const ctx = await setupTest();
+
+  await ctx.startFight();
+
+  const codex = await ctx.page.getByRole('link', { name: 'Codex' }).boundingBox();
+  const shop = await ctx.page.getByRole('link', { name: 'Shop' }).boundingBox();
+
+  invariant(codex && shop, 'The navigation shows no links');
+
+  // the mouse presses at once, where a click of a link would wait until it can be reached
+  await ctx.page.mouse.click(codex.x + 10, codex.y + 10);
+  await ctx.page.mouse.click(shop.x + 10, shop.y + 10);
+  await ctx.page.getByRole('heading', { name: 'Shop' }).waitFor();
 
   expect(ctx.faults).toStrictEqual([]);
 });
