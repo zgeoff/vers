@@ -2864,6 +2864,41 @@
           }
         }
       }
+    },
+    "/services/endAppSession": {
+      "post": {
+        "operationId": "services.endAppSession",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "refreshToken": { "type": "string", "minLength": 1, "maxLength": 4096 }
+                },
+                "required": ["refreshToken"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "kind": { "type": "string", "const": "ended" } },
+                  "required": ["kind"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

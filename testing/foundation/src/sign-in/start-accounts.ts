@@ -118,7 +118,7 @@ export async function startAccounts(gameKey: string) {
 
   type Account = Awaited<ReturnType<typeof createAccount>>;
 
-  // ends every other session of the account, as "sign in here" does on the login page
+  // ends every other browser session of the account, as "sign in here" does on the login page
   const startSession = async (account: Account): Promise<Session> => {
     const session = await signIn.session.createSession({
       ipAddress: '127.0.0.1',

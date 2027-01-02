@@ -57,6 +57,9 @@ const appSessionSchema = z.strictObject({
 const swappedSchema = z.strictObject({ kind: z.literal('session'), session: appSessionSchema });
 const refusedSchema = z.strictObject({ kind: z.literal('refused') });
 
+export const endAppSessionInputSchema = z.strictObject({ refreshToken: refreshTokenSchema });
+const endedSchema = z.strictObject({ kind: z.literal('ended') });
+
 export const servicesContract = {
   readSession: oc.input(readSessionInputSchema).output(readSessionOutputSchema),
 
@@ -71,6 +74,8 @@ export const servicesContract = {
   swapAppCode: oc
     .input(swapAppCodeInputSchema)
     .output(z.discriminatedUnion('kind', [swappedSchema, refusedSchema])),
+
+  endAppSession: oc.input(endAppSessionInputSchema).output(endedSchema),
 };
 
 export type AppSession = Readonly<z.infer<typeof appSessionSchema>>;

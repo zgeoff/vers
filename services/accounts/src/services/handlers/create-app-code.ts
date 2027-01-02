@@ -32,9 +32,9 @@ export function createAppCode(file: SQLiteFile, input: AppCodeInput, nowMs: numb
       queries.insertInto('accounts_app_codes').values({
         code_hash: buildCodeHash(code),
         session_id: session.sessionID,
+        app_session_id: null,
         redirect_address: input.redirectAddress,
         challenge: input.challenge,
-        swapped: 0,
         expires_at_ms: nowMs + APP_CODE_LASTS_MS,
       }),
     );

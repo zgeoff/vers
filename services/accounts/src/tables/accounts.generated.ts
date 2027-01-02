@@ -1,10 +1,16 @@
+interface Generated<T> {
+  readonly __select__: T;
+  readonly __insert__: T | undefined;
+  readonly __update__: T;
+}
+
 export interface AccountsTables {
   accounts_app_codes: {
     code_hash: string;
     session_id: string;
+    app_session_id: string | null;
     redirect_address: string;
     challenge: string;
-    swapped: number;
     expires_at_ms: number;
   };
   accounts_emails: {
@@ -36,6 +42,7 @@ export interface AccountsTables {
     expires_at_ms: number;
     created_at_ms: number;
     updated_at_ms: number;
+    kind: Generated<string>;
   };
   accounts_step_up_grants: {
     token_hash: string;

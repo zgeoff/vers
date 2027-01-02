@@ -47,6 +47,7 @@ export function createSession(
       created_at_ms: nowMs,
       expires_at_ms: opts.input.expiresAt?.getTime() ?? nowMs + sessionDuration,
       id: createId(),
+      kind: 'browser',
       ip_address: opts.input.ipAddress,
       previous_refresh_token: null,
       refresh_token: null,

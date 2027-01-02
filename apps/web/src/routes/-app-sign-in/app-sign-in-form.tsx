@@ -36,7 +36,7 @@ export function AppSignInForm(props: AppSignInFormProps) {
         </Link>
         <Heading level={2}>Sign in to the desktop app?</Heading>
         <Text className={infoText}>
-          You can be signed in to one place at a time, so this browser will be signed out.
+          This browser stays signed in. An avatar plays in one place at a time.
         </Text>
         <Text>Only go on if you just opened the vers app on this computer.</Text>
       </section>

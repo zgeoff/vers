@@ -22,6 +22,7 @@ export type { AppSession } from './services/services-contract';
 
 export {
   createAppCodeInputSchema,
+  endAppSessionInputSchema,
   readTokenInputSchema,
   servicesContract,
   signYesInputSchema,

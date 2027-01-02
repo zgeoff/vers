@@ -1,4 +1,5 @@
 import {
+  endAppSessionInputSchema,
   readTokenInputSchema,
   signYesInputSchema,
   swapAppCodeInputSchema,
@@ -32,6 +33,7 @@ export function makeAccountCalls(config: AccountCallsConfig) {
       .with('/api/accounts/readToken', () => answerReadToken(request, config))
       .with('/api/accounts/signYes', () => answerSignYes(request, config))
       .with('/api/accounts/swapAppCode', () => answerSwapAppCode(request, config))
+      .with('/api/accounts/endAppSession', () => answerEndAppSession(request, config))
       .otherwise(() => Promise.resolve(buildAnswer(404)));
   };
 }
@@ -153,6 +155,32 @@ async function answerSwapAppCode(request: Request, config: AccountCallsConfig): 
   }
 
   const answer = await config.accounts.swapAppCode(input.data);
+
+  return buildReply(answer);
+}
+
+// for the app alone, whose session no cookie holds
+async function answerEndAppSession(
+  request: Request,
+  config: AccountCallsConfig,
+): Promise<Response> {
+  if (request.headers.has('cookie')) {
+    return buildAnswer(403);
+  }
+
+  const body = await readBoundedBody(request, 0);
+
+  if (body === null) {
+    return buildAnswer(413);
+  }
+
+  const input = endAppSessionInputSchema.safeParse({ refreshToken: findBearerToken(request) });
+
+  if (!input.success) {
+    return buildAnswer(400);
+  }
+
+  const answer = await config.accounts.endAppSession(input.data);
 
   return buildReply(answer);
 }

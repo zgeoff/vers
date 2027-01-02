@@ -86,15 +86,20 @@ test('it keeps the accounts and sessions of a file from before the desktop sign-
   }).toStrictEqual({ user: seeded.user, session });
 });
 
-test('it refuses a second verified session for one player', async () => {
-  const ctx = setupTest();
+test.each([{ kind: 'app' }, { kind: 'browser' }] as const)(
+  'it refuses a second verified $kind session for one player',
+  async (row) => {
+    const ctx = setupTest();
 
-  const seeded = await seedUser(ctx);
+    const seeded = await seedUser(ctx);
 
-  seedSession(ctx, { userID: seeded.user.id, verified: true });
+    seedSession(ctx, { kind: row.kind, userID: seeded.user.id, verified: true });
 
-  expect(() => seedSession(ctx, { userID: seeded.user.id, verified: true })).toThrow();
-});
+    expect(() =>
+      seedSession(ctx, { kind: row.kind, userID: seeded.user.id, verified: true }),
+    ).toThrow();
+  },
+);
 
 test('it refuses a verified session with no refresh token', async () => {
   const ctx = setupTest();

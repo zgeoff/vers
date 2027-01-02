@@ -34,6 +34,20 @@ test('it only returns sessions belonging to the acting user', async () => {
   ]);
 });
 
+test("it leaves out the desktop app's session", async () => {
+  await using ctx = await setupTest();
+
+  const viewer = await seedViewer(ctx);
+
+  seedSession(ctx, { kind: 'app', userID: viewer.user.id, verified: true });
+
+  const client = ctx.createClient(viewer.player).session;
+
+  const found = await client.getSessions({});
+
+  expect(found).toBeEmpty();
+});
+
 test('it returns an empty array when the acting user has no sessions', async () => {
   await using ctx = await setupTest();
 
