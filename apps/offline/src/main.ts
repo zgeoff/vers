@@ -1,6 +1,6 @@
 import { screens } from '@vers/game-client/screens';
+import { startWorkers } from '@vers/link-worker';
 import { formatWorkerStates } from './page/format-worker-states';
-import { startWorkers } from './page/start-workers';
 
 const status = document.querySelector('output');
 
