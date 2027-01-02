@@ -1,6 +1,5 @@
 import { match } from 'ts-pattern';
-import type { TroubleMessage } from './trouble-message-schema';
-import type { WorkerState } from './types';
+import type { TroubleMessage, WorkerState } from './types';
 
 // Why the local game can't play, from how its worker is. A features worker that fails leaves the
 // game playable. A browser puts words of its own around the error that the game stopped with.

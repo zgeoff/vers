@@ -13,9 +13,8 @@ export { servePortCalls } from './ports/serve-port-calls';
 export { serveDevice } from './device/serve-device';
 export { openLocalWorkers } from './workers/open-local-workers';
 export { pickTrouble } from './workers/pick-trouble';
-export type { TroubleMessage } from './workers/trouble-message-schema';
 export { TroubleMessageSchema } from './workers/trouble-message-schema';
-export type { WorkerState, WorkerStates } from './workers/types';
+export type { TroubleMessage, WorkerState, WorkerStates } from './workers/types';
 export const systemClock = { now: Date.now };
 
 export function randomBytes(byteCount: number) {

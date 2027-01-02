@@ -16,7 +16,7 @@ interface LocalWorkers<GameCalls, FeatureCalls> {
   readonly accountID: string;
   readonly game: PageClient<GameCalls>;
 
-  // null when that worker could not be opened
+  // null when that worker never opened
   readonly findFeatures: () => PageClient<FeatureCalls> | null;
 
   // each answers null when the worker gave no answer

@@ -15,6 +15,8 @@ function setupTest() {
 
   const openings = { game: 0, features: 0 };
 
+  const refused = new Set<string>();
+
   jest.useFakeTimers();
 
   onTestFinished(() => {
@@ -35,7 +37,7 @@ function setupTest() {
         }
 
         const served = servePortCalls(port, (name) =>
-          name === 'loadSave'
+          refused.has(name)
             ? Promise.reject(new Error('NOT_FOUND'))
             : Promise.resolve(`${service} ${turn} ${name}`),
         );
@@ -64,6 +66,7 @@ function setupTest() {
   return {
     parts,
     openings,
+    refused,
     openWorker,
     failWorkers: () => errors.dispatchEvent(new ErrorEvent('error', { message: 'broken' })),
   };
@@ -79,6 +82,7 @@ test('it names the account, and sends the calls of the screens and of the save t
     workers.findFeatures()?.call('sell'),
     workers.save.readFeatures(),
     workers.save.makeCopy(new Uint8Array()),
+    workers.save.loadSave(new Blob()),
   ]);
 
   expect({ accountID: workers.accountID, answers }).toStrictEqual({
@@ -88,12 +92,15 @@ test('it names the account, and sends the calls of the screens and of the save t
       { kind: 'answered', value: 'features 1 call' },
       'features 1 readFile',
       'game 1 makeCopy',
+      'game 1 loadSave',
     ],
   });
 });
 
 test('it answers null when the worker does not answer a call about the save', async () => {
   const ctx = setupTest();
+
+  ctx.refused.add('loadSave');
 
   const workers = await openLocalWorkers<GameCalls, FeatureCalls>(ctx.parts);
   const answer = await workers.save.loadSave(new Blob());
