@@ -17,8 +17,13 @@ asks the player the same question.
   never do.
 - Refusal: when the shop can't buy an item, a line above the list says why and what to do. The shop
   refuses an item that the avatar wears before it asks the question.
+- Market: `/play/trading` shows the player's gold, each item that others sell with its `Buy`, the
+  player's own listings with `Take back`, and the player's free items with `Sell`, which asks for a
+  price. A listing that nobody buys ends after a day, and its item comes back. `Your listings` shows
+  for a week how each one ended.
+- Self-found avatar: the market says that the avatar can't trade, and shows no list.
 - No connection: in place of its list, each page says that it needs a connection. Completely offline
-  play needs none.
+  play needs none, and its menu has no `Market`.
 
 ## How a user reaches it
 
@@ -59,8 +64,31 @@ To show that the game paid, read the gold before and after the sale or the claim
 bun verify action query-file --service game --query "select owner, name, amount from ledger_balances"
 ```
 
+To sell to another player, win a sword and put it up for sale:
+
+```wringer
+bun verify browser goto /play/trading
+bun verify browser snapshot --until-text "Your items"
+bun verify browser click --role button --name "Sell Common Rusty sword"
+bun verify browser type --role textbox --name "Price in gold" --value 20
+bun verify browser click --role button --name "Put up for sale"
+bun verify browser click --role button --name "Agree"
+bun verify browser snapshot --until-text "Your listings"
+```
+
+Then log out, and sign up as a second player. Sell one of their items to the shop for the gold, open
+the market, press `Buy Common Rusty sword`, and then `Agree`. Log in as the seller again to read how
+the listing ended. To see the sale in the game's file, read the gold as above, and the listing's
+hold:
+
+```wringer
+bun verify action query-file --service game --query "select id, owner, ended_at_ms from ledger_holds where feature = 'trading'"
+```
+
 ## Gotchas
 
+- An open market page reads the offers again once a minute. Load it again to see a new listing at
+  once.
 - When two items have the same name, a click by that name fails. Click one by the `--ref` that the
   snapshot gave it.
 - Only fights that you start after you take a quest count for it. A fight counts once the game has

@@ -4,7 +4,8 @@
   "type": "module",
   "exports": {
     ".": "./src/main.ts",
-    "./link": "./src/start-features-link.ts"
+    "./link": "./src/start-features-link.ts",
+    "./start": "./src/start-features-service.ts"
   },
   "scripts": {
     "test": "bun test --randomize"
@@ -21,7 +22,8 @@
     "@vers/sqlite": "workspace:*",
     "@vers/sqlite-bun": "workspace:*",
     "@vers/stats": "workspace:*",
-    "@vers/telemetry-otel": "workspace:*"
+    "@vers/telemetry-otel": "workspace:*",
+    "@vers/trading": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "catalog:",

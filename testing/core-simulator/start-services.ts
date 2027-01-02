@@ -23,6 +23,7 @@ import { readThroughRestart } from './src/calls/read-through-restart';
 import type { createClock } from './src/create-clock';
 import { createNetwork } from './src/create-network';
 import { limitCall } from './src/limit-call';
+import { loadFeatures } from './src/load-features';
 import { collectCommits } from './src/observations/collect-commits';
 import { createLedgerReader } from './src/observations/create-ledger-reader';
 import { observeGameWrites } from './src/observations/observe-game-writes';
@@ -442,12 +443,7 @@ export async function startServices(
   };
 
   const GAME_URL = await (local ? start('game', () => Promise.resolve(local.game)) : startOnline());
-
-  const origin = await start(
-    'features',
-    () => (local ? Promise.resolve(local.features) : import('@vers/features')),
-    { GAME_URL },
-  );
+  const origin = await start('features', () => loadFeatures(local), { GAME_URL });
 
   const session = signer.startSession(local?.accountID ?? 'simulator');
 

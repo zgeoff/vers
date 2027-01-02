@@ -23,6 +23,10 @@ export function ItemList<Item extends { readonly id: string }>(
   const [shown, setShown] = useState(PAGE);
   const rest = props.items.length - shown;
 
+  if (props.items.length === 0) {
+    return null;
+  }
+
   return (
     <>
       <ul className={list}>

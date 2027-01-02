@@ -50,8 +50,10 @@ export async function startAppPage(): Promise<PlayPage> {
     mkdirSync(save);
 
     if (options.isSignedIn !== false) {
-      createFolderSession(save).write('simulator');
-      writeFileSync(join(save, 'token.json'), JSON.stringify('app-simulator'));
+      const accountID = options.accountID ?? 'simulator';
+
+      createFolderSession(save).write(accountID);
+      writeFileSync(join(save, 'token.json'), JSON.stringify(`app-${accountID}`));
     }
 
     if (options.canPlayOffline === true) {

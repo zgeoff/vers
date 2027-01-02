@@ -24,10 +24,14 @@ test("it reads each feature's examples, and passes an effect's by", async () => 
     ] }];`,
   );
 
+  await Bun.write(join(ctx.modules, 'stall/package.json'), '{}');
+
   await Bun.write(
     join(ctx.modules, 'effect-chill/src/examples.ts'),
     'export const examples = () => [];',
   );
+
+  await Bun.write(join(ctx.modules, 'effect-chill/package.json'), '{}');
 
   const examples = await readExamples(ctx.modules);
 
@@ -41,4 +45,19 @@ test("it reads each feature's examples, and passes an effect's by", async () => 
       ],
     },
   ]);
+});
+
+test('it passes by the examples of a feature that needs a server', async () => {
+  const ctx = await setupTest();
+
+  await Bun.write(
+    join(ctx.modules, 'league/src/examples.ts'),
+    `export const examples = [{ name: 'join', steps: [{ kind: 'pass-time', ms: 60_000 }] }];`,
+  );
+
+  await Bun.write(join(ctx.modules, 'league/package.json'), '{ "tags": ["online"] }');
+
+  const examples = await readExamples(ctx.modules);
+
+  expect(examples).toStrictEqual([]);
 });

@@ -17,6 +17,7 @@ import { openFile } from '@vers/sqlite';
 import type { Engine } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
 import { statNames } from '@vers/stats/names';
+import { ASK_EVERY_MS } from '../constants';
 import type { observePeers } from '../observations/observe-peers';
 import { createLocalReleases } from '../releases/create-local-releases';
 
@@ -123,6 +124,7 @@ export function createLocalServices(parts: LocalParts) {
             link: startFeaturesLink(link),
             game: createGameClient(createClientOptions(boot, 'game'), statNames),
             clock: boot.clock,
+            askEveryMs: ASK_EVERY_MS,
           }),
         ),
     },
