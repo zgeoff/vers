@@ -84,10 +84,11 @@ test('it stores one clear of a node that the player clears twice', async () => {
 
     await device.sendAll();
 
-    await waitForPay(world, 2);
-
+    const paid = await waitForPay(world, 2);
     const opened = await world.read();
     const records = await world.records(opened.lastStoredID);
+
+    expect(paid.map((row) => row.xp)).toStrictEqual([45, 45]);
 
     expect(records).toStrictEqual([
       { key: { kind: 'node', id: '0_0' }, value: { shape: 6, starts: 2, isCleared: true } },

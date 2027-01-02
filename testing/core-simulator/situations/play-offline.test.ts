@@ -353,7 +353,7 @@ test('it keeps what a player saw of a node after the key root is replaced', asyn
 });
 
 // 30
-test('it reveals one node to two calls that race, and pays a fight there', async () => {
+test('it reveals one node to two calls at once, and pays a fight there', async () => {
   const world = await startWorld();
 
   try {
@@ -370,7 +370,15 @@ test('it reveals one node to two calls that race, and pays a fight there', async
     const paid = await waitForPay(world, 2);
     const opened = await world.read();
 
-    expect(first).toHaveLength(1);
+    expect(first).toStrictEqual([
+      {
+        kind: 'revealed-node',
+        id: '1_0',
+        seed: expect.any(String),
+        contentsRoll: expect.any(Number),
+      },
+    ]);
+
     expect(second).toStrictEqual(first);
     expect(paid).toHaveLength(2);
     expect(opened.news.isHeld).toBe(false);

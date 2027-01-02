@@ -5,6 +5,7 @@ import { openBunEngine } from '@vers/sqlite-bun';
 import { createAvatar } from '../create-avatar';
 import { gameShape } from '../tables';
 import { seedNodeRecord } from '../test-utils/seed-node-record';
+import type { LootKeys } from '../types';
 import { revealNodes } from './reveal-nodes';
 
 function setupTest() {
@@ -37,26 +38,33 @@ function setupTest() {
   const avatarID = made.avatar.avatarID;
   const asked: Array<string> = [];
 
+  const revealWith = (readNodeKey: LootKeys['readNodeKey'], nodeIDs: ReadonlyArray<string>) =>
+    revealNodes(
+      player,
+      { avatarID, nodeIDs: [...nodeIDs] },
+      {
+        read: file.run,
+        run: (_id, work) => Promise.resolve(file.run(work)),
+        readNodeKey: (id, nodeID) => {
+          asked.push(nodeID);
+
+          return readNodeKey(id, nodeID);
+        },
+      },
+    );
+
   return {
     asked,
+    revealWith,
     addNodeRecord: (id: string, isCleared: boolean) => {
       file.run((tx) => {
         seedNodeRecord(tx, avatarID, id, isCleared);
       });
     },
     reveal: async (nodeIDs: ReadonlyArray<string>) => {
-      const nodes = await revealNodes(
-        player,
-        { avatarID, nodeIDs: [...nodeIDs] },
-        {
-          read: file.run,
-          run: (_id, work) => Promise.resolve(file.run(work)),
-          readNodeKey: (_id, nodeID) => {
-            asked.push(nodeID);
-
-            return Promise.resolve({ kind: 'key', key: new Uint8Array(32) });
-          },
-        },
+      const nodes = await revealWith(
+        () => Promise.resolve({ kind: 'key', key: new Uint8Array(32) }),
+        nodeIDs,
       );
 
       return nodes.map((node) => node.id);
@@ -103,4 +111,38 @@ test('it reveals no node for an ID in another form or past the edge of the map',
   ]);
 
   expect(revealed).toStrictEqual(['33554431_-33554432']);
+});
+
+// 30
+test('it gives two calls that race for one node the roll that was stored first', async () => {
+  const ctx = setupTest();
+  const gate = Promise.withResolvers<void>();
+
+  const readKeyOf = (byte: number) => async () => {
+    await gate.promise;
+
+    return { kind: 'key' as const, key: new Uint8Array(32).fill(byte) };
+  };
+
+  const first = ctx.revealWith(readKeyOf(1), ['1_0']);
+  const second = ctx.revealWith(readKeyOf(2), ['1_0']);
+
+  // both calls found the node missing, because each asked for its key
+  expect(ctx.asked).toStrictEqual(['1_0', '1_0']);
+
+  gate.resolve();
+
+  const nodes = await first;
+  const again = await second;
+
+  expect(nodes).toStrictEqual([
+    {
+      kind: 'revealed-node',
+      id: '1_0',
+      seed: expect.any(String),
+      contentsRoll: expect.any(Number),
+    },
+  ]);
+
+  expect(again).toStrictEqual(nodes);
 });
