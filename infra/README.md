@@ -24,7 +24,9 @@ To change the program, open a pull request, preview the change locally as the in
 and merge. When a merge to `main` changes this program, the `infra` job of the `Main` workflow
 applies it. Read the [infra runbook](../docs/runbooks/infra.md) for what stays outside code in each
 resource set, the prerequisites, the one-time setup, and the commands you run by hand. Run
-`bun run up` yourself only for the steps in [provisioning](../docs/runbooks/provisioning.md):
+`bun run up` yourself only when a step in that runbook or in
+[provisioning](../docs/runbooks/provisioning.md) sends you to
+[Apply by hand](../docs/runbooks/infra.md#apply-by-hand), and follow that section:
 
 ```sh
 bun run preview   # op run --env-file=.env -- pulumi preview
