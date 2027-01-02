@@ -6,7 +6,7 @@ import { createPlayer } from './create-player';
 
 // Serves the page over a whole running game, with one player whom the tests move with these calls.
 // this seed's first fight drops a vest
-const world = await startWorld(12);
+const world = await startWorld(21);
 
 const workshop = await startApp({
   folder: process.env['WORKSHOP_FOLDER'],
