@@ -1661,6 +1661,19 @@
         "typescript": "catalog:",
       },
     },
+    "testing/crafting-suite": {
+      "name": "@vers/crafting-suite",
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@vers/core-simulator": "workspace:*",
+        "@vers/rules": "workspace:*",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "tiny-invariant": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "testing/device-browser-test": {
       "name": "@vers/device-browser-test",
       "dependencies": {
@@ -3229,6 +3242,8 @@
     "@vers/crafting": ["@vers/crafting@workspace:modules/crafting"],
 
     "@vers/crafting-contract": ["@vers/crafting-contract@workspace:libs/crafting-contract"],
+
+    "@vers/crafting-suite": ["@vers/crafting-suite@workspace:testing/crafting-suite"],
 
     "@vers/design-system": ["@vers/design-system@workspace:libs/design-system"],
 
