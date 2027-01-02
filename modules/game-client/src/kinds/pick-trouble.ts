@@ -1,5 +1,5 @@
-import type { PlayTrouble } from '@vers/game-client/game';
 import { match } from 'ts-pattern';
+import type { PlayTrouble } from '../device/types';
 
 interface WorkerNow {
   readonly kind: 'failed' | 'ready' | 'silent' | 'starting';

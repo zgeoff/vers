@@ -1,4 +1,4 @@
-import type { PlayKind } from '@vers/game-client/game';
+import type { PlayKind } from '../device/types';
 import { KIND_KEY } from './constants';
 
 // an account's avatars, until the player picks a completely offline one

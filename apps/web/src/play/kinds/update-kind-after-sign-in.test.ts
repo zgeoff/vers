@@ -1,8 +1,7 @@
 import { expect, test } from 'bun:test';
-import { createStubStorage } from '../../test-utils/create-stub-storage';
-import { readPlayKind } from './read-play-kind';
+import { readPlayKind, writePlayKind } from '@vers/game-client/kinds';
+import { createStubStorage } from '@vers/game-client/kinds/test-utils';
 import { updateKindAfterSignIn } from './update-kind-after-sign-in';
-import { writePlayKind } from './write-play-kind';
 
 test('it goes from offline play to the account after a sign-in, and removes the cookie', () => {
   const storage = createStubStorage();

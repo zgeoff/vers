@@ -1,6 +1,6 @@
-import type { NewAvatar } from '@vers/game-client/game';
 import type { Clock } from '@zgeoff/std';
 import { z } from 'zod';
+import type { NewAvatar } from '../device/types';
 
 const KEY = 'vers-play-new-avatar';
 

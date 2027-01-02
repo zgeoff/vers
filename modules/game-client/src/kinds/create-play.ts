@@ -1,6 +1,6 @@
-import type { Play, PlayKind } from '@vers/game-client/game';
 import type { Clock } from '@zgeoff/std';
-import { createAvatarChoice } from '../create-avatar-choice';
+import type { Play, PlayKind } from '../device/types';
+import { createAvatarChoice } from './create-avatar-choice';
 import { createHandedAvatar } from './create-handed-avatar';
 import { createKnownAvatars } from './create-known-avatars';
 import { writePlayKind } from './write-play-kind';

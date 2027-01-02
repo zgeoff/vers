@@ -1,4 +1,4 @@
-import type { Play, PlayTrouble } from '@vers/game-client/game';
+import type { Play, PlayTrouble } from '../device/types';
 
 interface Trouble extends Pick<Play['trouble'], 'read' | 'subscribe'> {
   readonly write: (next: PlayTrouble | null) => void;

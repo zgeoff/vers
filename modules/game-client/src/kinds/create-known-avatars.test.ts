@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import { createStubStorage } from '../../test-utils/create-stub-storage';
 import { createKnownAvatars } from './create-known-avatars';
+import { createStubStorage } from './test-utils/create-stub-storage';
 
 test('it knows no avatar before a page listed any', () => {
   const known = createKnownAvatars(createStubStorage());

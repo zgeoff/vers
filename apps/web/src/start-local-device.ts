@@ -14,6 +14,8 @@ import {
 } from '@vers/device-browser';
 import type { LocalSave } from '@vers/device-contract';
 import type { FeatureCalls } from '@vers/feature';
+import { pickTrouble } from '@vers/game-client/kinds';
+import type { TroubleMessage } from '@vers/game-client/kinds';
 import {
   acceptPages,
   createPageClient,
@@ -32,8 +34,6 @@ import { systemClock } from '@zgeoff/std';
 import { z } from 'zod';
 import { importRules } from './import-rules';
 import { OFFLINE_SAVE } from './play/constants';
-import { pickTrouble } from './play/kinds/pick-trouble';
-import type { TroubleMessage } from './play/kinds/trouble-message-schema';
 import { startSentryReact } from './start-sentry-react';
 
 // a copy settles play and a load checks three files, which both take longer than a call of the game

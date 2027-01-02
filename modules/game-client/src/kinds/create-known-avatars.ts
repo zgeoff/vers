@@ -1,5 +1,5 @@
-import type { KnownAvatar, PlayKind } from '@vers/game-client/game';
 import { z } from 'zod';
+import type { KnownAvatar, PlayKind } from '../device/types';
 
 const KnownAvatarsSchema = z.array(
   z.object({
