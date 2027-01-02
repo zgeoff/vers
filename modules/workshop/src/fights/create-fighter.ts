@@ -1,5 +1,5 @@
 import type { FightMoment, StageInput } from '@vers/fight';
-import { areEnemiesAlive, openFight } from '@vers/play/content-check';
+import { areEnemiesAlive, createFightOpener } from '@vers/play/content-check';
 import type { ContentDocument, RulesFile } from '@vers/rules';
 import { resolveEffectStats, resolveThreshold } from '@vers/rules/tools';
 import invariant from 'tiny-invariant';
@@ -65,7 +65,7 @@ export function createFighter(rules: RulesFile, setup: FightSetup): PlayFight {
     });
   }
 
-  const opened = openFight(rules, content, {
+  const openFight = createFightOpener(rules, content, {
     activity: activity.id,
     stage: setup.stage,
     poolIndex,
@@ -73,8 +73,9 @@ export function createFighter(rules: RulesFile, setup: FightSetup): PlayFight {
     xp,
     marks: [],
     worn: build.worn,
-    seed: FIRST_SEED,
   });
+
+  const opened = openFight(FIRST_SEED);
 
   if (opened.kind === 'refused') {
     return () => opened;

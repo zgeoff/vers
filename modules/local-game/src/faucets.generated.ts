@@ -1,4 +1,5 @@
 export const faucets = {
+  guild: [],
   quests: [
     { name: 'gold', amount: 1_000_000 },
     { name: 'wolf-hunt', amount: 1_000_000 },

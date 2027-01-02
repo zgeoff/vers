@@ -39,6 +39,21 @@ test('it plays every fight of a place through a start and a close', () => {
   );
 });
 
+test('it completes the start of a place once for all its fights', () => {
+  const ctx = setupTest();
+  const kinds: Array<string> = [];
+
+  ctx.play({
+    completeDraft(input, core, draft) {
+      kinds.push(draft.kind);
+
+      return rules.completeDraft(input, core, draft);
+    },
+  });
+
+  expect(kinds).toStrictEqual(['open-stage']);
+});
+
 test('it plays a later stage from the break before it, and knows no stage past the last', () => {
   const ctx = setupTest();
 
@@ -82,6 +97,18 @@ test('it fails a place whose close the rules refuse', () => {
     kind: 'failed',
     reason: 'The rules refuse fight 0: stage-not-over',
   });
+});
+
+test('it names the first fight when the rules crash on the start of a place', () => {
+  const ctx = setupTest();
+
+  const played = ctx.play({
+    completeDraft() {
+      throw new Error('no avatar');
+    },
+  });
+
+  expect(played).toStrictEqual({ kind: 'failed', reason: 'Fight 0 crashes: no avatar' });
 });
 
 test('it fails a place whose entry is over 32 KiB', () => {

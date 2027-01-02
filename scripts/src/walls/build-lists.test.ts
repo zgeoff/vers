@@ -53,8 +53,8 @@ test('it lets only a feature that runs on the server have rows that players shar
 
   expect(lists['services/features/src/features.generated.ts'])
     .toBe(`import { listFeature, listOnlineFeature } from '@vers/feature'
-import { createShop } from '@vers/shop'
 import { createLeague } from '@vers/league'
+import { createShop } from '@vers/shop'
 
 export const soloFeatures = [listFeature('shop', createShop)] as const
 export const features = [...soloFeatures, listOnlineFeature('league', createLeague)] as const

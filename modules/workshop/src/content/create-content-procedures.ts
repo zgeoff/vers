@@ -7,6 +7,7 @@ import invariant from 'tiny-invariant';
 import { match } from 'ts-pattern';
 import { checkContent } from '../input/check-content';
 import type { Game, WorkshopParts } from '../types';
+import { playChecked } from './play-checked';
 import { runContentCheck } from './run-content-check';
 
 const procedures = implement(contract).content;
@@ -107,13 +108,13 @@ export function createContentProcedures(parts: WorkshopParts) {
       const rules = await loadRules(live.fileHash, game);
       const published = await readPublished(store, live.contentVersion);
 
-      const report = runContentCheck(rules, published, content);
+      const checked = playChecked(rules, published, content);
 
-      if (report.failures.length > 0 || !report.document) {
-        throw errors.CONTENT_BROKEN({ data: { failures: report.failures } });
+      if (checked.failures.length > 0 || !checked.document) {
+        throw errors.CONTENT_BROKEN({ data: { failures: [...checked.failures] } });
       }
 
-      const answer = await store.publishContent(report.document, live.number);
+      const answer = await store.publishContent(checked.document, live.number);
 
       return match(answer)
         .with({ kind: 'published' }, (added) => ({ game: game.name, version: added.version }))

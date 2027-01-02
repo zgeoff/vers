@@ -19,10 +19,12 @@ function setupTest() {
   return { content, play };
 }
 
-test('it passes the starting content', () => {
+test.each(woods.activities)('it passes $id of the starting content', (row) => {
   const ctx = setupTest();
+  const activities = ctx.content.activities.filter((activity) => activity.id === row.id);
+  const content = { ...ctx.content, activities };
 
-  expect(ctx.play(ctx.content)).toStrictEqual({ document: ctx.content, failures: [] });
+  expect(ctx.play(content)).toStrictEqual({ document: content, failures: [] });
 });
 
 test('it has more wolves in each stage of the starting run than any before it can roll', () => {

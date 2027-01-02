@@ -365,8 +365,8 @@ answers `stale` when the document's `contentVersion` isn't the live one. It answ
   They use the general parts that `modules/rules` exports: `buildEncounter`, which `buildStageInput`
   also calls, and `createStage` with a listener.
 - `content check` plays the rules in the working copy, released or not.
-- `content publish` runs the same check on the released file that players have, from any checkout,
-  and writes only when it passes.
+- `content publish` checks the new content on the released file that players have, from any
+  checkout, and writes only when it passes. It plays none of the live content.
 - Any build may fight, even one that no avatar could have. Whether an avatar may use a build is
   [the avatar's rules'](./avatar-rules.md) to say.
 - A build's worn items take their lines from the content, so a change to a base or an affix changes
