@@ -78,6 +78,18 @@ function setupTest() {
     },
     openAgain: () => Bun.spawn([first], { env, stdout: 'inherit', stderr: 'inherit' }).exited,
 
+    // of an account, which is what a new app plays
+    damageSave: () => {
+      const file = join(save, 'account/play.db');
+
+      mkdirSync(join(save, 'account'));
+      writeFileSync(file, 'no database has this text in it, whatever its size is');
+
+      return () => {
+        rmSync(file);
+      };
+    },
+
     // an avatar in the middle of a run
     writeFightingSave: () =>
       $`bun ${join(import.meta.dir, '../src/bin/write-fighting-save.ts')} ${save} 0`.quiet(),
@@ -160,6 +172,23 @@ test('it keeps the skill that the player chose through the death of its program'
   await ctx.processes.waitUntilClosed();
 
   expect(kept).toBe(chosen);
+});
+
+test('it says that a damaged save cannot open, and plays after a reload once it is mended', async () => {
+  const ctx = setupTest();
+  const mend = ctx.damageSave();
+
+  const opened = await ctx.open();
+
+  await opened.waitForText(/Your game didn’t start/u);
+  await ctx.writePicture(opened, 'damaged');
+
+  mend();
+
+  await opened.press('Reload');
+  await opened.waitForText(/Sign in to play/u);
+  await opened.close();
+  await ctx.processes.waitUntilClosed();
 });
 
 test('it updates in the middle of a fight, and the newer build fights on', async () => {

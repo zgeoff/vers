@@ -28,8 +28,8 @@ export interface PlayPage {
   // nothing of the site answers, as in flight mode
   readonly setOnline: (value: boolean) => Promise<void>;
 
-  // no save of this page's device works from now on
-  readonly fillDisk: (page: Page) => Promise<void>;
+  // while the disk is full, no save of this page's device works
+  readonly setDiskFull: (page: Page, value: boolean) => Promise<void>;
 
   // the enemies of a completely offline game drop each item that they can, on each later device
   readonly dropEverything: () => void;
@@ -48,5 +48,8 @@ export interface PlayPage {
 
   // ends the device at once, and answers with a page of the one that follows
   readonly crash: (page: Page) => Promise<Page>;
+
+  // closes the game as a player does, and answers with the way to open it again on this device
+  readonly closeGame: (page: Page) => Promise<() => Promise<Page>>;
   readonly stop: () => Promise<void>;
 }
