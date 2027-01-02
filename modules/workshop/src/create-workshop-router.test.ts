@@ -319,7 +319,9 @@ test('it fails content that changes whether a live thing trades', async () => {
   const ctx = setupTest();
   const counted = ctx.content.counted.map((thing) => ({ ...thing, trades: !thing.trades }));
 
-  const answer = await ctx.client.content.check({ content: { ...ctx.content, counted } });
+  const answer = await ctx.client.content.check({
+    content: { ...ctx.content, counted, drops: [] },
+  });
 
   expect(answer).toMatchObject({
     failures: [{ where: null, reason: expect.stringContaining('trades') }],

@@ -59,7 +59,16 @@ export function createStepRunner(
 
     const answer = result.value;
 
-    return answer.kind === 'answered' ? answer : { kind: 'refused', reason: answer.kind };
+    if (answer.kind !== 'answered') {
+      return { kind: 'refused', reason: answer.kind };
+    }
+
+    // a feature's page does the same, so the next start names a mark that the call gave
+    if (isRecord(answer.answer) && answer.answer['kind'] === 'done') {
+      await player.active()?.askForNews();
+    }
+
+    return answer;
   };
 
   const askOpen = async () => {

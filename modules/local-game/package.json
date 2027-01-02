@@ -22,6 +22,7 @@
     "@vers/feature": "workspace:*",
     "@vers/ledger-contract": "workspace:*",
     "@vers/play": "workspace:*",
+    "@vers/quests": "workspace:*",
     "@vers/rolls": "workspace:*",
     "@vers/rules": "workspace:*",
     "@vers/shop": "workspace:*",

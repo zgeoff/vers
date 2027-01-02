@@ -152,11 +152,10 @@ The simulator plays each solo feature's examples against the online services and
 // modules/quests, in src/examples.ts
 export const examples: ReadonlyArray<SoloExample> = [
   {
-    name: 'five wolves pay for the first quest',
+    name: 'Five wolves pay once',
     steps: [
       { kind: 'call', feature: 'quests', name: 'take', sent: { questID: 'five-wolves' } },
       { kind: 'fight', activityID: 'map-fight', nodeID: '0_0' },
-      { kind: 'pass-time', ms: 60_000 },
       { kind: 'call', feature: 'quests', name: 'claim', sent: { questID: 'five-wolves' } },
     ],
   },

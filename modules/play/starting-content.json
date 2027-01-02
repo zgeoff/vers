@@ -238,6 +238,18 @@
       "title": "Gold",
       "trades": true,
       "most": 1000000000000
+    },
+    {
+      "name": "wolf-head",
+      "title": "Wolf head",
+      "trades": false,
+      "most": 1
+    },
+    {
+      "name": "wolf-hunt",
+      "title": "Wolf hunt",
+      "trades": false,
+      "most": 1
     }
   ],
   "drops": [
@@ -263,6 +275,14 @@
           "name": "leather-vest",
           "chance": 100000,
           "needs": null
+        },
+        {
+          "kind": "count",
+          "name": "wolf-head",
+          "chance": 250000,
+          "least": 1,
+          "most": 1,
+          "needs": "wolf-hunt"
         }
       ]
     }

@@ -837,6 +837,21 @@
         "typescript": "catalog:",
       },
     },
+    "libs/quests-contract": {
+      "name": "@vers/quests-contract",
+      "dependencies": {
+        "@orpc/contract": "catalog:",
+        "@vers/ledger-contract": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@vers/contract-snapshot": "workspace:*",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "libs/replay-contract": {
       "name": "@vers/replay-contract",
       "dependencies": {
@@ -1029,6 +1044,7 @@
         "@vers/feature-contract": "workspace:*",
         "@vers/ledger-contract": "workspace:*",
         "@vers/product-events": "workspace:*",
+        "@vers/quests-contract": "workspace:*",
         "@vers/shop-contract": "workspace:*",
         "@vers/styled-system": "workspace:*",
         "@vers/worldmap": "workspace:*",
@@ -1112,6 +1128,7 @@
         "@vers/feature": "workspace:*",
         "@vers/ledger-contract": "workspace:*",
         "@vers/play": "workspace:*",
+        "@vers/quests": "workspace:*",
         "@vers/rolls": "workspace:*",
         "@vers/rules": "workspace:*",
         "@vers/shop": "workspace:*",
@@ -1162,6 +1179,24 @@
         "@vers/test-utils": "workspace:*",
         "@zgeoff/bun-test-extended": "catalog:",
         "@zgeoff/testing": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "modules/quests": {
+      "name": "@vers/quests",
+      "dependencies": {
+        "@vers/feature": "workspace:*",
+        "@vers/ledger-contract": "workspace:*",
+        "@vers/quests-contract": "workspace:*",
+        "@vers/report": "workspace:*",
+        "ts-pattern": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@vers/caller": "workspace:*",
+        "@zgeoff/bun-test-extended": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -1359,6 +1394,7 @@
         "@vers/feature-contract": "workspace:*",
         "@vers/file-copies-litestream": "workspace:*",
         "@vers/game-http": "workspace:*",
+        "@vers/quests": "workspace:*",
         "@vers/service-http": "workspace:*",
         "@vers/shop": "workspace:*",
         "@vers/sqlite": "workspace:*",
@@ -1644,6 +1680,19 @@
         "@vers/test-utils": "workspace:*",
         "@zgeoff/bun-test-extended": "catalog:",
         "typescript": "catalog:",
+      },
+    },
+    "testing/quests-suite": {
+      "name": "@vers/quests-suite",
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@vers/core-simulator": "workspace:*",
+        "@vers/quests-contract": "workspace:*",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "typescript": "catalog:",
+        "zod": "catalog:",
       },
     },
     "testing/rules-file": {
@@ -3135,6 +3184,12 @@
     "@vers/product-events": ["@vers/product-events@workspace:libs/product-events"],
 
     "@vers/product-events-tinybird": ["@vers/product-events-tinybird@workspace:adapters/product-events-tinybird"],
+
+    "@vers/quests": ["@vers/quests@workspace:modules/quests"],
+
+    "@vers/quests-contract": ["@vers/quests-contract@workspace:libs/quests-contract"],
+
+    "@vers/quests-suite": ["@vers/quests-suite@workspace:testing/quests-suite"],
 
     "@vers/replay": ["@vers/replay@workspace:services/replay"],
 

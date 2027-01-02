@@ -1,5 +1,6 @@
 import type { SoloExample } from '@vers/feature';
 import type { createWorld } from '../../create-world';
+import { waitForReports } from '../observations/wait-for-reports';
 import type { Step } from '../steps/step-schema';
 import { stepSchema } from '../steps/step-schema';
 
@@ -12,9 +13,15 @@ export async function playExample(world: PlayedWorld, example: SoloExample) {
 
   await world.run({ kind: 'open-tab', device: 'laptop' });
 
+  const needsItem = JSON.stringify(example.steps).includes('"drop-0"');
+
   for (const step of example.steps) {
     if (step.kind === 'call') {
-      await winItem(world);
+      if (needsItem) {
+        await winItem(world);
+      }
+
+      await waitForReports(world);
     }
 
     const answer = await world.run(buildStep(step));
@@ -24,10 +31,15 @@ export async function playExample(world: PlayedWorld, example: SoloExample) {
 
   const rules = await world.rest();
 
+  await waitForReports(world);
+
   const tables = world.readTables('features');
 
   // it counts the starts of the process
   delete tables['process'];
+
+  // the kit removes a read report on its next pass, in real time. What each one did is in the rows
+  delete tables['feature_reports'];
 
   const left = {
     answers,
@@ -42,14 +54,17 @@ export async function playExample(world: PlayedWorld, example: SoloExample) {
   };
 
   // online and offline have accounts of their own, and here both stand for the same player
-  const renamed: unknown = JSON.parse(
-    JSON.stringify(left).replaceAll(world.accountID, 'the account'),
+  // online, the player waits longer for each pay, so the next fight starts at a later time
+  const text = JSON.stringify(left, (key, value: unknown) =>
+    key === 'deviceAtMs' ? undefined : value,
   );
+
+  const renamed: unknown = JSON.parse(text.replaceAll(world.accountID, 'the account'));
 
   return { rules, left: renamed };
 }
 
-// the examples sell or wear the first item that the avatar won, and a wolf rarely drops one
+// an example can sell or wear the first item that the avatar won, and a wolf rarely drops one
 const MOST_FIGHTS = 40;
 
 async function winItem(world: PlayedWorld) {

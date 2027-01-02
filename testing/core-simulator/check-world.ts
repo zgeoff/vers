@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { collectFights } from './src/observations/collect-fights.ts';
 import type { Observations } from './src/rules/collect-broken-rules';
 import { collectBrokenRules } from './src/rules/collect-broken-rules.ts';
+import { fillCounts } from './src/rules/fill-counts';
 import type { World } from './start-world';
 
 export async function checkWorld(world: World, when: 'now' | 'at-rest') {
@@ -240,13 +241,12 @@ export async function checkWorld(world: World, when: 'now' | 'at-rest') {
         close.items = items.map((item) => item.id);
       }
 
-      if (
-        !Bun.deepEquals(items, row.items) ||
-        !Bun.deepEquals(
-          Array.from(totals, ([name, amount]) => ({ name, amount })),
-          row.counts,
-        )
-      ) {
+      const proved = fillCounts(
+        Array.from(totals, ([name, amount]) => ({ name, amount })),
+        (batch?.before.counts ?? []).filter((count) => count.owner === avatarID),
+      );
+
+      if (!Bun.deepEquals(items, row.items) || !Bun.deepEquals(proved, row.counts)) {
         broken.push({ rule: 'fight-half-paid', detail: 'proved drops' });
       }
     }

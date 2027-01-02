@@ -2,6 +2,7 @@ import type { CommittedBatch } from '@vers/ledger-checks';
 import { match } from 'ts-pattern';
 import { z } from 'zod';
 import type { LedgerChange } from './src/observations/types';
+import { fillCounts } from './src/rules/fill-counts';
 
 const consent = z.object({ signature: z.string(), untilMs: z.int(), by: z.string() });
 const party = z.object({ kind: z.literal('avatar'), avatarID: z.string() });
@@ -116,7 +117,7 @@ export function observeLedger(approvals: ReadonlyMap<string, unknown>) {
             .array(featureMove)
             .parse(input)
             .flatMap((move) => applyMove(move))
-        : collectMints(input);
+        : collectMints(input, before);
 
       const consents = agreed.map((owner) => ({ owner, moves: structuredClone(moves) }));
 
@@ -204,13 +205,14 @@ const mint = z.object({
   counts: z.array(count),
 });
 
-function collectMints(input: unknown): Moves {
+function collectMints(input: unknown, before: LedgerChange['goods']): Moves {
   return z
     .array(mint)
     .parse(input)
     .flatMap((move) => {
       const items = move.items.map((gear) => gear.id);
+      const held = before.counts.filter((row) => row.owner === move.to);
 
-      return collectGoodsMoves({ items, counts: move.counts }, null, move.to);
+      return collectGoodsMoves({ items, counts: fillCounts(move.counts, held) }, null, move.to);
     });
 }
