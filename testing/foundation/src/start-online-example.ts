@@ -126,8 +126,10 @@ export async function startOnlineExample() {
 
     return {
       avatarID,
+
+      // the rows that players share have an empty owner
       readRows: (feature: string, owner: string) =>
-        rows.all('SELECT id FROM feature_rows WHERE feature = ? AND avatar_id = ?', [
+        rows.all("SELECT id FROM feature_rows WHERE feature = ? AND avatar_id IN (?, '')", [
           feature,
           owner,
         ]).length,

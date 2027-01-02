@@ -85,7 +85,9 @@ function buildKitImport(folders: ReadonlyArray<FeatureFolder>) {
 
 function imports(folders: ReadonlyArray<Pick<FeatureFolder, 'name'>>) {
   return folders
-    .map((folder) => buildFactoryImport(folder.name, `@vers/${folder.name}`))
+    .map((folder) => folder.name)
+    .toSorted()
+    .map((name) => buildFactoryImport(name, `@vers/${name}`))
     .join('\n');
 }
 

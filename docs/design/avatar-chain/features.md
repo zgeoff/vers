@@ -221,8 +221,8 @@ gets no shared rows.
   open the market.
 - An avatar is in one guild. A player invites an avatar by name, and the kit finds the avatar with
   that name. The invitation waits on that avatar's Guild screen, and each member sees the list of
-  members and who leads. A guild checks that the player may act and changes the members in one
-  `update`.
+  members and who leads. One shared row holds the whole guild, and a call checks that the player may
+  act and changes the row in one `update`. No goods move, so an avatar in either economy can join.
 
 ### Work at a set time
 
@@ -472,6 +472,8 @@ or `readAvatarID` in a feature with no `online` tag.
 - **A feature that loops for ever stops every feature.** One that loops on a report does so at each
   start, until a release fixes or removes it. Players see that quests and trades wait, an agent is
   told, and nothing is lost. Fights go on.
+- **A guild keeps a deleted avatar as a member.** When the deleted avatar led it, nobody can invite
+  or hand over the lead. Its members can leave and create another guild.
 
 ## Builder decides
 
