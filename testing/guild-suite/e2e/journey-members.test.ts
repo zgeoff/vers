@@ -3,7 +3,6 @@ import { createWorld } from '@vers/core-simulator/create-world';
 import type { contract } from '@vers/guild-contract';
 import { z } from 'zod';
 
-// a world whose only feature is the guild, with two avatars in it
 async function setupTest() {
   const world = await createWorld({
     seed: 31,
@@ -26,7 +25,6 @@ async function setupTest() {
     return z.object({ answer: z.unknown() }).parse(result).answer;
   };
 
-  // Sage makes a guild, and leads it
   const createGuild = async () => {
     await call(sageID, 'create', { name: 'Iron Wolves' });
 

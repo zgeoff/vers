@@ -2,7 +2,6 @@ import { expect, onTestFinished, test } from 'bun:test';
 import { createWorld } from '@vers/core-simulator/create-world';
 import { waitFor } from '@zgeoff/testing';
 
-// a world whose only feature is the market
 async function setupTest() {
   const registration: Parameters<typeof createWorld>[0]['registration'] = {
     names: ['trading'],
