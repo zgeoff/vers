@@ -114,10 +114,9 @@ online ([crafting entropy](../../game-design/crafting-entropy.md#sealed-pre-comm
 reading a node's base early buys nothing.
 
 Clearing a node offline opens its neighbours for selection before the server verifies the clear: the
-client widens its selectable set from the device's outbox
-([offline reconcile](./offline-reconcile.md)). That widening only ever adds to selection. Reveal
-stays gated on verification, so an offline clear lifts no new fog, and replay still rejects a node
-past the cleared frontier.
+client widens its selectable set from the device's outbox. That widening only ever adds to
+selection. Reveal stays gated on verification, so an offline clear lifts no new fog, and replay
+still rejects a node past the cleared frontier.
 
 ## Sealing a node's contents
 

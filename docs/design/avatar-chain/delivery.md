@@ -415,9 +415,8 @@ Make each of these a test against the real handlers, on a file or in [the simula
 
 - **The rows of void entries pile up until a wipe.** A row holds no contents once its entry is void,
   and the web service limits how many calls one address makes. An agent sees the file grow.
-- **A restored database can still lose play,** when the device no longer keeps the links that the
-  database lacks. The device tells the player. A device replaced since the backup can write again
-  until the newer one signs in.
+- **A restored database can still [lose play](./fight-to-pay.md#every-way-that-play-is-lost).** A
+  device replaced since the backup can write again until the newer one signs in.
 
 ## Builder decides
 

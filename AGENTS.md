@@ -45,10 +45,9 @@ For the original game, start at `docs/architecture/overview.md`. Learn a subsyst
 its doc: grep finds the code but not the rules. Read the doc for the area in full before substantial
 work there:
 
-- In the original game, activities, the seed chain, verification, replay or reconcile:
+- In the original game, activities, the seed chain, verification or replay:
   `docs/architecture/game/game-simulation.md`, `docs/architecture/game/replay-verification.md`,
-  `docs/architecture/game/seed-chain.md`, `docs/architecture/game/offline-reconcile.md` and
-  `docs/architecture/game/glossary.md`.
+  `docs/architecture/game/seed-chain.md` and `docs/architecture/game/glossary.md`.
 - World-map generation, reveal or fog of war: `docs/architecture/game/worldmap.md`.
 - In the original game, item and reward rolls, or content entropy:
   `docs/architecture/game/item-generation.md` and `docs/architecture/game/game-entropy.md`.

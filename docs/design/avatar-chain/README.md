@@ -15,7 +15,8 @@ follow that page wherever the designs disagree. For the work that is left, see
 | **The device**                                         |                                                                         |
 | [The device's half](./device.md)                       | Playing, saving and sending, and what crosses to the screens            |
 | [What the device saves](./device-store.md)             | The device's storage                                                    |
-| [Change device](./change-device.md)                    | Signing in, a takeover, signing out, and what play is lost              |
+| [Follow a fight to its pay](./fight-to-pay.md)         | Anything that a fight passes through, and each way that play is lost    |
+| [Change device](./change-device.md)                    | Signing in, a takeover and signing out                                  |
 | **The servers**                                        |                                                                         |
 | [Run the five services](./services.md)                 | A service's start and stop, and its owners                              |
 | [What the services ask each other](./service-calls.md) | A contract, a call between services, a token or a secret                |
