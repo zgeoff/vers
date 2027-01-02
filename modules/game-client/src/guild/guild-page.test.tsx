@@ -97,7 +97,7 @@ test('it creates a guild by the name that the player types', async () => {
 
   const guild = await ctx.page.findByRole('region', { name: 'Iron Oak' });
 
-  expect(within(guild).getByRole('listitem')).toHaveTextContent('SageYouLeader');
+  expect(within(guild).getByRole('listitem')).toHaveTextContent('SageLeaderYou');
   expect(ctx.listCalls('create')).toStrictEqual([{ name: 'Iron Oak' }]);
 });
 

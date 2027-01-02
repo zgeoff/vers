@@ -165,13 +165,14 @@ function OwnGuild(props: Readonly<OwnGuildProps>) {
           renderItem={(entry) => {
             const isYou = entry.id === props.avatarID;
             const memberName = entry.member.name;
-            const lines = isYou ? [{ id: 'you', text: 'You' }] : [];
+
+            const lines = [
+              ...(entry.member.isLeader ? [{ id: 'leader', text: 'Leader' }] : []),
+              ...(isYou ? [{ id: 'you', text: 'You' }] : []),
+            ];
 
             return (
-              <ItemEntry
-                item={{ name: formatName(memberName), lines }}
-                mark={entry.member.isLeader ? 'Leader' : null}
-              >
+              <ItemEntry item={{ name: formatName(memberName), lines }}>
                 {isLeader && !isYou && memberName !== null && (
                   <Button
                     aria-label={`Make ${memberName} the leader`}

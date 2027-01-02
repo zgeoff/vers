@@ -55,6 +55,6 @@ test('it lets a player invite another, who joins, takes over the lead and sees t
 
   const members = await guild.getByRole('listitem').allTextContents();
 
-  expect(members).toStrictEqual(['RowanYouLeader']);
+  expect(members).toStrictEqual(['RowanLeaderYou']);
   expect(ctx.faults).toStrictEqual([]);
 });
