@@ -210,8 +210,9 @@ A feature tagged `online` gets `shared: AvatarRows<Row>` in its calls, beside it
 Shared rows belong to one feature across all avatars, apart from each avatar's own. A report handler
 gets no shared rows.
 
-- A market lists its open listings from its holds, and keeps each one's economy with it. When a
-  listing sells or runs out, the seller reads what happened the next time they open the market.
+- The market lists its open listings from its holds, and only an avatar in the trade economy can
+  list or buy. When a listing sells or runs out, the seller reads what happened the next time they
+  open the market.
 - An avatar is in one guild. A player invites an avatar by name, and the kit finds the avatar with
   that name. The invitation waits on that avatar's Guild screen, and each member sees the list of
   members and who leads. A guild checks that the player may act and changes the members in one
@@ -426,9 +427,9 @@ with `unknown` until the old holds are gone. Use a stable cleanup key per hold. 
 from the open holds next pass. Keep reports until all remaining readers pass them.
 
 Give each hold a set time at which the feature releases it, so a deleted owner's holds end too. When
-the ledger returns `hold-ended`, remove the feature's row. In a feature that holds items, also
-release each hold whose terms [a restore emptied](./ledger.md#constraints), and tell the owner to
-list the item again.
+the ledger returns `hold-ended`, write in the feature's row that it ended, or remove the row. In a
+feature that holds items, also release each hold whose terms
+[a restore emptied](./ledger.md#constraints), and tell the owner to list the item again.
 
 ## Tests
 
