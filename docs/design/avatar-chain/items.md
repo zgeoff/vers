@@ -291,8 +291,7 @@ revision to check which recipe produced the result.
 - The page can show the recipe, the chances and the range before the player says yes. The result
   shows only after the batch is done, because a device never gets the craft key.
 - Read each price from the live recipe, and put it in the batch as a `burn` beside the craft. The
-  ledger doesn't check the burn against the recipe, because the player says yes to both moves. The
-  revision covers the price, so a player never pays a price that they didn't see.
+  ledger doesn't check a price: the player's yes names it.
 - An online avatar crafts only with a connection, because the ledger is in the game service. The
   offline game runs the same code on its own save.
 - Breaking an item down for gold or materials isn't a craft. It is a `burn` and a payment, as a
@@ -368,9 +367,8 @@ in [the formats' examples](./formats.md#examples).
 ## Designer's calls and assumptions
 
 - **Crafts and their prices live in the content.** The game service then makes the item from what
-  was published, so a mistake in a feature can't invent one. The workshop can change a price without
-  a release. Changing a recipe makes a new rules version, which costs each device one small
-  download.
+  was published, so a mistake in a feature can't invent one. Changing a recipe makes a new rules
+  version, which costs each device one small download.
 - **The revision covers all item content.** Ask the player to consent again after any change to item
   content.
 - **The content sets the rarities, weights and groups** that pick an item's rarity and affixes. The
