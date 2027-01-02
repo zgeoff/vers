@@ -2,13 +2,14 @@ import { expect, onTestFinished, test } from 'bun:test';
 import { buildGoldContent, withWaves } from '@vers/rules/fixtures';
 import { waitFor } from '@zgeoff/testing';
 import { startBrowserPage } from '../src/play-page/start-browser-page';
+import type { DeviceOptions } from '../src/play-page/types';
 
-async function setupTest() {
+async function setupTest(options: DeviceOptions = {}) {
   const ctx = await startBrowserPage();
 
   onTestFinished(ctx.stop);
 
-  const page = await ctx.openDevice();
+  const page = await ctx.openDevice(options);
 
   const startFight = async () => {
     await page.getByRole('textbox', { name: 'Name' }).fill('Sage');
@@ -63,7 +64,8 @@ async function setupTest() {
 }
 
 test('it opens and plays with no connection, and sends the play later', async () => {
-  const ctx = await setupTest();
+  // the copy holds the files of the map too
+  const ctx = await setupTest({ drawsMap: true });
 
   await ctx.startFight();
   await ctx.waitUntilSaved();

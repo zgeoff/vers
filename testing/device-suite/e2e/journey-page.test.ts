@@ -5,13 +5,14 @@ import invariant from 'tiny-invariant';
 import { openScreen } from '../src/play-page/open-screen';
 import { readWaitingFights } from '../src/play-page/read-waiting-fights';
 import { startPlayPage } from '../src/play-page/start-play-page';
+import type { DeviceOptions } from '../src/play-page/types';
 
-async function setupTest() {
+async function setupTest(options: DeviceOptions = {}) {
   const ctx = await startPlayPage();
 
   onTestFinished(ctx.stop);
 
-  const page = await ctx.openDevice();
+  const page = await ctx.openDevice(options);
 
   const startFight = async (player = page) => {
     await player.getByRole('textbox', { name: 'Name' }).fill('Sage');
@@ -24,7 +25,7 @@ async function setupTest() {
 }
 
 test('it makes an avatar, wins a fight and shows what the game paid', async () => {
-  const ctx = await setupTest();
+  const ctx = await setupTest({ drawsMap: true });
 
   await ctx.startFight();
   await ctx.page.getByText('2 of 2 waves cleared').waitFor();
@@ -36,7 +37,7 @@ test('it makes an avatar, wins a fight and shows what the game paid', async () =
 });
 
 test('it opens the screen that the player presses while another one still opens', async () => {
-  const ctx = await setupTest();
+  const ctx = await setupTest({ drawsMap: true });
 
   await ctx.startFight();
 
@@ -56,7 +57,12 @@ test('it opens the screen that the player presses while another one still opens'
 
 test('it plays without the map in a browser that cannot draw it, and says what the map needs', async () => {
   const ctx = await setupTest();
-  const page = await ctx.openDevice({ accountID: 'neighbour', hasGraphics: false });
+
+  const page = await ctx.openDevice({
+    accountID: 'neighbour',
+    drawsMap: true,
+    hasGraphics: false,
+  });
 
   await ctx.startFight(page);
   await page.getByRole('link', { name: 'Explore' }).click();
@@ -162,7 +168,7 @@ test('it closes the rest of the menu alone when the player presses Escape', asyn
 });
 
 test('it draws each life bar at the number above it, in every frame', async () => {
-  const ctx = await setupTest();
+  const ctx = await setupTest({ drawsMap: true });
 
   await ctx.startFight();
 

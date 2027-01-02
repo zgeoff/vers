@@ -57,7 +57,7 @@ export async function startAppPage(): Promise<PlayPage> {
       writeFileSync(join(save, 'token.json'), JSON.stringify(`app-${accountID}`));
     }
 
-    if (options.canPlayOffline === true) {
+    if (options.drawsMap !== true) {
       createFolderSettings(save).write('vers-scene', 'off');
     }
 
