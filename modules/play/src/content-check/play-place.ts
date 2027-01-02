@@ -44,6 +44,8 @@ export function playPlace(
       }
     }
 
+    playing = 'Fight 0';
+
     const runEntries = createEntryRunner(rules, content, run);
 
     for (let index = 0; index < fights; index++) {

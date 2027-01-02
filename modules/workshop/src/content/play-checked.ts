@@ -13,7 +13,6 @@ interface CheckedPlay {
   readonly samples: ReadonlyMap<string, ReadonlyArray<Sample>>;
 }
 
-// Everything that decides whether the content may be published. It plays nothing of the live content.
 export function playChecked(
   rules: RulesFile,
   published: PublishedContent,

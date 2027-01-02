@@ -9,7 +9,6 @@ import { playSamples } from './play-samples';
 
 type ContentReport = Pick<CheckAnswer, 'failures' | 'places'>;
 
-// What a publish asks of the content, beside how the live content plays in the same places.
 export function runContentCheck(
   rules: RulesFile,
   published: PublishedContent,

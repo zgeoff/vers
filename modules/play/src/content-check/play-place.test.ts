@@ -99,6 +99,18 @@ test('it fails a place whose close the rules refuse', () => {
   });
 });
 
+test('it names the first fight when the rules crash on the start of a place', () => {
+  const ctx = setupTest();
+
+  const played = ctx.play({
+    completeDraft() {
+      throw new Error('no avatar');
+    },
+  });
+
+  expect(played).toStrictEqual({ kind: 'failed', reason: 'Fight 0 crashes: no avatar' });
+});
+
 test('it fails a place whose entry is over 32 KiB', () => {
   const ctx = setupTest();
 
