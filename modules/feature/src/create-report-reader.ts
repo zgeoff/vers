@@ -1,9 +1,9 @@
 import { getLogger } from '@logtape/logtape';
 import { metrics } from '@opentelemetry/api';
 import type { BatchObservableCallback } from '@opentelemetry/api';
-import { unbuilt } from '@vers/caller';
 import type { CallsToGame, ReportPage } from '@vers/play/contract';
 import { MAX_WORN } from '@vers/report';
+import type { FigureName, Report } from '@vers/report';
 import { ReplacedError, StorageError, createQueries } from '@vers/sqlite';
 import type { SQLiteFile, Tx } from '@vers/sqlite';
 import { z } from 'zod';
@@ -49,15 +49,22 @@ const wornSchema = z.strictObject({
   class: z.string().min(1),
 });
 
-const reportSchema = z
-  .strictObject({
-    stream: z.literal('play'),
-    avatarID: z.string().min(1),
-    number: z.int().positive(),
-    playedAtMs: z.int().nonnegative(),
-    worn: z.array(wornSchema).max(MAX_WORN),
-    figures: z.array(figureSchema).min(1).max(200),
-  })
+// A stored report may hold a figure of a feature that has since gone, so any name passes here.
+const storedFigureSchema = figureSchema.extend({
+  name: z.custom<FigureName>((name) => typeof name === 'string'),
+});
+
+const storedReportSchema = z.strictObject({
+  stream: z.string().min(1),
+  avatarID: z.string().min(1),
+  number: z.int().positive(),
+  playedAtMs: z.int().nonnegative(),
+  worn: z.array(wornSchema).max(MAX_WORN),
+  figures: z.array(storedFigureSchema).min(1).max(200),
+});
+
+const playReportSchema = storedReportSchema
+  .extend({ stream: z.literal('play'), figures: z.array(figureSchema).min(1).max(200) })
   .refine(
     (report) =>
       report.figures.at(-1)?.name === 'play/xp' &&
@@ -84,39 +91,13 @@ export function createReportReader(file: SQLiteFile) {
       }
 
       for (const value of page.reports) {
-        const report = reportSchema.parse(value);
-        const key = { stream: report.stream, avatar_id: report.avatarID };
+        const report = playReportSchema.parse(value);
 
-        const [previous] = tx.all(
-          queries
-            .selectFrom('feature_numbers')
-            .select('number')
-            .where('stream', '=', key.stream)
-            .where('avatar_id', '=', key.avatar_id),
-        );
-
-        if (report.number !== (previous?.number ?? 0) + 1) {
+        if (report.number !== readNextNumber(tx, report)) {
           throw new RangeError('Unexpected report number');
         }
 
-        const row = { ...key, number: report.number };
-
-        tx.all(
-          queries
-            .insertInto('feature_numbers')
-            .values(row)
-            .onConflict((conflict) =>
-              conflict.columns(['stream', 'avatar_id']).doUpdateSet({ number: report.number }),
-            ),
-        );
-
-        tx.all(
-          queries.insertInto('feature_reports').values({
-            ...row,
-            report: JSON.stringify(report),
-            saved_at_ms: savedAtMs,
-          }),
-        );
+        writeReport(tx, report, savedAtMs);
       }
 
       // every write is copied to the backup, and an idle game answers with no reports each second
@@ -127,10 +108,15 @@ export function createReportReader(file: SQLiteFile) {
   };
 
   const register = <Row, ID extends string>(
-    feature: Pick<Feature<ID, Row, Record<string, never>>, 'id' | 'rowSchema' | 'onReport'>,
+    feature: Pick<
+      Feature<ID, Row, Record<string, never>>,
+      'figures' | 'id' | 'rowSchema' | 'onReport'
+    >,
   ) => {
     const id = feature.id;
     const onReport = feature.onReport;
+
+    const declared: ReadonlySet<string> = new Set(feature.figures);
 
     if (id === 'play' || !onReport) {
       throw new TypeError('Expected a feature reader');
@@ -171,14 +157,18 @@ export function createReportReader(file: SQLiteFile) {
           const rows = tx.all(
             queries
               .selectFrom('feature_reports')
-              .select(['position', 'report'])
+              .select(['position', 'stream', 'report', 'saved_at_ms'])
               .where('position', '>', cursor.position)
               .orderBy('position')
               .limit(limit),
           );
 
           for (const row of rows) {
-            const report = reportSchema.parse(JSON.parse(row.report));
+            if (row.stream === id) {
+              continue;
+            }
+
+            const report = storedReportSchema.parse(JSON.parse(row.report));
 
             failed = true;
 
@@ -191,7 +181,19 @@ export function createReportReader(file: SQLiteFile) {
                 report.avatarID,
                 feature.rowSchema,
               ),
-              sendReport: unbuilt,
+              sendReport: (figures) => {
+                const undeclared = figures.find((figure) => !declared.has(figure.name));
+
+                if (undeclared) {
+                  throw new TypeError(`${id} declares no figure ${undeclared.name}`);
+                }
+
+                const avatarID = report.avatarID;
+                const number = readNextNumber(tx, { stream: id, avatarID });
+                const sent = { ...report, stream: id, number, figures };
+
+                writeReport(tx, storedReportSchema.parse(sent), row.saved_at_ms);
+              },
             });
 
             if (result !== undefined) {
@@ -325,6 +327,36 @@ export function createReportReader(file: SQLiteFile) {
 
 function readCursor(reader: string) {
   return queries.selectFrom('feature_cursors').select('position').where('reader', '=', reader);
+}
+
+function readNextNumber(tx: Tx, from: Pick<Report, 'avatarID' | 'stream'>) {
+  const [previous] = tx.all(
+    queries
+      .selectFrom('feature_numbers')
+      .select('number')
+      .where('stream', '=', from.stream)
+      .where('avatar_id', '=', from.avatarID),
+  );
+
+  return (previous?.number ?? 0) + 1;
+}
+
+function writeReport(tx: Tx, report: Report, savedAtMs: number) {
+  const number = report.number;
+  const row = { stream: report.stream, avatar_id: report.avatarID, number };
+
+  tx.all(
+    queries
+      .insertInto('feature_numbers')
+      .values(row)
+      .onConflict((conflict) => conflict.columns(['stream', 'avatar_id']).doUpdateSet({ number })),
+  );
+
+  tx.all(
+    queries
+      .insertInto('feature_reports')
+      .values({ ...row, report: JSON.stringify(report), saved_at_ms: savedAtMs }),
+  );
 }
 
 function writeCursor(tx: Tx, reader: string, position: number) {

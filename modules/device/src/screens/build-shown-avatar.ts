@@ -18,7 +18,11 @@ export function buildShownAvatar(avatar: SavedAvatar, parts: ShownParts): ShownA
   return {
     ...avatar,
     summary: { ...avatar.summary, levelUps: parts.levelUps },
-    sent: { ...sent, settledID: news?.settledID ?? null },
+    sent: {
+      ...sent,
+      settledID: news?.settledID ?? null,
+      marks: (news?.marks ?? []).map((mark) => mark.name),
+    },
     gear: parts.gear.shown,
     build: parts.next && pickBuild(avatar, parts.gear, parts.next),
   };

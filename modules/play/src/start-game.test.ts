@@ -8,7 +8,7 @@ import { waitFor } from '@zgeoff/testing';
 import invariant from 'tiny-invariant';
 import { startGame } from './start-game';
 import { gameShape } from './tables';
-import type { ChainsAnswer } from './types';
+import type { ChainsAnswer, GameCalls } from './types';
 
 async function setupTest() {
   const opened = openFile(openBunEngine(':memory:'), gameShape);
@@ -18,9 +18,16 @@ async function setupTest() {
   const replies: Array<ChainsAnswer> = [];
   const faults: Array<unknown> = [];
   const timers: Array<() => void> = [];
+  const linked = Promise.withResolvers<GameCalls>();
 
   const game = await startGame({
-    link: { open: () => Promise.resolve({ stop: () => Promise.resolve() }) },
+    link: {
+      open: (calls) => {
+        linked.resolve(calls);
+
+        return Promise.resolve({ stop: () => Promise.resolve() });
+      },
+    },
     file: opened.file,
     keys: { readCraftKey: unbuilt, readNodeKey: unbuilt, readStageKey: unbuilt },
     replay: {
@@ -33,7 +40,7 @@ async function setupTest() {
       fightsAtOnce: 1,
     },
     signer: { isSigned: unbuilt },
-    limits: {},
+    limits: { giver: [{ name: 'wolf-hunt', amount: 1 }] },
     dayLimitMs: null,
     clock: {
       now: () => 42,
@@ -43,7 +50,7 @@ async function setupTest() {
         return () => {};
       },
     },
-    random: unbuilt,
+    random: (size) => crypto.getRandomValues(new Uint8Array(size)),
     reportError: (error) => {
       faults.push(error);
     },
@@ -51,9 +58,11 @@ async function setupTest() {
 
   onTestFinished(() => game.stop());
 
+  const calls = await linked.promise;
+
   const chains = buildChains().map((input) => ({ input, result: [] }));
 
-  const addVersion = () =>
+  const addVersion = (document = buildContent()) =>
     game.addVersion({
       checkedAgainst: null,
       rulesFile: {
@@ -61,7 +70,7 @@ async function setupTest() {
         source: 'source of first',
         results: { shape: 1, lowestAppNumber: 2, chains, lastStates: {} },
       },
-      content: { kind: 'released', document: buildContent() },
+      content: { kind: 'released', document },
     });
 
   const fireTimers = () => {
@@ -70,7 +79,7 @@ async function setupTest() {
     }
   };
 
-  return { addVersion, faults, fireTimers, replies };
+  return { addVersion, calls, faults, fireTimers, replies };
 }
 
 test.each([
@@ -103,4 +112,70 @@ test.each([
   expect(logs.records.map((record) => record.properties)).toStrictEqual([
     { error: new Error(row.message) },
   ]);
+});
+
+test('it tells the device of a mark with the ID that the ledger gave it', async () => {
+  const ctx = await setupTest();
+
+  const content = buildContent();
+
+  ctx.replies.push({ kind: 'match' });
+
+  await ctx.addVersion({
+    ...content,
+    counted: [
+      ...content.counted,
+      { name: 'wolf-head', title: 'Head', trades: false, most: 1 },
+      { name: 'wolf-hunt', title: 'Hunt', trades: false, most: 1 },
+    ],
+    drops: [
+      {
+        enemy: 'wolf',
+        gives: [
+          { kind: 'count', name: 'wolf-head', needs: 'wolf-hunt', least: 1, most: 1, chance: 1 },
+        ],
+      },
+    ],
+  });
+
+  const player = { accountID: 'ada', sessionID: null };
+  const players = ctx.calls.players;
+
+  const made = await players.createAvatar(player, { requestID: 'one', name: 'Sage', way: 'trade' });
+
+  invariant(made.kind === 'created');
+
+  const avatarID = made.avatar.avatarID;
+
+  const ticket = await players.createSignInNumber(player);
+
+  await players.takeDevice(player, { ...ticket, deviceID: 'laptop', histories: [] });
+
+  const given = await ctx.calls.services.openLedger('giver').submit({
+    key: 'take',
+    consents: [],
+    moves: [
+      {
+        kind: 'give',
+        from: { kind: 'faucet', reason: 'took the hunt' },
+        to: { kind: 'avatar', avatarID },
+        goods: { items: [], counts: [{ name: 'wolf-hunt', amount: 1 }] },
+      },
+    ],
+  });
+
+  const goods = await players.readGoods(player, { avatarID, afterID: null });
+
+  const opened = await players.openAvatar(player, {
+    avatarID,
+    deviceID: 'laptop',
+    unsentIDs: [],
+  });
+
+  invariant(given.kind === 'done' && opened.kind === 'opened');
+
+  const [balance] = goods.account.counts;
+
+  expect(balance?.grantID).toMatch(/^[\da-f]{32}$/u);
+  expect(opened.news.marks).toStrictEqual([{ name: 'wolf-hunt', grantID: balance?.grantID ?? '' }]);
 });

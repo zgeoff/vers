@@ -99,7 +99,7 @@ export function createHostScenario() {
               settledID: 'paid',
               isHeld: false,
               askAgainMs: null,
-              marks: [],
+              marks: [{ name: 'wolf-hunt', grantID: 'granted' }],
               versions: [
                 {
                   number: 7,

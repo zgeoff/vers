@@ -732,6 +732,10 @@
                             "settledID": {
                               "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
                             },
+                            "marks": {
+                              "type": "array",
+                              "items": { "type": "string", "minLength": 1 }
+                            },
                             "planNumber": {
                               "type": "integer",
                               "minimum": 0,
@@ -749,6 +753,7 @@
                           "required": [
                             "lastStoredID",
                             "settledID",
+                            "marks",
                             "planNumber",
                             "newsAtMs",
                             "endedBy"

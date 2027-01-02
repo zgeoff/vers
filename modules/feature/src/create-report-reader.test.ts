@@ -6,6 +6,7 @@ import { oc } from '@orpc/contract';
 import { unbuilt } from '@vers/caller';
 import type { PlayReport } from '@vers/play/contract';
 import { sumFigures } from '@vers/report';
+import type { Report } from '@vers/report';
 import { z } from 'zod';
 import { createAvatarRows } from './create-avatar-rows';
 import { createReportReader } from './create-report-reader';
@@ -27,6 +28,7 @@ function setupTest(path = ':memory:') {
   const counter = (id: string, failAt?: number) =>
     reader.register({
       id,
+      figures: [],
       rowSchema: z.number(),
       onReport(report, avatar) {
         avatar.rows.update(
@@ -166,6 +168,107 @@ test('it keeps no report that nobody reads, also after the avatars were wiped', 
   ctx.reader.prune();
 
   expect(ctx.engine.all('SELECT position FROM feature_reports', [])).toStrictEqual([]);
+});
+
+test('it sends a report of its own once, with the time and gear of the fight behind it', () => {
+  const ctx = setupTest();
+  const received: Array<Report> = [];
+
+  // a feature may send only figures under its own name, and the list has none of a test's
+  const sending = ctx.reader.register({
+    id: 'fight',
+    figures: ['fight/kills'],
+    rowSchema: z.number(),
+    onReport(report, avatar) {
+      if (report.number === 2) {
+        avatar.sendReport([{ name: 'fight/kills', subject: 'finished', amount: 1 }]);
+      }
+    },
+  });
+
+  const reading = ctx.reader.register({
+    id: 'board',
+    figures: [],
+    rowSchema: z.number(),
+    onReport(report) {
+      received.push(report);
+    },
+  });
+
+  const reports = [ctx.report(1), { ...ctx.report(2), playedAtMs: 20, worn: [] }, ctx.report(3)];
+
+  ctx.reader.copy(0, { kind: 'reports', reports, last: 3 }, 10);
+
+  sending();
+  sending();
+  reading();
+
+  ctx.reader.prune();
+
+  expect(received).toStrictEqual([
+    ...reports,
+    {
+      stream: 'fight',
+      avatarID: 'ada',
+      number: 1,
+      playedAtMs: 20,
+      worn: [],
+      figures: [{ name: 'fight/kills', subject: 'finished', amount: 1 }],
+    },
+  ]);
+});
+
+test('it keeps no report of its own from a pass that failed', () => {
+  const ctx = setupTest();
+
+  const sending = ctx.reader.register({
+    id: 'fight',
+    figures: ['fight/kills'],
+    rowSchema: z.number(),
+    onReport(_report, avatar) {
+      avatar.sendReport([{ name: 'fight/kills', subject: 'finished', amount: 1 }]);
+      throw new Error('stop');
+    },
+  });
+
+  ctx.reader.copy(0, { kind: 'reports', reports: [ctx.report(1)], last: 1 }, 10);
+
+  sending();
+
+  expect(ctx.reader.readBacklog()).toStrictEqual([{ reader: 'fight', pending: 1, oldest: 10 }]);
+});
+
+test('it stops at a figure that the feature never declared', () => {
+  const ctx = setupTest();
+
+  const sending = ctx.reader.register({
+    id: 'fight',
+    figures: [],
+    rowSchema: z.number(),
+    onReport(_report, avatar) {
+      avatar.sendReport([{ name: 'fight/kills', subject: 'finished', amount: 1 }]);
+    },
+  });
+
+  ctx.reader.copy(0, { kind: 'reports', reports: [ctx.report(1)], last: 1 }, 10);
+
+  expect([sending(), sending()]).toStrictEqual([0, 1000]);
+});
+
+test('it reads past the figure of a feature that has since gone', () => {
+  const ctx = setupTest();
+  const deliver = ctx.counter('wolves');
+
+  ctx.reader.copy(0, { kind: 'reports', reports: [ctx.report(1)], last: 1 }, 10);
+
+  ctx.engine.all(
+    "UPDATE feature_reports SET stream = 'gone', report = replace(report, 'play/xp', 'gone/won')",
+    [],
+  );
+
+  deliver();
+
+  expect(ctx.kills('wolves')).toBe(2);
 });
 
 test('it refuses a skipped number without advancing either cursor', () => {
@@ -368,6 +471,7 @@ test('it retains an unlisted reader until durable retirement', () => {
 
   const run = restarted.register({
     id: 'active',
+    figures: [],
     rowSchema: z.number(),
     onReport(report, avatar) {
       avatar.rows.update('kills', () => report.number);

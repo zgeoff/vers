@@ -50,7 +50,7 @@ test('it drops the place in the reports that the removed feature had reached', (
   const ctx = setupTest();
   const reader = createReportReader(ctx.file);
 
-  reader.register({ id: 'counter', rowSchema: z.number(), onReport: () => {} });
+  reader.register({ id: 'counter', figures: [], rowSchema: z.number(), onReport: () => {} });
 
   clearRemovedFeatures(ctx.file, { counter: 1 });
 
