@@ -1,6 +1,6 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { join } from 'node:path';
-import { createWorld, replay, runSchema } from '@vers/core-simulator/create-world';
+import { createWorld, runSchema } from '@vers/core-simulator/create-world';
 import { contract } from '@vers/shop-contract';
 import invariant from 'tiny-invariant';
 import { z } from 'zod';
@@ -117,15 +117,26 @@ test('it sells through a lost reply, a killed tab and a killed game', async () =
     join(import.meta.dir, 'saved/interrupted-sale.json'),
   ).json();
 
-  const result = await replay({ ...runSchema.parse(saved), trace: true });
+  const interrupted = runSchema.parse(saved);
 
-  expect(result.trace?.state).toMatchObject({
+  const world = await createWorld(interrupted);
+
+  onTestFinished(() => world.stop());
+
+  for (const step of interrupted.steps) {
+    await world.run(step);
+  }
+
+  const rules = await world.rest();
+  const state = await world.read();
+
+  expect(state).toMatchObject({
     lostReplies: 1,
     restarts: ['game'],
     devices: { laptop: { unsent: { fights: 0, playedMs: 0 } } },
   });
 
-  expect(result.trace?.state.player.rewards.length).toBeGreaterThanOrEqual(3);
-  expect(result.duringPlay ?? []).toStrictEqual([]);
-  expect(result.rules).toStrictEqual([]);
+  expect(state.player.rewards.length).toBeGreaterThanOrEqual(3);
+  expect(world.duringPlay).toStrictEqual([]);
+  expect(rules).toStrictEqual([]);
 });
