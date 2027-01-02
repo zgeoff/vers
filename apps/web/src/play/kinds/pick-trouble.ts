@@ -10,7 +10,9 @@ interface WorkerNow {
 // game playable. A browser puts words of its own around the error that the game stopped with.
 export function pickTrouble(game: WorkerNow): PlayTrouble | null {
   return match(game)
-    .with({ kind: 'failed' }, (failed) => (failed.why?.includes('newer') ? 'newer' : 'failed'))
+    .with({ kind: 'failed' }, (failed) =>
+      failed.why?.includes('newer') === true ? 'newer' : 'failed',
+    )
     .with({ kind: 'silent' }, () => 'silent' as const)
     .with({ kind: 'ready' }, { kind: 'starting' }, () => null)
     .exhaustive();

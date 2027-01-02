@@ -109,13 +109,9 @@ export function AvatarCreatePage() {
   const mutate = creation.mutate;
 
   useEffect(() => {
-    if (accountID === '') {
-      return;
-    }
-
     // strict mode mounts twice, and the first mount would lose the form
     const timer = setTimeout(() => {
-      const avatar = play.takeNewAvatar();
+      const avatar = accountID === '' ? null : play.takeNewAvatar();
 
       if (avatar !== null) {
         setHanded(avatar);

@@ -137,7 +137,9 @@ function openWorker(service: keyof WorkerStates) {
 function reportStates(states: WorkerStates) {
   tellPage({ trouble: pickTrouble(states.game) });
 
-  for (const [service, state] of Object.entries(states)) {
+  for (const service of ['game', 'features'] as const) {
+    const state = states[service];
+
     if (state.kind === 'failed' || state.kind === 'silent') {
       recordFault(
         new Error(`The offline ${service} worker is ${state.kind}`, { cause: state.why }),

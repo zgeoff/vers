@@ -2,11 +2,13 @@ import { expect, test } from 'bun:test';
 import * as db from '@vers/mock-services/db';
 import { HttpResponse, http } from 'msw';
 import { network } from '../../mocks/network';
+import { NEW_SIGN_IN_COOKIE } from '../../play/constants';
 import { createSignedInUser } from '../../test-utils/create-signed-in-user';
 import { withRequestContext } from '../../test-utils/with-request-context';
 import { SERVICE_URLS } from '../rpc/service-urls';
 import { readAuthSession } from './read-auth-session';
 import { runLogout } from './run-logout';
+import { updateAuthSession } from './update-auth-session';
 
 test('it clears the auth session cookie before redirecting home by default', async () => {
   const outcome = await withRequestContext(
@@ -21,6 +23,16 @@ test('it clears the auth session cookie before redirecting home by default', asy
   );
 
   expect(outcome.value).toStrictEqual({});
+});
+
+test('it forgets that the browser signed in, so the next game page stays offline', async () => {
+  const outcome = await withRequestContext({ cookies: {} }, async () => {
+    await updateAuthSession({ sessionID: 'new', userID: 'u' });
+
+    await expect(runLogout()).rejects.toMatchObject({ options: { href: '/' } });
+  });
+
+  expect(outcome.cookies[NEW_SIGN_IN_COOKIE]).toBeUndefined();
 });
 
 test('it records the session a sign-out deletes, and records nothing for a plain redirect', async () => {
