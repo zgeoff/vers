@@ -12,6 +12,8 @@ export { openWorkerPort } from './device/open-worker-port';
 export type { LinkPort } from './device/types';
 export { servePortCalls } from './ports/serve-port-calls';
 export { serveDevice } from './device/serve-device';
+export { hearTrouble } from './device/hear-trouble';
+export { servePages } from './device/serve-pages';
 export { createPlayTrouble } from './workers/create-play-trouble';
 export { openLocalWorkers } from './workers/open-local-workers';
 export { TroubleMessageSchema } from './workers/trouble-message-schema';

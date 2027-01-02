@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { BrowserContext, Page } from '@playwright/test';
@@ -118,6 +119,19 @@ export async function startAppPage(): Promise<PlayPage> {
       }
 
       return Promise.resolve();
+    },
+    damageSave: async (page) => {
+      const account = join(findDevice(page).folder, 'save/account');
+
+      await rm(account, { recursive: true });
+      await mkdir(account);
+
+      await writeFile(
+        join(account, 'play.db'),
+        'no database has this text in it, whatever its size is',
+      );
+
+      return () => rm(account, { recursive: true });
     },
     dropEverything: () => {
       program = 'generous-program.exe';

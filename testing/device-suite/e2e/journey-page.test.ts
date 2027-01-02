@@ -306,6 +306,32 @@ test('it keeps each fight won before the disk was full, and pays for it once the
   );
 });
 
+test('it says that the save cannot open, and plays after a reload once the damage is gone', async () => {
+  const ctx = await setupTest();
+
+  await ctx.startFight();
+  await ctx.page.getByText('2 of 2 waves cleared').waitFor();
+  await ctx.page.getByText('server has every finished fight').waitFor();
+
+  const open = await ctx.closeGame(ctx.page);
+  const mend = await ctx.damageSave(ctx.page);
+  const page = await open();
+
+  const title = page.getByRole('heading', { name: 'Your game didn’t start' });
+
+  await title.waitFor();
+  await page.getByRole('button', { name: 'Reload' }).click();
+  await title.waitFor();
+
+  await mend();
+
+  await page.getByRole('button', { name: 'Reload' }).click();
+  await page.getByRole('link', { name: 'Avatar', exact: true }).click();
+
+  // the server has what this device lost
+  await page.getByText(/XP: [1-9]/u).waitFor();
+});
+
 // 69
 test('it plays on while the server is gone, and sends the play later', async () => {
   const ctx = await setupTest();
