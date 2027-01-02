@@ -173,6 +173,9 @@ test('it sends reports to every other feature, with the time and gear of the fig
   const ctx = setupTest();
   const received: Array<Report> = [];
 
+  // a fight from before the feature, so its own numbers differ from the fights'
+  ctx.reader.copy(0, { kind: 'reports', reports: [ctx.report(1)], last: 1 }, 10);
+
   // a feature may send only figures under its own name, and the list has none of a test's
   const sending = ctx.reader.register({
     id: 'fight',
@@ -193,10 +196,10 @@ test('it sends reports to every other feature, with the time and gear of the fig
   });
 
   const sword = [{ itemID: 'sword', class: 'sword' }] as const;
-  const reports = [ctx.report(1), { ...ctx.report(2), playedAtMs: 20, worn: sword }];
+  const reports = [ctx.report(2), { ...ctx.report(3), playedAtMs: 20, worn: sword }];
   const figures = [{ name: 'fight/kills', subject: 'finished', amount: 1 }];
 
-  ctx.reader.copy(0, { kind: 'reports', reports, last: 2 }, 10);
+  ctx.reader.copy(1, { kind: 'reports', reports, last: 3 }, 10);
 
   sending();
   sending();
@@ -204,8 +207,8 @@ test('it sends reports to every other feature, with the time and gear of the fig
 
   expect(received).toStrictEqual([
     ...reports,
-    { ...ctx.report(1), stream: 'fight', figures },
-    { ...ctx.report(2), stream: 'fight', playedAtMs: 20, worn: sword, figures },
+    { ...ctx.report(2), stream: 'fight', number: 1, figures },
+    { ...ctx.report(3), stream: 'fight', number: 2, playedAtMs: 20, worn: sword, figures },
   ]);
 });
 

@@ -134,8 +134,7 @@ CREATE TABLE feature_cursors (reader TEXT PRIMARY KEY, position INTEGER NOT NULL
 **Committing each report once**
 
 - The kit hands a feature up to 100 reports in one transaction, in order of position. That
-  transaction saves the feature's rows, the reports that it sent and its cursor. A feature that has
-  read them all looks again after 250 ms.
+  transaction saves the feature's rows, the reports that it sent and its cursor.
 - When `onReport` throws, the kit undoes the transaction. It then hands over the same reports one at
   a time, each in a transaction of its own, up to the one that throws.
 - The kit tries that report again after 1 second, then waits twice as long each time, up to 5

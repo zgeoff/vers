@@ -1,19 +1,19 @@
 import type { Account } from '@vers/ledger';
-import type { Report } from '@vers/report';
+import type { PlayReport } from '@vers/report';
 import type { PlayedEntry, SettledState } from '../types';
 import { checkReportFigures } from './check-report-figures';
 
 interface Settlement {
   readonly entry: Pick<PlayedEntry, 'avatarID' | 'role' | 'deviceAtMs'>;
-  readonly previous: Pick<Report, 'number' | 'playedAtMs'> | null;
+  readonly previous: Pick<PlayReport, 'number' | 'playedAtMs'> | null;
   readonly landedAtMs: number;
-  readonly figures: Report['figures'];
-  readonly worn: Report['worn'];
+  readonly figures: PlayReport['figures'];
+  readonly worn: PlayReport['worn'];
   readonly account: Pick<Account, 'economy'>;
   readonly core: Pick<SettledState, 'xp'>;
 }
 
-export function buildPlayReport(input: Settlement): Report {
+export function buildPlayReport(input: Settlement): PlayReport {
   const entry = input.entry;
   const previous = input.previous;
   const landedAtMs = input.landedAtMs;
