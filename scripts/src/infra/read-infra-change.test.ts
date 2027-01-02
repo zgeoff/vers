@@ -93,21 +93,36 @@ test('it finds no change for a commit that is the last applied one or older', as
   expect(change).toStrictEqual({ base: applied, changed: false });
 });
 
-test('it plans on every push while no apply is recorded, so a held change stays pending', async () => {
+test('it finds a change when the program was changed and reverted since the last apply', async () => {
+  const ctx = await setupTest();
+
+  await ctx.commitFile('README.md');
+
+  const applied = await ctx.git(['rev-parse', 'HEAD']);
+
+  await ctx.commitFile('infra/dns.ts');
+  await ctx.git(['revert', '--no-edit', 'HEAD']);
+
+  const change = await readInfraChange({ beforeSHA: 'unused', cwd: ctx.cwd, appliedSHA: applied });
+
+  expect(change).toStrictEqual({ base: applied, changed: true });
+});
+
+test('it applies on every push while no apply is recorded, so a failed change stays pending', async () => {
   const ctx = await setupTest();
   const first = await ctx.commitFile('README.md');
 
   await ctx.commitFile('infra/axiom.ts');
 
   const retry = await readInfraChange({ beforeSHA: first, cwd: ctx.cwd, appliedSHA: undefined });
-  const held = await ctx.git(['rev-parse', 'HEAD']);
+  const failed = await ctx.git(['rev-parse', 'HEAD']);
 
   await ctx.commitFile('apps/web/src/index.ts');
 
-  const later = await readInfraChange({ beforeSHA: held, cwd: ctx.cwd, appliedSHA: undefined });
+  const later = await readInfraChange({ beforeSHA: failed, cwd: ctx.cwd, appliedSHA: undefined });
 
   expect(retry).toStrictEqual({ base: first, changed: true });
-  expect(later).toStrictEqual({ base: held, changed: true });
+  expect(later).toStrictEqual({ base: failed, changed: true });
 });
 
 test('it applies when the last applied commit is missing from the history', async () => {

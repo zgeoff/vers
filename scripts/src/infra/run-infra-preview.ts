@@ -1,30 +1,23 @@
 import { appendFile } from 'node:fs/promises';
 import { formatSummarySection } from '../ci/format-summary-section';
-import { collectPlanHolds } from './collect-plan-holds';
 import { formatPlanReport } from './format-plan-report';
 import { parsePulumiPlan } from './parse-pulumi-plan';
-import { pickInfraOutcome } from './pick-infra-outcome';
 import { runInfraStack } from './run-infra-stack';
-import type { DriftOutcome, InfraStackResult, PulumiPlan } from './types';
+import type { InfraStackResult, PulumiPlan } from './types';
 
-interface InfraPlanCheckOptions {
-  readonly drift: DriftOutcome;
+interface InfraPreviewOptions {
   readonly infraPath: string;
-  readonly outputPath: string;
   readonly summaryPath: string;
 }
 
-interface InfraPlanCheckResult {
+interface InfraPreviewResult {
   readonly exitCode: number;
   readonly output: string;
 }
 
-const driftHold =
-  'the preview before this change found changes: drift, or an earlier change that the guard held';
-
-export async function runInfraPlanCheck(
-  options: Readonly<InfraPlanCheckOptions>,
-): Promise<InfraPlanCheckResult> {
+export async function runInfraPreview(
+  options: Readonly<InfraPreviewOptions>,
+): Promise<InfraPreviewResult> {
   const result = await runInfraStack({
     args: ['preview', '--refresh', '--json'],
     infraPath: options.infraPath,
@@ -44,11 +37,8 @@ export async function runInfraPlanCheck(
     return { exitCode: 1, output };
   }
 
-  const holds = [...(options.drift === 'failure' ? [driftHold] : []), ...collectPlanHolds(plan)];
-  const outcome = pickInfraOutcome(holds);
-  const output = formatPlanReport({ holds, outcome, steps: plan.steps });
+  const output = formatPlanReport(plan.steps);
 
-  await appendFile(options.outputPath, `outcome=${outcome}\n`);
   await appendFile(options.summaryPath, output);
 
   return { exitCode: 0, output };

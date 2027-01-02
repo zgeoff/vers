@@ -1,42 +1,15 @@
-import { match } from 'ts-pattern';
-import type { InfraOutcome, PulumiPlanStep } from './types';
-
-interface PlanReport {
-  readonly holds: ReadonlyArray<string>;
-  readonly outcome: InfraOutcome;
-  readonly steps: ReadonlyArray<PulumiPlanStep>;
-}
+import type { PulumiPlanStep } from './types';
 
 // the job's log and summary are public, so the report names each step's op and URN, never a
 // resource's state
-export function formatPlanReport(report: Readonly<PlanReport>): string {
-  return [
-    '## Apply plan (prod)',
-    '',
-    formatVerdict(report),
-    '',
-    formatSteps(report.steps),
-    '',
-  ].join('\n');
-}
-
-const runbookStep = 'To apply it, follow "Answer a held apply" in docs/runbooks/infra.md.';
-
-function formatVerdict(report: Readonly<PlanReport>): string {
-  const holdList = report.holds.map((hold) => `- ${hold}`).join('\n');
-
-  return match(report)
-    .with({ outcome: 'apply' }, () => 'The guard passed the plan, so the job applies it.')
-    .with(
-      { outcome: 'held' },
-      () =>
-        `The guard held the plan for a person, for these reasons:\n\n${holdList}\n\n${runbookStep}`,
-    )
-    .exhaustive();
+export function formatPlanReport(steps: ReadonlyArray<PulumiPlanStep>): string {
+  return ['## Apply plan (prod)', '', formatSteps(steps), ''].join('\n');
 }
 
 function formatSteps(steps: ReadonlyArray<PulumiPlanStep>): string {
-  const changes = steps.filter((step) => step.op !== 'same');
+  // a preview with a refresh lists a `refresh` step for every resource, and plans what it found
+  // changed as a step of its own
+  const changes = steps.filter((step) => step.op !== 'same' && step.op !== 'refresh');
 
   if (changes.length === 0) {
     return 'The plan changes no resource.';

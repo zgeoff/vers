@@ -23,7 +23,6 @@ const driftArgs = ['preview', '--refresh', '--diff', '--expect-no-changes'];
 
 const infraSteps = new Map<string, InfraStep>([
   ['drift', { args: driftArgs, heading: 'Drift (prod)' }],
-  ['drift-before', { args: driftArgs, heading: 'Drift before this change (prod)' }],
   [
     'apply',
     { args: ['up', '--refresh', '--yes', '--skip-preview', '--diff'], heading: 'Apply (prod)' },

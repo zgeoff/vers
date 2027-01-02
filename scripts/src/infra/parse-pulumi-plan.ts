@@ -7,7 +7,6 @@ const diagnosticSchema = z.object({ severity: z.string(), message: z.string() })
 const planSchema = z.object({
   steps: z.array(stepSchema).default([]),
   diagnostics: z.array(diagnosticSchema).default([]),
-  changeSummary: z.record(z.string(), z.number()).default({}),
 });
 
 export function parsePulumiPlan(text: string): PulumiPlan | undefined {

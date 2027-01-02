@@ -13,13 +13,13 @@ const appliedSHA = await readLastAppliedSHA({
 });
 
 const change = await readInfraChange({
-  beforeSHA: requireEnvVar('BEFORE', 'it is the drift base until an apply is recorded'),
+  beforeSHA: requireEnvVar('BEFORE', 'it is the base until an apply is recorded'),
   appliedSHA,
 });
 
 await appendFile(
-  requireEnvVar('GITHUB_OUTPUT', 'the outcome goes in the step outputs'),
-  `base=${change.base}\nchanged=${String(change.changed)}\n`,
+  requireEnvVar('GITHUB_OUTPUT', 'the change goes in the step outputs'),
+  `changed=${String(change.changed)}\n`,
 );
 
 const summary = change.changed

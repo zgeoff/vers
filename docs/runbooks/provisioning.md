@@ -30,8 +30,8 @@ the data it serves.
    In that runbook's last step, expect the settings that you stage below and in step 5 to be
    missing.
 
-   That runbook also stages the keys that the accounts service and the web app sign with. Stage the
-   rest of their secrets yourself. For the accounts service, set each required key of its
+   In that runbook you also stage the keys that the accounts service and the web app sign with.
+   Stage the rest of their secrets too. For the accounts service, set each required key of its
    [`env-contract.generated.json`](../../services/accounts/env-contract.generated.json) that its
    `fly.toml` doesn't set. For the web app, set `SESSION_SECRET` to a new random value of at least
    32 characters, and the settings you need from [its env schema](../../apps/web/src/server/env.ts).
@@ -46,12 +46,14 @@ the data it serves.
    Bugsink projects and update the apps' DSNs and the web build's `VITE_SENTRY_DSN`. Update the
    Umami website ID in the `Main` image build if it changed.
 
-5. Have the owner merge any required Pulumi program changes, such as the web Sentry DSN. Preview the
-   full stack from the updated `main`. Get the owner's approval for any deletion, replacement or
-   change that points public DNS at the rebuilt app. Apply and record that revision as described in
-   the [infra runbook](./infra.md#answer-a-held-apply). Attach any missing Fly certificates for the
-   public hostnames. Once the datasets and token exist, stage `SENTRY_DSN` and the `OTEL_` settings
-   on the web app and on every service except replay.
+5. Merge any required Pulumi program changes, such as the web Sentry DSN.
+   [Preview each one](./infra.md#preview-a-change-before-you-merge) first, because a merge applies
+   at once. Once an apply is on record, CI applies only after the program changes, so it doesn't
+   recreate a lost resource on its own. Preview the full stack from the updated `main`. Get the
+   owner's approval for a deletion or replacement that loses data you can't restore. Apply and
+   record that revision as described in [Apply by hand](./infra.md#apply-by-hand). Attach any
+   missing Fly certificates for the public hostnames. Once the datasets and token exist, stage
+   `SENTRY_DSN` and the `OTEL_` settings on the web app and on every service except replay.
 
 6. Before you start the release, check that the GitHub `release` environment has the variable
    `VITE_SENTRY_DSN` and the secrets `FLY_API_TOKEN`, `SENTRY_AUTH_TOKEN`, `DISCORD_WEBHOOK_URL`,

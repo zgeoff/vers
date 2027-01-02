@@ -23,7 +23,7 @@ async function setupTest() {
         'verify',
         'infra',
       ],
-      reportJobs: ['alert', 'alert-infra'],
+      reportJobs: ['alert'],
 
       // the secrets that live in the repository for the tests: a release job reads none of them
       testOnlySecrets: ['DOTENV_APP_WEB_DEV', 'DOTENV_APP_WEB_E2E'],

@@ -1,15 +1,20 @@
 # Infra
 
-Preview Pulumi changes locally before merging. If GitHub Actions holds an apply, check the plan
-summary. If an apply or drift check fails, check the failed step's output. Check for other stack
-operations before you run a local preview or apply.
+Preview each infrastructure change before you merge it, because a merge to `main` applies it with no
+stop. Approval happens on the pull request. If an apply or drift check fails, check the failed
+step's output. Check for other stack operations before you run a local preview or apply.
 
 After the required jobs for a push to `main` have passed or been skipped,
 [Main](../../.github/workflows/main.yml) checks for infrastructure changes since the last recorded
-apply. If no apply is on record, the workflow plans against the commit before the push. It applies
-only after a clean baseline preview and guard approval.
-[`infra-drift`](../../.github/workflows/infra-drift.yml) checks `main` weekly or on manual dispatch.
-Both jobs use the `release` environment.
+apply. If no apply is on record, every run applies. The job lists the planned operations in the
+run's summary, applies them, records the commit and checks for drift. A plan that Pulumi refuses
+fails the run before the apply. An apply overwrites a change someone made by hand in a console.
+[`infra-drift`](../../.github/workflows/infra-drift.yml) checks `main` for drift weekly or on manual
+dispatch. Both jobs use the `release` environment.
+
+For the resources that the program declares, read the [infra README](../../infra/README.md). For
+each job's exact steps, read its workflow file. To rebuild after losing the Fly apps or the
+trackers' databases, follow [Rebuild production](./provisioning.md).
 
 ## Prerequisites
 
@@ -29,33 +34,30 @@ and dashboards and to query the datasets used by monitors.
    op run --env-file=.env.example -- bun ../scripts/src/bin/pulumi-stack.ts preview --refresh --diff
    ```
 
-3. Compare the diff with the intended change. Resolve unexpected changes before asking the owner to
-   merge. If the change rotates an Axiom token, confirm before merging that the owner can update the
-   1Password field and roll out any dependent Fly secret before the old token expires.
+3. Compare the diff with the intended change, and resolve each unexpected change before you merge.
+4. In the PR description, name each delete, replacement and protection change, and the data it
+   loses. If the change rotates an Axiom token, also say that the 1Password field and any dependent
+   Fly secret need the new token before the old one expires.
 
 ## Check for other stack operations
 
 1. Check active and queued runs of `main.yml` and `infra-drift.yml` on `main`. Wait for any run that
    can reach the stack to finish. Local commands run outside the GitHub Actions queue, so a local
    preview can read a stack before an apply finishes.
-2. Check for other manual operations. Coordinate with the owner to avoid running manual writes
-   during merges, workflow dispatches, reruns, or the scheduled drift check.
+2. Check for other manual operations. Run no manual write during a merge, a workflow dispatch, a
+   rerun or the scheduled drift check.
 
-## Answer a held apply
+## Apply by hand
 
-Even if the run is green, look under `Apply plan (prod)` in the `Deploy infra` summary to see why
-GitHub Actions held the apply. For a drift failure, check the failed step's output for resource
-changes or preview errors.
+Apply by hand only to follow a step in this runbook or in [provisioning](./provisioning.md).
 
-1. Decide with the owner which state to keep. To keep a console change, put it in the program and
-   have the owner merge it first. To drop a held code change, have the owner merge a revert.
-2. Start from a clean checkout of the latest `main`.
+1. Start from a clean checkout of the latest `main`.
    [Check for other stack operations](#check-for-other-stack-operations) and run the local preview
-   from `infra/`. Compare the live diff with the intended state even if GitHub Actions held the
-   apply again after the merge.
-3. Get the owner's approval for the diff because an apply can erase console changes or delete
-   resources and their data. From `infra/`, run the interactive update. Confirm only if the update's
-   preview matches the approved diff.
+   from `infra/`. Compare the live diff with the intended state.
+2. An apply can erase console changes or delete resources and their data. If the diff deletes or
+   replaces a resource and that loses data you can't restore, get the owner's approval first.
+3. From `infra/`, run the interactive update. Confirm only if the update's preview matches the diff
+   you checked.
 
    ```sh
    op run --env-file=.env.example -- sh -c '
@@ -93,11 +95,20 @@ changes or preview errors.
    [check for other stack operations](#check-for-other-stack-operations) and preview the latest
    `main`. If Pulumi reports a pending operation, check whether the provider completed it before
    retrying.
-3. For a transient failure, rerun the failed job if its commit is still current and the remaining
-   diff is expected. For a program error, have the owner merge a fix and
-   [resolve any held apply](#answer-a-held-apply). If the apply succeeded and only the record is
-   missing, [verify and record the commit](#record-a-manual-apply). If the final preview found
-   drift, [decide which state to keep](#answer-a-held-apply).
+3. Fix the cause:
+   - For a transient failure before the apply is recorded, rerun the failed job if its commit is
+     still current and the remaining diff is expected.
+   - For a program error, merge a fix. The merge applies it.
+   - If Pulumi refuses the plan because a resource is protected, delete the resource in two merges.
+     In the first, keep the resource in the program, or put it back, with `protect: false`. Once the
+     first merge's apply has passed, merge the second, which removes the resource.
+   - If the apply succeeded and only the record is missing,
+     [verify and record the commit](#record-a-manual-apply).
+   - If the drift check after the apply found drift, put the console change in the program and merge
+     it. To drop the console change, [apply by hand](#apply-by-hand). A rerun of the job applies
+     nothing, because the commit is already recorded.
+   - If the drift check after the apply failed for a transient reason, run `infra-drift` by hand. A
+     rerun of the job skips the check.
 
 ## Clear a stale lock
 

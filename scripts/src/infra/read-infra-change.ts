@@ -1,8 +1,8 @@
-import { readChangedPathsSince } from '../deploy/read-changed-paths-since';
+import { $ } from 'bun';
 import { readCommitRelation } from '../deploy/read-commit-relation';
 
 interface InfraChangeOptions {
-  // the base the drift check reads until an apply is recorded: the commit before the push
+  // the base until an apply is recorded: the commit before the push
   readonly beforeSHA: string;
   readonly cwd?: string;
 
@@ -21,7 +21,7 @@ const INFRA_PATHS = [
   'package.json',
   'bun.lock',
   'scripts/src/infra/**',
-  'scripts/src/bin/infra-plan-check.ts',
+  'scripts/src/bin/infra-preview.ts',
   'scripts/src/bin/infra-step.ts',
   'scripts/src/bin/pulumi-stack.ts',
 ];
@@ -33,7 +33,7 @@ export function hasInfraChange(changedPaths: ReadonlyArray<string>): boolean {
 }
 
 // A commit that is the last applied one or older applies nothing, such as a rerun of an old run.
-// Until an apply is recorded every run plans, so a change the guard held stays pending.
+// Until an apply is recorded every run applies, so a change whose apply failed stays pending.
 export async function readInfraChange(options: Readonly<InfraChangeOptions>): Promise<InfraChange> {
   if (options.appliedSHA === undefined) {
     return { base: options.beforeSHA, changed: true };
@@ -49,10 +49,21 @@ export async function readInfraChange(options: Readonly<InfraChangeOptions>): Pr
   }
 
   if (relation === 'ancestor') {
-    const paths = await readChangedPathsSince(base, gitOptions);
+    const paths = await readTouchedPathsSince(base, options.cwd ?? process.cwd());
 
     return { base, changed: hasInfraChange(paths) };
   }
 
   return { base: options.beforeSHA, changed: true };
+}
+
+// each commit's own paths, not the difference between the two trees: a failed apply can leave the
+// stack half changed, so a revert of that change has to apply too
+async function readTouchedPathsSince(baseSHA: string, cwd: string): Promise<ReadonlyArray<string>> {
+  // rename detection reads file contents, which a blobless CI checkout lacks
+  const args = ['log', '--format=', '--name-only', '--no-renames', '--diff-merges=first-parent'];
+
+  const log = await $`git ${args} ${`${baseSHA}..HEAD`}`.cwd(cwd).text();
+
+  return log.split('\n').filter((path) => path !== '');
 }
