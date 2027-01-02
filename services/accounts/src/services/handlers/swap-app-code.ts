@@ -1,7 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import { createId } from '@paralleldrive/cuid2';
 import type { AppSession } from '@vers/accounts-contract';
-import type { SQLiteFile } from '@vers/sqlite';
+import type { SQLiteFile, Tx } from '@vers/sqlite';
+import invariant from 'tiny-invariant';
+import { SESSION_DURATION_LONG } from '../../session/constants';
 import { recordSignIn } from '../../session/metrics/record-sign-in';
 import { queries } from '../../tables/queries';
 import { buildCodeHash } from '../build-code-hash';
@@ -46,41 +48,50 @@ function writeSwap(file: SQLiteFile, input: SwapInput, nowMs: number): SwapOutco
       return { kind: 'refused' };
     }
 
-    const [session] = tx.all(
+    const [browser] = tx.all(
       queries
         .selectFrom('accounts_sessions')
-        .selectAll()
+        .select(['id', 'ip_address', 'user_id'])
         .where('id', '=', code.session_id)
+        .where('kind', '=', 'browser')
         .where('verified', '=', 1)
         .where('expires_at_ms', '>', nowMs),
     );
 
-    if (session === undefined || session.refresh_token === null) {
+    if (browser === undefined) {
       return { kind: 'refused' };
     }
 
-    const kept = { accountID: session.user_id, expiresAtMs: session.expires_at_ms };
-
-    if (code.swapped === 1) {
-      return {
-        kind: 'session',
-        session: { ...kept, sessionID: session.id, refreshToken: session.refresh_token },
-      };
+    if (code.app_session_id !== null) {
+      return readSwapped(tx, code.app_session_id);
     }
 
-    const sessionID = createId();
-    const refreshToken = randomBytes(32).toString('base64url');
+    const session: AppSession = {
+      accountID: browser.user_id,
+      sessionID: createId(),
+      refreshToken: randomBytes(32).toString('base64url'),
+      expiresAtMs: nowMs + SESSION_DURATION_LONG,
+    };
 
-    // an account has one session, and the end of the browser's takes the code with it
-    tx.all(queries.deleteFrom('accounts_sessions').where('id', '=', session.id));
+    // an account has one session in the app, and the end of the older one takes its code with it
+    tx.all(
+      queries
+        .deleteFrom('accounts_sessions')
+        .where('user_id', '=', browser.user_id)
+        .where('kind', '=', 'app'),
+    );
 
     tx.all(
       queries.insertInto('accounts_sessions').values({
-        ...session,
-        id: sessionID,
-        refresh_token: refreshToken,
+        id: session.sessionID,
+        kind: 'app',
+        user_id: browser.user_id,
+        ip_address: browser.ip_address,
+        verified: 1,
+        refresh_token: session.refreshToken,
         previous_refresh_token: null,
         rotation_grace_until_ms: null,
+        expires_at_ms: session.expiresAtMs,
         created_at_ms: nowMs,
         updated_at_ms: nowMs,
       }),
@@ -88,10 +99,33 @@ function writeSwap(file: SQLiteFile, input: SwapInput, nowMs: number): SwapOutco
 
     tx.all(
       queries
-        .insertInto('accounts_app_codes')
-        .values({ ...code, session_id: sessionID, swapped: 1 }),
+        .updateTable('accounts_app_codes')
+        .set({ app_session_id: session.sessionID })
+        .where('code_hash', '=', code.code_hash),
     );
 
-    return { kind: 'swapped', session: { ...kept, sessionID, refreshToken } };
+    return { kind: 'swapped', session };
   });
+}
+
+// the reply to the first swap was lost, so the app asks again
+function readSwapped(tx: Tx, sessionID: string): SwapAnswer {
+  const [session] = tx.all(
+    queries.selectFrom('accounts_sessions').selectAll().where('id', '=', sessionID),
+  );
+
+  invariant(
+    session !== undefined && session.refresh_token !== null,
+    "the code goes with the app's session",
+  );
+
+  return {
+    kind: 'session',
+    session: {
+      accountID: session.user_id,
+      sessionID: session.id,
+      refreshToken: session.refresh_token,
+      expiresAtMs: session.expires_at_ms,
+    },
+  };
 }

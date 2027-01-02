@@ -16,7 +16,7 @@ function setupTest() {
   };
 }
 
-test('it warns that the browser will be signed out before it signs in the app', async () => {
+test('it says that the browser stays signed in before it signs in the app', async () => {
   const ctx = setupTest();
 
   await withRequestContext({}, async () => {
@@ -25,7 +25,7 @@ test('it warns that the browser will be signed out before it signs in the app', 
     const button = await screen.findByRole('button', { name: 'Sign in to the app' });
 
     expect(button).toBeEnabled();
-    expect(screen.getByText(/this browser will be signed out/u)).toBeInTheDocument();
+    expect(screen.getByText(/This browser stays signed in/u)).toBeInTheDocument();
   });
 });
 

@@ -4,6 +4,9 @@ import { createMockSession } from './factories/create-mock-session';
 
 interface SeedSessionInput extends Partial<StoredSession> {
   readonly userID: string;
+
+  // left out, the table makes it a browser's, and a file from before the column still takes the row
+  readonly kind?: 'app' | 'browser';
 }
 
 export function seedSession(deps: TestFileDeps, input: SeedSessionInput): StoredSession {
@@ -15,6 +18,7 @@ export function seedSession(deps: TestFileDeps, input: SeedSessionInput): Stored
         created_at_ms: session.createdAt.getTime(),
         expires_at_ms: session.expiresAt.getTime(),
         id: session.id,
+        kind: input.kind,
         ip_address: session.ipAddress,
         previous_refresh_token: session.previousRefreshToken,
         refresh_token: session.refreshToken,

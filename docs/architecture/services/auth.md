@@ -17,7 +17,7 @@ one. A service trusts the token's claims and nothing else
 stateDiagram-v2
   [*] --> unverified: login or onboarding writes the session row
   unverified --> unverified: 2FA on the account, the code prompt holds the pending session id
-  unverified --> verified: sign-in verifies the session, which mints the token pair and evicts the user's other sessions
+  unverified --> verified: sign-in verifies the session, which mints the token pair and evicts the user's other browser sessions
   unverified --> [*]: expiry, eviction by a newer verify, a password reset, or a password change on another session
   verified --> verified: a refresh re-mints the access token, and rotates the refresh token once the session outlives its short lifetime
   verified --> [*]: logout, eviction by a newer verify, a password reset, a password change on another session, or revocation
@@ -32,14 +32,17 @@ session, then completes the same sign-in. An onboarding retry that finds the ema
 checks the submitted password: a match signs the player in through the same path, and a mismatch
 reports that the account exists.
 
-Sign-in redirects to a force-logout prompt when the account already has another session row;
+Sign-in redirects to a force-logout prompt when the account already has another browser session;
 otherwise it verifies the session and seals the cookie. Verifying a session mints the first access
-and refresh token pair, marks the row verified, and evicts every other session of the same user in
-one transaction. A unique index refuses a second verified session for one user. Each token is a JWT
-subject-bound to the user and signed with the accounts service's private key. The edge verifies the
-access token's signature against the accounts service's published key set, selected by the token's
-key id, and requires the token's subject to match the cookie's user before it trusts any claim; a
-token no published key signed, or whose subject is not the cookie's user, reads as signed out.
+and refresh token pair, marks the row verified, and evicts every other browser session of the same
+user in one transaction.
+[The desktop app's session](../../design/avatar-chain/accounts.md#signing-in-from-the-desktop-app)
+is a row of its own kind, and a browser's sign-in leaves it alone. A unique index refuses a second
+verified session of one kind for one user. Each token is a JWT subject-bound to the user and signed
+with the accounts service's private key. The edge verifies the access token's signature against the
+accounts service's published key set, selected by the token's key id, and requires the token's
+subject to match the cookie's user before it trusts any claim; a token no published key signed, or
+whose subject is not the cookie's user, reads as signed out.
 
 Access tokens are short-lived. A refresh call re-mints the access token, and rotates the refresh
 token only once the session has outlived its short lifetime. A rotation opens a bounded grace window

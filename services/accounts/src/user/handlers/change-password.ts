@@ -79,6 +79,9 @@ export async function changePassword(
         .where('id', '<>', actingSessionID),
     );
 
+    // one that this browser made could still sign in an app
+    tx.all(queries.deleteFrom('accounts_app_codes').where('session_id', '=', actingSessionID));
+
     return { updatedID: user.id };
   });
 }

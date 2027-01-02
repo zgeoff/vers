@@ -53,6 +53,7 @@ export async function verifySession(
       queries
         .deleteFrom('accounts_sessions')
         .where('user_id', '=', session.user_id)
+        .where('kind', '=', 'browser')
         .where('id', '<>', session.id),
     );
 

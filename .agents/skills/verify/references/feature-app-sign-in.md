@@ -2,14 +2,16 @@
 
 The desktop app signs in through the player's browser. The app opens a link to `/app-sign-in`, the
 player agrees there, and the browser goes back to the app with a code. The app swaps the code for a
-session of its own, which ends the browser's session.
+session of its own, and the browser stays signed in.
 
 ## Sub-features
 
-- Question: the page asks before it signs in the app, and warns that the browser will be signed out.
+- Question: the page asks before it signs in the app, and says that the browser stays signed in.
 - Way back: "Sign in to the app" sends the browser to the app's address on this computer, with a
   code and the app's own `state`.
-- Swap: `POST /api/accounts/swapAppCode` gives the app its session and ends the browser's.
+- Swap: `POST /api/accounts/swapAppCode` gives the app its session, in place of any older one of the
+  app's.
+- Sign-out: `POST /api/accounts/endAppSession` ends the app's session alone.
 - Signed-out browser: the link opens `/login` first, and comes back to the question after the login.
 - Broken link: the page says that the link doesn't work, and offers no button.
 - Desktop app: opens the link and swaps the code. Can't be driven: the app isn't built. Use a page
@@ -36,10 +38,10 @@ bun verify browser snapshot --until-url /back
 The code in the URL lasts a minute. Swap it with
 `bun verify http request --method POST --path /api/accounts/swapAppCode --body <json>`. Put `code`,
 the same `redirectAddress` and `verifier` in the JSON. Read the account's sessions before and after
-the swap, then open the game to see the browser signed out:
+the swap, then open the game to see the browser still signed in:
 
 ```wringer
-bun verify action query-file --service accounts --query "select s.id, s.created_at_ms from accounts_sessions s join accounts_users u on u.id = s.user_id where u.email = 'wv-heron@qa.versidle.com'"
+bun verify action query-file --service accounts --query "select s.id, s.kind, s.created_at_ms from accounts_sessions s join accounts_users u on u.id = s.user_id where u.email = 'wv-heron@qa.versidle.com'"
 bun verify browser goto /play
 ```
 

@@ -180,6 +180,45 @@ test('it refuses a cookie with no origin, even beside the app header', async () 
   expect(response.status).toBe(403);
 });
 
+test("it ends the session in the app's header, with no origin", async () => {
+  const ctx = await setupTest();
+
+  ctx.answer('endAppSession', { kind: 'ended' });
+
+  const response = await ctx.send('/api/accounts/endAppSession', {
+    headers: { authorization: 'Bearer app-token' },
+  });
+
+  const body: unknown = await response.json();
+
+  expect({ status: response.status, body, sent: ctx.sent }).toStrictEqual({
+    status: 200,
+    body: { kind: 'ended' },
+    sent: [{ json: { refreshToken: 'app-token' } }],
+  });
+});
+
+test("it refuses to end the app's session for a page, and counts it", async () => {
+  const ctx = await setupTest();
+
+  const inMemoryMetrics = createInMemoryMetrics();
+
+  const response = await ctx.send('/api/accounts/endAppSession', {
+    headers: { ...ctx.page, authorization: 'Bearer app-token' },
+  });
+
+  const refused = await inMemoryMetrics.readCounterValue('vers.web.refused_origins');
+
+  expect([response.status, refused]).toStrictEqual([403, 1]);
+});
+
+test("it answers 400 to an end of the app's session that names none", async () => {
+  const ctx = await setupTest();
+  const response = await ctx.send('/api/accounts/endAppSession');
+
+  expect(response.status).toBe(400);
+});
+
 test('it ignores the app header when the page sends its cookie', async () => {
   const ctx = await setupTest();
 

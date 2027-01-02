@@ -353,6 +353,7 @@ test('it refuses the game every call that is for the web server', async () => {
       redirectAddress,
       verifier: 'x'.repeat(43),
     }),
+    ctx.game.endAppSession({ refreshToken: 'current' }),
   ]);
 
   expect(answers).toMatchObject([
@@ -360,6 +361,7 @@ test('it refuses the game every call that is for the web server', async () => {
     { reason: { message: 'accounts refused signYes (403)' } },
     { reason: { message: 'accounts refused createAppCode (403)' } },
     { reason: { message: 'accounts refused swapAppCode (403)' } },
+    { reason: { message: 'accounts refused endAppSession (403)' } },
   ]);
 });
 

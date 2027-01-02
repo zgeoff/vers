@@ -19,5 +19,7 @@ export function createPlayerAccountsClient(options: ServiceClientOptions) {
       readAnswer(client.createAppCode(input)),
     swapAppCode: (input: Parameters<Client['swapAppCode']>[0]) =>
       readAnswer(client.swapAppCode(input)),
+    endAppSession: (input: Parameters<Client['endAppSession']>[0]) =>
+      readAnswer(client.endAppSession(input)),
   };
 }

@@ -92,8 +92,7 @@ test('it gives a signed-in page its token and its yes, then hands the sign-in to
     },
   });
 
-  // the app now holds the account's one session, so the page's own is over
-  await page.goto('/login');
+  await page.goto('/account');
 
   const after = await page.evaluate(async () => {
     const response = await fetch('/api/accounts/readToken?use=play', { method: 'POST' });
@@ -102,5 +101,10 @@ test('it gives a signed-in page its token and its yes, then hands the sign-in to
     return answer;
   });
 
-  expect(after).toStrictEqual({ kind: 'signed-out' });
+  expect(after).toStrictEqual({
+    kind: 'token',
+    token: expect.any(String),
+    accountID: expect.any(String),
+    expiresAtMs: expect.any(Number),
+  });
 });

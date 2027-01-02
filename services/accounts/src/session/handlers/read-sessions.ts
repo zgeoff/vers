@@ -11,6 +11,7 @@ interface ReadSessionsOpts {
   };
 }
 
+// A sign-in in a browser ends each of these, and leaves the desktop app's session alone.
 export function readSessions(file: SQLiteFile, opts: ReadSessionsOpts): Array<SessionData> {
   if (opts.context.actingUserID === null) {
     throw opts.errors.UNAUTHORIZED({ data: { reason: 'missing-session' } });
@@ -20,7 +21,8 @@ export function readSessions(file: SQLiteFile, opts: ReadSessionsOpts): Array<Se
     queries
       .selectFrom('accounts_sessions')
       .selectAll()
-      .where('user_id', '=', opts.context.actingUserID),
+      .where('user_id', '=', opts.context.actingUserID)
+      .where('kind', '=', 'browser'),
   );
 
   return rows.map((row) => toSessionData(row));
