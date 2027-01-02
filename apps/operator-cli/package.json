@@ -23,6 +23,8 @@
   "devDependencies": {
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
+    "@vers/core-simulator": "workspace:*",
+    "@vers/device": "workspace:*",
     "@zgeoff/bun-test-extended": "catalog:",
     "@zgeoff/testing": "catalog:",
     "jose": "catalog:",

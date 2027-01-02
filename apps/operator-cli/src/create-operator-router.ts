@@ -2,16 +2,28 @@ import { implement } from '@orpc/server';
 import { operatorContract } from '@vers/game-contract/operator';
 import type { ToolCalls } from '@vers/play/contract';
 import { match } from 'ts-pattern';
+import { rankLeavers } from './fights/rank-leavers';
+import { readFights } from './fights/read-fights';
 
-export function createOperatorRouter(openHolds: () => Promise<ToolCalls['holds']>) {
+type OperatorCalls = Pick<ToolCalls, 'fights' | 'holds'>;
+
+export function createOperatorRouter(openGame: () => Promise<OperatorCalls>) {
   const os = implement(operatorContract);
 
   return {
+    fights: {
+      rankLeavers: os.fights.rankLeavers.handler(async () => {
+        const game = await openGame();
+        const fights = await readFights(game.fights);
+
+        return rankLeavers(fights);
+      }),
+    },
     holds: {
       list: os.holds.list.handler(async () => {
-        const holds = await openHolds();
+        const game = await openGame();
 
-        return holds.list();
+        return game.holds.list();
       }),
       retry: os.holds.retry.handler(async (options) => {
         const input = options.input;
@@ -21,8 +33,8 @@ export function createOperatorRouter(openHolds: () => Promise<ToolCalls['holds']
             ? { version: input.rulesVersion ?? 0 }
             : { avatar: input.avatar };
 
-        const holds = await openHolds();
-        const answer = await holds.retry(named);
+        const game = await openGame();
+        const answer = await game.holds.retry(named);
 
         return match(answer)
           .with({ kind: 'retried' }, (done) => ({ retried: done.retried }))

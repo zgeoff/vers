@@ -197,6 +197,7 @@
     "env:contract:check": "bun scripts/src/bin/write-env-contracts.ts --check",
     "env:pull": "bun scripts/src/bin/env-pull.ts",
     "docs:check-paths": "bun scripts/src/bin/doc-paths.ts",
+    "fights": "bun apps/operator-cli/src/main.ts fights",
     "holds": "bun apps/operator-cli/src/main.ts holds",
     "litestream:install": "bash scripts/install-litestream.sh",
     "qa:capture": "bun scripts/src/bin/qa-capture.ts",

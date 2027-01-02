@@ -58,6 +58,7 @@ export function createToolsRouter(tools: ToolCalls) {
 
       return tools.addVersion({ ...version, content: { kind: 'released', document: content } });
     }),
+    listFights: os.listFights.handler((options) => tools.fights.list(options.input)),
     listHeldAvatars: os.listHeldAvatars.handler(() => tools.holds.list()),
     retryHeldAvatars: os.retryHeldAvatars.handler((options) => tools.holds.retry(options.input)),
     createTestAvatar: os.createTestAvatar.handler((options) =>

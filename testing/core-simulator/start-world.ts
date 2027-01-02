@@ -305,6 +305,7 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
       readRow: () => services.readAvatarRow(id),
       findEngine: services.findEngine,
       saveEngine: services.saveEngine,
+      fights: services.fights,
       holds: services.holds,
       faults: services.faults,
     };

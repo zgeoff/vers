@@ -15,6 +15,7 @@ export const serviceCallers = {
   publishContent: ['operator'],
   readReleasedContent: ['release'],
   addVersion: ['release'],
+  listFights: ['operator'],
   listHeldAvatars: ['operator'],
   retryHeldAvatars: ['operator'],
   createTestAvatar: ['web'],

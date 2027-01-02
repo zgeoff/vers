@@ -203,6 +203,7 @@
       "RunningGame",
       "SessionCheck",
       "Sessions",
+      "SettledFight",
       "SettledState",
       "TestAccounts",
       "ToolCalls",
