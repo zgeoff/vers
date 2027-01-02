@@ -37,6 +37,11 @@ function Stash(props: Readonly<StashProps>) {
   const slots = props.content.slots;
   const goods = read.goods;
 
+  // a count of zero would name what the player has never met
+  const held = props.content.titles.filter((title) =>
+    goods?.account.counts.some((count) => count.name === title.name && count.amount > 0),
+  );
+
   const items = collectOwnedItems({
     rows: goods?.gear,
     gear: props.avatar.gear,
@@ -47,7 +52,7 @@ function Stash(props: Readonly<StashProps>) {
   return (
     <>
       {read.hasFailed && <GoodsFailure hasList={goods !== null} />}
-      {goods && <CountList goods={goods} titles={props.content.titles} />}
+      {goods && <CountList goods={goods} titles={held} />}
       <Tabs
         items={[
           { content: <StashItems items={items} />, label: `All (${items.length})`, value: 'all' },

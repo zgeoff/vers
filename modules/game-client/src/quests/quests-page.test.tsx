@@ -124,6 +124,32 @@ test('it takes a quest, and shows it as taken', async () => {
   expect(ctx.listCalls()).toStrictEqual([{ name: 'take', input: { questID: 'five-wolves' } }]);
 });
 
+test.each([
+  { task: { kind: 'kills', amount: 5, kills: 4 }, name: 'Claim: Kill 5 wolves', isReady: false },
+  { task: { kind: 'kills', amount: 5, kills: 5 }, name: 'Claim: Kill 5 wolves', isReady: true },
+  {
+    task: { kind: 'hand-in', amount: 7, name: 'wolf-claw', mark: null },
+    name: 'Hand in: Kill 5 wolves',
+    isReady: false,
+  },
+  {
+    task: { kind: 'hand-in', amount: 6, name: 'wolf-claw', mark: null },
+    name: 'Hand in: Kill 5 wolves',
+    isReady: true,
+  },
+] as const)('it lets the player finish $task with 6 claws: $isReady', async (row) => {
+  const ctx = setupTest(() => ({
+    kind: 'answered',
+    answer: { quests: [buildMockQuest({ state: 'taken', task: row.task })] },
+  }));
+
+  await ctx.page.findByText('1,200');
+
+  const button = await ctx.page.findByRole('button', { name: row.name });
+
+  expect(button.hasAttribute('disabled')).toBe(!row.isReady);
+});
+
 test('it hands in claws only once the player agrees', async () => {
   const claws = buildMockQuest({
     questID: 'five-claws',

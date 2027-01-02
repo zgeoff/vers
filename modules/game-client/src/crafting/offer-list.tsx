@@ -21,7 +21,7 @@ interface OfferListProps {
 
   // the item that the last craft made, or null
   readonly madeID: string | null;
-  readonly onCraft: (choice: CraftChoice, refusal: string | null) => void;
+  readonly onCraft: (choice: CraftChoice) => void;
 }
 
 const ASK_AGAIN_MS = 10_000;
@@ -78,32 +78,34 @@ export function OfferList(props: Readonly<OfferListProps>) {
         items={offered}
         renderItem={(item) => (
           <ItemEntry item={item} mark={formatState(item.state)}>
-            {(byItem.get(item.id) ?? []).map((offer) => (
-              <div key={offer.recipe.craft} className={recipe}>
-                <div>
-                  <Text>{`${offer.recipe.title} adds one line:`}</Text>
-                  {offer.adds.map((line) => (
-                    <Text key={line.affix} className={possible}>
-                      {formatPossibleLine(line, words.stats)}
-                    </Text>
-                  ))}
-                </div>
-                <Button
-                  aria-label={`${offer.recipe.title} ${item.name}`}
-                  onClick={() => {
-                    const choice = { item, recipe: offer.recipe, revision: offer.revision };
+            {(byItem.get(item.id) ?? []).map((offer) => {
+              const choice = { item, recipe: offer.recipe, revision: offer.revision };
+              const refusal = formatRefusal(choice, goods.account.counts, words.titles);
 
-                    props.onCraft(
-                      choice,
-                      formatRefusal(choice, goods.account.counts, words.titles),
-                    );
-                  }}
-                  type="button"
-                >
-                  {`${offer.recipe.title} for ${formatPrice(offer.recipe.price, words.titles)}`}
-                </Button>
-              </div>
-            ))}
+              return (
+                <div key={offer.recipe.craft} className={recipe}>
+                  <div>
+                    <Text>{`${offer.recipe.title} adds one line:`}</Text>
+                    {offer.adds.map((line) => (
+                      <Text key={line.affix} className={possible}>
+                        {formatPossibleLine(line, words.stats)}
+                      </Text>
+                    ))}
+                  </div>
+                  {refusal !== null && <Text>{refusal}</Text>}
+                  <Button
+                    aria-label={`${offer.recipe.title} ${item.name}`}
+                    disabled={refusal !== null}
+                    onClick={() => {
+                      props.onCraft(choice);
+                    }}
+                    type="button"
+                  >
+                    {`${offer.recipe.title} for ${formatPrice(offer.recipe.price, words.titles)}`}
+                  </Button>
+                </div>
+              );
+            })}
           </ItemEntry>
         )}
       />

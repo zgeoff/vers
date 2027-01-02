@@ -25,5 +25,5 @@ export function formatRefusal(
 
   return missing.length === 0
     ? null
-    : `You had too little ${missing.map((cost) => pickTitle(titles, 'counted', cost.name)).join(' and ')} for ${choice.recipe.title}.`;
+    : `You have too little ${missing.map((cost) => pickTitle(titles, 'counted', cost.name)).join(' and ')}.`;
 }

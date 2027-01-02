@@ -33,8 +33,7 @@ test('it takes two quests, watches them count, and is paid for each once', async
 
   // the mark reached the device, so the next fight can drop a head
   await page.getByText(/^The hunt is on/u).waitFor();
-  await page.getByRole('button', { name: /^Hand in: Bring back/u }).click();
-  await page.getByText(/^You don't have what/u).waitFor();
+  await page.getByRole('button', { name: /^Hand in: Bring back/u, disabled: true }).waitFor();
   await page.goto(new URL('/play/explore/node/0_0', page.url()).href);
   await page.getByRole('link', { name: 'Clear the waves' }).click();
   await page.getByText(/waves cleared/u).waitFor();
