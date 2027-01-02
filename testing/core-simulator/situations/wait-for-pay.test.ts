@@ -75,6 +75,27 @@ test('it pays a fight on cleared ground in full, and counts the clear once', asy
   });
 });
 
+// 12
+test('it stores one clear of a node that the player clears twice', async () => {
+  await withDevice({}, async (world, device) => {
+    await playOffline(world, device, ['fight', 'fight']);
+
+    world.connect(true);
+
+    await device.sendAll();
+
+    const paid = await waitForPay(world, 2);
+    const opened = await world.read();
+    const records = await world.records(opened.lastStoredID);
+
+    expect(paid.map((row) => row.xp)).toStrictEqual([45, 45]);
+
+    expect(records).toStrictEqual([
+      { key: { kind: 'node', id: '0_0' }, value: { shape: 6, starts: 2, isCleared: true } },
+    ]);
+  });
+});
+
 // 13
 test('it fights at the level of XP that is not paid yet, on this device and the next', async () => {
   const gate = Promise.withResolvers<void>();

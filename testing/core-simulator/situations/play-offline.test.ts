@@ -1,5 +1,6 @@
 import { expect, mock, test } from 'bun:test';
 import type { DeliverInput } from '@vers/play/contract';
+import { startWorld } from '../start-world';
 import { loadEncounter, readSaved, required, start, until, withDevice } from '../with-device';
 import { collectEntryIDs } from './links/collect-entry-ids';
 import { deliverLinks } from './links/deliver-links';
@@ -349,6 +350,41 @@ test('it keeps what a player saw of a node after the key root is replaced', asyn
     expect(paid).toHaveLength(2);
     expect(opened.news.isHeld).toBe(false);
   });
+});
+
+// 30
+test('it reveals one node to two calls at once, and pays a fight there', async () => {
+  const world = await startWorld();
+
+  try {
+    // no device has opened the map, so neither call finds the node revealed
+    const [first, second] = await Promise.all([world.reveal(['1_0']), world.reveal(['1_0'])]);
+    const device = await world.open();
+
+    await device.chooseAvatar(world.id);
+
+    const links = await playOffline(world, device, ['fight', 'fight'], { nodeIDs: ['0_0', '1_0'] });
+
+    await deliverLinks(world, links);
+
+    const paid = await waitForPay(world, 2);
+    const opened = await world.read();
+
+    expect(first).toStrictEqual([
+      {
+        kind: 'revealed-node',
+        id: '1_0',
+        seed: expect.any(String),
+        contentsRoll: expect.any(Number),
+      },
+    ]);
+
+    expect(second).toStrictEqual(first);
+    expect(paid.map((row) => row.xp)).toStrictEqual([45, 45]);
+    expect(opened.news.isHeld).toBe(false);
+  } finally {
+    await world.stop();
+  }
 });
 
 test('it answers every call when two avatars deliver, settle and read at once', async () => {
