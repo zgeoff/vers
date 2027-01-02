@@ -11,7 +11,7 @@ import { writePlayPages } from './play-page/write-play-pages';
 const LIMIT_MS = 30_000;
 
 // A page draws its map in software on a host with no graphics card, and the three browsers share the
-// host. Its slowest test takes up to 90 seconds in Chromium on CI.
+// host. Its slowest test takes up to 40 seconds in Chromium on CI.
 const PAGE_LIMIT_MS = 150_000;
 const names = process.argv.length > 2 ? process.argv.slice(2) : ['chromium', 'firefox', 'webkit'];
 const built = mkdtempSync(join(tmpdir(), 'vers-play-'));
