@@ -54,8 +54,8 @@ vers is one Bun workspace. Name each package `@vers/` plus its folder's name. Po
 map of a module, an adapter or a lib at its TypeScript source, with no build step.
 
 ```text
-apps/              what a person opens or runs: web, desktop, offline, the workshop's CLI and page,
-                   operator-cli, umami, bugsink
+apps/              what a person opens or runs: web, desktop, the workshop's CLI and page, operator-cli,
+                   umami, bugsink
 services/          game, features, replay, keys, accounts
 modules/           all shared logic: the game client, the device, the rules, play, the ledger, each
                    feature
