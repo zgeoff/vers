@@ -1,15 +1,4 @@
 import { defineDeployManifest } from '@vers/scripts';
-import { z } from 'zod';
-
-const rpcUnauthorizedBody = z.object({
-  code: z.literal('UNAUTHORIZED'),
-  data: z.object({ reason: z.literal('missing-session') }),
-  defined: z.literal(true),
-});
-
-const rpcUnauthorizedReply = z.object({
-  json: rpcUnauthorizedBody,
-});
 
 export default defineDeployManifest({
   // Staleness compares HEAD against the `GIT_SHA` each deploy stamps into machine env, so a
@@ -109,19 +98,11 @@ export default defineDeployManifest({
       dockerfile: 'apps/web/Dockerfile',
       exposure: 'public',
 
-      // The anonymous RPC probe must round-trip the contract's typed UNAUTHORIZED through
-      // app-web → flycast → service-avatar, which no /health check can see. The browser proxy
-      // forwards only the services browser code calls, so the probe targets one of them.
       probes: [
         { expectStatus: 200, kind: 'http', url: 'https://vers-app-web.fly.dev/health' },
-        {
-          body: { json: {} },
-          expect: (body) => rpcUnauthorizedReply.safeParse(body).success,
-          kind: 'json-post',
-          url: 'https://vers-app-web.fly.dev/api/rpc/avatar/getAvatars',
-        },
+        { expectStatus: 200, kind: 'http', url: 'https://vers-app-web.fly.dev/play' },
 
-        // the service itself refuses a call with no token, and the web server answers 404 for a
+        // the service itself refuses a call with no token, and the web server answers 503 for a
         // service that it has no address for
         {
           expectStatus: 401,

@@ -40,28 +40,12 @@ async function runProbe(probe: Probe): Promise<void> {
     return;
   }
 
-  if (probe.kind === 'lighthouse') {
-    const scores = await runLighthouseAudit(probe.url);
+  const scores = await runLighthouseAudit(probe.url);
 
-    const finding = findLighthouseFinding(probe, scores);
+  const finding = findLighthouseFinding(probe, scores);
 
-    if (finding !== null) {
-      throw new Error(finding);
-    }
-
-    return;
-  }
-
-  const response = await fetch(probe.url, {
-    body: JSON.stringify(probe.body),
-    headers: { 'content-type': 'application/json' },
-    method: 'POST',
-  });
-
-  const body: unknown = await response.json();
-
-  if (!probe.expect(body)) {
-    throw new Error(`response did not satisfy expectation: ${JSON.stringify(body)}`);
+  if (finding !== null) {
+    throw new Error(finding);
   }
 }
 

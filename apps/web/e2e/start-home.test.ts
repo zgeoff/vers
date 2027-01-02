@@ -46,7 +46,9 @@ test('it renders the signed-in home page for a seeded account', async ({ page })
   await waitForHoneypotWindow(page);
 
   await page.getByRole('button', { exact: true, name: 'Login' }).click();
-  await page.waitForURL((url) => !url.pathname.startsWith('/login'));
+
+  await expect(page).toHaveURL(/\/play(?:\/|$)/u);
+
   await page.goto('/');
 
   await expect(page.getByRole('heading', { name: 'Welcome back, Demo Account.' })).toBeVisible();

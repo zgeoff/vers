@@ -34,7 +34,7 @@ export function HomeHero(props: HomeHeroProps) {
         <>
           <Heading level={2}>Welcome back, {props.user.name}.</Heading>
           <nav className={linkRowStyles}>
-            <Link to="/respite">Enter game</Link>
+            <a href="/play">Enter game</a>
           </nav>
         </>
       )}

@@ -88,7 +88,9 @@ logs out as it does from its own button. The log-out request waits in `sessionSt
 the address, so a link from another site can't log a player out.
 
 Each form between the game's "Sign in" and the end of a login, a sign-up or a password reset passes
-on the address to return to, in the emailed links too.
+on the address to return to, in the emailed links too. With no such address, the player lands on
+`/play`. The web server answers each game address outside `/play`, such as `/explore`, with a
+redirect to the same address under it.
 
 Choosing an avatar of the other kind saves the choice and reloads the page, so the parts are picked
 once. Nothing past `start-play.ts` asks how the avatar plays.

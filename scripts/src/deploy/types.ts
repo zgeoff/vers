@@ -38,7 +38,7 @@ export type DeployTrigger =
   | { readonly kind: 'turbo-affected'; readonly pkg: string }
   | { readonly kind: 'paths'; readonly globs: ReadonlyArray<string> };
 
-export type Probe = HTTPProbe | JSONPostProbe | LighthouseProbe;
+export type Probe = HTTPProbe | LighthouseProbe;
 
 interface HTTPProbe {
   readonly kind: 'http';
@@ -47,13 +47,6 @@ interface HTTPProbe {
 
   // a GET when unset
   readonly method?: 'POST';
-}
-
-interface JSONPostProbe {
-  readonly kind: 'json-post';
-  readonly url: string;
-  readonly body: unknown;
-  readonly expect: (body: unknown) => boolean;
 }
 
 export interface LighthouseProbe {

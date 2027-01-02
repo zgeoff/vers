@@ -7,7 +7,7 @@ the account page, and resets a forgotten password from a link in an email.
 
 - Log in: `/login` takes an email, a password and "Remember me". When the game sent the player to
   `/login`, the URL's `redirect` names its page, and login returns there. With no `redirect`, login
-  opens a page of the original game, which `local` doesn't run.
+  opens `/play`.
 - Log out: the "Log out" button on the Account tab of `/play/settings`, and the one on `/account`,
   each log out the site and the game, and open the landing page. The game asks first when play still
   waits to be sent, and the button on `/account` opens the game's settings to ask there.

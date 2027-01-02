@@ -104,7 +104,9 @@ test('it signs in the account whose password was checked when the email moves du
       buildFormData({ email: 'moving@vers.test', password: 'next-password' }),
     );
 
-    await expect(promise).rejects.toMatchObject({ options: { href: '/respite' } });
+    await expect(promise).rejects.toMatchObject({
+      options: { href: '/play', reloadDocument: true },
+    });
   });
 
   expect(outcome.cookies['en_session']).toContainEntry(['userID', nextOwner.id]);
@@ -240,6 +242,8 @@ test('it lands a caller with no redirect target on the avatar roster', async () 
       buildFormData({ email: 'default-landing@vers.test', password: 'password123' }),
     );
 
-    await expect(promise).rejects.toMatchObject({ options: { href: '/respite' } });
+    await expect(promise).rejects.toMatchObject({
+      options: { href: '/play', reloadDocument: true },
+    });
   });
 });

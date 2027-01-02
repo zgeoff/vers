@@ -55,7 +55,9 @@ test('it signs out every other live session and completes sign-in on confirm', a
     async () => {
       const promise = runForceLogout(buildFormData({ intent: 'confirm' }));
 
-      await expect(promise).rejects.toMatchObject({ options: { href: '/respite' } });
+      await expect(promise).rejects.toMatchObject({
+        options: { href: '/play', reloadDocument: true },
+      });
     },
   );
 

@@ -22,6 +22,7 @@ import { RATE_LIMIT_MAX_MULTIPLE } from './server/rate-limit-max-multiple';
 import { readRequestSession } from './server/read-request-session';
 import { recoverFailedRequest } from './server/recover-failed-request';
 import { redirectToHTTPS } from './server/redirect-to-https';
+import { redirectToPlay } from './server/redirect-to-play';
 import { rejectNonHTMLAccept } from './server/reject-non-html-accept';
 import { removeTrailingSlash } from './server/remove-trailing-slash';
 import { startForwarding } from './start-forwarding';
@@ -72,6 +73,7 @@ const serverEntry = {
         },
       }),
       makeSecureHeaders({ sentryOrigin: SENTRY_ORIGIN }),
+      redirectToPlay,
       makeRateLimiter({ maxMultiple: RATE_LIMIT_MAX_MULTIPLE }),
       accountCalls,
       startForwarding({ game: env.GAME_URL, features: env.FEATURES_URL }, getClientIPAddress),

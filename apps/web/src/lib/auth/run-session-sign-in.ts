@@ -42,5 +42,5 @@ export async function runSessionSignIn(opts: Readonly<RunSessionSignInOptions>):
     { expiresAt: opts.session.expiresAt },
   );
 
-  throw buildReturnRedirect(opts.redirectTo, '/respite');
+  throw buildReturnRedirect(opts.redirectTo, '/play');
 }

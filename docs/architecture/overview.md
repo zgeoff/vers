@@ -59,8 +59,10 @@ user by ID, and no constraint spans the two stores.
 
 ## Game layer
 
-The avatar chain rebuild keeps [avatar rules](./game/avatar-rules.md) in a separate file. The live
-game still uses the checkpoint simulation below.
+The site serves the game at `/play`, which
+[how vers fits together](../design/avatar-chain/architecture.md) describes. It runs on its own
+[avatar rules](./game/avatar-rules.md) and its own services. The rest of this section describes the
+original game, which no page of the site leads to.
 
 The simulation is deterministic. A seeded tick engine (`@vers/idle-core`) runs combat in a
 SharedWorker on the client and emits a stream of hash-chained checkpoints

@@ -471,7 +471,7 @@ jobs:
             file: services/Dockerfile
             args: SERVICE=replay-old
             engine-arg: SIM_ENGINE_HASH
-          # the new game's services, beside the original keys and replay services until the switch
+          # the new game's services, beside the original keys and replay services
           - app: vers-service-game
             file: services/Dockerfile
             target: with-file
