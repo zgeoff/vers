@@ -26,7 +26,7 @@ test('it lets a browser keep a script as it was built, and never a changed one',
 
     const script = await response.text();
 
-    return { script, cache: response.headers.get('cache-control') };
+    return { status: response.status, script, cache: response.headers.get('cache-control') };
   };
 
   const changed = await ask();
@@ -36,7 +36,7 @@ test('it lets a browser keep a script as it was built, and never a changed one',
   const mended = await ask();
 
   expect([changed, mended]).toStrictEqual([
-    { script: 'broken()', cache: 'no-store' },
-    { script: 'start()', cache: 'public, max-age=31536000, immutable' },
+    { status: 200, script: 'broken()', cache: 'no-store' },
+    { status: 200, script: 'start()', cache: 'public, max-age=31536000, immutable' },
   ]);
 });
