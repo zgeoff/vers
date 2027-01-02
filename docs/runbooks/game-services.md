@@ -172,6 +172,6 @@ When the bug is in a released rules file or in what the device saved, a retry ca
 
 ## What it costs
 
-A shared CPU with 256 MB costs about 2.19 US dollars a month in
-[Fly's cheapest regions](https://docs.fly.io/about/pricing), and more in Sydney. A volume costs 0.15
-dollars a month for each GB. The four apps cost about 9 dollars a month at those prices.
+In [Fly's cheapest regions](https://docs.fly.io/about/pricing), a shared CPU costs about 2.19 US
+dollars a month with 256 MB, and about 3.69 with 512 MB. Sydney costs more. A volume costs 0.15
+dollars a month for each GB. The four apps cost about 12 dollars a month at those prices.

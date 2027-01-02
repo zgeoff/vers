@@ -45,7 +45,7 @@ grace_period = '10s'
 policy = 'always'
 
 [[vm]]
-memory = '256mb'
+memory = '512mb'
 cpu_kind = 'shared'
 cpus = 1
 
