@@ -106,10 +106,31 @@ test('it finds a kind of fight that the game client names, and lets the rest of 
   ]);
 });
 
+test('it finds a toy that a browser or a window test of the rest of the game presses', async () => {
+  const ctx = setupTest();
+
+  ctx.write('apps/web/e2e/start-home.test.ts', "await page.goto('/play/stall');");
+  ctx.write('testing/device-suite/e2e/journey-page.test.ts', "await openScreen(page, 'Stall');");
+  ctx.write('testing/device-suite/e2e/quests/journey-hunt.test.ts', "await press('Stall');");
+  ctx.write('testing/device-suite/window/play-in-window.ts', "await window.press('Stall');");
+
+  const named = await readToyNames(ctx.root, { names: ['stall'], kinds: [], lists: [] });
+
+  expect(named).toStrictEqual([
+    { path: 'apps/web/e2e/start-home.test.ts', name: 'stall' },
+    { path: 'testing/device-suite/e2e/journey-page.test.ts', name: 'stall' },
+    { path: 'testing/device-suite/e2e/quests/journey-hunt.test.ts', name: 'stall' },
+    { path: 'testing/device-suite/window/play-in-window.ts', name: 'stall' },
+  ]);
+});
+
 test("it leaves a toy's own folders, lists and tests alone", async () => {
   const ctx = setupTest();
 
   for (const path of [
+    'testing/device-suite/e2e/stall/journey-sale.test.ts',
+    'testing/device-suite/e2e/effect-stall/journey-sale.test.ts',
+    'testing/foundation/src/start-services.ts',
     'modules/stall/src/index.ts',
     'modules/stall-and-quests/src/index.ts',
     'modules/game-client/src/stall/index.tsx',

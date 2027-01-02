@@ -115,8 +115,9 @@ can make replay diverge and leave the fight unpaid. Enforce the list with one li
    either one.
 10. **Only its own folders name a feature or an effect.** No other TypeScript file under the `src`
     of an app, a module, a service, a lib or an adapter holds the name, in a string, an identifier
-    or a comment. The generated lists and the tests are left out. The game client may not name a
-    kind of fight either, because the content gives its title.
+    or a comment. The generated lists and the tests are left out, except the tests that play the
+    game in a browser or a window: one that presses a feature's button fails without the feature.
+    The game client may not name a kind of fight either, because the content gives its title.
 11. **Only the content names a gear slot.** No other TypeScript file under the `src` of an app, a
     module, a service, a lib or an adapter names a slot of the starting content. Tests and
     migrations are left out. So are the shop, which prices an item by its class, and the engine's

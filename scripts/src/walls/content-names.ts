@@ -1,36 +1,112 @@
 import { isRecord } from '@zgeoff/std';
+import { z } from 'zod';
 
 export const contentPaths = [
   'modules/play/starting-content.json',
   'modules/rules/chains/content.json',
 ];
 
-export function pickContentLines(path: string, source: string, names: ReadonlyArray<string>) {
+interface Leaving {
+  // each feature and effect that goes
+  readonly names: ReadonlyArray<string>;
+
+  // what they pay, and what the features that stay pay
+  readonly unpaid: ReadonlyArray<string>;
+  readonly paid: ReadonlyArray<string>;
+}
+
+const limits = z.array(z.object({ name: z.string() }));
+
+export function collectLeaving(
+  names: ReadonlyArray<string>,
+  faucets: Readonly<Record<string, unknown>>,
+): Leaving {
+  const unpaid: Array<string> = [];
+  const paid: Array<string> = [];
+
+  for (const [feature, perDay] of Object.entries(faucets)) {
+    const list = names.includes(feature) ? unpaid : paid;
+
+    list.push(...limits.parse(perDay).map((limit) => limit.name));
+  }
+
+  return { names, unpaid, paid };
+}
+
+// Lists the lines that name what goes, or an entry that goes with it.
+export function pickContentLines(path: string, source: string, leaving: Leaving) {
+  const names = leaving.names;
+  const gone = dropContent(JSON.parse(source), leaving).gone;
+
   return source.split('\n').flatMap((line, index) => {
     const strings = [...line.matchAll(/"(?<text>[^"]*)"/gu)].map(
       (found) => found.groups?.['text'] ?? '',
     );
 
-    return strings.some((text) => names.includes(text) || isOwned(text, names))
+    return strings.some(
+      (text) => names.includes(text) || isOwned(text, names) || gone.includes(text),
+    )
       ? [`${path}:${index + 1}: ${line.trim()}`]
       : [];
   });
 }
 
 // Leaves out the smallest entry of a list that holds what a feature or an effect owns, such as
-// `bleeding/chance`, then what refers by name to an entry that went.
-export function dropContent(value: unknown, names: ReadonlyArray<string>): unknown {
-  let gone: Array<string> = [];
-  let kept = dropTitledEffects(value, names);
+// `bleeding/chance`, then what refers by name to an entry that went. A mark that nothing pays any
+// more goes too, and then whatever dropped for that mark alone.
+export function dropContent(value: unknown, leaving: Leaving) {
+  const names = leaving.names;
+  const drops = listDrops(value);
+
+  const marks = new Set(drops.map((drop) => drop.needs));
+
+  const gone = new Set(
+    leaving.unpaid.filter((name) => marks.has(name) && !leaving.paid.includes(name)),
+  );
+
+  let content = dropTitledEffects(value, names);
+  let count: number;
 
   do {
-    const sought = gone;
+    count = gone.size;
+    content = dropEntries(content, (text) => isOwned(text, names) || gone.has(text), gone);
 
-    gone = [];
-    kept = dropEntries(kept, (text) => isOwned(text, names) || sought.includes(text), gone);
-  } while (gone.length > 0);
+    const dropped = new Set(listDrops(content).map((drop) => drop.name));
 
-  return kept;
+    for (const drop of drops) {
+      if (!dropped.has(drop.name) && !leaving.paid.includes(drop.name)) {
+        gone.add(drop.name);
+      }
+    }
+  } while (gone.size > count);
+
+  return { content, gone: [...gone] };
+}
+
+interface Drop {
+  readonly name: string;
+  readonly needs: unknown;
+}
+
+// only what an enemy drops says what it needs
+function listDrops(value: unknown): ReadonlyArray<Drop> {
+  if (Array.isArray(value)) {
+    return value.flatMap((entry: unknown) => listDrops(entry));
+  }
+
+  if (!isRecord(value)) {
+    return [];
+  }
+
+  if (isDrop(value) && typeof value['name'] === 'string') {
+    return [{ name: value['name'], needs: value['needs'] }];
+  }
+
+  return Object.values(value).flatMap((entry) => listDrops(entry));
+}
+
+function isDrop(entry: Readonly<Record<string, unknown>>) {
+  return Object.hasOwn(entry, 'needs');
 }
 
 // An effect's title goes with it. Only this list holds an effect's own name, so a skill or an enemy
@@ -59,7 +135,7 @@ function dropTitledEffects(value: unknown, names: ReadonlyArray<string>): unknow
 
 type IsGone = (text: string) => boolean;
 
-function dropEntries(value: unknown, isGone: IsGone, gone: Array<string>): unknown {
+function dropEntries(value: unknown, isGone: IsGone, gone: Set<string>): unknown {
   if (Array.isArray(value)) {
     const entries: Array<unknown> = value;
 
@@ -68,8 +144,9 @@ function dropEntries(value: unknown, isGone: IsGone, gone: Array<string>): unkno
         return [dropEntries(entry, isGone, gone)];
       }
 
-      if (isRecord(entry) && typeof entry['name'] === 'string') {
-        gone.push(entry['name']);
+      // another enemy can still drop the same thing
+      if (isRecord(entry) && typeof entry['name'] === 'string' && !isDrop(entry)) {
+        gone.add(entry['name']);
       }
 
       return [];

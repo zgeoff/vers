@@ -7,6 +7,14 @@ const CODE = new Bun.Glob('{apps,modules,services,libs,adapters}/*/src/**/*.{ts,
 const LEFT_OUT =
   /\/node_modules\/|\/styled-system\/|\.(?:test|spec|bench)\.[cm]?tsx?$|\/(?:test-utils|e2e)\//u;
 
+// These tests play the real game in a browser or a window, so one that presses a feature's button
+// fails once the feature is gone, and no type check says so.
+const DEVICE_SUITES = new Bun.Glob(
+  'testing/{device-suite,device-browser-test}/**/*.{ts,tsx,mts,cts}',
+);
+
+const APP_SUITES = new Bun.Glob('apps/*/e2e/**/*.{ts,tsx,mts,cts}');
+
 interface Names {
   // each feature and effect, without its `effect-`
   readonly names: ReadonlyArray<string>;
@@ -25,9 +33,15 @@ export async function readToyNames(root: string, data: Names): Promise<Array<Toy
   const toys = data.names.map((name) => ({ name, pattern: buildNamePattern(name) }));
   const kinds = data.kinds.map((name) => ({ name, pattern: buildNamePattern(name) }));
   const found: Array<ToyName> = [];
+  const code = [...CODE.scanSync({ cwd: root })].filter((path) => !LEFT_OUT.test(path));
 
-  for (const path of [...CODE.scanSync({ cwd: root })].toSorted()) {
-    if (LEFT_OUT.test(path) || data.lists.includes(path)) {
+  const played = [
+    ...DEVICE_SUITES.scanSync({ cwd: root }),
+    ...APP_SUITES.scanSync({ cwd: root }),
+  ].filter((path) => !path.includes('/node_modules/'));
+
+  for (const path of [...code, ...played].toSorted()) {
+    if (data.lists.includes(path)) {
       continue;
     }
 
@@ -86,6 +100,10 @@ function isOwnFile(path: string, name: string) {
 
   if (area === 'adapters') {
     return folder.startsWith(`${name}-`);
+  }
+
+  if (area === 'testing') {
+    return inner === name || inner === `effect-${name}`;
   }
 
   return (

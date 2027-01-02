@@ -37,10 +37,10 @@ function setupTest() {
     affixes: [
       {
         ...shared,
-        name: 'jagged',
-        title: 'Jagged',
-        group: 'bleeding',
-        line: { stat: 'bleeding/chance', least: 200_000, most: 400_000 },
+        name: 'sturdy',
+        title: 'Sturdy',
+        group: 'life',
+        line: { stat: 'fight/life', least: 200_000, most: 400_000 },
       },
       {
         ...shared,
@@ -57,7 +57,7 @@ function setupTest() {
         title: 'Sharpen',
         fits: ['sword'],
         price: [{ name: 'gold', amount: 50 }],
-        change: { kind: 'add', affixes: ['jagged', 'keen'] },
+        change: { kind: 'add', affixes: ['sturdy', 'keen'] },
       },
       {
         name: 'smithy/temper',
@@ -195,9 +195,9 @@ test('it lists its own recipes, and what each can add to each item that it fits'
         hasRoom: true,
         adds: [
           {
-            affix: 'jagged',
-            title: 'Jagged',
-            stat: 'bleeding/chance',
+            affix: 'sturdy',
+            title: 'Sturdy',
+            stat: 'fight/life',
             least: 200_000,
             most: 400_000,
             chance: 250_000,

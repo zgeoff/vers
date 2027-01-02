@@ -8,12 +8,12 @@ function setupTest() {
     bases: [],
     affixes: [
       {
-        name: 'jagged',
-        title: 'Jagged',
-        group: 'bleeding',
+        name: 'hardy',
+        title: 'Hardy',
+        group: 'life',
         weight: 1,
         fits: ['sword'],
-        line: { stat: 'bleeding/chance', least: 200_000, most: 400_000 },
+        line: { stat: 'fight/life', least: 200_000, most: 400_000 },
       },
       {
         name: 'keen',
@@ -30,7 +30,7 @@ function setupTest() {
         title: 'Sharpen',
         fits: ['sword'],
         price: [{ name: 'gold', amount: 50 }],
-        change: { kind: 'add', affixes: ['keen', 'jagged'] },
+        change: { kind: 'add', affixes: ['keen', 'hardy'] },
       },
     ],
   };
@@ -54,9 +54,9 @@ test('it gives the range and the chance of each line that the craft may add', ()
 
   expect(collectCraftLines(ctx.sword, 'smith/sharpen', ctx.content)).toStrictEqual([
     {
-      affix: 'jagged',
-      title: 'Jagged',
-      stat: 'bleeding/chance',
+      affix: 'hardy',
+      title: 'Hardy',
+      stat: 'fight/life',
       least: 200_000,
       most: 400_000,
       chance: 250_000,
