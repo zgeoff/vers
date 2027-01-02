@@ -13,8 +13,8 @@
 </div>
 
 **vers** is an idle RPG for the browser and the desktop, and an excuse to over-engineer one. Your
-own computer runs the game, and the server believes your progress only after it replays it and gets
-the same answer.
+own computer runs the game. The server replays your progress, and counts it only when the replay
+gets the same answer.
 
 It's a very slow work in progress.
 
