@@ -64,7 +64,7 @@ export async function startServices(
 ) {
   const home = controls.home;
   const network = createNetwork();
-  const peers = observePeers(controls);
+  const peers = observePeers(controls, clock.now);
   const commits = collectCommits();
 
   const approvals = new Map<string, unknown>();

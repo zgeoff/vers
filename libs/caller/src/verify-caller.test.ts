@@ -33,7 +33,9 @@ async function setupTest() {
 test.each([
   { to: 'keys', nowMs: 100_000, answer: { kind: 'service', from: 'game' } },
   { to: 'keys', nowMs: 160_000, answer: { kind: 'refused' } },
-  { to: 'keys', nowMs: 99_000, answer: { kind: 'refused' } },
+  { to: 'keys', nowMs: 99_999, answer: { kind: 'service', from: 'game' } },
+  { to: 'keys', nowMs: 95_000, answer: { kind: 'service', from: 'game' } },
+  { to: 'keys', nowMs: 94_999, answer: { kind: 'refused' } },
   { to: 'replay', nowMs: 100_000, answer: { kind: 'refused' } },
 ] as const)('it checks the service and time %o', async (row) => {
   const ctx = await setupTest();
@@ -109,7 +111,8 @@ test.each([
   { use: 'play', to: 'features', nowMs: 100_000, kind: 'player' },
   { use: 'play', to: 'game', nowMs: 399_999, kind: 'player' },
   { use: 'play', to: 'game', nowMs: 400_000, kind: 'refused' },
-  { use: 'play', to: 'game', nowMs: 99_999, kind: 'refused' },
+  { use: 'play', to: 'game', nowMs: 95_000, kind: 'player' },
+  { use: 'play', to: 'game', nowMs: 94_999, kind: 'refused' },
   { use: 'play', to: 'keys', nowMs: 100_000, kind: 'refused' },
   { use: 'play', to: 'accounts', nowMs: 100_000, kind: 'refused' },
   { use: 'takeDevice', to: 'game', nowMs: 159_999, kind: 'player' },

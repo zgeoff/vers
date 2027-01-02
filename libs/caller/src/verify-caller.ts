@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   ACCOUNT_TOKEN_AUDIENCE,
   ACCOUNT_TOKEN_SECONDS,
+  CLOCK_LEAD_SECONDS,
   PLAY_TOKEN_SECONDS,
   accountCalls,
 } from './constants';
@@ -57,7 +58,7 @@ export async function verifyCaller(request: Request, options: Verification): Pro
 
         if (
           signed.aud === options.to &&
-          signed.iat <= options.nowMs / 1000 &&
+          isIssuedByNow(signed.iat, options.nowMs) &&
           signed.exp === signed.iat + 60
         ) {
           return buildServiceCaller(signed, from, options.to);
@@ -116,7 +117,7 @@ async function verifyPlayer(token: string, options: Verification): Promise<Calle
       const claims = playerClaims.parse(verified.payload);
       const seconds = claims.call === undefined ? PLAY_TOKEN_SECONDS : ACCOUNT_TOKEN_SECONDS;
 
-      if (claims.exp === claims.iat + seconds && claims.iat <= options.nowMs / 1000) {
+      if (claims.exp === claims.iat + seconds && isIssuedByNow(claims.iat, options.nowMs)) {
         return {
           kind: 'player',
           accountID: claims.sub,
@@ -130,6 +131,10 @@ async function verifyPlayer(token: string, options: Verification): Promise<Calle
   }
 
   return { kind: 'refused' };
+}
+
+function isIssuedByNow(issuedAt: number, nowMs: number) {
+  return issuedAt <= nowMs / 1000 + CLOCK_LEAD_SECONDS;
 }
 
 function buildServiceCaller(

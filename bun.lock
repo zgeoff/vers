@@ -1650,6 +1650,7 @@
         "@vers/sqlite-bun": "workspace:*",
         "@vers/stats": "workspace:*",
         "@vers/test-signer": "workspace:*",
+        "jose": "catalog:",
         "ts-pattern": "catalog:",
         "zod": "catalog:",
       },
