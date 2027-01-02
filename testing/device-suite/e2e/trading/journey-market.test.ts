@@ -60,10 +60,12 @@ async function setupTest() {
 test('it sells a sword from one player to another, and tells each of them', async () => {
   const ctx = await setupTest();
 
-  const [seller, buyer] = await Promise.all([
-    ctx.openMarket('simulator', 'Sage'),
-    ctx.openMarket('neighbour', 'Rowan'),
-  ]);
+  // a browser draws the window behind another one too rarely to click in it, so one player acts at a
+  // time, in front
+  const seller = await ctx.openMarket('simulator', 'Sage');
+  const buyer = await ctx.openMarket('neighbour', 'Rowan');
+
+  await seller.bringToFront();
 
   await seller
     .getByRole('button', { name: /^Sell .*sword/iu })
@@ -87,6 +89,8 @@ test('it sells a sword from one player to another, and tells each of them', asyn
     .getByText(/^30 gold/u)
     .waitFor();
 
+  await buyer.bringToFront();
+
   // the page asks for the offers again as it opens
   await buyer.reload();
 
@@ -102,6 +106,7 @@ test('it sells a sword from one player to another, and tells each of them', asyn
   await purchase.getByText(/^Sage sells /u).waitFor();
   await purchase.getByRole('button', { name: 'Agree' }).click();
   await buyer.getByText(/^You bought .* for 30 gold/u).waitFor();
+  await seller.bringToFront();
   await seller.reload();
 
   await seller
