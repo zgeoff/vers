@@ -103,7 +103,7 @@ can make replay diverge and leave the fight unpaid. Enforce the list with one li
    `modules/ledger`, in a test and in `testing/`.
 5. **An example needs its feature.** Each effect has an example fight whose end or length differs
    without that effect, and one that differs when each of its stats reads 0. Each feature has an
-   example that writes a row of the feature's own, for the avatar or shared.
+   example that writes one of its rows, the avatar's or a shared one.
 6. **Order doesn't matter.** Each example fight gives the same result with the effects shuffled.
 7. **Online and offline agree,** as [below](#play-both-ways).
 8. **Each feature comes out cleanly,** as [below](#take-each-feature-out).

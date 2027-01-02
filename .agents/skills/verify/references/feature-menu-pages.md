@@ -103,7 +103,7 @@ bun verify browser snapshot --until-text "Invited:"
 ```
 
 Log in as the second, open the same page and press `Accept Iron Oak`. To see the guild as the
-features service stored it:
+features service stored it, read its row:
 
 ```wringer
 bun verify action query-file --service features --query "select id, row from feature_rows where feature = 'guild'"
