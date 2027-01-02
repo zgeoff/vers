@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { buildLists } from './build-lists';
 import { readFormattedList } from './build-lists';
-import { contentPaths, dropContent } from './content-names';
+import { collectLeaving, contentPaths, dropContent } from './content-names';
 import { readRemoval } from './read-removal';
 import { runInCopy } from './run-in-copy';
 import type { CopyCheck, Fault } from './types';
@@ -23,10 +23,9 @@ export async function runRemoval(
     (path) => !plan.folders.some((folder) => path.startsWith(folder)),
   );
 
-  const names = plan.removed.map((feature) => feature.name);
   const kept = contentPaths.filter((path) => paths.includes(path));
 
-  const content = await readContent(root, kept, names);
+  const content = await readContent(root, kept, collectLeaving(plan.removed, data.faucets));
 
   return runInCopy(root, { paths, files: { ...plan.files, ...content } }, verify);
 }
@@ -35,13 +34,13 @@ export async function runRemoval(
 async function readContent(
   root: string,
   paths: ReadonlyArray<string>,
-  names: ReadonlyArray<string>,
+  leaving: ReturnType<typeof collectLeaving>,
 ) {
   const files: Record<string, string> = {};
 
   for (const path of paths) {
     const before: unknown = JSON.parse(readFileSync(join(root, path), 'utf8'));
-    const after = dropContent(before, names);
+    const after = dropContent(before, leaving).content;
 
     if (!Bun.deepEquals(before, after)) {
       files[path] = await readFormattedList(path, JSON.stringify(after));

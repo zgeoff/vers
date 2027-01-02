@@ -128,20 +128,19 @@ test.skipIf(process.platform !== 'win32')('it closes while its web view hangs', 
   await ctx.processes.waitUntilClosed();
 });
 
-test('it keeps the gold of a sale through the death of its program', async () => {
+test('it keeps the skill that the player chose through the death of its program', async () => {
   const ctx = setupTest();
 
   ctx.copyRestedSave();
 
   const first = await ctx.open();
 
-  await first.press('Shop');
-  await first.press('Sell ');
-  await first.press('Agree');
+  await first.press('Avatar');
+  await first.press('Choose Heavy swing');
 
-  const sold = await first.waitForText(/Gold\s+[1-9][\d,]*/iu);
+  const chosen = await first.waitForText(/Heavy swing\s+.+\s+.+ attack time\s+Chosen/iu);
 
-  await ctx.writePicture(first, 'sale');
+  await ctx.writePicture(first, 'choice');
   await ctx.processes.waitUntilRuns(/vers-program/u);
   await ctx.processes.kill(/vers-program/u);
   await first.close();
@@ -152,15 +151,15 @@ test('it keeps the gold of a sale through the death of its program', async () =>
 
   // the game opens its first screen by itself
   await second.waitForText(/Your refuge/u);
-  await second.press('Shop');
+  await second.press('Avatar');
 
-  const kept = await second.waitForText(/Gold\s+[1-9][\d,]*/iu);
+  const kept = await second.waitForText(/Heavy swing\s+.+\s+.+ attack time\s+Chosen/iu);
 
-  await ctx.writePicture(second, 'gold');
+  await ctx.writePicture(second, 'kept');
   await second.close();
   await ctx.processes.waitUntilClosed();
 
-  expect(kept).toBe(sold);
+  expect(kept).toBe(chosen);
 });
 
 test('it updates in the middle of a fight, and the newer build fights on', async () => {

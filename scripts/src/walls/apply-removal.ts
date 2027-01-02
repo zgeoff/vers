@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { buildLists } from './build-lists';
-import { contentPaths, pickContentLines } from './content-names';
+import { collectLeaving, contentPaths, pickContentLines } from './content-names';
 import { readPaths } from './read-paths';
 import { readRemoval } from './read-removal';
 import { readRemovalOptions } from './read-removal-options';
@@ -37,6 +37,12 @@ export async function applyRemoval(
     return { faults, folders: [], contentLines: [] };
   }
 
+  const leaving = collectLeaving(plan.removed, data.faucets);
+
+  const contentLines = contentPaths
+    .filter((path) => existsSync(join(root, path)))
+    .flatMap((path) => pickContentLines(path, readFileSync(join(root, path), 'utf8'), leaving));
+
   for (const folder of plan.folders) {
     rmSync(join(root, folder), { recursive: true, force: true });
   }
@@ -44,12 +50,6 @@ export async function applyRemoval(
   for (const [path, source] of Object.entries(plan.files)) {
     writeFileSync(join(root, path), source);
   }
-
-  const names = plan.removed.map((feature) => feature.name);
-
-  const contentLines = contentPaths
-    .filter((path) => existsSync(join(root, path)))
-    .flatMap((path) => pickContentLines(path, readFileSync(join(root, path), 'utf8'), names));
 
   return { faults: [], folders: plan.folders, contentLines };
 }

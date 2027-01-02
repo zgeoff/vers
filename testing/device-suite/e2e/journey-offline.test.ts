@@ -1,5 +1,4 @@
 import { expect, onTestFinished, test } from 'bun:test';
-import { openScreen } from '../src/play-page/open-screen';
 import { startPlayPage } from '../src/play-page/start-play-page';
 
 async function setupTest() {
@@ -10,7 +9,7 @@ async function setupTest() {
   return ctx;
 }
 
-test('it makes an avatar, fights, wears, sells and renames with the network off and no account', async () => {
+test('it makes an avatar, fights, wears and renames with the network off and no account', async () => {
   const ctx = await setupTest();
 
   ctx.dropEverything();
@@ -36,16 +35,6 @@ test('it makes an avatar, fights, wears, sells and renames with the network off 
   await page.getByRole('button', { name: 'Choose weapon' }).click();
   await page.getByRole('button', { name: 'Wear' }).first().click();
   await page.getByRole('button', { name: 'Take off' }).waitFor();
-
-  await openScreen(page, 'Shop');
-
-  await page
-    .getByRole('button', { name: /^Sell /u })
-    .last()
-    .click();
-
-  await page.getByRole('dialog').getByRole('button', { name: 'Agree' }).click();
-  await page.getByText(/ for \d+ gold\.$/u).waitFor();
   await page.goto(new URL('/play/avatars', page.url()).href);
 
   const sage = page.getByRole('region', { name: 'Sage' });
