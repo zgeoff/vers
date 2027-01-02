@@ -71,7 +71,8 @@ const skillSchema = z.strictObject({
   attackMs: z.int().positive(),
 });
 
-const activitySchema = z.strictObject({ activityID: id, title: id });
+// stages counts the fights of one run
+const activitySchema = z.strictObject({ activityID: id, title: id, stages: z.int().positive() });
 
 const effectSchema = z.strictObject({
   effectID: id,
@@ -120,7 +121,12 @@ const noticeSchema = z.strictObject({
   lost: lostPlaySchema.nullable(),
 });
 
-const runSchema = z.strictObject({ kind: z.literal('start'), activityID: id, nodeID: id });
+// next goes on with the run that is at a break
+const runSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('start'), activityID: id, nodeID: id }),
+  z.strictObject({ kind: z.literal('next') }),
+]);
+
 const refusedSchema = z.strictObject({ kind: z.literal('refused'), reason: deviceRefusalSchema });
 
 const chosenSchema = z.discriminatedUnion('kind', [
@@ -188,12 +194,14 @@ export const contract = {
     .input(z.strictObject({ avatarID, run: runSchema, leavesStageID: stageID.nullable() }))
     .output(tapSchema),
   leaveStage: oc.input(z.strictObject({ avatarID, stageID })).output(tapSchema),
+  endRun: oc.input(avatarSchema).output(tapSchema),
   writeChoice: oc.input(choiceSchema).output(tapSchema),
   prepareGear: oc.input(gearSchema).output(readiedSchema),
   releaseGear: oc.input(gearSchema).output(savedSchema),
   setAfterDefeat: oc
     .input(z.strictObject({ afterDefeat: z.enum(['retry', 'stop']) }))
     .output(savedSchema),
+  setAtBreak: oc.input(z.strictObject({ atBreak: z.enum(['go-on', 'wait']) })).output(savedSchema),
   signIn: oc.output(signedInSchema),
   signOut: oc
     .input(z.strictObject({ accountID: id, unsentFights: z.int().nonnegative() }))

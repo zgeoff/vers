@@ -154,8 +154,11 @@ export interface AskedRun {
 
 // where the avatar is on the map, from its save alone
 export interface CurrentRun extends AskedRun {
-  // null between two fights of a repeat
+  // null between two fights
   readonly stageID: string | null;
+
+  // how many stages are won at a break where the run waits for the player, and null elsewhere
+  readonly waitsAfter: number | null;
 }
 
 // a hit that took life, while its number floats over the fight

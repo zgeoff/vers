@@ -1,19 +1,20 @@
 import type { StageInput } from '@vers/fight';
 import { buildFightSeed } from '@vers/rolls';
-import type { OpenStageBody, Sources, StagePlace } from '../types';
+import type { Sources, StagePlace, StageStart } from '../types';
 import { buildEncounter } from './build-encounter';
 import { getNodeDifficulty } from './get-node-difficulty';
 
 export function buildStageInput(
   sources: Sources,
   place: StagePlace,
-  body: OpenStageBody,
+  start: StageStart,
 ): StageInput {
   const content = sources.content;
-  const activity = content.activities.find((candidate) => candidate.id === body.run.activityID);
+  const activity = content.activities.find((candidate) => candidate.id === start.activityID);
+  const policy = activity?.stages[place.stageNumber];
   const node = sources.facts.read({ kind: 'revealed-node', id: place.nodeID });
 
-  if (!activity || node?.kind !== 'revealed-node') {
+  if (!activity || !policy || node?.kind !== 'revealed-node') {
     throw new TypeError('Missing stage inputs');
   }
 
@@ -27,10 +28,10 @@ export function buildStageInput(
   const seed = buildFightSeed(node.seed, place);
 
   return {
-    avatars: [{ build: body.build, condition: body.condition }],
+    avatars: [{ build: start.build, condition: start.condition }],
     encounter: buildEncounter({
       content,
-      activity,
+      policy,
       pool,
       difficulty: getNodeDifficulty(place.nodeID),
       seed,

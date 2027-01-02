@@ -1,5 +1,6 @@
 import { isWearFact } from '@vers/rules/contract';
 import { readAnswer } from '../delivery/read-answer';
+import { pickNextRun } from '../play/plan/pick-next-run';
 import type { PlayPorts, Run, UnsentFight } from '../types';
 import { readMap } from './read-map';
 import type { ServerAvatar } from './types';
@@ -48,7 +49,7 @@ export async function readServerAvatar(
   const news = opened.news;
   const openStage = opened.openStage;
   const steps = openStage?.steps ?? [];
-  const sinceMs = openStage || opened.plan?.repeats ? (opened.sinceLastLinkMs ?? 0) : 0;
+  const sinceMs = openStage || pickNextRun(opened) ? (opened.sinceLastLinkMs ?? 0) : 0;
 
   const base = {
     identity: {

@@ -18,6 +18,7 @@ import { pickFightOutcome } from '../fight/pick-fight-outcome';
 import { pickRunOutcome } from '../fight/pick-run-outcome';
 import { collectUnsettledCloses } from '../rewards/collect-unsettled-closes';
 import { EndRunDialog } from '../run/end-run-dialog';
+import { RunBreak } from '../run/run-break';
 import { runLeave } from '../run/run-leave';
 import { useStartRun } from '../run/use-start-run';
 
@@ -83,6 +84,19 @@ function AvatarActivity(props: Readonly<{ avatar: ShownAvatar }>) {
     }
   }, [engagedNodeID, isMapOpen, mapSeed, runNodeID]);
 
+  const last = lastFight && <LastFight avatar={avatar} outcome={lastFight} />;
+
+  if (run && run.waitsAfter !== null) {
+    return (
+      <RunBreak
+        activityID={run.activityID}
+        avatarID={avatarID}
+        lastFight={last}
+        stagesWon={run.waitsAfter}
+      />
+    );
+  }
+
   if (run) {
     const endRun = () => {
       // the player goes back to the map at once, and the map shows a run that went on
@@ -106,7 +120,7 @@ function AvatarActivity(props: Readonly<{ avatar: ShownAvatar }>) {
             }
           }}
           run={run}
-          lastFight={lastFight && <LastFight avatar={avatar} outcome={lastFight} />}
+          lastFight={last}
         />
         {catchUp && catchUp.fromMs === askedFromMs && (
           <EndRunDialog

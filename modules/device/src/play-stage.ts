@@ -1,22 +1,20 @@
-import { isJson } from '@vers/canonical-json';
 import type { Json } from '@vers/canonical-json';
 import type { DeviceRefusal } from '@vers/device-contract';
 import type { ChainLink, Plan, RulesVersion } from '@vers/play/contract';
-import type { ApplyInput, EntryDraft, WornItems } from '@vers/rules';
-import {
-  collectWornIDs,
-  hashReadFact,
-  parseBuildRecord,
-  parseRecordKey,
-} from '@vers/rules/contract';
+import type { WornItems } from '@vers/rules';
+import { collectWornIDs, parseBuildRecord, parseRecordKey } from '@vers/rules/contract';
 import { findUsableRight } from './gear/find-usable-right';
 import { pickRightUses } from './gear/pick-right-uses';
 import type { ChoiceTap, SavedRight } from './gear/types';
 import { collectVersions } from './open-avatar';
-import { buildPlay, buildSteps, hasMatchingSteps } from './play/build-play';
+import { applyDraft } from './play/apply-draft';
+import type { Built } from './play/apply-draft';
+import { buildSteps, hasMatchingSteps } from './play/build-play';
 import { CATCH_UP_MS } from './play/constants';
 import type { FrameFeed, PlayedStage, StageMoment } from './play/create-frame-feed';
 import { findStartTime } from './play/find-start-time';
+import { pickNextRun } from './play/plan/pick-next-run';
+import { pickRunBreak } from './play/plan/pick-run-break';
 import { stopRepeat } from './play/plan/stop-repeat';
 import { readWorn } from './play/read-worn';
 import type { FightNews, PlayTap } from './play/types';
@@ -51,7 +49,9 @@ export async function playStage(
   const open = saved.openStage;
   const start = action && 'run' in action ? action : null;
   const leave = action && 'stageID' in action ? action : null;
-  const choice = action && 'kind' in action ? action : null;
+  const choice = action && 'body' in action ? action : null;
+  const isEnding = action !== null && 'kind' in action && action.kind === 'end-run';
+  const waiting = pickRunBreak(saved.core);
   const id = avatar.identity.avatarID;
 
   if (avatar.sent.endedBy !== null) {
@@ -67,7 +67,7 @@ export async function playStage(
     return refused('another-fight-is-open');
   }
 
-  if (!open && leave && saved.plan?.repeats) {
+  if (!open && !waiting && leave && saved.plan?.repeats) {
     return stopRepeat({
       store: ports.store,
       publishChange: ports.screens.publishChange,
@@ -77,7 +77,9 @@ export async function playStage(
     });
   }
 
-  if (!open && ((start && start.leavesStageID !== null) || leave)) {
+  const leavesOther = leave !== null && leave.stageID.split(':')[0] !== waiting?.nodeID;
+
+  if (!open && ((start && start.leavesStageID !== null) || leavesOther)) {
     return refused('another-fight-is-open');
   }
 
@@ -204,7 +206,7 @@ export async function playStage(
 
       const lastStepID = stepped ? stepped.play.lastLinkID : savedStepID;
 
-      const close = await apply(turn, current, {
+      const close = await applyDraft(turn, current, {
         version: open.version,
         draft: {
           kind: 'close-stage',
@@ -234,7 +236,10 @@ export async function playStage(
         finished = { ...played, closeID: close.write.play.tipEntryID };
       }
 
-      if (outcome.end === 'won' && endedAgoMs <= CATCH_UP_MS) {
+      // a run is won with its last stage
+      const isRunWon = outcome.end === 'won' && !pickRunBreak(close.write.play.core);
+
+      if (isRunWon && endedAgoMs <= CATCH_UP_MS) {
         news.push({ kind: 'fight-won', openID: open.entryID });
       }
 
@@ -243,7 +248,39 @@ export async function playStage(
     }
   }
 
-  const run = start?.run ?? repeats;
+  const buildPlan = (next: Plan['repeats']): Plan => ({
+    number: Math.max(saved.plan?.number ?? 0, avatar.sent.planNumber) + 1,
+    afterDefeat: saved.plan?.afterDefeat ?? 'stop',
+    atBreak: saved.plan?.atBreak ?? 'go-on',
+    repeats: next,
+  });
+
+  // A run that waits for the player ends only when they say so. One that goes on by itself also ends
+  // as they start another, because they never saw its break.
+  const startsOver = start?.run.kind === 'start' && saved.plan?.atBreak !== 'wait';
+
+  if (isEnding || (pickRunBreak(current.play.core) && (leave || startsOver))) {
+    // the fight is closed, so the game takes its version only while that is still good
+    const versions = [...collectVersions(avatar, nowMs), ...(open ? [open.version] : [])];
+
+    const ended = await applyEndRun(turn, current, versions);
+
+    if (ended.kind === 'refused') {
+      return ended;
+    }
+
+    repeats = null;
+
+    pending = {
+      ...ended.write,
+      links: [...(pending?.links ?? []), ...ended.write.links],
+      puts: [...(pending?.puts ?? []), ...ended.write.puts],
+    };
+
+    current = { ...avatar, play: pending.play };
+  }
+
+  const run = start?.run ?? pickNextRun({ core: current.play.core, plan: buildPlan(repeats) });
 
   if (run && (start || !open)) {
     const versions = collectVersions(avatar, nowMs);
@@ -269,7 +306,7 @@ export async function playStage(
         },
       };
 
-      const opened = await apply(turn, current, {
+      const opened = await applyDraft(turn, current, {
         version,
         draft,
         stage: null,
@@ -283,7 +320,19 @@ export async function playStage(
 
         const isGone = opened.reason === 'unknown-activity' && version === versions[0];
 
-        if (isGone && !start && saved.plan) {
+        // the content took the next stage away
+        if (isGone && !start && run.kind === 'next') {
+          const ended = await applyEndRun(turn, current, versions);
+
+          return ended.kind === 'refused'
+            ? ended
+            : writeTurn(turn, {
+                ...ended.write,
+                play: { ...ended.write.play, plan: buildPlan(null) },
+              });
+        }
+
+        if (isGone && !start && saved.plan && run.kind === 'start') {
           return stopRepeat({
             store: ports.store,
             publishChange: ports.screens.publishChange,
@@ -354,7 +403,7 @@ export async function playStage(
         ...(start ? {} : { skippedMs: from - current.play.playedUntilMs }),
       };
 
-      repeats = run;
+      repeats = run.kind === 'start' ? run : repeats;
       break;
     }
 
@@ -367,13 +416,9 @@ export async function playStage(
     return { kind: 'idle' };
   }
 
-  const plan: Plan = {
-    number: Math.max(saved.plan?.number ?? 0, avatar.sent.planNumber) + 1,
-    afterDefeat: saved.plan?.afterDefeat ?? 'stop',
-    repeats,
-  };
+  const plan = buildPlan(repeats);
 
-  if (start && pending.play.openStage) {
+  if (start?.run.kind === 'start' && pending.play.openStage) {
     news.push({
       kind: 'fight-started',
       openID: pending.play.openStage.entryID,
@@ -421,7 +466,7 @@ async function playChoice(turn: Turn, choice: ChoiceTap): Promise<TapAnswer | { 
   }
 
   for (const version of versions) {
-    const applied = await apply(turn, avatar, { version, draft, stage: null, puts: [] });
+    const applied = await applyDraft(turn, avatar, { version, draft, stage: null, puts: [] });
 
     if (applied.kind === 'built') {
       const worn = await readWorn(store, avatarID);
@@ -435,128 +480,6 @@ async function playChoice(turn: Turn, choice: ChoiceTap): Promise<TapAnswer | { 
   }
 
   return refused('needs-connection');
-}
-
-type Built = { kind: 'built'; write: LinksWrite } | { kind: 'refused'; reason: DeviceRefusal };
-
-interface EntryInput {
-  readonly version: RulesVersion;
-  readonly draft: EntryDraft;
-  readonly stage: ApplyInput['stage'];
-  readonly puts: LinksWrite['puts'];
-}
-
-async function apply(turn: Turn, avatar: SavedAvatar, entry: EntryInput): Promise<Built> {
-  const version = entry.version;
-  const draft = entry.draft;
-  const stage = entry.stage;
-  const puts = entry.puts;
-  const store = turn.ports.store;
-  const id = avatar.identity.avatarID;
-
-  const content = await store.readContent(version.contentVersion);
-  const loaded = await Promise.race([turn.ports.rulesFiles.load(version.number), turn.stopped]);
-
-  if (!content || loaded?.kind !== 'loaded') {
-    return refused('needs-connection');
-  }
-
-  const rules = loaded.rules;
-  const core = avatar.play.core === null ? rules.createCore() : rules.readCore(avatar.play.core);
-
-  if (
-    draft.kind === 'open-stage' &&
-    avatar.play.openStage &&
-    turn.action &&
-    'run' in turn.action &&
-    core.openStage?.id !== turn.action.leavesStageID
-  ) {
-    return refused('another-fight-is-open');
-  }
-
-  const keys = rules.collectFacts(core, draft);
-
-  const facts = await store.readFacts(id, keys);
-
-  const sources = { content, facts, mapSeed: avatar.identity.mapSeed };
-  const reads = rules.collectReads(sources, core, draft);
-
-  const records = await store.readRecords(id, reads);
-
-  const input: ApplyInput = {
-    ...sources,
-    stage,
-    avatarID: id,
-    version: version.number,
-    records: {
-      read: (key) => {
-        const put = puts.find((candidate) => {
-          const stored = parseRecordKey(candidate.key);
-
-          return stored?.kind === key.kind && stored.id === key.id;
-        });
-
-        return put ? (put.value ?? undefined) : records.read(key);
-      },
-    },
-  };
-
-  const refs = [];
-
-  for (const key of keys) {
-    const fact = facts.read(key);
-
-    if (!fact) {
-      return refused('needs-connection');
-    }
-
-    refs.push({ id: `${key.kind}:${key.id}`, hash: hashReadFact(fact) });
-  }
-
-  const completed = rules.completeDraft(input, core, draft);
-  const result = rules.applyEntry(input, core, completed);
-
-  if (result.kind === 'refused') {
-    return result;
-  }
-
-  const next = result.core;
-  const pay = result.pay;
-
-  if (!isJson(next) || !isJson(pay)) {
-    throw new Error('Invalid rules result');
-  }
-
-  const stated = {
-    core: next,
-    pay,
-    puts: result.puts.map((put) => ({ key: { ...put.key }, value: put.value })),
-  };
-
-  const write = buildPlay(
-    avatar,
-    {
-      ...completed,
-      playedMs: result.playedMs,
-      role: rules.pickEntryRole(completed.kind),
-      facts: refs,
-      stated,
-    },
-    version,
-    turn.nowMs,
-  );
-
-  if (write.play.openStage && next.openStage) {
-    return {
-      kind: 'built',
-      write: {
-        ...write,
-        play: { ...write.play, openStage: { ...write.play.openStage, stageID: next.openStage.id } },
-      },
-    };
-  }
-
-  return { kind: 'built', write };
 }
 
 async function writeTurn(
@@ -620,4 +543,26 @@ function pickGearUses(
   const next = parseBuildRecord(put.value ?? undefined).worn;
 
   return { rights: pickRightUses(rights, collectWornIDs(worn), collectWornIDs(next)) };
+}
+
+async function applyEndRun(
+  turn: Turn,
+  avatar: SavedAvatar,
+  versions: ReadonlyArray<RulesVersion>,
+): Promise<Built> {
+  if (versions.length === 0 && (avatar.sent.news?.versions.length ?? 0) > 0) {
+    return refused('update-needed');
+  }
+
+  const draft = { kind: 'end-run', body: {} };
+
+  for (const version of versions) {
+    const ended = await applyDraft(turn, avatar, { version, draft, stage: null, puts: [] });
+
+    if (ended.kind === 'built' || ended.reason !== 'needs-connection') {
+      return ended;
+    }
+  }
+
+  return refused('needs-connection');
 }

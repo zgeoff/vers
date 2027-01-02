@@ -25,7 +25,7 @@ test('it rejects a changed node record from a previous file', () => {
 
   const lastStates = {
     broken: {
-      core: { shape: 6, xp: 0, playedMs: 0, openStage: null },
+      core: { shape: 7, xp: 0, playedMs: 0, openStage: null, runBreak: null },
       pay: null,
       puts: [{ key: { kind: 'node', id: '0_0' }, value: { shape: 1, isCleared: true, starts: 1 } }],
     },

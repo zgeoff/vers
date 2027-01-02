@@ -147,8 +147,9 @@ export function startGameBridge(options: GameBridgeOptions): Promise<ServiceInst
     },
     clickSecond: async (args) => {
       const page = readSecondPage();
+      const matches = page.getByRole(toAriaRole(args.role), { name: args.name, exact: true });
 
-      await page.getByRole(toAriaRole(args.role), { name: args.name, exact: true }).click();
+      await matches.first().click();
 
       return { url: page.url() };
     },

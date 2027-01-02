@@ -28,11 +28,140 @@ test.each([
 
   const last = runChain(rules, input).last;
 
-  expect(last.core).toStrictEqual({ shape: 6, xp, playedMs, openStage: null });
+  expect(last.core).toStrictEqual({ shape: 7, xp, playedMs, openStage: null, runBreak: null });
 
   expect(last.puts).toStrictEqual([
-    { key: { kind: 'node', id: '0_0' }, value: { shape: 6, starts: 1, isCleared } },
+    { key: { kind: 'node', id: '0_0' }, value: { shape: 7, starts: 1, isCleared } },
   ]);
+});
+
+// A won stage pays 10 XP for each wolf and 25 for the win, and each stage waits five seconds. A defeat
+// takes a tenth of the progress in the level.
+test.each([
+  {
+    name: 'first-stage-won',
+    core: {
+      xp: 45,
+      playedMs: 7501,
+      runBreak: { activityID: 'map-fight', nodeID: '0_0', nextStage: 1 },
+    },
+    isCleared: false,
+    drops: [{ enemy: 'wolf', count: 2 }],
+    figures: [{ name: 'fight/kills', subject: 'wolf', amount: 2 }],
+  },
+  {
+    name: 'run-won',
+    core: { xp: 195, playedMs: 30_003, runBreak: null },
+    isCleared: true,
+    drops: [{ enemy: 'wolf', count: 6 }],
+    figures: [{ name: 'fight/kills', subject: 'wolf', amount: 6 }],
+  },
+  {
+    name: 'second-stage-lost',
+    core: { xp: 40, playedMs: 13_502, runBreak: null },
+    isCleared: false,
+    drops: [],
+    figures: [],
+  },
+  {
+    name: 'second-stage-left',
+    core: { xp: 55, playedMs: 14_001, runBreak: null },
+    isCleared: false,
+    drops: [{ enemy: 'wolf', count: 1 }],
+    figures: [{ name: 'fight/kills', subject: 'wolf', amount: 1 }],
+  },
+])('it keeps what $name earned, and where its run is', (row) => {
+  const input = buildChains().find((chain) => chain.name === row.name);
+
+  assert.ok(input);
+
+  const last = runChain(rules, input).last;
+
+  expect(last).toStrictEqual({
+    core: { shape: 7, openStage: null, ...row.core },
+    puts: [
+      {
+        key: { kind: 'node', id: '0_0' },
+        value: { shape: 7, starts: 1, isCleared: row.isCleared },
+      },
+    ],
+    pay: { marks: [], drops: row.drops, figures: row.figures },
+  });
+});
+
+test('it opens the next stage as part of the run that is waiting, with no other start', () => {
+  const input = buildChains().find((chain) => chain.name === 'run-won');
+
+  assert.ok(input);
+
+  const last = runChain(rules, { ...input, drafts: input.drafts.slice(0, 3) }).last;
+  const core = rules.readCore(last.core);
+
+  expect({
+    id: core.openStage?.id,
+    activityID: core.openStage?.activityID,
+    runBreak: core.runBreak,
+    puts: last.puts,
+  }).toStrictEqual({
+    id: '0_0:0:1',
+    activityID: 'map-fight',
+    runBreak: null,
+    puts: [{ key: { kind: 'node', id: '0_0' }, value: { shape: 7, starts: 1, isCleared: false } }],
+  });
+});
+
+test('it ends a run at a break for no pay, and the next start is another run', () => {
+  const input = buildChains().find((chain) => chain.name === 'run-ended');
+
+  assert.ok(input);
+
+  const ended = runChain(rules, { ...input, drafts: input.drafts.slice(0, 3) }).last;
+  const again = runChain(rules, input).last;
+
+  expect([ended.core, ended.pay, again.core]).toStrictEqual([
+    { shape: 7, xp: 45, playedMs: 7501, openStage: null, runBreak: null },
+    null,
+    {
+      shape: 7,
+      xp: 90,
+      playedMs: 15_002,
+      openStage: null,
+      runBreak: { activityID: 'map-fight', nodeID: '0_0', nextStage: 1 },
+    },
+  ]);
+});
+
+test('it fights the next stage in the gear that the avatar took at the break', () => {
+  const input = buildChains().find((chain) => chain.name === 'gear-at-a-break');
+
+  assert.ok(input);
+
+  const [first, second] = [1, 4].map(
+    (drafts) =>
+      rules.readCore(runChain(rules, { ...input, drafts: input.drafts.slice(0, drafts) }).last.core)
+        .openStage,
+  );
+
+  const sword = `${'a'.repeat(64)}:7:rusty-sword`;
+
+  expect({ first: first?.worn, second: second?.worn }).toStrictEqual({
+    first: [],
+    second: [{ itemID: sword, class: 'sword' }],
+  });
+});
+
+test.each([
+  ['start-at-a-break', 'run-at-break'],
+  ['next-with-no-break', 'run-at-break'],
+  ['next-with-no-break-in-gear', 'run-at-break'],
+  ['end-with-no-break', 'run-at-break'],
+  ['next-stage-gone', 'unknown-activity'],
+] as const)('it refuses the last entry of %s as %s', (name, reason) => {
+  const input = buildChains().find((chain) => chain.name === name);
+
+  assert.ok(input);
+
+  expect(runChain(rules, input).result.at(-1)).toStrictEqual({ refused: reason });
 });
 
 test.each([
@@ -139,10 +268,10 @@ test.each([
   const last = runChain(rules, input).last;
 
   expect({ core: last.core, puts: new Set(last.puts) }).toStrictEqual({
-    core: { shape: 6, ...totals, openStage: null },
+    core: { shape: 7, ...totals, openStage: null, runBreak: null },
     puts: new Set([
-      { key: { kind: 'build', id: 'build' }, value: { shape: 6, ...choices } },
-      { key: { kind: 'node', id: '0_0' }, value: { shape: 6, starts, isCleared: true } },
+      { key: { kind: 'build', id: 'build' }, value: { shape: 7, ...choices } },
+      { key: { kind: 'node', id: '0_0' }, value: { shape: 7, starts, isCleared: true } },
     ]),
   });
 });
@@ -224,7 +353,7 @@ test('it frees what a start names in a slot that the content took away or gave a
     builds: [
       {
         key: { kind: 'build', id: 'build' },
-        value: { shape: 6, worn: { 'ring-1': `${'a'.repeat(64)}:6:band` }, skillID: null },
+        value: { shape: 7, worn: { 'ring-1': `${'a'.repeat(64)}:6:band` }, skillID: null },
       },
     ],
   });
@@ -241,7 +370,7 @@ test.each([
   const last = runChain(rules, { ...input, drafts: input.drafts.slice(0, drafts) }).last;
 
   expect(last.puts).toStrictEqual([
-    { key: { kind: 'build', id: 'build' }, value: { shape: 6, worn, skillID: null } },
+    { key: { kind: 'build', id: 'build' }, value: { shape: 7, worn, skillID: null } },
   ]);
 });
 
@@ -278,8 +407,8 @@ test('it pays five XP at the cap after a ten XP kill and defeat in the same wave
   const last = runChain(rules, input).last;
 
   expect(last).toStrictEqual({
-    core: { shape: 6, xp: 1_000_000_000_000, playedMs: 7001, openStage: null },
-    puts: [{ key: { kind: 'node', id: '0_0' }, value: { shape: 6, starts: 1, isCleared: false } }],
+    core: { shape: 7, xp: 1_000_000_000_000, playedMs: 7001, openStage: null, runBreak: null },
+    puts: [{ key: { kind: 'node', id: '0_0' }, value: { shape: 7, starts: 1, isCleared: false } }],
     pay: {
       drops: [{ enemy: 'wolf', count: 1 }],
       marks: [],
@@ -387,7 +516,7 @@ test('it opens a fight in ten items of twenty lines each, with every mark and th
     facts: [node, ...charms],
     from: {
       ...chain.from,
-      puts: [{ key: { kind: 'build', id: 'build' }, value: { shape: 6, worn, skillID: null } }],
+      puts: [{ key: { kind: 'build', id: 'build' }, value: { shape: 7, worn, skillID: null } }],
     },
     drafts: [{ ...start, body }, ...chain.drafts.slice(1)],
   });

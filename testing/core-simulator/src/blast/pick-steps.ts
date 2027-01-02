@@ -45,6 +45,7 @@ export function pickSteps(seed: number, drawn: Drawn, world: WorldKind = 'online
     },
     'ship-update': () => ({ part: pick(['content', 'rules']) }),
     'set-connection': () => ({ ...pickDevice(), to: pick(['on', 'on', 'off']) }),
+    'set-at-break': () => ({ ...pickDevice(), to: pick(['wait', 'wait', 'go-on']) }),
     'kill-tab': () => ({ ...pickDevice(), afterSaves: roll(4) }),
     'kill-service': () => ({
       service: pick(['game', 'game', 'features', 'keys', 'replay']),
@@ -74,7 +75,16 @@ export function pickSteps(seed: number, drawn: Drawn, world: WorldKind = 'online
   // a paid fight first gives half the runs an item to wear and to sell
   const earned: Array<Step> = roll(2) === 0 ? [{ kind: 'earn-pay' }] : [];
 
-  return [{ device: 'laptop', kind: 'open-tab' }, ...earned, ...steps, { kind: 'earn-pay' }];
+  // the first content has runs of one stage, and the next one has more
+  const staged: Array<Step> = roll(2) === 0 ? [{ kind: 'ship-update', part: 'content' }] : [];
+
+  return [
+    { device: 'laptop', kind: 'open-tab' },
+    ...earned,
+    ...staged,
+    ...steps,
+    { kind: 'earn-pay' },
+  ];
 }
 
 function pickOne<T>(values: ReadonlyArray<T>, roll: (size: number) => number): T {

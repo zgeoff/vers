@@ -132,7 +132,8 @@ export function runFixtures(rules: RulesFile) {
       throw new Error('Missing activity');
     }
 
-    const built = rules.buildEncounter({ content: document, activity, pool, difficulty, seed });
+    const [policy] = activity.stages;
+    const built = rules.buildEncounter({ content: document, policy, pool, difficulty, seed });
     const fight = rules.createStage({ ...stage.input, encounter: built });
 
     fight.advance(stage.input.maximumMs);

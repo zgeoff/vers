@@ -44,6 +44,7 @@ export function checkPrevious(rules: Rules, previous: Pick<FileResults, 'shape' 
     const build = from.puts.find((put) => parseRecordKey(put.key)?.kind === 'build')?.value;
     const filled = Object.keys(parseBuildRecord(build ?? undefined).worn);
     const bare = filled.map((slot) => ({ kind: 'wear', body: { slot, itemID: null } }));
+    const ends = rules.readCore(from.core).runBreak ? [{ kind: 'end-run', body: {} }] : [];
 
     // the slots that the state fills, whatever its own content called them
     const gear = {
@@ -54,7 +55,7 @@ export function checkPrevious(rules: Rules, previous: Pick<FileResults, 'shape' 
     const played = runChain(rules, {
       ...start,
       from,
-      drafts: [...bare, ...drafts],
+      drafts: [...ends, ...bare, ...drafts],
       content: { ...start.content, gear },
     });
 

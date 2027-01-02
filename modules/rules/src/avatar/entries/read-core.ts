@@ -42,11 +42,18 @@ export function readCore(stored: Json): AvatarCore {
       .check(z.maxLength(MAX_WORN)),
   });
 
+  const runBreak = z.strictObject({
+    activityID: schema.IDSchema,
+    nodeID: schema.NodeSchema,
+    nextStage: schema.TimeSchema.check(z.minimum(1)),
+  });
+
   const core = z.strictObject({
     shape: z.literal(SHAPE),
     xp: schema.TimeSchema.check(z.maximum(MAX_XP)),
     playedMs: schema.TimeSchema,
     openStage: z.nullable(stage),
+    runBreak: z.nullable(runBreak),
   });
 
   return core.parse(stored, { jitless: true });

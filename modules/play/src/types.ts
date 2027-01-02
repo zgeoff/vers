@@ -17,17 +17,17 @@ import type {
   ContentDocument,
   Drop,
   FileResults,
-  OpenStageTap,
   RecordKey,
   RevealedNode,
   SentFact,
   SentWearFact,
   SharedChain,
+  StartRun,
 } from '@vers/rules';
 import type { SQLiteFile } from '@vers/sqlite';
 import type { Fights } from './fights/types';
 import type { Holds } from './holds/types';
-import type { NamedAvatar, NamedGoods, ReadNamesInput } from './names/types';
+import type { AvatarAnswer, NamedAvatar, NamedGoods, ReadNamesInput } from './names/types';
 import type { TestAccounts } from './test-accounts/types';
 
 export type { AvatarLedger, FeatureLedger, GearRow } from '@vers/ledger';
@@ -92,8 +92,9 @@ export interface News {
 
 export interface Plan {
   readonly number: number;
-  readonly repeats: OpenStageTap['run'] | null;
+  readonly repeats: StartRun | null;
   readonly afterDefeat: 'retry' | 'stop';
+  readonly atBreak: 'go-on' | 'wait';
 }
 
 export interface OpenedAvatar {
@@ -259,6 +260,7 @@ export interface CallsToGame {
   readonly readItemContent: () => Promise<ItemContent>;
   readonly readReports: (after: number, limit: number) => Promise<ReportPage | Unknown>;
   readonly readAccountID: (avatarID: AvatarID) => Promise<AccountAnswer>;
+  readonly readAvatarID: (name: string) => Promise<AvatarAnswer | Unknown>;
 }
 
 export interface ReportPage {

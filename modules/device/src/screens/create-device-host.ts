@@ -169,6 +169,8 @@ export function createDeviceHost(given: Omit<PlayPorts, 'screens'>): DeviceHost 
         chooseAvatar: callAfterStart((input) => device.chooseAvatar(input.avatarID)),
         startStage: callAfterStart(device.startStage),
         leaveStage: callAfterStart(device.leaveStage),
+        endRun: callAfterStart(device.endRun),
+        setAtBreak: callAfterStart((input) => device.setAtBreak(input.atBreak)),
         writeChoice: callAfterStart(device.writeChoice),
         prepareGear: callAfterStart(device.prepareGear),
         releaseGear: callAfterStart(device.releaseGear),

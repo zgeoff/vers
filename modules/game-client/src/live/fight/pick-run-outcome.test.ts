@@ -68,6 +68,7 @@ test('it has no outcome for a fight that a repeat follows', () => {
       plan: {
         number: 1,
         afterDefeat: 'retry',
+        atBreak: 'go-on',
         repeats: { kind: 'start', activityID: 'map-fight', nodeID: '0_0' },
       },
     },

@@ -13,6 +13,9 @@ const commands = {
   'sign-out': { device },
   'start-fight': { device, place: z.int().nonnegative() },
   'leave-fight': { device },
+  'go-on': { device },
+  'end-run': { device },
+  'set-at-break': { device, to: z.enum(['go-on', 'wait']) },
   call: {
     device,
     feature: z.string().min(1),

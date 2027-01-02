@@ -19,6 +19,7 @@ const openAvatarLedger = z.function({ input: [z.string()], output: avatarLedger 
 const readCompletion = z.function({ input: [z.string(), z.string(), z.string()], output: reply });
 const readReports = z.function({ input: [z.number(), z.number()], output: reply });
 const readAccountID = z.function({ input: [z.string()], output: reply });
+const readAvatarID = z.function({ input: [z.string()], output: reply });
 
 const services = z.object({
   openLedger,
@@ -27,6 +28,7 @@ const services = z.object({
   readItemContent: read,
   readReports,
   readAccountID,
+  readAvatarID,
 });
 
 type Sent = 'input' | 'nothing';
@@ -135,6 +137,7 @@ const serviceCall = z.union([
   z.tuple([z.literal('readItemContent')]),
   z.tuple([z.literal('readReports'), z.number(), z.number()]),
   z.tuple([z.literal('readAccountID'), z.string()]),
+  z.tuple([z.literal('readAvatarID'), z.string()]),
 ]);
 
 type ServiceCalls = z.output<typeof services>;
@@ -166,9 +169,11 @@ function callService(calls: ServiceCalls, sent: ReadonlyArray<unknown>) {
     return calls.readItemContent();
   }
 
-  return call[0] === 'readReports'
-    ? calls.readReports(call[1], call[2])
-    : calls.readAccountID(call[1]);
+  if (call[0] === 'readReports') {
+    return calls.readReports(call[1], call[2]);
+  }
+
+  return call[0] === 'readAvatarID' ? calls.readAvatarID(call[1]) : calls.readAccountID(call[1]);
 }
 
 function openFeatureLedger(calls: ServiceCalls, feature: string) {

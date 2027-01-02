@@ -18,6 +18,17 @@ export interface AvatarCore {
   readonly xp: number;
   readonly playedMs: number;
   readonly openStage: OpenStage | null;
+
+  // null when no run is at a break
+  readonly runBreak: RunBreak | null;
+}
+
+export interface RunBreak {
+  readonly activityID: string;
+  readonly nodeID: string;
+
+  // the first stage of a run is 0
+  readonly nextStage: number;
 }
 
 export interface OpenStage {
@@ -90,6 +101,7 @@ export interface EntryRule<Tap, Body extends Tap> {
 export interface Entries {
   readonly 'open-stage': EntryRule<OpenStageTap, OpenStageBody>;
   readonly 'close-stage': EntryRule<CloseStageBody, CloseStageBody>;
+  readonly 'end-run': EntryRule<EndRunBody, EndRunBody>;
   readonly wear: EntryRule<WearBody, WearBody>;
   readonly 'choose-skill': EntryRule<ChooseSkillBody, ChooseSkillBody>;
 }
@@ -170,6 +182,7 @@ export type RefusalReason =
   | 'unknown-activity'
   | 'not-revealed'
   | 'not-reachable'
+  | 'run-at-break'
   | 'build-differs'
   | 'stage-not-open'
   | 'stage-version-differs'
@@ -184,17 +197,38 @@ export interface ChooseSkillBody {
   readonly skillID: string;
 }
 
+export interface StartRun {
+  readonly kind: 'start';
+  readonly activityID: string;
+  readonly nodeID: string;
+}
+
+// opens the stage that the break waits for
+export interface NextStage {
+  readonly kind: 'next';
+}
+
+// the player gives the run up at a break
+export type EndRunBody = Readonly<Record<string, never>>;
+
 export interface OpenStageTap {
-  readonly run: { readonly kind: 'start'; readonly activityID: string; readonly nodeID: string };
+  readonly run: NextStage | StartRun;
   readonly marks: ReadonlyArray<Mark>;
 
   // all that the build record names, a slot that the content took away included
   readonly worn: WornItems;
 }
 
-export interface OpenStageBody extends OpenStageTap {
+export interface StartingAvatar {
   readonly build: Build;
   readonly condition: StageCondition;
+}
+
+export interface OpenStageBody extends OpenStageTap, StartingAvatar {}
+
+// what fights a stage, and in which activity
+export interface StageStart extends StartingAvatar {
+  readonly activityID: string;
 }
 
 export interface CloseStageBody {
@@ -209,14 +243,18 @@ export interface ActivityPolicy {
 
   // what the player picks it by
   readonly title: string;
+
+  // the wait before each stage, and the longest that each can last
   readonly startCostMs: number;
   readonly maximumMs: number;
-  readonly encounter: EncounterPolicy;
+
+  // the fights of one run, in order
+  readonly stages: readonly [EncounterPolicy, ...Array<EncounterPolicy>];
 }
 
 export interface EncounterInput {
   readonly content: ContentDocument;
-  readonly activity: ActivityPolicy;
+  readonly policy: EncounterPolicy;
   readonly pool: EncounterPool;
   readonly difficulty: number;
   readonly seed: string;

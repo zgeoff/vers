@@ -76,10 +76,17 @@ export function readPlan(raw: string | null): Plan | null {
     Number.isSafeInteger(value.number) &&
     'afterDefeat' in value &&
     (value.afterDefeat === 'retry' || value.afterDefeat === 'stop') &&
+    'atBreak' in value &&
+    (value.atBreak === 'go-on' || value.atBreak === 'wait') &&
     'repeats' in value
   ) {
     const run = value.repeats;
-    const base = { number: value.number, afterDefeat: value.afterDefeat } as const;
+
+    const base = {
+      number: value.number,
+      afterDefeat: value.afterDefeat,
+      atBreak: value.atBreak,
+    } as const;
 
     if (run === null) {
       return { ...base, repeats: null };

@@ -39,6 +39,7 @@ export function buildMockGameCalls(
       readItemContent: refuseCall,
       readReports: refuseCall,
       readAccountID: refuseCall,
+      readAvatarID: refuseCall,
       ...services,
     },
   };

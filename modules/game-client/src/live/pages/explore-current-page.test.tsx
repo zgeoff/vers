@@ -777,6 +777,7 @@ test('it starts nothing for the avatar that plays in another tab on the node tha
     plan: {
       number: 1,
       afterDefeat: 'stop',
+      atBreak: 'go-on',
       repeats: { kind: 'start', activityID: 'map-fight', nodeID: '1_0' },
     },
   });

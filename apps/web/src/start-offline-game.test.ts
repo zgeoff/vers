@@ -94,6 +94,7 @@ function setupTest() {
             readCompletion: true,
             readReports: true,
             readAccountID: true,
+            readAvatarID: true,
             readItemContent: true,
           }),
           features: [probe],

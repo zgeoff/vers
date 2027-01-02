@@ -124,6 +124,8 @@ function createPageCalls(page: Page): PageDevice {
       page.evaluate((sent) => globalThis.suiteDevice.releaseGear(sent), input),
     setAfterDefeat: (input) =>
       page.evaluate((sent) => globalThis.suiteDevice.setAfterDefeat(sent), input),
+    setAtBreak: (input) => page.evaluate((sent) => globalThis.suiteDevice.setAtBreak(sent), input),
+    endRun: (input) => page.evaluate((sent) => globalThis.suiteDevice.endRun(sent), input),
     signIn: () => page.evaluate(() => globalThis.suiteDevice.signIn()),
     signOut: (input) => page.evaluate((sent) => globalThis.suiteDevice.signOut(sent), input),
     sendAll: () => page.evaluate(() => globalThis.suiteDevice.sendAll()),

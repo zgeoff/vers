@@ -33,6 +33,7 @@ interface TestGame {
     readonly readAccount: () => Promise<unknown>;
   };
   readonly readAccountID: (avatarID: string) => Promise<unknown>;
+  readonly readAvatarID: (name: string) => Promise<unknown>;
   readonly readItemContent: () => Promise<unknown>;
 }
 
@@ -74,6 +75,7 @@ function setupTest() {
         openLedger: true,
         openAvatarLedger: true,
         readAccountID: true,
+        readAvatarID: true,
         readItemContent: true,
       }),
     saves: createPageClient<TestSaveCalls>(page.port1, { loadSave: true }),
@@ -245,6 +247,19 @@ test('it serves a second features port with the same account', async () => {
     accountID: 'saved-account',
     owner: { avatarID: 'avatar-1' },
   });
+});
+
+test('it finds an avatar by its name for the features side', async () => {
+  const ctx = setupTest();
+
+  await ctx.link.open(
+    buildMockGameCalls({}, { readAvatarID: (name) => Promise.resolve({ named: name }) }),
+  );
+
+  const peer = await openGamePeer(ctx.featuresPort);
+  const found = await ctx.createGame(peer).readAvatarID('Karnak');
+
+  expect(found).toStrictEqual({ named: 'Karnak' });
 });
 
 test('it gives the features side the live recipes', async () => {

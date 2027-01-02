@@ -72,6 +72,8 @@ export function serveDevice(port: LinkPort, page: ServedPage): void {
     prepareGear: os.prepareGear.handler((call) => calls.prepareGear(call.input)),
     releaseGear: os.releaseGear.handler((call) => calls.releaseGear(call.input)),
     setAfterDefeat: os.setAfterDefeat.handler((call) => calls.setAfterDefeat(call.input)),
+    setAtBreak: os.setAtBreak.handler((call) => calls.setAtBreak(call.input)),
+    endRun: os.endRun.handler((call) => calls.endRun(call.input)),
     signIn: os.signIn.handler(() => calls.signIn()),
     signOut: os.signOut.handler((call) => calls.signOut(call.input)),
     sendAll: os.sendAll.handler(() => calls.sendAll()),

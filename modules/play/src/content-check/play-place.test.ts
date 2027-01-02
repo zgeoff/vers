@@ -12,7 +12,7 @@ function setupTest() {
   invariant(parsed.kind === 'parsed');
 
   const content = parsed.document;
-  const place = { activity: 'map-fight', pool: 'woods', difficulty: 1 };
+  const place = { activity: 'map-fight', stage: 1, pool: 'woods', difficulty: 1 };
 
   const play = (changes: Partial<Rules>, played: ContentDocument = content) =>
     playPlace({ ...rules, ...changes }, played, place);
@@ -37,6 +37,35 @@ test('it plays every fight of a place through a start and a close', () => {
   expect(kinds).toStrictEqual(
     Array.from({ length: 200 }, () => ['open-stage', 'close-stage']).flat(),
   );
+});
+
+test('it plays a later stage from the break before it, and knows no stage past the last', () => {
+  const ctx = setupTest();
+
+  const stages = new Set<string>();
+
+  const watched: Rules = {
+    ...rules,
+    applyEntry(input, core, draft) {
+      const answer = rules.applyEntry(input, core, draft);
+
+      if (answer.kind === 'applied' && answer.core.openStage) {
+        stages.add(answer.core.openStage.id);
+      }
+
+      return answer;
+    },
+  };
+
+  const place = { activity: 'map-fight', stage: 3, pool: 'woods', difficulty: 1 };
+  const last = playPlace(watched, ctx.content, place);
+  const past = playPlace(watched, ctx.content, { ...place, stage: 4 });
+
+  expect({ last, past, stages }).toStrictEqual({
+    last: { kind: 'played' },
+    past: { kind: 'no-place' },
+    stages: new Set([expect.stringMatching(/:0:2$/u)]),
+  });
 });
 
 test('it fails a place whose close the rules refuse', () => {
@@ -137,7 +166,7 @@ test('it measures an opening entry with values as long as a player has', () => {
   const played = playPlace(
     rules,
     { ...ctx.content, activities: [{ ...activity, id }] },
-    { activity: id, pool: 'woods', difficulty: 1 },
+    { activity: id, stage: 1, pool: 'woods', difficulty: 1 },
   );
 
   expect(played).toMatchObject({

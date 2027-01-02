@@ -10,6 +10,9 @@ import { createDamageLog } from './create-damage-log';
 interface FightSetup {
   readonly content: ContentDocument;
   readonly activity: string;
+
+  // of the activity's run, from 1
+  readonly stage: number;
   readonly pool: string;
   readonly difficulty: number;
   readonly build: FightBuild;
@@ -32,8 +35,9 @@ export function createFighter(rules: RulesFile, setup: FightSetup): PlayFight {
   const activity = content.activities.find((entry) => entry.id === setup.activity);
   const poolIndex = content.encounter.pools.findIndex((entry) => entry.id === setup.pool);
   const pool = content.encounter.pools[poolIndex];
+  const policy = activity?.stages[setup.stage - 1];
 
-  invariant(activity && pool, 'Expected a place of the content');
+  invariant(activity && policy && pool, 'Expected a place of the content');
 
   const xp = resolveXP(rules, build);
 
@@ -46,7 +50,7 @@ export function createFighter(rules: RulesFile, setup: FightSetup): PlayFight {
     areEnemiesAlive(
       rules.buildEncounter({
         content,
-        activity,
+        policy,
         pool: { id: pool.id, entries: [entry] },
         difficulty,
         seed: FIRST_SEED,
@@ -63,6 +67,7 @@ export function createFighter(rules: RulesFile, setup: FightSetup): PlayFight {
 
   const opened = openFight(rules, content, {
     activity: activity.id,
+    stage: setup.stage,
     poolIndex,
     difficulty,
     xp,
@@ -82,7 +87,7 @@ export function createFighter(rules: RulesFile, setup: FightSetup): PlayFight {
   }
 
   const playFight: PlayFight = (seed, onMoment) => {
-    const encounter = rules.buildEncounter({ content, activity, pool, difficulty, seed });
+    const encounter = rules.buildEncounter({ content, policy, pool, difficulty, seed });
     const input = { avatars, encounter, maximumMs: activity.maximumMs, seed };
     const log = createDamageLog(effectStats, () => stage?.readSnapshot().fighters ?? []);
 

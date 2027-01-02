@@ -79,7 +79,7 @@ test('it keeps the live rules and content when a checkout with other rules opens
         title: 'Fight',
         startCostMs: 1,
         maximumMs: 1,
-        encounter: { kind: 'arrivals', everyMs: 1, lastsMs: 1 },
+        stages: [{ kind: 'arrivals', everyMs: 1, lastsMs: 1 }],
       },
     ],
   };

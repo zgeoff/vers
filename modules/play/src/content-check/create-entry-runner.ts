@@ -10,6 +10,7 @@ import { openFight } from './open-fight';
 
 interface Run {
   readonly activity: string;
+  readonly stage: number;
   readonly poolIndex: number;
   readonly difficulty: number;
 }

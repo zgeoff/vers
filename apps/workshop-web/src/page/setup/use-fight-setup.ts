@@ -16,6 +16,7 @@ export function useFightSetup(content: Content) {
   const input = shown.data
     ? {
         ...pickPlace(setup, shown.data),
+        stage: setup.stage,
         difficulty: setup.difficulty,
         build: { level: setup.level, worn: pickWorn(setup.worn, shown.data) },
         seed: setup.seed,

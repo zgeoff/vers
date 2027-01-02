@@ -19,6 +19,7 @@ export async function startOfflineFeatures(parts: OfflineFeaturesParts) {
     readCompletion: true,
     readReports: true,
     readAccountID: true,
+    readAvatarID: true,
     readItemContent: true,
   });
 

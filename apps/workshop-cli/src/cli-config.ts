@@ -156,5 +156,5 @@ function formatEstimate(estimate: Estimate) {
 type Place = CheckAnswer['places'][number]['where'];
 
 function formatPlace(place: Place) {
-  return `${place.activity} / ${place.pool} / ${place.difficulty}`;
+  return `${place.activity} ${place.stage} / ${place.pool} / ${place.difficulty}`;
 }

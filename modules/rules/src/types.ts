@@ -9,7 +9,6 @@ import type {
   EncounterInput,
   Fact,
   FactKey,
-  OpenStageBody,
   RecordKey,
   RefusalReason,
   RuleAnswer,
@@ -17,6 +16,7 @@ import type {
   Sources,
   StagePay,
   StagePlace,
+  StageStart,
 } from './avatar/index';
 
 export type * from './avatar/index';
@@ -44,11 +44,7 @@ export interface Rules {
   readonly applyEntry: (input: ApplyInput, core: AvatarCore, draft: EntryDraft) => RuleAnswer;
   readonly createStage: (input: StageInput, options?: StageOptions) => Stage;
   readonly rollDrops: (input: RollDropsInput) => ReadonlyArray<Drop>;
-  readonly buildStageInput: (
-    sources: Sources,
-    place: StagePlace,
-    body: OpenStageBody,
-  ) => StageInput;
+  readonly buildStageInput: (sources: Sources, place: StagePlace, start: StageStart) => StageInput;
 }
 
 // what the file exports. The game calls buildEncounter only inside it, and a tool calls it outside

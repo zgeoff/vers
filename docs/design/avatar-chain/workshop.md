@@ -92,6 +92,7 @@ interface FightInput extends ContentInput {
   readonly pool: string; // the enemy pool's ID
   readonly difficulty: number; // a whole number, 1 to 100
   readonly activity?: string; // whose policy sets the encounter and the longest time. The first one by default
+  readonly stage?: number; // of the activity's run, counted from 1. 1 by default
   readonly seed?: string; // '1' by default. The same seed gives the same luck
 }
 
@@ -251,7 +252,7 @@ interface CheckAnswer {
   }>;
 }
 
-type Place = { activity: string; pool: string; difficulty: number };
+type Place = { activity: string; stage: number; pool: string; difficulty: number };
 ```
 
 ### The refusals
@@ -262,6 +263,7 @@ Each one is a typed error of its procedure, with a message that says what to cha
 | ------------------ | ------------------------------------------------------------------------------------------ | ------------------------------------ |
 | `POOL_UNKNOWN`     | The content has no such pool                                                               | The IDs of the pools                 |
 | `ACTIVITY_UNKNOWN` | The content has activities, and not this one                                               | The IDs of the activities            |
+| `STAGE_UNKNOWN`    | The activity's run has fewer stages                                                        | How many it has                      |
 | `FIGHT_REFUSED`    | An enemy or the build has numbers that the engine can't play, such as life under one point | The reason                           |
 | `SIDES_EQUAL`      | `fight compare` got no second content or build                                             | None                                 |
 | `CHANGE_UNKNOWN`   | `fight sweep` got a path that isn't a number in the content or the build                   | The closest paths                    |
@@ -445,8 +447,8 @@ record. To undo a publish on the live game, pull the older version with `--live`
 
 **The check:**
 
-- It plays each activity against each enemy pool, at the lowest and the highest difficulty. The
-  avatar's level is the difficulty, and both contents use the same 200 seeds.
+- It plays each stage of each activity against each enemy pool, at the lowest and the highest
+  difficulty. The avatar's level is the difficulty, and both contents use the same 200 seeds.
 - A crash is a failure, and so is a fight that ends at the longest time or the event limit. The
   check then gives no figures for that place.
 - It plays each fight through a start and a close. A refusal by the rules is a failure. So is an

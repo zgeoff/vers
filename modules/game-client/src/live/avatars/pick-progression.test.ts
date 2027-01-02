@@ -7,7 +7,7 @@ import { pickProgression } from './pick-progression';
 // 72
 test('it counts a fight that waits for its pay once', () => {
   const avatar = buildMockAvatar({
-    play: { core: { shape: 2, xp: 45, playedMs: 0, openStage: null } },
+    play: { core: { shape: 2, xp: 45, playedMs: 0, openStage: null, runBreak: null } },
     summary: {
       closes: [
         {

@@ -25,6 +25,26 @@ test('it passes the starting content', () => {
   expect(ctx.play(ctx.content)).toStrictEqual({ document: ctx.content, failures: [] });
 });
 
+test('it has more wolves in each stage of the starting run than any before it can roll', () => {
+  const ctx = setupTest();
+  const [run] = ctx.content.activities;
+
+  invariant(run);
+
+  const sizes = run.stages
+    .filter((stage) => stage.kind === 'waves')
+    .map((stage) => ({
+      least: stage.waveCountMin * stage.waveSizeMin,
+      most: stage.waveCountMax * stage.waveSizeMax,
+    }));
+
+  expect(sizes).toStrictEqual([
+    { least: 2, most: 6 },
+    { least: 8, most: 8 },
+    { least: 9, most: 12 },
+  ]);
+});
+
 test('it names the field that no fight can use', () => {
   const ctx = setupTest();
   const play = ctx.play({ ...ctx.content, drops: 'none' });
@@ -60,9 +80,13 @@ test('it names each place that the rules refuse', () => {
   const reason = 'The rules refuse fight 0: stage-not-over';
 
   expect(play.failures).toStrictEqual([
-    { where: { activity: 'map-fight', pool: 'woods', difficulty: 1 }, reason },
-    { where: { activity: 'map-fight', pool: 'woods', difficulty: 100 }, reason },
-    { where: { activity: 'map-holdout', pool: 'woods', difficulty: 1 }, reason },
-    { where: { activity: 'map-holdout', pool: 'woods', difficulty: 100 }, reason },
+    { where: { activity: 'map-fight', stage: 1, pool: 'woods', difficulty: 1 }, reason },
+    { where: { activity: 'map-fight', stage: 1, pool: 'woods', difficulty: 100 }, reason },
+    { where: { activity: 'map-fight', stage: 2, pool: 'woods', difficulty: 1 }, reason },
+    { where: { activity: 'map-fight', stage: 2, pool: 'woods', difficulty: 100 }, reason },
+    { where: { activity: 'map-fight', stage: 3, pool: 'woods', difficulty: 1 }, reason },
+    { where: { activity: 'map-fight', stage: 3, pool: 'woods', difficulty: 100 }, reason },
+    { where: { activity: 'map-holdout', stage: 1, pool: 'woods', difficulty: 1 }, reason },
+    { where: { activity: 'map-holdout', stage: 1, pool: 'woods', difficulty: 100 }, reason },
   ]);
 });

@@ -61,6 +61,7 @@ export function createGameClient(
     },
     readReports: (after, limit) => readAnswer(client.readReports({ after, limit })),
     readAccountID: (avatarID) => readAnswer(client.readAccountID({ avatarID })),
+    readAvatarID: (name) => readAnswer(client.readAvatarID({ name })),
   };
 }
 

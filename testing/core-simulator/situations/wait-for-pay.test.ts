@@ -91,7 +91,7 @@ test('it stores one clear of a node that the player clears twice', async () => {
     expect(paid.map((row) => row.xp)).toStrictEqual([45, 45]);
 
     expect(records).toStrictEqual([
-      { key: { kind: 'node', id: '0_0' }, value: { shape: 6, starts: 2, isCleared: true } },
+      { key: { kind: 'node', id: '0_0' }, value: { shape: 7, starts: 2, isCleared: true } },
     ]);
   });
 });
@@ -367,8 +367,10 @@ test('it shows a fight as all paid or not paid at all while it settles', async (
       },
     },
     async (world, device) => {
-      // the second fight drops three claws
-      const links = await playOffline(world, device, ['fight', 'fight']);
+      // the second fight drops four claws
+      const links = await playOffline(world, device, ['fight', 'fight'], {
+        nodeIDs: ['0_0', '1_0'],
+      });
 
       const firstID = pickEntry(links, 3).id;
       const tip = pickEntry(links, 7).id;
@@ -392,7 +394,7 @@ test('it shows a fight as all paid or not paid at all while it settles', async (
         entryID: tip,
         xp: 45,
         items: [],
-        counts: [{ name: 'wolf-claw', amount: 3 }],
+        counts: [{ name: 'wolf-claw', amount: 4 }],
       };
 
       expect(pending.lastStoredID).toBe(tip);

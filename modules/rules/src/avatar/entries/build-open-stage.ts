@@ -8,6 +8,7 @@ import { collectNeighbours } from '../map/collect-neighbours';
 import { parseBuildRecord } from '../parse-build-record';
 import { parseNodeRecord } from '../parse-node-record';
 import type {
+  AvatarCore,
   Entries,
   OpenStageBody,
   OpenStageTap,
@@ -25,11 +26,14 @@ export function buildOpenStage(): Entries['open-stage'] {
   const schema = buildSchemas();
 
   const fields = {
-    run: z.strictObject({
-      kind: z.literal('start'),
-      activityID: schema.IDSchema,
-      nodeID: schema.NodeSchema,
-    }),
+    run: z.discriminatedUnion('kind', [
+      z.strictObject({
+        kind: z.literal('start'),
+        activityID: schema.IDSchema,
+        nodeID: schema.NodeSchema,
+      }),
+      z.strictObject({ kind: z.literal('next') }),
+    ]),
     marks: schema.MarksSchema,
     worn: schema.WornSchema,
   };
@@ -47,16 +51,20 @@ export function buildOpenStage(): Entries['open-stage'] {
       return parsed && pickTap(parsed);
     },
     parseBody: (value) => body.safeParse(value, { jitless: true }).data,
-    collectFacts: (_, choice) => [
-      { kind: 'revealed-node', id: choice.run.nodeID },
-      ...collectWornIDs(choice.worn).map((id) => ({ kind: 'wear', id }) as const),
-    ],
-    collectReads(sources, _, choice) {
-      const run = choice.run;
+    collectFacts(core, choice) {
+      const stage = pickStage(core, choice.run);
+      const node = stage ? [{ kind: 'revealed-node', id: stage.nodeID } as const] : [];
 
-      const nodes = [run.nodeID, ...collectNeighbours(sources.mapSeed, run.nodeID)].map(
-        (id) => ({ kind: 'node', id }) as const,
-      );
+      return [...node, ...collectWornIDs(choice.worn).map((id) => ({ kind: 'wear', id }) as const)];
+    },
+    collectReads(sources, core, choice) {
+      const stage = pickStage(core, choice.run);
+
+      const nodes = stage
+        ? [stage.nodeID, ...collectNeighbours(sources.mapSeed, stage.nodeID)].map(
+            (id) => ({ kind: 'node', id }) as const,
+          )
+        : [];
 
       return [buildKey, ...nodes];
     },
@@ -73,12 +81,18 @@ export function buildOpenStage(): Entries['open-stage'] {
       };
     },
     apply(context, core, entry) {
-      const run = entry.run;
-      const activityID = run.activityID;
-      const nodeID = run.nodeID;
+      const stage = pickStage(core, entry.run);
+      const isStart = entry.run.kind === 'start';
+
+      if (!stage || (isStart && core.runBreak)) {
+        return { kind: 'refused', reason: 'run-at-break' };
+      }
+
+      const activityID = stage.activityID;
+      const nodeID = stage.nodeID;
       const activity = context.content.activities.find((candidate) => candidate.id === activityID);
 
-      if (!activity) {
+      if (!activity?.stages[stage.stageNumber]) {
         return { kind: 'refused', reason: 'unknown-activity' };
       }
 
@@ -114,11 +128,18 @@ export function buildOpenStage(): Entries['open-stage'] {
       const place = {
         avatarID: context.avatarID,
         nodeID,
-        startNumber: record.starts,
-        stageNumber: 0,
+
+        // no start can come between two stages, so the last one counted is this run's
+        startNumber: isStart ? record.starts : record.starts - 1,
+        stageNumber: stage.stageNumber,
       };
 
-      const input = buildStageInput(context, place, entry);
+      const input = buildStageInput(context, place, {
+        activityID,
+        build: entry.build,
+        condition: entry.condition,
+      });
+
       const playedMs = activity.startCostMs;
       const filled = collectFilled(context, entry.worn);
 
@@ -136,6 +157,10 @@ export function buildOpenStage(): Entries['open-stage'] {
               },
             ];
 
+      const counted = isStart
+        ? [{ key, value: { ...record, starts: addCounter(record.starts, 1) } }]
+        : [];
+
       const openStageState = {
         id: formatStageID(nodeID, place.startNumber, place.stageNumber),
         place,
@@ -148,8 +173,13 @@ export function buildOpenStage(): Entries['open-stage'] {
 
       return {
         kind: 'applied',
-        core: { ...core, playedMs: addCounter(core.playedMs, playedMs), openStage: openStageState },
-        puts: [{ key, value: { ...record, starts: addCounter(record.starts, 1) } }, ...freed],
+        core: {
+          ...core,
+          playedMs: addCounter(core.playedMs, playedMs),
+          openStage: openStageState,
+          runBreak: null,
+        },
+        puts: [...counted, ...freed],
         pay: null,
         playedMs,
       };
@@ -161,6 +191,29 @@ export function buildOpenStage(): Entries['open-stage'] {
 
 function pickTap(value: OpenStageTap): OpenStageTap {
   return { run: value.run, marks: value.marks, worn: value.worn };
+}
+
+interface NamedStage {
+  readonly activityID: string;
+  readonly nodeID: string;
+  readonly stageNumber: number;
+}
+
+// null for a next stage while no run is at a break
+function pickStage(core: AvatarCore, run: OpenStageTap['run']): NamedStage | null {
+  if (run.kind === 'start') {
+    return { activityID: run.activityID, nodeID: run.nodeID, stageNumber: 0 };
+  }
+
+  const waiting = core.runBreak;
+
+  return (
+    waiting && {
+      activityID: waiting.activityID,
+      nodeID: waiting.nodeID,
+      stageNumber: waiting.nextStage,
+    }
+  );
 }
 
 interface FilledSlot {

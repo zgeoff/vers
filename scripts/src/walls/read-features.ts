@@ -102,6 +102,7 @@ function createFeature(factory: unknown): unknown {
         ledger: new Proxy({}, { get: refuseIO }),
         clock: { now: refuseIO },
         readItemContent: refuseIO,
+        readAvatarID: refuseIO,
       })
     : factory;
 }

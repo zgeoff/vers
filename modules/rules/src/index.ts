@@ -46,6 +46,7 @@ function findRule(kind: string) {
   const table = {
     'open-stage': () => bindRule(entries['open-stage']()),
     'close-stage': () => bindRule(entries['close-stage']()),
+    'end-run': () => bindRule(entries['end-run']()),
     wear: () => bindRule(entries.wear()),
     'choose-skill': () => bindRule(entries['choose-skill']()),
   } satisfies Record<keyof Entries, () => BoundRule>;

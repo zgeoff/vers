@@ -1,12 +1,11 @@
 # The avatar's rules
 
-The rules for what each kind of entry does to an avatar are in one pure package, `modules/rules`. In
-the first version, use `open-stage` to start a fight and `close-stage` to end it.
-[The formats](./formats.md) define an entry, a step and a fact. [The engine](./engine.md) owns the
-stage that a rule plays.
+The rules for what each kind of entry does to an avatar are in one pure package, `modules/rules`.
+`open-stage` starts a fight, and `close-stage` ends it. [The formats](./formats.md) define an entry,
+a step and a fact. [The engine](./engine.md) owns the stage that a rule plays.
 
-An activity run is one attempt at an activity, made of **stages**. The first version's runs have one
-stage. The **core** is the small part of an avatar's play that is always loaded, and a **record** is
+An activity run is one attempt at an activity, made of one or more **stages** with a break between
+them. The **core** is the small part of an avatar's play that is always loaded, and a **record** is
 one row of the rest, such as a node.
 
 Items, money and holds are never part of an avatar's play. [The ledger](./ledger.md) owns them.
@@ -37,10 +36,17 @@ interface AvatarCore {
   readonly xp: number; // the level is always worked out from it
   readonly playedMs: number; // all the simulated time this chain has claimed
   readonly openStage: OpenStage | null;
+  readonly runBreak: RunBreak | null; // null when no run is at a break
 }
 
 // before an avatar's first entry
-createCore(); // → { shape, xp: 0, playedMs: 0, openStage: null }
+createCore(); // → { shape, xp: 0, playedMs: 0, openStage: null, runBreak: null }
+
+interface RunBreak {
+  readonly activityID: string;
+  readonly nodeID: string;
+  readonly nextStage: number; // 0 would be the run's first
+}
 
 interface OpenStage {
   readonly id: string; // written from the place; the entry's own ID hashes this core, so it can't be used
@@ -104,6 +110,7 @@ interface EntryRule<Tap, Body extends Tap> {
 interface Entries {
   readonly 'open-stage': EntryRule<OpenStageTap, OpenStageBody>;
   readonly 'close-stage': EntryRule<CloseStageBody, CloseStageBody>;
+  readonly 'end-run': EntryRule<EndRunBody, EndRunBody>;
 }
 
 type FactKey = { readonly kind: 'revealed-node'; readonly id: string };
@@ -153,27 +160,31 @@ type RefusalReason =
   | 'unknown-activity'
   | 'not-revealed'
   | 'not-reachable'
-  | 'run-at-break' // a start while a run waits, or a next stage while none does
+  | 'run-at-break' // a start while a run is at a break, or a next stage or an end while none is
   | 'build-differs' // compare build and condition as canonical JSON, including array order
   | 'stage-not-open' // no open stage or the wrong stageID
   | 'stage-version-differs'
   | 'stage-not-over';
 ```
 
-### The first version's entries
+### The entries of a run
 
 ```ts
 // modules/rules
 
+type StartRun = { readonly kind: 'start'; readonly activityID: string; readonly nodeID: string };
+type NextStage = { readonly kind: 'next' }; // opens the stage that the break waits for
+type EndRunBody = Record<string, never>; // the player gives the run up at a break
+
 interface OpenStageTap {
-  readonly run: { readonly kind: 'start'; readonly activityID: string; readonly nodeID: string };
+  readonly run: StartRun | NextStage;
   readonly marks: ReadonlyArray<Mark>; // from the device's last news. 20 at most, sorted by name
 }
 
 // the rule works these two fields out again, and refuses a body that differs
 interface OpenStageBody extends OpenStageTap {
   readonly build: Build;
-  readonly condition: StageCondition; // full life for a start
+  readonly condition: StageCondition; // full life for every stage
 }
 
 interface CloseStageBody {
@@ -187,10 +198,10 @@ interface CloseStageBody {
 interface ActivityPolicy {
   readonly id: string;
   readonly title: string; // what a player reads on the button that starts it, such as 'Hold out'
-  readonly startCostMs: number; // the wait before a fight. The content sets it
-  readonly maximumMs: number; // 1,800,000 to begin with, and never over 7,200,000
-  // one arm for each kind of encounter, such as { kind: 'arrivals', everyMs: 4000, lastsMs: 60_000 }
-  readonly encounter: EncounterPolicy;
+  readonly startCostMs: number; // the wait before each stage. The content sets it
+  readonly maximumMs: number; // for each stage. 1,800,000 to begin with, and never over 7,200,000
+  // a run's fights in order, each such as { kind: 'arrivals', everyMs: 4000, lastsMs: 60_000 }
+  readonly stages: readonly [EncounterPolicy, ...Array<EncounterPolicy>];
 }
 
 // content, one for each effect that owns a stat in the content. The content check refuses content without it
@@ -203,28 +214,16 @@ interface EffectContent {
 
 #### A run of several stages
 
-```ts
-// content: ActivityPolicy gains stages, 1 by default. Each stage has its own encounter
-// modules/rules: one more member of OpenStageTap['run'], and one more entry
-type NextStage = { readonly kind: 'next' }; // opens the stage that the break waits for
-type EndRunBody = Record<string, never>; // the entry 'end-run'. The player gives the run up at a break
-
-// in AvatarCore. Null when no run is at a break
-type RunBreak = {
-  readonly activityID: string;
-  readonly nodeID: string;
-  readonly nextStage: number;
-} | null;
-```
-
-- Winning a stage that isn't the last writes the break in its close, and pays that stage.
+- Winning a stage that isn't the last writes the break in its close, and pays that stage. Winning
+  the last one clears the node.
 - The break is in the core, so it survives a restart and a change of device. A choice of gear at a
   break counts from the next stage. The next stage starts with full life.
 - Losing or leaving a stage ends the run, and so does `end-run`, which pays nothing. The next start
   begins at stage one.
 - At a break, the device goes on or waits, as [the plan's `atBreak`](./delivery.md#contracts) has
   it.
-- While a break waits, `start` answers `run-at-break`, and `next` with no break answers the same.
+- While a run is at a break, `start` answers `run-at-break`. With no break, `next` and `end-run`
+  answer the same.
 
 A player with 120 XP taps the origin for the first time, and the content sets a wait of 1 second:
 

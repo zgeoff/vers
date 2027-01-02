@@ -11,6 +11,7 @@ export const deviceRefusalSchema = z.enum([
   'not-reachable',
   'not-revealed',
   'other-tab-plays',
+  'run-at-break',
   'signed-out',
   'stage-not-open',
   'stage-not-over',

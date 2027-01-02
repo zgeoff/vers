@@ -41,10 +41,20 @@ export function SetupBar(props: Props) {
           <Select
             label="Activity"
             onChange={(activity) => {
-              setSetup({ activity });
+              setSetup({ activity, stage: 1 });
             }}
             options={(shown?.activities ?? []).map((id) => ({ value: id, label: id }))}
             value={input?.activity ?? ''}
+          />
+        </Labelled>
+        <Labelled label="Stage">
+          <NumberInput
+            label="Stage"
+            min={1}
+            onChange={(stage) => {
+              setSetup({ stage });
+            }}
+            value={setup.stage}
           />
         </Labelled>
         <Labelled label="Difficulty, 1 to 100">

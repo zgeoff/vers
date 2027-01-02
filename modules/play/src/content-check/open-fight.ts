@@ -6,6 +6,9 @@ import type { WornFact } from './types';
 
 interface Start {
   readonly activity: string;
+
+  // of the activity's run, from 1
+  readonly stage: number;
   readonly poolIndex: number;
   readonly difficulty: number;
   readonly xp: number;
@@ -27,7 +30,16 @@ export function openFight(rules: Rules, content: ContentDocument, start: Start) 
 
   invariant(getDifficulty(difficulty, 0) === difficulty, 'Expected a node this far out');
 
-  const core: AvatarCore = { ...rules.createCore(), xp: start.xp };
+  const activityID = start.activity;
+  const stageNumber = start.stage - 1;
+  const isFirst = stageNumber === 0;
+
+  // a later stage opens at the break that the one before it left
+  const core: AvatarCore = {
+    ...rules.createCore(),
+    xp: start.xp,
+    runBreak: isFirst ? null : { activityID, nodeID, nextStage: stageNumber },
+  };
 
   const fact = {
     kind: 'revealed-node',
@@ -49,7 +61,7 @@ export function openFight(rules: Rules, content: ContentDocument, start: Start) 
     records: {
       read: (key) =>
         key.kind === 'node'
-          ? { shape: core.shape, starts: 0, isCleared: true }
+          ? { shape: core.shape, starts: isFirst ? 0 : 1, isCleared: true }
           : { shape: core.shape, worn, skillID: null },
     },
     facts: {
@@ -61,7 +73,7 @@ export function openFight(rules: Rules, content: ContentDocument, start: Start) 
   const draft = rules.completeDraft(context, core, {
     kind: 'open-stage',
     body: {
-      run: { kind: 'start', nodeID, activityID: start.activity },
+      run: isFirst ? { kind: 'start', nodeID, activityID } : { kind: 'next' },
       marks: start.marks.map((mark) => ({ name: mark.name, grantID: mark.grantID })),
       worn,
     },
@@ -80,7 +92,7 @@ export function openFight(rules: Rules, content: ContentDocument, start: Start) 
   const closing = {
     kind: 'close-stage',
     body: {
-      stageID: formatStageID(nodeID, 0, 0),
+      stageID: formatStageID(nodeID, 0, stageNumber),
       lastStepID: null,
       end: 'ended',
       atMs: input.maximumMs,

@@ -4,7 +4,7 @@ import { isRecord } from '@zgeoff/std';
 import { readPlan } from '../open-avatar';
 import { play } from '../storage/play';
 
-// Leaves every avatar of the file between fights, with nothing that repeats. The start of a fight
+// Leaves every avatar of the file between runs, with nothing that repeats. The start of a fight
 // that was open stays in the history, because the next start would otherwise open the same fight.
 export function leaveIdle(tx: Tx): void {
   for (const avatar of tx.all(play.selectFrom('play_avatars').selectAll())) {
@@ -28,7 +28,7 @@ export function leaveIdle(tx: Tx): void {
           link_count: tip?.position ?? 0,
           open_entry_id: null,
           settled_open_entry_id: null,
-          settled_core_json: closeStage(avatar.settled_core_json),
+          settled_core_json: endRun(avatar.settled_core_json),
           plan_json: plan && stringifyCanonical({ ...plan, repeats: null }),
         })
         .where('id', '=', avatar.id),
@@ -55,9 +55,9 @@ export function leaveIdle(tx: Tx): void {
   tx.all(play.deleteFrom('play_steps'));
 }
 
-// every version of the rules keeps an open stage under this name, and takes null for none
-function closeStage(core: string | null): string | null {
+// every version of the rules keeps an open stage and a break under these names, and takes null for none
+function endRun(core: string | null): string | null {
   const value: unknown = JSON.parse(core ?? 'null');
 
-  return isRecord(value) ? JSON.stringify({ ...value, openStage: null }) : core;
+  return isRecord(value) ? JSON.stringify({ ...value, openStage: null, runBreak: null }) : core;
 }

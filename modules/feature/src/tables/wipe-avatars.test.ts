@@ -20,7 +20,7 @@ function setupTest() {
 test('it empties what each feature keeps about an avatar, and reads the reports from the start', () => {
   const ctx = setupTest();
 
-  ctx.all("INSERT INTO feature_rows VALUES ('shop', 'sage', 'sale', '{}')", []);
+  ctx.all("INSERT INTO feature_rows VALUES ('shop', 'sage', 'sale', '{}', 40)", []);
   ctx.all("INSERT INTO feature_reports VALUES (1, 'play', 'sage', 2, '{}', 10)", []);
   ctx.all("INSERT INTO feature_numbers VALUES ('play', 'sage', 2)", []);
   ctx.all("UPDATE feature_cursors SET position = 9 WHERE reader = 'play'", []);

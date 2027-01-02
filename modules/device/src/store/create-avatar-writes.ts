@@ -285,12 +285,13 @@ export function createAvatarWrites(commit: Commit, writer: StoreWriter): AvatarW
           return { row: { ...saved.row, avatar: { ...avatar, identity } } };
         },
       ),
-    writePlan: (id, historyID, plan) =>
+    writePlan: (id, historyID, plan, fromMs) =>
       mutate(
         plan,
         () => ({ avatarID: id }),
         (_draft, saved, next) => {
           const avatar = saved.row.avatar;
+          const playedUntilMs = fromMs ?? avatar.play.playedUntilMs;
 
           if (avatar.identity.historyID !== historyID) {
             return 'moved';
@@ -301,7 +302,10 @@ export function createAvatarWrites(commit: Commit, writer: StoreWriter): AvatarW
           }
 
           return {
-            row: { ...saved.row, avatar: { ...avatar, play: { ...avatar.play, plan: next } } },
+            row: {
+              ...saved.row,
+              avatar: { ...avatar, play: { ...avatar.play, plan: next, playedUntilMs } },
+            },
           };
         },
       ),

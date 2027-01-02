@@ -5,13 +5,14 @@ function setupTest() {
   const plan = {
     number: 1,
     afterDefeat: 'stop',
+    atBreak: 'go-on',
     repeats: { kind: 'start', nodeID: '0_0', activityID: 'map-fight' },
   } as const;
 
   return {
     avatar: {
       identity: { avatarID: 'a' },
-      play: { openStage: null, playedUntilMs: 1000, plan },
+      play: { core: null, openStage: null, playedUntilMs: 1000, plan },
     },
   };
 }

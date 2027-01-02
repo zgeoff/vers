@@ -219,6 +219,7 @@
                             "maximum": 9007199254740991
                           },
                           "afterDefeat": { "type": "string", "enum": ["retry", "stop"] },
+                          "atBreak": { "type": "string", "enum": ["go-on", "wait"] },
                           "repeats": {
                             "anyOf": [
                               {
@@ -235,7 +236,7 @@
                             ]
                           }
                         },
-                        "required": ["number", "afterDefeat", "repeats"],
+                        "required": ["number", "afterDefeat", "atBreak", "repeats"],
                         "additionalProperties": false
                       },
                       { "type": "null" }
@@ -693,6 +694,7 @@
                                   "maximum": 9007199254740991
                                 },
                                 "afterDefeat": { "type": "string", "enum": ["retry", "stop"] },
+                                "atBreak": { "type": "string", "enum": ["go-on", "wait"] },
                                 "repeats": {
                                   "anyOf": [
                                     {
@@ -709,7 +711,7 @@
                                   ]
                                 }
                               },
-                              "required": ["number", "afterDefeat", "repeats"],
+                              "required": ["number", "afterDefeat", "atBreak", "repeats"],
                               "additionalProperties": false
                             },
                             { "type": "null" }
@@ -5116,6 +5118,58 @@
                         }
                       },
                       "required": ["kind", "accountID"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": { "kind": { "type": "string", "const": "not-found" } },
+                      "required": ["kind"],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/services/readAvatarID": {
+      "post": {
+        "operationId": "services.readAvatarID",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string", "minLength": 1, "pattern": "^[^\\uD800-\\uDFFF]+$" }
+                },
+                "required": ["name"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": { "type": "string", "const": "found" },
+                        "avatarID": {
+                          "type": "string",
+                          "minLength": 1,
+                          "pattern": "^[^\\uD800-\\uDFFF]+$"
+                        }
+                      },
+                      "required": ["kind", "avatarID"],
                       "additionalProperties": false
                     },
                     {

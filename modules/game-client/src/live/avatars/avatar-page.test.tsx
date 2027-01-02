@@ -263,6 +263,7 @@ test('it shows the next fight beside the running one', async () => {
           xp: 0,
           playedMs: 0,
           openStage: { id: '0_0:0:0', input: { avatars: [{ id: 'sage', build: running }] } },
+          runBreak: null,
         },
       },
       build: { ...running, lines: [...running.lines, { stat: 'fight/damage', amount: 2000 }] },

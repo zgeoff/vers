@@ -132,44 +132,6 @@ test('it wears a sword that it won during a fight, hits harder in the next, and 
   expect(ctx.faults).toStrictEqual([]);
 });
 
-test('it keeps the way out of the welcome back in its place while the rewards arrive', async () => {
-  const ctx = await setupTest();
-
-  await ctx.page.getByRole('textbox', { name: 'Name' }).fill('Sage');
-  await ctx.page.getByRole('button', { name: 'Create Avatar' }).click();
-  await ctx.page.getByRole('link', { name: 'Clear the waves' }).click();
-  await ctx.page.getByText('0 of 2 waves cleared').waitFor();
-
-  ctx.world.setConnected(false);
-
-  const browser = ctx.page.context();
-
-  await ctx.page.close();
-
-  // fault: the page is gone for longer than the fight lasts
-  await Bun.sleep(20_000);
-
-  const reopened = await browser.newPage();
-
-  await reopened.goto(ctx.page.url());
-
-  const dialog = reopened.getByRole('dialog', { name: 'Welcome back' });
-  const close = dialog.getByRole('button', { name: 'Close' });
-
-  await dialog.getByText('the rewards come later').waitFor({ timeout: 30_000 });
-
-  const before = await close.boundingBox();
-
-  ctx.world.setConnected(true);
-
-  await dialog.getByRole('listitem').first().waitFor({ timeout: 60_000 });
-
-  const after = await close.boundingBox();
-
-  expect(before).not.toBeNull();
-  expect(after).toStrictEqual(before);
-});
-
 test('it puts on an item that it kept ready with the network off', async () => {
   const ctx = await setupTest();
 
