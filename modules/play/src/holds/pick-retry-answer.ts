@@ -1,4 +1,4 @@
-import type { HeldAvatar, RetryAnswer, RetryInput } from '../types';
+import type { HeldAvatar, RetryAnswer, RetryInput } from './types';
 
 type Held = Pick<HeldAvatar, 'avatarID' | 'version'>;
 

@@ -25,6 +25,7 @@ import type {
   SharedChain,
 } from '@vers/rules';
 import type { SQLiteFile } from '@vers/sqlite';
+import type { Holds } from './holds/types';
 import type { NamedAvatar, NamedGoods, ReadNamesInput } from './names/types';
 import type { TestAccounts } from './test-accounts/types';
 
@@ -174,31 +175,6 @@ export interface Difference {
   readonly path: string;
   readonly proved: Json;
   readonly sent: Json;
-}
-
-export interface Holds {
-  readonly list: () => Promise<{ readonly holds: ReadonlyArray<HeldAvatar> }>;
-  readonly retry: (input: RetryInput) => Promise<RetryAnswer>;
-}
-
-export type RetryAnswer =
-  | { readonly kind: 'retried'; readonly retried: ReadonlyArray<AvatarID> }
-  | {
-      readonly kind: 'not-held';
-      readonly held: ReadonlyArray<Pick<HeldAvatar, 'avatarID' | 'version'>>;
-    };
-
-export type RetryInput = { readonly avatar: AvatarID } | { readonly version: number };
-
-export interface HeldAvatar {
-  readonly avatarID: AvatarID;
-  readonly entryID: string;
-  readonly entryKind: Entry['kind'];
-  readonly version: number;
-  readonly othersOnVersion: number;
-  readonly differences: ReadonlyArray<Difference>;
-  readonly heldSinceMs: number;
-  readonly waitingEntries: number;
 }
 
 export interface Replay {
