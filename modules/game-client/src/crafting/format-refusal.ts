@@ -1,3 +1,4 @@
+import { formatStuckItem } from '../live/items/format-stuck-item';
 import { pickTitle } from '../live/items/pick-title';
 import type { ContentWords, Goods } from '../live/items/types';
 import type { CraftChoice } from './types';
@@ -20,7 +21,10 @@ export function formatRefusal(
   }
 
   if (choice.item.state === 'in-use') {
-    return `${name} is set aside, such as for a sale. Take it back to change it.`;
+    return formatStuckItem(
+      { kind: 'refused', why: 'held' },
+      { name, verb: 'change', unchanged: '' },
+    );
   }
 
   if (choice.item.state === 'worn') {

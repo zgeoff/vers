@@ -41,7 +41,7 @@ function GameTab(props: Readonly<Pick<SettingsScreenProps, 'offline' | 'save'>>)
       )}
       <ScreenPanel label="Automation — auto-engage / auto-loot" />
       <ScreenPanel label="Offline progress">{props.offline}</ScreenPanel>
-      <ScreenPanel label="Confirmations — sell / dismantle" />
+      <ScreenPanel label="Confirmations" />
     </>
   );
 }

@@ -41,7 +41,7 @@ test.each([
   {
     answer: { kind: 'refused', why: 'held' },
     hasAgreed: true,
-    text: 'Rare Sword is held elsewhere, such as in a trade. Take it back before you change it.',
+    text: 'Rare Sword is held elsewhere. Take it back before you change it.',
   },
   {
     answer: { kind: 'refused', why: 'not-yours' },

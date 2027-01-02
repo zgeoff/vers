@@ -37,7 +37,7 @@ export function RespitePanel(props: RespitePanelProps) {
       <>
         <Heading level={1}>Respite</Heading>
         <Text>Your refuge between expeditions.</Text>
-        <ScreenPanel label="Town services — market · stash · sanctum" />
+        <ScreenPanel label="Town services" />
       </>
     ))
     .exhaustive();
