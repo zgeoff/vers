@@ -32,11 +32,10 @@ if (action === 'recover') {
 
   postMessage(receipt);
 } else {
-  if (!globalThis.crossOriginIsolated || typeof SharedArrayBuffer === 'undefined') {
-    throw new Error('Serve the trial with COOP and COEP headers');
-  }
-
   trial.arm((receipt) => {
     postMessage(receipt);
+
+    // a worker can sleep only on shared memory, which needs headers that the trial does without
+    for (;;) {}
   });
 }
