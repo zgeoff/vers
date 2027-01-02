@@ -6,12 +6,12 @@ import { existsSync, linkSync, mkdirSync, readFileSync, rmSync, writeFileSync } 
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 
-type InstallResult = Pick<SpawnSyncReturns<Buffer>, 'error' | 'status' | 'signal'>;
+type SpawnResult = Pick<SpawnSyncReturns<Buffer>, 'error' | 'status' | 'signal'>;
 
-type RetryResult = Pick<SpawnSyncReturns<Buffer>, 'error' | 'status' | 'signal'>;
+type Harness = 'claude-code' | 'codex';
 
 interface AgentHookOptions {
-  readonly harness: 'claude-code' | 'codex';
+  readonly harness: Harness;
 }
 
 interface AgentHooksModule {
@@ -27,9 +27,10 @@ export interface InstallDependencies {
   readonly signalProcess: (pid: number) => void;
   readonly sleep: (durationMs: number) => Promise<void>;
   readonly now: () => number;
-  readonly runInstall: (timeoutMs: number) => InstallResult;
-  readonly runRetry: (args: readonly string[]) => RetryResult;
+  readonly runInstall: (timeoutMs: number) => SpawnResult;
+  readonly runRetry: (args: readonly string[]) => SpawnResult;
   readonly readPayload: () => string;
+  readonly probeMerge: () => boolean;
   readonly writeError: (message: string) => void;
   readonly importAgentHooks: () => Promise<AgentHooksModule>;
 }
@@ -82,11 +83,7 @@ async function loadAgentHooks(
 const AFTER_INSTALL_OPTION = 'after-install';
 
 type HookArgs =
-  | {
-      readonly kind: 'args';
-      readonly harness: 'claude-code' | 'codex';
-      readonly afterInstall: boolean;
-    }
+  | { readonly kind: 'args'; readonly harness: Harness; readonly afterInstall: boolean }
   | { readonly kind: 'error'; readonly message: string };
 
 export function parseHookArgs(args: readonly string[]): HookArgs {
@@ -435,7 +432,7 @@ function failUnhandledStep(step: never): never {
 }
 
 // spawnSync reports a launch failure in `error` and a signal as a null status, and throws neither.
-export function findInstallFailure(result: InstallResult): string | null {
+export function findInstallFailure(result: SpawnResult): string | null {
   if (result.error !== undefined) {
     return String(result.error);
   }
@@ -469,7 +466,7 @@ type RetryOutcome =
 
 // With no timeout or output limit on the spawn, an error means the retry never started, so it has
 // not read the payload and the fallback can still read it.
-export function pickRetryOutcome(retry: RetryResult): RetryOutcome {
+export function pickRetryOutcome(retry: SpawnResult): RetryOutcome {
   if (retry.error !== undefined) {
     return { kind: 'fallback', error: retry.error };
   }
@@ -480,7 +477,7 @@ export function pickRetryOutcome(retry: RetryResult): RetryOutcome {
 }
 
 const REFUSAL =
-  'To work here, run exactly `bun install` or `bun install --frozen-lockfile` as its own Bash command, with no cd, pipe, redirect or other flag.';
+  'To work here, run exactly `bun install` or `bun install --frozen-lockfile` as its own Bash command, with no cd, pipe, redirect or other flag. While a merge, rebase, cherry-pick or revert is unfinished, an edit and a plain `git` command such as `git add` or `git rebase --continue` also run, so resolve the conflict first.';
 
 // The package reads stdin before it can throw, so a failure after that read finds no payload here
 // and refuses.
@@ -495,11 +492,15 @@ function exitWithFallbackVerdict(dependencies: InstallDependencies): never {
 }
 
 export function readFallbackVerdict(dependencies: InstallDependencies): 'allow' | 'refuse' {
-  return pickFallbackVerdict(dependencies.readPayload());
+  return pickFallbackVerdict(dependencies.readPayload(), dependencies.probeMerge());
 }
 
+const EDIT_TOOLS = new Set<unknown>(['Edit', 'Write', 'MultiEdit', 'apply_patch']);
+
 // An agent can still run bun install by hand, and read the tree, while the package cannot load.
-export function pickFallbackVerdict(payloadText: string): 'allow' | 'refuse' {
+// Conflict markers in bun.lock or a package.json make every install fail, so an unfinished merge
+// also lets through the edits and git commands that resolve it.
+export function pickFallbackVerdict(payloadText: string, midMerge: boolean): 'allow' | 'refuse' {
   const payload: unknown = parseJSON(payloadText);
   const event = findField(payload, 'hook_event_name');
 
@@ -507,11 +508,11 @@ export function pickFallbackVerdict(payloadText: string): 'allow' | 'refuse' {
     return 'allow';
   }
 
+  const tool = findField(payload, 'tool_name');
   const command = findField(findField(payload, 'tool_input'), 'command');
 
-  return findField(payload, 'tool_name') === 'Bash' &&
-    typeof command === 'string' &&
-    isReadOnlyCommand(command)
+  return (midMerge && EDIT_TOOLS.has(tool)) ||
+    (tool === 'Bash' && typeof command === 'string' && isAllowedCommand(command, midMerge))
     ? 'allow'
     : 'refuse';
 }
@@ -532,31 +533,37 @@ function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-const READ_ONLY_PROGRAMS = new Set(['cat', 'ls', 'pwd']);
+const PLAIN_COMMAND = /^(?:(?:cat|ls|pwd)(?: |$)|bun install(?: --frozen-lockfile)*$)/u;
+
+const MERGE_COMMAND =
+  /^git (?:-c core\.editor=true )?(?:(?:add|checkout|commit|diff|log|reset|restore|rev-parse|rm|show|status)(?: |$)|(?:cherry-pick|merge|rebase|revert) --(?:abort|continue|skip)$)/u;
 
 const PLAIN_WORDS = /^[\w./@:=+,-]+(?: [\w./@:=+,-]+)*$/u;
 
 // A shell can build a path from a variable, a glob or a substitution, and runs a second command
-// after a line break, so a command passes only as plain words between single spaces. Git is left
-// out: its config can make even a `git diff` with external diffs off run an fsmonitor program.
-function isReadOnlyCommand(command: string): boolean {
-  if (!PLAIN_WORDS.test(command)) {
-    return false;
+// after a line break, so a command passes only as plain words between single spaces. Options such as
+// git's -c and rebase's --exec run another program, so only git commands that resolve a merge pass.
+function isAllowedCommand(command: string, midMerge: boolean): boolean {
+  const resolvesMerge = midMerge && MERGE_COMMAND.test(command);
+
+  return PLAIN_WORDS.test(command) && (resolvesMerge || PLAIN_COMMAND.test(command));
+}
+
+// A stopped git am also leaves a rebase-apply folder, but only a rebase puts `rebasing` in it.
+const MERGE_PATHS =
+  'MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD rebase-merge rebase-apply/rebasing'.split(' ');
+
+export function probeUnfinishedMerge(root: string): boolean {
+  return MERGE_PATHS.some((name) => existsSync(path.resolve(root, readGitFolder(root), name)));
+}
+
+// A worktree's .git is a file. Git itself could answer for the repo in GIT_DIR or a parent folder.
+function readGitFolder(root: string): string {
+  try {
+    return readFileSync(path.join(root, '.git'), 'utf8').replace('gitdir:', '').trim();
+  } catch {
+    return '.git';
   }
-
-  const [program = '', ...rest] = command.split(' ');
-
-  if (READ_ONLY_PROGRAMS.has(program)) {
-    return true;
-  }
-
-  const [subcommand, ...options] = rest;
-
-  return (
-    program === 'bun' &&
-    subcommand === 'install' &&
-    options.every((option) => option === '--frozen-lockfile')
-  );
 }
 
 // Bun also resolves a bare name through each parent folder's node_modules, so a clone nested in
@@ -598,9 +605,8 @@ export const NODE_INSTALL_DEPENDENCIES: InstallDependencies = {
       return '';
     }
   },
-  writeError: (message) => {
-    console.error(message);
-  },
+  probeMerge: () => probeUnfinishedMerge(ROOT),
+  writeError: console.error,
   importAgentHooks: importOwnAgentHooks,
   runInstall: (timeoutMs) =>
     spawnSync('bun', ['install', '--frozen-lockfile'], {
@@ -615,6 +621,6 @@ if (import.meta.main) {
   await start(process.argv.slice(2), NODE_INSTALL_DEPENDENCIES).catch((error: unknown) => {
     NODE_INSTALL_DEPENDENCIES.writeError(`The agent hook failed: ${String(error)}`);
 
-    return exitWithFallbackVerdict(NODE_INSTALL_DEPENDENCIES);
+    return exitWithFallbackVerdict({ ...NODE_INSTALL_DEPENDENCIES, probeMerge: () => false });
   });
 }
