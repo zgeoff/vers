@@ -143,14 +143,6 @@ export function createStepRunner(
       return device.endRun({ avatarID: world.id });
     }
 
-    if (step.kind === 'go-on') {
-      return device.startStage({
-        avatarID: world.id,
-        run: { kind: 'next' },
-        leavesStageID: null,
-      });
-    }
-
     if (step.kind === 'start-fight') {
       return device.startStage({
         avatarID: world.id,
@@ -159,9 +151,17 @@ export function createStepRunner(
       });
     }
 
-    const rewards = step.item === 'none' ? [] : await readStable(world.scan, world.recover);
+    if (step.kind === 'wear') {
+      const rewards = step.item === 'none' ? [] : await readStable(world.scan, world.recover);
 
-    return wearItem(device, world.id, step, rewards);
+      return wearItem(device, world.id, step, rewards);
+    }
+
+    return device.startStage({
+      avatarID: world.id,
+      run: { kind: 'next' },
+      leavesStageID: null,
+    });
   };
 
   return (step: PlainStep) =>

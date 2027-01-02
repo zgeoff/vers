@@ -8,7 +8,7 @@ async function setupTest() {
   onTestFinished(() => world.stop());
 
   const play = async (steps: ReadonlyArray<Step>) => {
-    const answers = [];
+    const answers: Array<Awaited<ReturnType<typeof world.run>>> = [];
 
     for (const step of steps) {
       const answer = await world.run(step);

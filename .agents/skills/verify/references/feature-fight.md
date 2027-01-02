@@ -47,9 +47,13 @@ bun verify browser snapshot --until-text "Every wave is down" --wait-ms 60000
 bun verify browser click --role button --name "END RUN"
 ```
 
-To drive a break, tick the setting while a run goes on. Then wait for the break, and go on:
+To drive a break, start another run and tick the setting while its first stage goes on. Then wait
+for the break, and go on:
 
 ```wringer
+bun verify browser goto /play/explore/node/0_0
+bun verify browser click --role link --name "Clear the waves"
+bun verify browser snapshot --until-text "waves cleared"
 bun verify browser goto /play/explore/current
 bun verify browser check --label "Wait for me between stages"
 bun verify browser goto /play/activity
