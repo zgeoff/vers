@@ -62,6 +62,8 @@ test('it stays where the player went before the game knew whose it is', async ()
 
   act(begin);
 
+  await game.findByRole('heading', { name: 'Codex' });
+
   expect(document.title).toBe('vers | Codex');
   expect(game.visited).toStrictEqual(['/', '/codex']);
 });

@@ -1,48 +1,18 @@
-import { join } from 'node:path';
-import { createWakes } from '@vers/desktop/create-wakes';
-import { startOfflinePlay } from '@vers/desktop/start-offline-play';
 import { createFolderSettings } from '@vers/device-desktop';
 import { writePlayKind } from '@vers/game-client/kinds';
-import { importRules } from '@vers/scripts/import-rules';
-import { openBunEngine } from '@vers/sqlite-bun';
-import { systemClock } from '@zgeoff/std';
-import { waitFor } from '@zgeoff/testing';
 import invariant from 'tiny-invariant';
+import { openFolderPlay } from '../open-folder-play';
 
 // Writes the files of a desktop app whose completely offline avatar went out to fight some minutes
-// ago. The app plays that time as it opens. The save stays locked until this process ends.
+// ago. The app plays that time as it opens.
 const [folder, minutes] = process.argv.slice(2);
 
 invariant(folder !== undefined, "Pass the folder of the app's files, then the minutes");
 
-const awayMs = Number(minutes) * 60_000;
-
-const running = await startOfflinePlay({
-  clock: { ...systemClock, now: () => systemClock.now() - awayMs },
-  folder: join(folder, 'offline'),
-  importRules,
-  openEngine: openBunEngine,
-  wakes: createWakes(),
-  writeTrouble: () => {},
-  recordFault: (fault) => {
-    console.error(fault);
-  },
-});
-
-const play = await running.play;
-
-const calls = play.openPage().calls;
-
-const accountID = await waitFor(async () => {
-  const unsent = await calls.readUnsent();
-
-  invariant(unsent.accountID !== null, 'The save has no account yet');
-
-  return unsent.accountID;
-});
+const play = await openFolderPlay(folder, Number(minutes) * 60_000);
 
 const created = await play.server.createAvatar({
-  accountID,
+  accountID: play.accountID,
   input: { name: 'Sage', way: 'trade', requestID: 'first' },
 });
 
@@ -50,13 +20,9 @@ invariant(created.kind === 'answered' && created.value.kind === 'created', JSON.
 
 const avatarID = created.value.avatar.avatarID;
 
-await waitFor(async () => {
-  const chosen = await calls.chooseAvatar({ avatarID });
+await play.chooseAvatar(avatarID);
 
-  invariant(chosen.kind === 'chosen', JSON.stringify(chosen));
-});
-
-const started = await calls.startStage({
+const started = await play.calls.startStage({
   avatarID,
   run: { kind: 'start', activityID: 'map-fight', nodeID: '0_0' },
   leavesStageID: null,

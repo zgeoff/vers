@@ -6,7 +6,6 @@ const PORT = 4545;
 const sessionSchema = z.object({ value: z.object({ sessionId: z.string() }) });
 const textSchema = z.object({ value: z.string() });
 const elementSchema = z.object({ value: z.record(z.string(), z.string()) });
-const listSchema = z.object({ value: z.array(z.unknown()) });
 const pictureSchema = z.object({ value: z.base64() });
 
 // Opens the window through WebKit's own driver, which starts the app.
@@ -55,14 +54,6 @@ export async function openLinuxDriver(parts: WindowParts): Promise<WindowDriver>
       });
 
       return textSchema.parse(answer).value;
-    },
-    countElements: async (path) => {
-      const found = await sendToDriver('POST', `${session}/elements`, {
-        using: 'xpath',
-        value: path,
-      });
-
-      return listSchema.parse(found).value.length;
     },
     click: async (path) => {
       const element = await readStill(path);

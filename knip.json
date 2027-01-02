@@ -32,7 +32,7 @@
       "entry": [
         "src/device-side/{app,program}.ts",
         "src/device-side/browser/{page,device-worker}.ts",
-        "src/bin/{serve-preview,write-fighting-save,write-preview-page}.ts"
+        "src/bin/{serve-preview,end-saved-run,write-fighting-save,write-preview-page}.ts"
       ]
     },
     "testing/core-simulator": {

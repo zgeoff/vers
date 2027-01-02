@@ -1,12 +1,15 @@
+import { ignoreRejection } from '@zgeoff/std';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GameAddress, GameAddressSource } from '../../address';
 import { pickRoute } from './pick-route';
+import { repeatPress } from './repeat-press';
 import { runSceneTransition } from './run-scene-transition';
 
 // the app's address as the screens read it, which changes with the screen in one transition
 export function useLiveAddress(source: GameAddressSource): GameAddress {
   const [current, setCurrent] = useState(source.read);
   const shownPath = useRef(current);
+  const transition = useRef<ViewTransition | null>(null);
 
   useEffect(() => {
     const follow = () => {
@@ -18,7 +21,7 @@ export function useLiveAddress(source: GameAddressSource): GameAddress {
 
       shownPath.current = next;
 
-      runSceneTransition(pickRoute(next) ?? {}, () => {
+      transition.current = runSceneTransition(pickRoute(next) ?? {}, () => {
         setCurrent(next);
       });
     };
@@ -30,6 +33,24 @@ export function useLiveAddress(source: GameAddressSource): GameAddress {
 
     return unsubscribe;
   }, [source]);
+
+  useEffect(() => {
+    // a press that ends just after the last transition has begun in it
+    const handleClick = (press: MouseEvent) => {
+      if (transition.current !== null) {
+        ignoreRejection(
+          repeatPress(press, transition.current),
+          'a screen that breaks reports its own fault',
+        );
+      }
+    };
+
+    document.addEventListener('click', handleClick);
+
+    return () => {
+      document.removeEventListener('click', handleClick);
+    };
+  }, []);
 
   return useMemo(
     () => ({

@@ -1,7 +1,8 @@
-import { expect, onTestFinished, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createFolderSettings } from '@vers/device-desktop';
+import { registerTestCleanup } from '@zgeoff/testing';
 import { createTempDir } from '@zgeoff/testing/fs';
 import { $ } from 'bun';
 import { createAppProcesses } from './create-app-processes';
@@ -9,13 +10,16 @@ import { openForTheFirstTime } from './open-for-the-first-time';
 import { openWindow } from './open-window';
 import { startReleaseSite } from './start-release-site';
 import { unpackApp } from './unpack-app';
+import { writeRestedSave } from './write-rested-save';
 
 const pictures = join(import.meta.dir, '../.test-results');
 
-// both happen as the file loads, so no test's time counts them
+// all three happen as the file loads, so no test's time counts them
 const unpacked = await unpackApp(join(pictures, 'unpacked'));
 
 await openForTheFirstTime(join(pictures, 'unpacked'), unpacked.window);
+
+const restedSave = await writeRestedSave(join(pictures, 'rested'));
 
 function setupTest() {
   const folder = createTempDir('vers-window-').path;
@@ -23,10 +27,15 @@ function setupTest() {
   const processes = createAppProcesses(folder);
   const site = startReleaseSite(unpacked.archive, unpacked.build);
 
-  onTestFinished(() => site.stop());
+  registerTestCleanup(() => site.stop());
 
-  // an app that a failed test leaves open takes the next test's start for a second one
-  onTestFinished(() => processes.kill(/vers-/u));
+  // An app that a failed test leaves open takes the next test's start for a second one. Windows
+  // removes no folder of a program that still runs.
+  registerTestCleanup(async () => {
+    await processes.kill(/vers-/u);
+    await processes.waitUntilClosed();
+  });
+
   cpSync(unpacked.folder, join(folder, 'vers'), { recursive: true });
   mkdirSync(save);
 
@@ -48,9 +57,7 @@ function setupTest() {
   const open = async (app = first) => {
     const opened = await openWindow({ app, env });
 
-    onTestFinished(async () => {
-      await opened.stop();
-    });
+    registerTestCleanup(() => opened.stop());
 
     return opened;
   };
@@ -68,9 +75,14 @@ function setupTest() {
     },
     openAgain: () => Bun.spawn([first], { env, stdout: 'inherit', stderr: 'inherit' }).exited,
 
-    // an avatar that has fought for so many minutes with the app closed
-    writeFightingSave: (minutes: number) =>
-      $`bun ${join(import.meta.dir, '../src/bin/write-fighting-save.ts')} ${save} ${minutes}`.quiet(),
+    // an avatar in the middle of a run
+    writeFightingSave: () =>
+      $`bun ${join(import.meta.dir, '../src/bin/write-fighting-save.ts')} ${save} 0`.quiet(),
+
+    // an avatar that owns an item and has ended its run
+    copyRestedSave: () => {
+      cpSync(restedSave, join(folder, 'save'), { recursive: true });
+    },
   };
 }
 
@@ -98,26 +110,17 @@ test('it opens once, and fights on when it is started again', async () => {
 test('it keeps the gold of a sale through the death of its program', async () => {
   const ctx = setupTest();
 
-  await ctx.writeFightingSave(10);
+  ctx.copyRestedSave();
 
   const first = await ctx.open();
 
-  await first.waitForText(/Welcome back/u);
-  await ctx.writePicture(first, 'back');
-  await first.press('Close');
-
-  // a run that went on while the app is closed would put its rewards over the second window's shop
-  await first.press('Engage');
-  await first.press('END RUN');
-
-  // the map shows before the end of the run is saved
-  await first.waitUntilGone('Engage');
   await first.press('Shop');
   await first.press('Sell ');
   await first.press('Agree');
 
   const sold = await first.waitForText(/Gold\s+[1-9][\d,]*/iu);
 
+  await ctx.writePicture(first, 'sale');
   await ctx.processes.kill(/vers-program/u);
   await first.close();
   await ctx.processes.waitUntilClosed();
@@ -143,7 +146,7 @@ test('it updates in the middle of a fight, and the newer build fights on', async
 
   ctx.makeOld();
 
-  await ctx.writeFightingSave(0);
+  await ctx.writeFightingSave();
 
   const old = await ctx.open();
 

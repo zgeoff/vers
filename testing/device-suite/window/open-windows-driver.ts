@@ -34,8 +34,14 @@ export async function openWindowsDriver(parts: WindowParts): Promise<WindowDrive
 
       return z.string().parse(text);
     },
-    countElements: (path) => page.locator(`xpath=${path}`).count(),
-    click: (path) => page.locator(`xpath=${path}`).first().click({ timeout: TRY_MS }),
+    click: async (path) => {
+      const element = page.locator(`xpath=${path}`).first();
+
+      // Only this part is tried again. A press that loads the page anew can take longer, and a second
+      // one would look for a button that is gone.
+      await element.click({ trial: true, timeout: TRY_MS });
+      await element.click();
+    },
     type: (path, text) => page.locator(`xpath=${path}`).first().fill(text, { timeout: TRY_MS }),
     readPicture: () => page.screenshot(),
 
