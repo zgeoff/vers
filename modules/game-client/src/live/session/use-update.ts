@@ -47,8 +47,13 @@ export function useUpdate(): Update {
     isOpening,
     progress:
       isOpening && !hasUpdate ? 'Downloading the new version. This can take a few minutes.' : null,
-    failure: hasFailed
-      ? 'No newer version came. Check your connection and your free storage, then try again in a few minutes.'
-      : null,
+    failure: hasFailed ? formatFailure(hasUpdate) : null,
   };
+}
+
+// a browser keeps the version that it has open for as long as two tabs show the game
+function formatFailure(hasUpdate: boolean): string {
+  return hasUpdate
+    ? 'The new version couldn’t open. If the game is open in another tab, close it. Then try again.'
+    : 'No newer version came. Check your connection and your free storage, then try again in a few minutes.';
 }

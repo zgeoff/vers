@@ -50,9 +50,9 @@ test('it offers an update when the avatar needs newer rules', async () => {
 });
 
 test.each([
-  ['none came', () => Promise.resolve(false)],
-  ['the download broke', () => Promise.reject(new Error('The disk is full'))],
-])('it says that no newer version came when %s', async (_why, update) => {
+  ['it stays closed', () => Promise.resolve(false)],
+  ['it breaks', () => Promise.reject(new Error('The disk is full'))],
+])('it says that the newer version on this device could not open when %s', async (_why, update) => {
   const stub = createStubDevice(buildMockFightingAvatar());
 
   const game = openGame({
@@ -68,7 +68,7 @@ test.each([
 
   const failure = await game.findByRole('alert');
 
-  expect(failure).toHaveTextContent(/^No newer version came/u);
+  expect(failure).toHaveTextContent(/^The new version couldn’t open/u);
   expect(game.getByRole('button', { name: 'Update' })).toBeEnabled();
 });
 
