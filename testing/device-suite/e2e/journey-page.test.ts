@@ -12,11 +12,11 @@ async function setupTest() {
 
   const page = await ctx.openDevice();
 
-  const startFight = async () => {
-    await page.getByRole('textbox', { name: 'Name' }).fill('Sage');
-    await page.getByRole('button', { name: 'Create Avatar' }).click();
-    await page.getByRole('link', { name: 'Clear the waves' }).click();
-    await page.getByText('0 of 2 waves cleared').waitFor();
+  const startFight = async (player = page) => {
+    await player.getByRole('textbox', { name: 'Name' }).fill('Sage');
+    await player.getByRole('button', { name: 'Create Avatar' }).click();
+    await player.getByRole('link', { name: 'Clear the waves' }).click();
+    await player.getByText('0 of 2 waves cleared').waitFor();
   };
 
   return { ...ctx, page, startFight };
@@ -55,22 +55,15 @@ test('it opens the screen that the player presses while another one still opens'
 
 test('it plays without the map in a browser that cannot draw it, and says what the map needs', async () => {
   const ctx = await setupTest();
+  const page = await ctx.openDevice({ accountID: 'neighbour', hasGraphics: false });
 
-  // a browser with no graphics for the page gives neither of these
-  await ctx.page.addInitScript(() => {
-    HTMLCanvasElement.prototype.getContext = () => null;
+  await ctx.startFight(page);
+  await page.getByRole('link', { name: 'Explore' }).click();
+  await page.getByText(/^The map needs WebGL2/u).waitFor();
 
-    Object.defineProperty(Navigator.prototype, 'gpu', { value: undefined });
-  });
+  await openScreen(page, 'Stash');
 
-  await ctx.page.reload();
-  await ctx.startFight();
-  await ctx.page.getByRole('link', { name: 'Explore' }).click();
-  await ctx.page.getByText(/^The map needs WebGL2/u).waitFor();
-
-  await openScreen(ctx.page, 'Stash');
-
-  await ctx.page.getByRole('heading', { name: 'Stash' }).waitFor();
+  await page.getByRole('heading', { name: 'Stash' }).waitFor();
 
   expect(ctx.faults).toStrictEqual([]);
 });

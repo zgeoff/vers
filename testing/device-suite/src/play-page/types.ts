@@ -12,6 +12,9 @@ export interface DeviceOptions {
 
   // it can hold the files of an offline game, and draws no 3D map, which a test host does slowly
   readonly canPlayOffline?: boolean;
+
+  // false in a browser that cannot draw the map
+  readonly hasGraphics?: boolean;
 }
 
 // The game as a player has it, in a browser on the site or in the window of the desktop app.

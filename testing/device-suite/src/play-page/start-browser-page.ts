@@ -6,6 +6,7 @@ import invariant from 'tiny-invariant';
 import { startSuiteWorld } from '../start-suite-world';
 import { makeSite } from './make-site';
 import { openContext } from './open-context';
+import { removeGraphics } from './remove-graphics';
 import type { DeviceOptions, EditScript, PlayPage } from './types';
 import { writePlayPages } from './write-play-pages';
 
@@ -78,6 +79,10 @@ export async function startBrowserPage(): Promise<BrowserPage> {
 
     if (options.canPlayOffline === true) {
       await context.addCookies([{ name: 'vers-scene', value: 'off', url: world.url.href }]);
+    }
+
+    if (options.hasGraphics === false) {
+      await removeGraphics(context);
     }
 
     const page = await context.newPage();
