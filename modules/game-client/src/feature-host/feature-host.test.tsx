@@ -181,10 +181,10 @@ test('it names the item of another player and its seller before it takes a yes',
   expect(agree).toBeEnabled();
 });
 
-test('it asks for the names again at the next question, because an item changes owners', async () => {
+test('it takes no yes on the names of an earlier question, because an item changes owners', async () => {
   const readNames = mock(
     (_call: DeviceInputs['server']['readNames']): ReturnType<DeviceLink['server']['readNames']> =>
-      new Promise(() => {}),
+      Promise.reject(new Error('The link is gone')),
   );
 
   readNames.mockResolvedValueOnce({
@@ -207,14 +207,9 @@ test('it asks for the names again at the next question, because an item changes 
   await ctx.page.findByRole('region', { name: 'Leaves Sage' });
   await userEvent.click(ctx.page.getByRole('button', { name: 'Cancel' }));
   await userEvent.click(melt);
+  await ctx.page.findByText(/^The game can't say whose goods these are/u);
 
-  const agree = await ctx.page.findByRole('button', { name: 'Agree' });
-
-  await waitFor(() => {
-    expect(readNames).toHaveBeenCalledTimes(2);
-  });
-
-  expect(agree).toBeDisabled();
+  expect(ctx.page.getByRole('button', { name: 'Agree' })).toBeDisabled();
 });
 
 test.each<{

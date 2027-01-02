@@ -150,6 +150,24 @@ test('it leaves a row that got a later time while the one before it was handled'
   expect(handled).toStrictEqual(['first']);
 });
 
+test('it hands over a row that fails slowly once in a pass', async () => {
+  const ctx = setupTest();
+  const handled: Array<string> = [];
+
+  const run = ctx.create((_owner, id) => {
+    handled.push(id);
+
+    ctx.clock.nowMs += 60_000;
+    throw new Error('No such listing');
+  });
+
+  ctx.openRows(SHARED).update('broken', () => 'sword', { dueAtMs: 10 });
+
+  await expect(run()).rejects.toThrow(AggregateError);
+
+  expect(handled).toStrictEqual(['broken']);
+});
+
 test('it goes on past a row that fails, tells of it, and comes back to it a minute later', async () => {
   const ctx = setupTest();
   const handled: Array<string> = [];

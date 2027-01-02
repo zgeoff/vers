@@ -27,15 +27,14 @@ export function createDueRunner(parts: DueParts) {
   const handlers = parts.handlers;
 
   // one at a time, because a call can give a row another time while the one before it is handled
-  const takeDueRow = () => {
-    const nowMs = parts.clock.now();
+  const takeDueRow = (startMs: number) => {
     const features = [...handlers.keys()].filter((feature) => !parts.isWaiting(feature));
 
     const due = queries
       .selectFrom('feature_rows')
       .select(['feature', 'avatar_id', 'id'])
       .where('feature', 'in', features)
-      .where('due_at_ms', '<=', nowMs)
+      .where('due_at_ms', '<=', startMs)
       .orderBy('due_at_ms')
       .limit(1);
 
@@ -47,7 +46,7 @@ export function createDueRunner(parts: DueParts) {
         tx.all(
           queries
             .updateTable('feature_rows')
-            .set({ due_at_ms: nowMs + RETRY_MS })
+            .set({ due_at_ms: parts.clock.now() + RETRY_MS })
             .where('feature', '=', row.feature)
             .where('avatar_id', '=', row.avatar_id)
             .where('id', '=', row.id),
@@ -61,8 +60,11 @@ export function createDueRunner(parts: DueParts) {
   return async (): Promise<number> => {
     const faults: Array<unknown> = [];
 
+    // a row that fails slowly comes back in a later pass, so the fault is told after this one
+    const startMs = parts.clock.now();
+
     for (let taken = 0; taken < MOST_IN_A_PASS; taken++) {
-      const row = takeDueRow();
+      const row = takeDueRow(startMs);
 
       if (!row) {
         break;

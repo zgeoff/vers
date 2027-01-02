@@ -153,8 +153,8 @@ function collectMoves(move: FeatureMove, hold: ObservedHold | undefined): Moves 
       { kind: 'hold', itemID: set.itemID, from: set.owner.avatarID },
     ])
     .with({ kind: 'sell' }, (sale) => {
-      // a sale off the terms of an open hold has no seller, which the check refuses
-      const seller = hold && isOnTerms(sale, hold) ? hold.owner : null;
+      // the check refuses a sale off the terms of an open hold, because this seller owns nothing
+      const seller = hold && isOnTerms(sale, hold) ? hold.owner : '';
 
       return [
         { kind: 'item', itemID: sale.itemID, from: seller, to: sale.to, isOnTerms: true },

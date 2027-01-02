@@ -43,18 +43,17 @@ export function createHoldReleaser(parts: ReleaserParts) {
       for (const hold of holds) {
         const holdID = hold.holdID;
 
-        // the count is in the key, because a name can lose a later feature over the same hold ID
         const answer = await ledger.submit({
-          key: `removed ${parts.removals[feature]} ${holdID}`,
+          key: `removed ${holdID}`,
           moves: [{ kind: 'release', holdID }],
           consents: [],
         });
 
-        recordHoldRelease(feature, answer.kind);
-
         if (answer.kind === 'unknown') {
           throw new NoReplyError(`The game gave no answer about a hold of ${feature}`);
         }
+
+        recordHoldRelease(feature, answer.kind);
 
         if (answer.kind !== 'done' && !(answer.kind === 'refused' && answer.why === 'hold-ended')) {
           throw new Error(`The game refused to release a hold of ${feature}: ${holdID}`);
@@ -103,6 +102,10 @@ export function createHoldReleaser(parts: ReleaserParts) {
         try {
           await releaseHolds(feature);
         } catch (error) {
+          if (error instanceof NoReplyError) {
+            recordHoldRelease(feature, 'unknown');
+          }
+
           faults.push(error);
         }
       }

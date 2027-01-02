@@ -89,7 +89,7 @@ test('it gives back each item that a removed feature held', async () => {
 
   await ctx.create([]).next();
 
-  expect([ctx.sent, [...ctx.held]]).toStrictEqual([['removed 1 axe', 'removed 1 sword'], []]);
+  expect([ctx.sent, [...ctx.held]]).toStrictEqual([['removed axe', 'removed sword'], []]);
 });
 
 test('it tries again soon when the game gives no answer', async () => {
@@ -104,7 +104,7 @@ test('it tries again soon when the game gives no answer', async () => {
 
   await releaser.next();
 
-  expect(ctx.sent).toStrictEqual(['removed 1 axe', 'removed 1 sword']);
+  expect(ctx.sent).toStrictEqual(['removed axe', 'removed sword']);
 });
 
 test('it looks again every hour, because a restored game can hold the item again', async () => {

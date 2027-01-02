@@ -96,7 +96,7 @@ test('it finds a sale at a price that the seller never agreed to', () => {
   ctx.record('put up', [dear], ['ada'], ctx.before);
   ctx.record('buy', [ctx.sale], ['ada', 'bo'], ctx.sold);
 
-  expect(ctx.readErrors()).toStrictEqual([[], ['item sword', 'count ada/gold']]);
+  expect(ctx.readErrors()).toStrictEqual([[], ['item sword', 'count ada/gold', 'count /gold']]);
 });
 
 test('it finds a sale to a player that the seller never named', () => {
@@ -106,7 +106,7 @@ test('it finds a sale to a player that the seller never named', () => {
   ctx.record('put up', [closed], ['ada'], ctx.before);
   ctx.record('buy', [ctx.sale], ['bo'], ctx.sold);
 
-  expect(ctx.readErrors()).toStrictEqual([[], ['item sword', 'count ada/gold']]);
+  expect(ctx.readErrors()).toStrictEqual([[], ['item sword', 'count ada/gold', 'count /gold']]);
 });
 
 test('it finds a sale that the buyer never agreed to', () => {
@@ -125,7 +125,7 @@ test('it finds a sale of an item that was already free again', () => {
   ctx.record('take back', [{ kind: 'release', holdID: 'listing' }], [], ctx.before);
   ctx.record('buy', [ctx.sale], ['bo'], ctx.sold);
 
-  expect(ctx.readErrors()).toStrictEqual([[], [], ['item sword', 'count ada/gold']]);
+  expect(ctx.readErrors()).toStrictEqual([[], [], ['item sword', 'count ada/gold', 'count /gold']]);
 });
 
 test('it accepts an item that one batch sets aside and sells', () => {
@@ -142,7 +142,7 @@ test('it finds a sale of an item that the same batch has just freed', () => {
   ctx.record('put up', [ctx.hold], ['ada'], ctx.before);
   ctx.record('buy', [{ kind: 'release', holdID: 'listing' }, ctx.sale], ['bo'], ctx.sold);
 
-  expect(ctx.readErrors()).toStrictEqual([[], ['item sword', 'count ada/gold']]);
+  expect(ctx.readErrors()).toStrictEqual([[], ['item sword', 'count ada/gold', 'count /gold']]);
 });
 
 test('it finds goods that left the seller beside a sale, with no yes for them', () => {

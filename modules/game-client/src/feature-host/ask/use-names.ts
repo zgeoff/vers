@@ -46,7 +46,8 @@ export function useNames(accountID: string, unnamed: Unnamed | null): NamesRead 
   }
 
   // an item changes owners, so the answer to an earlier question never stands for this one
-  const named = query.isFetchedAfterMount ? (query.data ?? null) : null;
+  const isCurrent = query.isFetchedAfterMount && !query.isError;
+  const named = isCurrent ? (query.data ?? null) : null;
 
   return { named, hasFailed: query.isError || query.data === null };
 }
