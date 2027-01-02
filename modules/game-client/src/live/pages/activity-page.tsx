@@ -1,6 +1,5 @@
-import { Spinner, Text } from '@vers/design-system';
+import { Text } from '@vers/design-system';
 import type { ShownAvatar } from '@vers/device-contract';
-import { css } from '@vers/styled-system/css';
 import { ignoreRejection } from '@zgeoff/std';
 import { useEffect, useState } from 'react';
 import { useAddress } from '../../address/use-address';
@@ -16,18 +15,10 @@ import { LastFight } from '../fight/last-fight';
 import { LiveEngagement } from '../fight/live-engagement';
 import { pickFightOutcome } from '../fight/pick-fight-outcome';
 import { pickRunOutcome } from '../fight/pick-run-outcome';
-import { collectUnsettledCloses } from '../rewards/collect-unsettled-closes';
 import { EndRunDialog } from '../run/end-run-dialog';
 import { RunBreak } from '../run/run-break';
 import { runLeave } from '../run/run-leave';
 import { useStartRun } from '../run/use-start-run';
-
-const settlingIndicator = css({
-  bottom: '4',
-  position: 'fixed',
-  right: '4',
-  zIndex: '[50]',
-});
 
 export function ActivityPage() {
   const avatar = useSavedAvatar().data;
@@ -35,11 +26,6 @@ export function ActivityPage() {
   return (
     <Engagement>
       {avatar ? <AvatarActivity avatar={avatar} /> : <EngagementView fight={null} />}
-      {avatar && collectUnsettledCloses(avatar).length > 0 ? (
-        <output className={settlingIndicator} data-testid="settling-indicator">
-          <Spinner />
-        </output>
-      ) : null}
     </Engagement>
   );
 }
