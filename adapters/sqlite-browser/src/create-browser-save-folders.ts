@@ -1,3 +1,4 @@
+import { toSettledResult } from '@zgeoff/std';
 import { openBrowserFiles } from './open-browser-files';
 import type { BrowserFiles } from './types';
 
@@ -72,7 +73,8 @@ async function openOrClose(folder: string, removeHalf: () => Promise<void>): Pro
   try {
     return await openBrowserFiles(folder);
   } catch (error) {
-    await removeHalf();
+    // the player is told why it didn't open, and the next start removes what stays
+    await toSettledResult(removeHalf());
 
     throw error;
   }

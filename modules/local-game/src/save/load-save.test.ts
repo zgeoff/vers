@@ -318,6 +318,7 @@ test('it refuses a save that the game could not start on', async () => {
   const files = await ctx.createFiles((all, name) => {
     if (name === 'game.db') {
       all("INSERT INTO play_contents VALUES ('1', '{}')", []);
+      all('INSERT INTO play_released_content VALUES (1, ?)', [JSON.stringify(buildGoldContent())]);
       all("INSERT INTO play_rules_files VALUES ('own', '')", []);
       all("INSERT INTO play_rules_versions VALUES (1, 'own', '1', 1, ?, 1, NULL)", [PLAY_FORMAT]);
     }

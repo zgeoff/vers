@@ -115,8 +115,8 @@ await localSave.load(chosenFile); // → { kind: 'loaded' }, then the page reloa
 4. Return the copy as the download. When any step fails or takes over 30 seconds, answer `refused`,
    offer Retry and give no file.
 
-- Leave the fight that was open at the tap out of the copy and tell the player beside Download. Keep
-  its start in the history, because the avatar's next start would otherwise repeat the fight.
+- Leave a fight that is open when the files are copied out, and tell the player beside Download.
+  Keep its start in the history, because the avatar's next start would otherwise repeat the fight.
 
 **Loading:**
 
