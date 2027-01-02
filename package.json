@@ -184,6 +184,7 @@
     "codegen:images": "turbo run codegen --filter=@vers/game --filter=@vers/local-game",
     "codegen:styles": "turbo run codegen",
     "codegen:types": "turbo run typegen",
+    "ci:desktop-release": "bun scripts/src/bin/write-desktop-release.ts",
     "ci:discord-alert": "bun scripts/src/bin/write-discord-alert.ts",
     "ci:infra-change": "bun scripts/src/bin/infra-change.ts",
     "ci:infra-record-applied": "bun scripts/src/bin/infra-record-applied.ts",

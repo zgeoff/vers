@@ -22,6 +22,7 @@ async function setupTest() {
         'rules',
         'verify',
         'infra',
+        'desktop-release',
       ],
       reportJobs: ['alert'],
 

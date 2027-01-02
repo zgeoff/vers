@@ -7,8 +7,9 @@ import invariant from 'tiny-invariant';
 // Builds the app's page and its program as a release does, and a second program whose enemies drop
 // each item that they can. The page needs the generated styles.
 export async function writeAppFiles(folder: string): Promise<void> {
-  const program = join(folder, 'program');
-  const generous = join(folder, 'generous-program');
+  // Windows runs only a file with this ending, and Linux runs any
+  const program = join(folder, 'program.exe');
+  const generous = join(folder, 'generous-program.exe');
 
   await writeDesktopPage(join(folder, 'page'));
 

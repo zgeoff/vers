@@ -1,7 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignore": ["infra/sdks/**", "**/augment-bun-test.ts", "**/*.generated.ts", ".claude/**"],
-  "ignoreBinaries": ["ladle", "op", "rustc", "uv"],
+  "ignoreBinaries": ["dbus-send", "ladle", "op", "rustc", "uv"],
   "rules": {
     "enumMembers": "off"
   },
@@ -32,7 +32,7 @@
       "entry": [
         "src/device-side/{app,program}.ts",
         "src/device-side/browser/{page,device-worker}.ts",
-        "src/bin/{serve-preview,write-away-save,write-preview-page}.ts"
+        "src/bin/{serve-preview,end-saved-run,write-fighting-save,write-preview-page}.ts"
       ]
     },
     "testing/core-simulator": {

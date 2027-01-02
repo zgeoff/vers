@@ -79,12 +79,17 @@ The program opens the site's pages in the system's browser.
 
 - The app checks for a newer build hourly and at each start. It downloads it whole, and shows a
   button. The player's press installs it and restarts the app.
+- The app keeps each downloaded build in `builds/` in its folder, and never changes the files that
+  the player downloaded. When the player opens that first build, its window starts the newest
+  installed one in its place.
 - The new build [finishes an open fight](./rules-versions.md#constraints) with the rules file that
   it started on.
 
 ### Builds
 
-- CI makes an unsigned build for Windows, macOS and Linux on each release.
+- CI makes an unsigned build for Windows and one for Linux on each push to `main`, and tests each on
+  its own system. When the whole run is green, it publishes the same files as a GitHub release. The
+  site's front page links to the newest one.
 - CI compiles the Bun program with
   [`bun build --compile`](https://bun.com/docs/bundler/executables), and passes each worker's file
   as an entry point. Never compile it ahead of time with `bun compile`. For Windows, add
@@ -98,9 +103,10 @@ The program opens the site's pages in the system's browser.
 - Run the device's shared cases against the compiled program, over its input and output, in
   `bun test`. They need no window.
 - Run the browser's journey tests in the app, unchanged.
-- Run one window test in CI on Linux, through
+- Run the window tests in CI on the packed build of each system. On Linux, drive the window through
   [Tauri's WebDriver support](https://v2.tauri.app/develop/tests/webdriver/) and a display with no
-  screen. Sell a drop, kill the Bun program, reopen, and check the gold.
+  screen. On Windows, drive it through the web view's remote debugging port. On both, sell a drop,
+  kill the Bun program, reopen, and check the gold.
 - On each system, a save survives a crash, a full disk and an update.
 
 ## Decisions
@@ -127,11 +133,15 @@ The program opens the site's pages in the system's browser.
 - **Don't start the program from the page.** In the same trial, a program that the page started
   through Tauri's shell plugin kept running after a reload, but the page could never read from it
   again.
-- **Assumes that the channel works the same on Windows and macOS.** Nobody has tried it there.
+- **Assumes that the channel works the same on macOS** as on Windows and Linux. Nobody has tried it
+  there.
 
 ## Accepted risks
 
-- **An unsigned build makes each system warn before it opens.** Only the owner installs it.
+- **An unsigned build makes Windows warn before it opens.** The player sees the warning once, and
+  can go on.
+- **The Linux build needs WebKitGTK 4.1 on the computer.** Without it no window opens, and the error
+  in a terminal names the missing library.
 
 ## Builder decides
 

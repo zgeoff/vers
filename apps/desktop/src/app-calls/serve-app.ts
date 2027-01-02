@@ -20,6 +20,7 @@ export interface AppParts {
   // null while an account's avatars play, which no file holds
   readonly findLocalSave: () => Promise<LocalSave<Blob>> | null;
   readonly writeDownload: (file: Blob) => Promise<void>;
+  readonly installUpdate: () => Promise<boolean>;
   readonly wake: () => void;
   readonly sendEvent: (event: ProductEvent) => void;
   readonly recordFault: (fault: unknown) => void;
@@ -70,6 +71,7 @@ export function serveApp(port: AppPort, parts: AppParts): void {
     endSession: os.endSession.handler((call) => parts.endSession(call.input.accountID)),
     downloadSave: os.downloadSave.handler(downloadSave),
     loadSave: os.loadSave.handler((call) => loadSave(call.input)),
+    installUpdate: os.installUpdate.handler(parts.installUpdate),
     wake: os.wake.handler(parts.wake),
     recordEvent: os.recordEvent.handler((call) => {
       parts.sendEvent(call.input);

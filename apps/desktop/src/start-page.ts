@@ -25,6 +25,7 @@ import { createBackgroundWork, ignoreRejection, systemClock } from '@zgeoff/std'
 import invariant from 'tiny-invariant';
 import type { AppState } from './app-calls/app-contract';
 import { createAppLink } from './page/create-app-link';
+import { createCopy } from './page/create-copy';
 import { createSettingsStorage } from './page/create-settings-storage';
 
 // what Tauri puts on the page's window
@@ -37,8 +38,6 @@ declare global {
   };
 }
 
-// the app holds the whole game, so it opens with no connection
-const COPY = { isSaved: true, hasUpdate: false };
 const tauri = globalThis.__TAURI__.core;
 const container = document.querySelector('#game');
 
@@ -67,6 +66,7 @@ const storage = createSettingsStorage(settings, (key, value) =>
 const kind = readPlayKind(storage);
 const choice = createAvatarChoice(storage, kind);
 const trouble = createTrouble();
+const copy = createCopy();
 
 const localSave = {
   download: () => app.ask((program) => program.downloadSave(), false),
@@ -116,9 +116,18 @@ mountGame(container, {
     return hasEnded;
   },
   copy: {
-    read: () => COPY,
-    subscribe: () => () => {},
-    update: () => {},
+    read: copy.read,
+    subscribe: copy.subscribe,
+    update: () => {
+      background.run('update the app', async () => {
+        const isChosen = await app.ask((program) => program.installUpdate(), false);
+
+        // the newer build opens in place of this page
+        if (isChosen) {
+          reload();
+        }
+      });
+    },
   },
 
   // no system clears the folder of an app when it is short of space
@@ -147,6 +156,7 @@ let signInID: AppState['signInID'] | undefined;
 background.run('follow the app', () =>
   app.follow((state) => {
     trouble.write(state.trouble);
+    copy.write(state.hasUpdate);
 
     // a new sign-in starts the game afresh, as the site's login page does in a browser
     if (signInID !== undefined && state.signInID !== null && state.signInID !== signInID) {

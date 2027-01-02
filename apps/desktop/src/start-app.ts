@@ -1,6 +1,7 @@
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
+  createFolderBuilds,
   createFolderSession,
   createFolderSettings,
   createSessionToken,
@@ -21,6 +22,7 @@ import { startAccountPlay } from './start-account-play';
 import type { FolderDeviceParts } from './start-folder-device';
 import { startOfflinePlay } from './start-offline-play';
 import { startProgram } from './start-program';
+import { createUpdates } from './update/create-updates';
 
 interface DesktopParts extends SiteRoute, Pick<FolderDeviceParts, 'importRules' | 'openEngine'> {
   readonly clock: Clock;
@@ -37,6 +39,12 @@ interface DesktopParts extends SiteRoute, Pick<FolderDeviceParts, 'importRules' 
   // both hand over to the system: a page to its browser, and a file to its file manager
   readonly openPage: (address: string) => void;
   readonly showFile: (path: string) => void;
+
+  // null for a build that nobody released, which never updates
+  readonly release: Pick<
+    Parameters<typeof createUpdates>[0],
+    'build' | 'releases' | 'system' | 'unpack'
+  > | null;
   readonly input: AsyncIterable<string>;
   readonly writeLine: (line: string) => void;
   readonly recordFault: (fault: unknown) => void;
@@ -54,7 +62,29 @@ export async function startApp(parts: DesktopParts): Promise<void> {
   const site = createSiteSession({ site: parts.site, send: parts.send, token });
   const wakes = createWakes();
   const kind = readPlayKind(settings);
-  const state = createAppState({ trouble: null, signInID: session.read()?.signInID ?? null });
+
+  const state = createAppState({
+    trouble: null,
+    signInID: session.read()?.signInID ?? null,
+    hasUpdate: false,
+  });
+
+  const updates =
+    parts.release &&
+    createUpdates({
+      ...parts.release,
+      builds: createFolderBuilds(join(parts.folder, 'builds'), parts.release.build),
+      send: parts.send,
+      clock: parts.clock,
+      recordFault: parts.recordFault,
+      onReady: () => {
+        state.write({ hasUpdate: true });
+      },
+    });
+
+  if (updates) {
+    background.run('look for a newer build', updates.watch);
+  }
 
   const shared = {
     clock: parts.clock,
@@ -142,6 +172,7 @@ export async function startApp(parts: DesktopParts): Promise<void> {
         return Promise.resolve();
       });
     },
+    installUpdate: () => updates?.install() ?? Promise.resolve(false),
     wake: wakes.wake,
     sendEvent: (event) => {
       background.run('send an event', () =>
@@ -171,7 +202,10 @@ export async function startApp(parts: DesktopParts): Promise<void> {
     },
 
     // the first page of a run shows why it can't play, and the next one is the player's own try
-    mustRestart: () => kind !== readPlayKind(settings) || (hasServed && running.isOver()),
+    mustRestart: () =>
+      updates?.isChosen() === true ||
+      kind !== readPlayKind(settings) ||
+      (hasServed && running.isOver()),
   });
 
   signIn.stop();

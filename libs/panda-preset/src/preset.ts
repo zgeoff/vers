@@ -28,6 +28,9 @@ export const preset = definePreset({
       '--global-font-body': 'fonts.sans',
       '--global-font-mono': 'fonts.mono',
       backgroundColor: 'token(colors.bg.canvas)',
+
+      // the browser draws its own parts, such as a scroll bar, to match
+      colorScheme: 'dark',
     },
   },
   name: 'vers-preset',

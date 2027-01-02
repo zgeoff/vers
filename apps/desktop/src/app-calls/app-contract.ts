@@ -8,6 +8,9 @@ const stateSchema = z.strictObject({
 
   // another one after each sign-in, and null while nobody is signed in
   signInID: z.string().nullable(),
+
+  // a newer build of the app is here, ready to install
+  hasUpdate: z.boolean(),
 });
 
 const saveLoadSchema = z.discriminatedUnion('kind', [
@@ -38,6 +41,9 @@ export const appContract = {
   // writes the save to the player's downloads, and shows it there. False when no file was made
   downloadSave: oc.output(z.boolean()),
   loadSave: oc.input(z.instanceof(Blob)).output(saveLoadSchema),
+
+  // The next page that connects comes from the newer build. False when there is none.
+  installUpdate: oc.output(z.boolean()),
 
   // the connection is back
   wake: oc,

@@ -3,6 +3,7 @@ import { css } from '@vers/styled-system/css';
 import { loadCurrentUser } from '../lib/session/load-current-user';
 import { HomeHero } from './-home/home-hero';
 import { LandingSections } from './-home/landing-sections';
+import { OfflinePlay } from './-home/offline-play';
 
 export const Route = createFileRoute('/')({
   component: HomePage,
@@ -26,6 +27,7 @@ function HomePage() {
   return (
     <main className={page}>
       <HomeHero user={user} />
+      <OfflinePlay />
       <LandingSections />
     </main>
   );

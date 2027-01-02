@@ -9,7 +9,7 @@ import { serveApp } from './serve-app';
 // the page's own calls, over the lines that the window carries
 function setupTest() {
   const heard: Array<unknown> = [];
-  const state = createAppState({ trouble: null, signInID: null });
+  const state = createAppState({ trouble: null, signInID: null, hasUpdate: false });
   const site = { isReached: true };
 
   const saves: { download: SaveDownload<Blob>; load: SaveLoad } = {
@@ -63,6 +63,11 @@ function setupTest() {
           const text = await file.text();
 
           heard.push(text);
+        },
+        installUpdate: () => {
+          heard.push('chose the newer build');
+
+          return Promise.resolve(true);
         },
         wake: () => {
           heard.push('woke');
@@ -172,6 +177,14 @@ test('it has no file for the avatars of an account', async () => {
   expect([download, load]).toStrictEqual([false, { kind: 'refused', why: 'cannot-open' }]);
 });
 
+test('it installs the newer build that the page asks for', async () => {
+  const ctx = setupTest();
+
+  const answer = await ctx.link.ask((app) => app.installUpdate(), false);
+
+  expect([answer, ctx.heard]).toStrictEqual([true, ['chose the newer build']]);
+});
+
 test('it passes on an event and a fault of the page', async () => {
   const ctx = setupTest();
   const event = { name: 'session_started', properties: {} } as const;
@@ -203,5 +216,5 @@ test('it tells the page of each change', async () => {
 
   const state = await Promise.race([seen.promise, following]);
 
-  expect(state).toStrictEqual({ trouble: null, signInID: 'first' });
+  expect(state).toStrictEqual({ trouble: null, signInID: 'first', hasUpdate: false });
 });
