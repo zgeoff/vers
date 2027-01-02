@@ -3,7 +3,7 @@ export interface Fights {
   readonly list: (input: FightsAfter) => Promise<FightPage>;
 }
 
-export interface FightsAfter {
+interface FightsAfter {
   // null for the first page
   readonly afterID: string | null;
 }
