@@ -3,7 +3,6 @@ import { featuresShape } from '@vers/feature/tables';
 import { createGameClient, createHoldsClient, createToolsClient } from '@vers/game-http';
 import type { Ask, Consent } from '@vers/ledger-contract';
 import type { RunningGame, startGame } from '@vers/play';
-import type { BuiltRulesFile } from '@vers/play/contract';
 import { gameShape } from '@vers/play/tables';
 import { isContentDocument } from '@vers/rules/contract';
 import { buildGoldContent } from '@vers/rules/fixtures';
@@ -23,12 +22,15 @@ import { createLedgerReader } from './src/observations/create-ledger-reader';
 import { observeGameWrites } from './src/observations/observe-game-writes';
 import { observePeers } from './src/observations/observe-peers';
 import { readAvatarRow } from './src/observations/read-avatar-row';
+import { readTables } from './src/observations/read-tables';
 import { observeTransactions } from './src/observe-transactions';
 import { buildServiceEnv } from './src/processes/build-service-env';
 import { createFileObserver } from './src/processes/create-file-observer';
+import { createRestarts } from './src/processes/create-restarts';
 import { launchService } from './src/processes/launch-service';
 import { startGateway } from './src/processes/start-gateway';
 import type { ServiceName as Service } from './src/processes/types';
+import { createServiceReleases } from './src/releases/create-service-releases';
 import type { Controls, ProcessHome } from './src/types';
 
 type Send = NonNullable<Boot['send']>;
@@ -107,47 +109,16 @@ export async function startServices(
   };
 
   const remaining = new Map<Service, number>();
-  const restart = new Map<Service, () => Promise<void>>();
   const engines = new Map<Service, Engine>();
 
-  const restarts: Array<Service> = [];
+  const stopped = createRestarts();
+  const launches = stopped.launches;
+  const interrupted = stopped.interrupted;
+  const restarts = stopped.restarts;
+  const recover = stopped.recover;
   const content = buildGoldContent();
-
-  const interrupted = new Set<Service>();
-
   let releases = 0;
-  let recovering: Promise<void> | undefined;
   let game: Listening | undefined;
-
-  const restartStopped = async () => {
-    for (const service of interrupted) {
-      const launch = restart.get(service);
-
-      assert.ok(launch);
-
-      await launch();
-
-      restarts.push(service);
-      interrupted.delete(service);
-    }
-  };
-
-  // two steps can meet the same stopped service, and it starts once for both
-  const recover = async () => {
-    if (interrupted.size === 0) {
-      return false;
-    }
-
-    recovering ??= restartStopped();
-
-    try {
-      await recovering;
-    } finally {
-      recovering = undefined;
-    }
-
-    return true;
-  };
 
   const kill = async (service: Service, saves: number) => {
     if (saves && service !== 'keys' && service !== 'replay') {
@@ -189,7 +160,7 @@ export async function startServices(
     let current: Pick<Listening, 'stop'> | undefined;
     let fence: (() => void) | undefined;
     let pass: Send | undefined;
-    let launches = 0;
+    let processes = 0;
 
     const readSettings = (): Settings => ({
       ...base,
@@ -249,7 +220,7 @@ export async function startServices(
         service,
         env,
         clockPath: place.clockPath,
-        draws: `${place.seed}:${launches++}`,
+        draws: `${place.seed}:${processes++}`,
         schedule: timers.schedule,
         track: place.track,
         reportFault: (message) => {
@@ -428,7 +399,7 @@ export async function startServices(
       },
     });
 
-    restart.set(service, async () => {
+    launches.set(service, async () => {
       await stop();
       await launch();
     });
@@ -436,18 +407,44 @@ export async function startServices(
     return launch();
   };
 
-  const KEYS_URL = await start('keys', () => import('@vers/keys'));
-  const REPLAY_URL = await start('replay', () => import('@vers/replay'));
+  const openLocal = async () => {
+    // it reads the rules that a codegen writes, so only an offline world loads it
+    const source = await import('./src/local/create-local-services');
 
-  const GAME_URL = await start('game', () => import('@vers/game'), {
-    KEYS_URL,
-    REPLAY_URL,
-    ACCOUNTS_URL: signer.url,
-  });
+    const opened = source.createLocalServices({
+      content,
+      random,
+      lootRoot: base.root,
+      recordProof: peers.recordProof,
+    });
 
-  const origin = await start('features', () => import('@vers/features'), { GAME_URL });
+    running.push(opened);
 
-  const session = signer.startSession('simulator');
+    return opened;
+  };
+
+  const local = controls.kind === 'offline' ? await openLocal() : undefined;
+
+  const startOnline = async () => {
+    const KEYS_URL = await start('keys', () => import('@vers/keys'));
+    const REPLAY_URL = await start('replay', () => import('@vers/replay'));
+
+    return start('game', () => import('@vers/game'), {
+      KEYS_URL,
+      REPLAY_URL,
+      ACCOUNTS_URL: signer.url,
+    });
+  };
+
+  const GAME_URL = await (local ? start('game', () => Promise.resolve(local.game)) : startOnline());
+
+  const origin = await start(
+    'features',
+    () => (local ? Promise.resolve(local.features) : import('@vers/features')),
+    { GAME_URL },
+  );
+
+  const session = signer.startSession(local?.accountID ?? 'simulator');
 
   // the game's own loops commit in another process with no word here, so each look reads them first
   const readCommits = () => {
@@ -512,53 +509,37 @@ export async function startServices(
     return game.content;
   };
 
+  const release = {
+    readContentStore,
+    restartGame: () => {
+      releases++;
+
+      return kill('game', 0);
+    },
+  };
+
+  const releaseCalls = local
+    ? local.createReleases(release)
+    : createServiceReleases({
+        ...release,
+        addVersion: (checkedAgainst, rulesFile, live) => {
+          if (home) {
+            const tools = openTools('release', releaseKeys.privateKey);
+
+            return tools.addVersion(checkedAgainst, rulesFile, live);
+          }
+
+          assert.ok(game && isRunningGame(game));
+
+          return game.addVersion({ checkedAgainst, content: null, rulesFile });
+        },
+      });
+
   return {
     clock,
     kill,
-
-    // a release restarts the game before it adds a version
-    releaseContent: async (next: typeof content) => {
-      releases++;
-
-      await kill('game', 0);
-
-      const store = readContentStore();
-
-      const live = await store.readLive();
-
-      const document = { ...next, contentVersion: live.contentVersion };
-
-      const answer = await store.publishContent(document, live.number);
-
-      assert.equal(answer.kind, 'published');
-    },
+    ...releaseCalls,
     readContentStore,
-
-    releaseRules: async (rulesFile: BuiltRulesFile) => {
-      releases++;
-
-      await kill('game', 0);
-
-      const store = readContentStore();
-
-      const live = await store.readLive();
-
-      if (home) {
-        const answer = await store.readContent(live.contentVersion);
-
-        assert.ok(answer.kind === 'found');
-
-        return openTools('release', releaseKeys.privateKey).addVersion(
-          live.number,
-          rulesFile,
-          answer.content,
-        );
-      }
-
-      assert.ok(game && isRunningGame(game));
-
-      return game.addVersion({ checkedAgainst: live.number, content: null, rulesFile });
-    },
     readAvatarRow: (avatarID: string) => {
       const engine = engines.get('game');
 
@@ -567,6 +548,14 @@ export async function startServices(
       readCommits();
 
       return readAvatarRow(engine, avatarID);
+    },
+
+    readTables: (service: 'features' | 'game') => {
+      const engine = engines.get(service);
+
+      assert.ok(engine);
+
+      return readTables(engine);
     },
     signYes,
 
@@ -616,6 +605,9 @@ export async function startServices(
     signer,
     origin,
     proofs: peers.proofs,
+
+    // the fights that the local game paid in another way than a replay would have
+    wrongProofs: local?.wrongProofs ?? [],
     send: network.send,
     checkObservations: () => {
       readCommits();

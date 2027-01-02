@@ -6,7 +6,7 @@ import type { startServices } from './start-services';
 
 export function createFeatureCall(
   services: Awaited<ReturnType<typeof startServices>>,
-  avatarID: string,
+  ownID: string,
 ) {
   const peer = {
     clock: services.clock,
@@ -15,7 +15,7 @@ export function createFeatureCall(
     createToken: (use: TokenUse) => services.signer.createToken(services.session, use),
   };
 
-  return (feature: string, name: string, sent: FeatureCall['input']) =>
+  return (feature: string, name: string, sent: FeatureCall['input'], avatarID = ownID) =>
     callWithYes(
       (input) => readFeatureCall(peer, { avatarID, feature, name, input }),
       (ask) => services.signYes(avatarID, feature, ask),

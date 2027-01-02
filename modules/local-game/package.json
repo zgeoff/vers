@@ -6,22 +6,31 @@
     ".": "./src/index.ts",
     "./feature-list": "./src/features.generated.ts",
     "./features": "./src/start-local-features.ts",
+    "./image": "./tmp/image.ts",
+    "./player-calls": "./src/player-calls.ts",
     "./tables": "./src/tables/index.ts"
   },
   "scripts": {
+    "codegen": "bun ../../scripts/src/bin/write-local-image.ts",
     "test": "bun test --randomize"
   },
   "dependencies": {
-    "@vers/caller": "workspace:*",
     "@vers/feature": "workspace:*",
+    "@vers/ledger-contract": "workspace:*",
     "@vers/play": "workspace:*",
     "@vers/rolls": "workspace:*",
+    "@vers/rules": "workspace:*",
     "@vers/shop": "workspace:*",
-    "@vers/sqlite": "workspace:*"
+    "@vers/sqlite": "workspace:*",
+    "tiny-invariant": "catalog:",
+    "ts-pattern": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
+    "@vers/canonical-json": "workspace:*",
+    "@vers/chain": "workspace:*",
     "@vers/sqlite-bun": "workspace:*",
     "@zgeoff/bun-test-extended": "catalog:",
     "@zgeoff/testing": "catalog:",

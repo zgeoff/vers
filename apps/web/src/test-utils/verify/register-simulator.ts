@@ -61,7 +61,7 @@ const BLAST_LIMIT_MS = 10 * 60 * 60_000;
 const portSchema = z.int().min(1).max(65_535);
 
 const stepsSchema = z.strictObject({
-  kind: z.literal('online'),
+  kind: z.enum(['offline', 'online']),
   seed: z.int(),
   steps: z.array(z.json()),
 });
@@ -78,13 +78,16 @@ export function registerSimulator<D extends AnyDrivers>(builder: WringerBuilder<
           process.execPath,
           join(import.meta.dir, '../../../../../testing/core-simulator/main.ts'),
         ],
-        env: { VERS_BLAST_FOLDER: join(ctx.runDirectory, 'blast') },
+        env: {
+          VERS_BLAST_FOLDER: join(ctx.runDirectory, 'blast'),
+          VERS_VERIFY_WORLD: process.env['VERS_VERIFY_WORLD'] ?? 'online',
+        },
         ready: (line) =>
           line['event'] === 'listening' ? { port: String(portSchema.parse(line['port'])) } : null,
       }),
     })
     .check({
-      name: 'online-world',
+      name: 'world',
       targets: ['simulator'],
       input: z.strictObject({}),
       data: stepsSchema,
@@ -167,6 +170,12 @@ async function send(ctx: Link, route: 'blast' | 'player' | 'saved' | 'steps', bo
         }),
   });
 
+  if (response.status === 400) {
+    const message = await response.text();
+
+    throw new WringerError('usage', { message: message || 'The simulator refused the request.' });
+  }
+
   if (!response.ok) {
     throw new Error(`Simulator returned ${response.status}`);
   }
@@ -184,6 +193,8 @@ const blastSchema = z.strictObject({
   never: z.array(z.string()),
   saved: z.array(z.string()),
   seed: count,
+  online: count,
+  offline: count,
 });
 
 async function runBlast(ctx: Link, input: object) {

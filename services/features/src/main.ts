@@ -1,19 +1,14 @@
 import { startFeatures } from '@vers/feature';
 import { featuresShape } from '@vers/feature/tables';
 import { createGameClient } from '@vers/game-http';
-import {
-  createClientOptions,
-  createPlayerRoutes,
-  runService,
-  startListener,
-} from '@vers/service-http';
+import { createClientOptions, runService, startListener } from '@vers/service-http';
 import type { Boot } from '@vers/service-http';
 import { openFile } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
 import { statNames } from '@vers/stats/names';
 import { reportUnexpectedError, startTelemetry } from '@vers/telemetry-otel';
-import { createFeaturesRouter } from './create-features-router';
 import { features } from './features.generated';
+import { startFeaturesLink } from './start-features-link';
 
 export function main(boot: Boot) {
   const settings = boot.settings;
@@ -29,13 +24,7 @@ export function main(boot: Boot) {
     boot,
     (link) =>
       startFeatures({
-        link: {
-          open: (calls) => {
-            const router = createFeaturesRouter(calls);
-
-            return link.open(createPlayerRoutes(router));
-          },
-        },
+        link: startFeaturesLink(link),
         file: opened.file,
         features,
         clock: boot.clock,

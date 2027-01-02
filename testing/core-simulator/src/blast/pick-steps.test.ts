@@ -1,4 +1,6 @@
 import { expect, test } from 'bun:test';
+import { isPlayable } from '../steps/is-playable';
+import type { Step } from '../steps/step-schema';
 import { STEP_WEIGHTS } from './constants';
 import { pickSteps } from './pick-steps';
 
@@ -87,6 +89,33 @@ test('it leaves the last fight to the device that the player signed in on last',
   const ends = Array.from({ length: 300 }, (_, seed) => pickSteps(seed, ctx.drawn).at(-1));
 
   expect(ends).toSatisfyAll((step) => Bun.deepEquals(step, { kind: 'earn-pay' }));
+});
+
+test('it draws for an offline world only the steps that one can play, and each of those', () => {
+  const ctx = setupTest();
+
+  const steps = Array.from({ length: 300 }, (_, seed) =>
+    pickSteps(seed, ctx.drawn, 'offline'),
+  ).flat();
+
+  expect(steps).toSatisfyAll((step: Step) => isPlayable('offline', step));
+
+  expect(new Set(steps.map((step) => step.kind))).toStrictEqual(
+    new Set([
+      'open-tab',
+      'close-tab',
+      'start-fight',
+      'leave-fight',
+      'wear',
+      'call',
+      'pass-time',
+      'ship-update',
+      'kill-tab',
+      'kill-service',
+      'wait-for-pay',
+      'earn-pay',
+    ]),
+  );
 });
 
 test('it draws no call when no feature has an example', () => {

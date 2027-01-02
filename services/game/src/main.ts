@@ -4,25 +4,16 @@ import { startGame } from '@vers/play';
 import type { ContentInput } from '@vers/play';
 import { gameShape } from '@vers/play/tables';
 import { createReplayClient } from '@vers/replay-http';
-import {
-  createClientOptions,
-  createPlayerRoutes,
-  createServiceRoutes,
-  runService,
-  startListener,
-} from '@vers/service-http';
+import { createClientOptions, runService, startListener } from '@vers/service-http';
 import type { Boot } from '@vers/service-http';
 import { openFile } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
 import { statNames } from '@vers/stats/names';
 import { reportUnexpectedError, startTelemetry } from '@vers/telemetry-otel';
 import { image } from '../tmp/image';
-import { serviceCallers } from './constants';
 import { createConsentVerifier } from './create-consent-verifier';
-import { createPlayersRouter } from './create-players-router';
-import { createServicesRouter } from './create-services-router';
-import { createToolsRouter } from './create-tools-router';
 import { faucets } from './faucets.generated';
+import { startGameLink } from './start-game-link';
 
 const DAY_LIMIT_MS = 86_400_000;
 
@@ -52,18 +43,7 @@ export function main(
       const accounts = createAccountsClient(createClientOptions(boot, 'accounts'));
 
       const game = await startGame({
-        link: {
-          open: (calls) => {
-            const players = createPlayersRouter(calls.players, accounts.readSession);
-            const services = createServicesRouter(calls.services);
-            const tools = createToolsRouter(calls.tools);
-
-            return link.open({
-              ...createPlayerRoutes(players),
-              ...createServiceRoutes({ ...services, ...tools }, serviceCallers),
-            });
-          },
-        },
+        link: startGameLink(link, accounts.readSession),
         file: opened.file,
         keys: createKeysClient(createClientOptions(boot, 'keys')),
         replay: {

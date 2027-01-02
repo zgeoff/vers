@@ -1,13 +1,14 @@
 import { isRecord } from '@zgeoff/std';
+import { isPlayable } from '../steps/is-playable';
 import type { Step } from '../steps/step-schema';
 import { stepSchema } from '../steps/step-schema';
-import type { DeviceName } from '../types';
+import type { DeviceName, WorldKind } from '../types';
 import { buildRoll } from './build-roll';
 import { STEP_WEIGHTS } from './constants';
 import type { Drawn } from './types';
 
 // 8 to 30 random steps, then a fight that the game's own retries must pay. One seed always gives the same steps.
-export function pickSteps(seed: number, drawn: Drawn): Array<Step> {
+export function pickSteps(seed: number, drawn: Drawn, world: WorldKind = 'online'): Array<Step> {
   const roll = buildRoll(seed);
   const pick = <T>(values: ReadonlyArray<T>) => pickOne(values, roll);
 
@@ -38,7 +39,7 @@ export function pickSteps(seed: number, drawn: Drawn): Array<Step> {
     },
     settle: () => ({}),
     'sign-in': () => {
-      here = roll(4) === 0 ? here : pickOther(here);
+      here = roll(4) === 0 || world === 'offline' ? here : pickOther(here);
 
       return { device: here };
     },
@@ -53,11 +54,21 @@ export function pickSteps(seed: number, drawn: Drawn): Array<Step> {
     'delay-reply': () => ({}),
   };
 
-  const steps = Array.from({ length: 8 + roll(23) }, () => {
+  const drawStep = () => {
     const kind = pick(kinds);
     const fields = (shapes[kind] ?? pickDevice)();
 
     return stepSchema.parse({ kind, ...fields });
+  };
+
+  const steps = Array.from({ length: 8 + roll(23) }, () => {
+    let step = drawStep();
+
+    while (!isPlayable(world, step)) {
+      step = drawStep();
+    }
+
+    return step;
   });
 
   // a paid fight first gives half the runs an item to wear and to sell

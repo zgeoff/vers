@@ -1,4 +1,3 @@
-import { unbuilt } from '@vers/caller';
 import { startGame } from '@vers/play';
 import type { BuiltRulesFile, GameCalls, RunningGame } from '@vers/play/contract';
 import { gameShape } from '@vers/play/tables';
@@ -89,7 +88,7 @@ async function openGame(parts: LocalContentParts): Promise<OpenGame> {
     file: opened.file,
     replay: parts.replay,
     signer: parts.signer,
-    keys: { readStageKey: unbuilt, readCraftKey: unbuilt, readNodeKey: unbuilt },
+    keys: { readStageKey: readNoKey, readCraftKey: readNoKey, readNodeKey: readNoKey },
     limits: {},
     dayLimitMs: null,
     random: parts.random,
@@ -104,6 +103,11 @@ async function openGame(parts: LocalContentParts): Promise<OpenGame> {
   invariant(calls);
 
   return { game, calls };
+}
+
+// nobody plays this game, so nothing rolls from a key
+function readNoKey() {
+  return Promise.resolve({ kind: 'unknown' } as const);
 }
 
 // A game that already takes play keeps its rules and its content, as the live game does when someone

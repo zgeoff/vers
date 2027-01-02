@@ -10,12 +10,14 @@ import { earnPay } from './src/commands/earn-pay.ts';
 import { waitForPay } from './src/commands/wait-for-pay.ts';
 import { readStable } from './src/observations/read-stable.ts';
 import { isEffective } from './src/steps/is-effective.ts';
+import { isPlayable } from './src/steps/is-playable.ts';
 import type { Step } from './src/steps/step-schema.ts';
 import { stepSchema } from './src/steps/step-schema.ts';
+import type { WorldKind } from './src/types.ts';
 import { startWorld } from './start-world.ts';
 
 export const runSchema = z.object({
-  kind: z.literal('online'),
+  kind: z.enum(['offline', 'online']),
   seed: z.int(),
   steps: z.array(stepSchema),
   hasProcesses: z.boolean().optional(),
@@ -29,14 +31,20 @@ const stuckSchema = z.looseObject({ kind: z.literal('stuck') });
 const ONLINE_TRIES = 8;
 
 interface Options {
+  // online when nothing says so
+  kind?: WorldKind;
   seed: number;
   hasProcesses?: boolean | undefined;
 }
 
 export async function createWorld(options: Options) {
+  const worldKind = options.kind ?? 'online';
   const seed = options.seed;
 
-  const world = await startWorld(seed, { hasProcesses: options.hasProcesses === true });
+  const world = await startWorld(seed, {
+    kind: worldKind,
+    hasProcesses: options.hasProcesses === true,
+  });
 
   const players = {
     laptop: createDevicePlayer(world, world.laptop),
@@ -79,6 +87,8 @@ export async function createWorld(options: Options) {
 
   const parse = (input: unknown) => {
     const step = stepSchema.parse(input);
+
+    assert.ok(isPlayable(worldKind, step), `An offline world has no ${step.kind}`);
 
     if (step.kind === 'pass-time') {
       assert.ok(Number.isSafeInteger(world.now() + step.ms));
@@ -363,6 +373,7 @@ export async function createWorld(options: Options) {
     };
 
     return {
+      kind: worldKind,
       seed,
       parse,
       run: runStep,
@@ -381,6 +392,15 @@ export async function createWorld(options: Options) {
       },
       saves: () => structuredClone(world.commits),
       batches: world.batches,
+      reports: world.reports,
+      accountID: world.accountID,
+      avatarID: world.id,
+      readTables: world.readTables,
+
+      // the calls below go straight to the services, past every device
+      deliveries: world.deliveries,
+      callGame: world.callGame,
+      callFeature: world.callFeature,
     };
   } catch (error) {
     await world.stop();
@@ -430,7 +450,7 @@ const responseSchema = z.object({
 });
 
 interface Run {
-  kind: 'online';
+  kind: WorldKind;
   seed: number;
   steps: ReadonlyArray<Step>;
   hasProcesses?: boolean | undefined;

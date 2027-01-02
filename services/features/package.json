@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/main.ts"
+    ".": "./src/main.ts",
+    "./link": "./src/start-features-link.ts"
   },
   "scripts": {
     "test": "bun test --randomize"

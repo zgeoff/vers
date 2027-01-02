@@ -1,3 +1,4 @@
+import type { FightToReplay, Proof } from '@vers/play/contract';
 import { z } from 'zod';
 import type { Controls } from '../../start-world';
 
@@ -112,5 +113,18 @@ export function observePeers(controls: Controls) {
       return result instanceof Response ? result : Response.json({ json: result });
     };
 
-  return { send, receive, proofs };
+  // keeps a proof that reached the game with no service behind it
+  const recordProof = (fight: FightToReplay, proof: Proof) => {
+    const checked = proved.safeParse(proof);
+
+    if (checked.success) {
+      proofs.set(fight.entry.id, {
+        proof: checked.data,
+        priorXP: fight.settled.xp,
+        role: fight.entry.role,
+      });
+    }
+  };
+
+  return { send, receive, recordProof, proofs };
 }

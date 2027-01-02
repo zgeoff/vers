@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { createDiskDrafts } from '@vers/drafts-disk';
 import { createToolsClient } from '@vers/game-http';
-import { trustingReplay, yesSigner } from '@vers/local-game';
+import { createTrustingReplay, yesSigner } from '@vers/local-game';
 import { isContentDocument } from '@vers/rules/contract';
 import { createLiveGame } from '@vers/scripts/create-live-game';
 import type { ReachedGame } from '@vers/scripts/create-live-game';
@@ -52,7 +52,7 @@ export async function startApp(options: AppOptions = {}) {
 
         return openBunEngine(join(folder, 'game.db'));
       },
-      replay: trustingReplay,
+      replay: createTrustingReplay(importRules),
       signer: yesSigner,
       random: (byteCount) => crypto.getRandomValues(new Uint8Array(byteCount)),
       clock: systemClock,

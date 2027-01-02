@@ -44,6 +44,14 @@ function setupTest() {
     pagePort: page.port2,
     accountID: 'saved-account',
     release: 'build-1',
+    playerCalls: {
+      listAvatars: 'nothing',
+      createAvatar: 'input',
+      deliver: 'input',
+      takeDevice: 'input',
+      prepareGear: 'input',
+      returnGear: 'input',
+    },
   });
 
   page.port1.postMessage({ kind: 'features-port' }, [features.port2]);
@@ -140,7 +148,7 @@ test('it answers a call that throws before it returns a promise', async () => {
   expect(answer).toStrictEqual({ kind: 'not-found' });
 });
 
-test.each(['openSessionCheck', 'renameAvatar', 'openLedger', 'readReports', 'constructor'])(
+test.each(['openSessionCheck', 'openLedger', 'readReports', 'constructor'])(
   'it refuses %s from the page',
   async (name) => {
     const ctx = setupTest();

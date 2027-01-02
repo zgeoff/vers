@@ -8,8 +8,10 @@ export function buildMockGameCalls(
   return {
     players: {
       createSignInNumber: refuseCall,
+      renameAvatar: refuseCall,
       deleteAvatar: refuseCall,
       takeDevice: refuseCall,
+      leaveDevice: refuseCall,
       listAvatars: refuseCall,
       createAvatar: refuseCall,
       readRulesFile: refuseCall,

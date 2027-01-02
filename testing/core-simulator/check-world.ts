@@ -149,6 +149,10 @@ export async function checkWorld(world: World, when: 'now' | 'at-rest') {
     }
   }
 
+  if (world.wrongProofs.length > 0) {
+    broken.push({ rule: 'fight-half-paid', detail: 'a replay proves another pay' });
+  }
+
   const final = world.batches.at(-1)?.after ?? { counts: [], items: [] };
 
   if (!Bun.deepEquals(inventory, final)) {

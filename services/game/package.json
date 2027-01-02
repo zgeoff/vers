@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/main.ts"
+    ".": "./src/main.ts",
+    "./link": "./src/start-game-link.ts"
   },
   "scripts": {
     "codegen": "bun ../../scripts/src/bin/write-game-image.ts",

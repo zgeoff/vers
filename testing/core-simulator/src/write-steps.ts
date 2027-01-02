@@ -1,5 +1,7 @@
+import type { WorldKind } from './types';
+
 interface Run<Step> {
-  readonly kind: 'online';
+  readonly kind: WorldKind;
   readonly seed: number;
   readonly steps: ReadonlyArray<Step>;
 }
