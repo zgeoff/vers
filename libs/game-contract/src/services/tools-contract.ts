@@ -3,6 +3,7 @@ import { contentSchema, hashSchema, statedSchema } from '@vers/chain-contract';
 import { nameSchema, toListSchema } from '@vers/ledger-contract';
 import { chainsSchema } from '@vers/replay-contract';
 import { z } from 'zod';
+import { fightPageSchema } from './fight-page-schema';
 import { heldAvatarsSchema, namedHoldsSchema } from './held-avatars-schema';
 import { testAccountCalls } from './test-account-calls';
 
@@ -91,6 +92,7 @@ export const toolsContract = {
   publishContent: oc.input(publishInputSchema).output(publishAnswerSchema),
   readReleasedContent: oc.output(contentAnswerSchema),
   addVersion: oc.input(addVersionInputSchema).output(addVersionAnswerSchema),
+  listFights: oc.input(z.strictObject({ afterID: nameSchema.nullable() })).output(fightPageSchema),
   listHeldAvatars: oc.output(heldAvatarsSchema),
   retryHeldAvatars: oc.input(retryInputSchema).output(retryAnswerSchema),
   createTestAvatar: oc

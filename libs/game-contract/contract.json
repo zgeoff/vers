@@ -5718,6 +5718,74 @@
         }
       }
     },
+    "/services/listFights": {
+      "post": {
+        "operationId": "services.listFights",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "afterID": {
+                    "anyOf": [
+                      { "type": "string", "minLength": 1, "pattern": "^[^\\uD800-\\uDFFF]+$" },
+                      { "type": "null" }
+                    ]
+                  }
+                },
+                "required": ["afterID"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "fights": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "entryID": {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "^[^\\uD800-\\uDFFF]+$"
+                          },
+                          "avatarID": {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "^[^\\uD800-\\uDFFF]+$"
+                          },
+                          "end": { "type": "string", "enum": ["ended", "left", "replaced"] }
+                        },
+                        "required": ["entryID", "avatarID", "end"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "nextID": {
+                      "anyOf": [
+                        { "type": "string", "minLength": 1, "pattern": "^[^\\uD800-\\uDFFF]+$" },
+                        { "type": "null" }
+                      ]
+                    }
+                  },
+                  "required": ["fights", "nextID"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/services/listHeldAvatars": {
       "post": {
         "operationId": "services.listHeldAvatars",

@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
+import type { ServiceClientOptions } from '@vers/caller/service-client';
 import { featuresShape } from '@vers/feature/tables';
-import { createGameClient, createHoldsClient, createToolsClient } from '@vers/game-http';
+import {
+  createFightsClient,
+  createGameClient,
+  createHoldsClient,
+  createToolsClient,
+} from '@vers/game-http';
 import type { Ask, Consent } from '@vers/ledger-contract';
 import type { RunningGame, startGame } from '@vers/play';
 import { gameShape } from '@vers/play/tables';
@@ -479,18 +485,19 @@ export async function startServices(
     statNames,
   ).openLedger(TRIAL);
 
+  const buildCaller = (from: 'operator' | 'release', privateKey: string): ServiceClientOptions => ({
+    from,
+    origin: GAME_URL,
+    privateKey,
+    clock,
+    send: network.send,
+    readTrace: () => {},
+  });
+
   const openTools = (from: 'operator' | 'release', privateKey: string) =>
-    createToolsClient(
-      {
-        from,
-        origin: GAME_URL,
-        privateKey,
-        clock,
-        send: network.send,
-        readTrace: () => {},
-      },
-      isContentDocument,
-    );
+    createToolsClient(buildCaller(from, privateKey), isContentDocument);
+
+  const operator = buildCaller('operator', operatorKeys.privateKey);
 
   // the running game's own calls, or an operator's when the game is a process
   const readContentStore = () => {
@@ -574,14 +581,8 @@ export async function startServices(
       return trial.submit({ ...ask, consents: [consent] });
     },
     isCalling: network.isCalling,
-    holds: createHoldsClient({
-      from: 'operator',
-      origin: GAME_URL,
-      privateKey: operatorKeys.privateKey,
-      clock,
-      send: network.send,
-      readTrace: () => {},
-    }),
+    fights: createFightsClient(operator),
+    holds: createHoldsClient(operator),
 
     // what each service told an agent, the oldest first
     faults,

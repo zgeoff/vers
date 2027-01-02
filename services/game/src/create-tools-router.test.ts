@@ -13,6 +13,13 @@ function setupTest() {
   const live = { number: 7, fileHash: 'ab'.repeat(32), contentVersion: '3' };
 
   const tools: ToolCalls = {
+    fights: {
+      list: (input) => {
+        calls.push(['listFights', input]);
+
+        return Promise.resolve({ fights: [], nextID: null });
+      },
+    },
     holds: {
       list: () => {
         calls.push(['listHeldAvatars']);
@@ -129,11 +136,12 @@ test('it gives an agent the live version, a content and a rules file', async () 
   });
 });
 
-test('it lists the held avatars for an agent, and retries the ones it names', async () => {
+test('it lists the held avatars and the fights for an agent, and retries the ones it names', async () => {
   const ctx = setupTest();
 
   const replies = [
     await ctx.send('operator', 'listHeldAvatars'),
+    await ctx.send('operator', 'listFights', { afterID: 'start1' }),
     await ctx.send('operator', 'retryHeldAvatars', { avatar: 'sage' }),
     await ctx.send('operator', 'retryHeldAvatars', { version: 8 }),
   ];
@@ -143,11 +151,13 @@ test('it lists the held avatars for an agent, and retries the ones it names', as
   expect({ answers, calls: ctx.calls }).toStrictEqual({
     answers: [
       { json: { holds: [] } },
+      { json: { fights: [], nextID: null } },
       { json: { kind: 'retried', retried: ['sage'] } },
       { json: { kind: 'retried', retried: ['sage'] } },
     ],
     calls: [
       ['listHeldAvatars'],
+      ['listFights', { afterID: 'start1' }],
       ['retryHeldAvatars', { avatar: 'sage' }],
       ['retryHeldAvatars', { version: 8 }],
     ],
@@ -301,9 +311,12 @@ test('it refuses a release with no content', async () => {
 test.each([
   ['features', ['addVersion', 'publishContent', 'readContent', 'readLive', 'readRulesFile']],
   ['web', ['addVersion', 'publishContent', 'readContent', 'readLive', 'readRulesFile']],
-  ['features', ['listHeldAvatars', 'retryHeldAvatars']],
-  ['web', ['listHeldAvatars', 'retryHeldAvatars']],
-  ['release', ['publishContent', 'readRulesFile', 'listHeldAvatars', 'retryHeldAvatars']],
+  ['features', ['listFights', 'listHeldAvatars', 'retryHeldAvatars']],
+  ['web', ['listFights', 'listHeldAvatars', 'retryHeldAvatars']],
+  [
+    'release',
+    ['publishContent', 'readRulesFile', 'listFights', 'listHeldAvatars', 'retryHeldAvatars'],
+  ],
   ['operator', ['addVersion', 'readReleasedContent', 'createTestAvatar', 'resetTestAccount']],
   ['features', ['createTestAvatar', 'resetTestAccount']],
   ['release', ['createTestAvatar', 'resetTestAccount']],

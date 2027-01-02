@@ -25,6 +25,7 @@ import type {
   SharedChain,
 } from '@vers/rules';
 import type { SQLiteFile } from '@vers/sqlite';
+import type { Fights } from './fights/types';
 import type { Holds } from './holds/types';
 import type { NamedAvatar, NamedGoods, ReadNamesInput } from './names/types';
 import type { TestAccounts } from './test-accounts/types';
@@ -327,6 +328,7 @@ export interface GameCalls {
 }
 
 export interface ToolCalls {
+  readonly fights: Fights;
   readonly holds: Holds;
   readonly content: ContentStore;
   readonly readRulesFile: (hash: string) => Promise<RulesFileAnswer>;

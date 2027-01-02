@@ -1,5 +1,68 @@
 {
   "commands": {
+    "fights rank-leavers": {
+      "flags": [],
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "avatars": {
+            "description": "The highest share first",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "abandoned": {
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "avatarID": {
+                  "minLength": 1,
+                  "pattern": "^[^\\uD800-\\uDFFF]+$",
+                  "type": "string"
+                },
+                "fights": {
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991,
+                  "type": "integer"
+                },
+                "share": {
+                  "maximum": 1,
+                  "minimum": 0,
+                  "type": "number"
+                }
+              },
+              "required": ["avatarID", "fights", "abandoned", "share"],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "leftOut": {
+            "description": "The avatars with under 50 fights",
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "shareOfAll": {
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The share across every avatar, those left out among them. Null with no fights."
+          }
+        },
+        "required": ["avatars", "shareOfAll", "leftOut"],
+        "type": "object"
+      },
+      "path": "fights.rankLeavers",
+      "usage": "operator fights rank-leavers"
+    },
     "holds list": {
       "flags": [],
       "output": {

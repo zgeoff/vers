@@ -5,6 +5,21 @@ export const cliConfig = {
   name: 'operator',
   contract: operatorContract,
   overrides: {
+    'fights.rankLeavers': {
+      human: (answer) =>
+        [
+          formatTable([
+            ['Avatar', 'Abandoned', 'All avatars', 'Fights'],
+            ...answer.avatars.map((avatar) => [
+              avatar.avatarID,
+              formatShare(avatar.share),
+              formatShare(answer.shareOfAll ?? 0),
+              String(avatar.fights),
+            ]),
+          ]),
+          `Left out, with under 50 fights: ${answer.leftOut}`,
+        ].join('\n'),
+    },
     'holds.list': {
       human: (answer) =>
         formatTable([
@@ -42,6 +57,10 @@ function formatTable(cells: ReadonlyArray<ReadonlyArray<string>>) {
         .trimEnd(),
     )
     .join('\n');
+}
+
+function formatShare(share: number) {
+  return `${(share * 100).toFixed(1)}%`;
 }
 
 interface Difference {

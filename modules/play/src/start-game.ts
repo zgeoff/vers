@@ -11,6 +11,7 @@ import { deliver } from './deliver';
 import { readRecords } from './delivery/read-records';
 import { recordDelivery } from './delivery/record-delivery';
 import { revealNodes } from './delivery/reveal-nodes';
+import { readSettledFights } from './fights/read-settled-fights';
 import { prepareGear } from './gear/prepare-gear';
 import { returnGear } from './gear/return-gear';
 import { createHolds } from './holds/create-holds';
@@ -430,6 +431,9 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
         },
       },
       tools: {
+        fights: {
+          list: (input) => Promise.resolve(readSettledFights(file.read, input.afterID)),
+        },
         holds: createHolds({ file, clock: parts.clock, wake: (id) => settler?.wake(id) }),
         content: contentStore,
         readRulesFile: (hash) => {

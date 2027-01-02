@@ -5,6 +5,22 @@ import { z } from 'zod';
 import { heldAvatarsSchema, namedHoldsSchema } from './services/held-avatars-schema';
 
 const avatarIDs = toListSchema(z.array(nameSchema));
+const share = z.number().min(0).max(1);
+
+const rankedAvatarSchema = z.strictObject({
+  avatarID: nameSchema,
+  fights: z.int().positive(),
+  abandoned: z.int().nonnegative(),
+  share,
+});
+
+const leaverRankingSchema = z.strictObject({
+  avatars: toListSchema(z.array(rankedAvatarSchema)).describe('The highest share first'),
+  shareOfAll: share
+    .nullable()
+    .describe('The share across every avatar, those left out among them. Null with no fights.'),
+  leftOut: z.int().nonnegative().describe('The avatars with under 50 fights'),
+});
 
 const retryInputSchema = z
   .strictObject({
@@ -21,6 +37,16 @@ const retryInputSchema = z
 
 // The commands an agent runs on the live game. Their flags, help and exit codes come from here.
 export const operatorContract = {
+  fights: {
+    rankLeavers: oc
+      .meta(
+        mcp.tool({
+          description:
+            'Rank the avatars by the share of their settled fights that they abandoned, the highest first. A fight counts as abandoned when the player left it or started another one over it. Leaves out each avatar with under 50 fights, and says how many. A high share is a reason to look and no verdict, because an honest player may leave often.',
+        }),
+      )
+      .output(leaverRankingSchema),
+  },
   holds: {
     list: oc
       .meta(

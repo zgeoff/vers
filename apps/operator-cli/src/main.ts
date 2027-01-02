@@ -1,6 +1,7 @@
 import { createRouterClient } from '@orpc/server';
 import { NoReplyError } from '@vers/caller';
-import { createHoldsClient } from '@vers/game-http';
+import type { ServiceClientOptions } from '@vers/caller/service-client';
+import { createFightsClient, createHoldsClient } from '@vers/game-http';
 import { createLiveGame } from '@vers/scripts/create-live-game';
 import { runContractCLI } from '@zgeoff/orpc-cli';
 import { systemClock } from '@zgeoff/std';
@@ -10,22 +11,24 @@ import { createOperatorRouter } from './create-operator-router';
 const liveGame = createLiveGame();
 
 // opens the game at the first call, so the help needs none
-async function openHolds() {
+async function openGame() {
   const game = await liveGame.open();
 
-  return createHoldsClient({
+  const options: ServiceClientOptions = {
     from: 'operator',
     origin: new URL(game.url).origin,
     privateKey: game.operatorKey,
     clock: systemClock,
     send: game.send,
     readTrace: () => {},
-  });
+  };
+
+  return { fights: createFightsClient(options), holds: createHoldsClient(options) };
 }
 
 process.exitCode = await runContractCLI({
   ...cliConfig,
-  client: createRouterClient(createOperatorRouter(openHolds)),
+  client: createRouterClient(createOperatorRouter(openGame)),
   argv: process.argv.slice(2),
   version: '0',
   isConnectionError: (error) => error instanceof NoReplyError,

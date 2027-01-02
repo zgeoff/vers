@@ -34,13 +34,28 @@ function setupTest() {
     },
   };
 
+  // 30 fights on each of two pages
+  const fights: ToolCalls['fights'] = {
+    list: (input) => {
+      const isFirst = input.afterID === null;
+
+      const page = Array.from({ length: 30 }, (_, index) => ({
+        entryID: `${String(isFirst)}-${index}`,
+        avatarID: 'sage',
+        end: isFirst ? ('ended' as const) : ('left' as const),
+      }));
+
+      return Promise.resolve({ fights: page, nextID: isFirst ? 'ended-29' : null });
+    },
+  };
+
   const run = async (...argv: Array<string>) => {
     let stdout = '';
     let stderr = '';
 
     const code = await runContractCLI({
       ...cliConfig,
-      client: createRouterClient(createOperatorRouter(() => Promise.resolve(holds))),
+      client: createRouterClient(createOperatorRouter(() => Promise.resolve({ fights, holds }))),
       argv,
       version: '0',
       io: {
@@ -98,6 +113,30 @@ test('it shows no control character that a device put in its play', async () => 
   expect(listed.stdout.trim().split('\n')).toStrictEqual([
     'Avatar  Version  Others on it  Held since                Waiting  Entry        Differs',
     'sage    8        0             1970-01-01T00:00:00.000Z  2        close??[2J?  core.xp proved 45, sent 46',
+  ]);
+});
+
+test('it ranks the avatars over every page of fights as JSON', async () => {
+  const ctx = setupTest();
+
+  const ranked = await ctx.run('fights', 'rank-leavers');
+
+  expect(JSON.parse(ranked.stdout)).toStrictEqual({
+    avatars: [{ avatarID: 'sage', fights: 60, abandoned: 30, share: 0.5 }],
+    shareOfAll: 0.5,
+    leftOut: 0,
+  });
+});
+
+test('it ranks the avatars in a table for a person, beside the share of all', async () => {
+  const ctx = setupTest();
+
+  const ranked = await ctx.run('fights', 'rank-leavers', '--human');
+
+  expect(ranked.stdout.trim().split('\n')).toStrictEqual([
+    'Avatar  Abandoned  All avatars  Fights',
+    'sage    50.0%      50.0%        60',
+    'Left out, with under 50 fights: 0',
   ]);
 });
 
