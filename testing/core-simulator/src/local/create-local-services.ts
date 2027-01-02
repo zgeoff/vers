@@ -82,7 +82,7 @@ export function createLocalServices(parts: LocalParts) {
     signYes: (avatarID: string, nowMs: number) => {
       yeses += 1;
 
-      const consent = buildYes(avatarID, new Uint8Array(16).fill(yeses), nowMs);
+      const consent = buildYes(avatarID, new TextEncoder().encode(String(yeses)), nowMs);
 
       return { kind: 'signed' as const, consent };
     },

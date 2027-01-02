@@ -69,15 +69,16 @@ test('it refuses a step that a completely offline player has no way to take', as
 });
 
 test('it finds a pay that a replay would not prove', async () => {
-  const source = await createWorld({ kind: 'offline', seed: 12 });
+  const source = await setupTest();
 
   await source.run({ kind: 'open-tab', device: 'laptop' });
   await source.run({ kind: 'earn-pay' });
 
-  const links = source.deliveries.flatMap((delivery) => delivery.input.links);
-  const sent = source.deliveries.find((delivery) => delivery.input.links.length > 0)?.input;
+  const deliveries = source.world.deliveries;
+  const links = deliveries.flatMap((delivery) => delivery.input.links);
+  const sent = deliveries.find((delivery) => delivery.input.links.length > 0)?.input;
 
-  await source.stop();
+  await source.world.stop();
 
   const end = links.findIndex((link) => link.kind === 'entry' && link.entry.role === 'closes');
   const close = links[end];
