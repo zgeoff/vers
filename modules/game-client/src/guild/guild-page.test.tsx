@@ -54,9 +54,11 @@ function setupTest(scripted: Answers) {
 
   setActiveAvatar('sage');
 
+  const queryClient = new QueryClient();
+
   const page = render(
     <GamePartsContext value={buildStubParts({ device: stub.device })}>
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={queryClient}>
         <FeatureHost feature={{ name: 'guild', title: 'Guild' }}>
           <GuildPage />
         </FeatureHost>
@@ -69,7 +71,10 @@ function setupTest(scripted: Answers) {
       call.input.name === name ? [call.input.input] : [],
     );
 
-  return { page, listCalls };
+  // as the page does by itself every ten seconds
+  const readAgain = () => queryClient.invalidateQueries();
+
+  return { page, listCalls, readAgain };
 }
 
 test('it creates a guild by the name that the player types', async () => {
@@ -230,6 +235,42 @@ test('it lets the leader invite an avatar, and says when nobody has the name', a
   await ctx.page.findByText('No avatar is called Nobody.');
 
   expect(ctx.listCalls('invite')).toStrictEqual([{ guildID: 'sage/1', name: 'Nobody' }]);
+});
+
+test('it says that an invitation waits, until the avatar has joined', async () => {
+  const guild = { guildID: 'sage/1', name: 'Iron Oak', leaderID: 'sage' };
+
+  const ctx = setupTest({
+    readGuild: [
+      {
+        kind: 'answered',
+        answer: { guild: { ...guild, memberIDs: ['sage'], invitedIDs: [] }, invitations: [] },
+      },
+      {
+        kind: 'answered',
+        answer: { guild: { ...guild, memberIDs: ['sage'], invitedIDs: ['fern'] }, invitations: [] },
+      },
+      {
+        kind: 'answered',
+        answer: {
+          guild: { ...guild, memberIDs: ['sage', 'fern'], invitedIDs: [] },
+          invitations: [],
+        },
+      },
+    ],
+    invite: [{ kind: 'answered', answer: { kind: 'done' } }],
+  });
+
+  const field = await ctx.page.findByRole('textbox', { name: 'Avatar name' });
+
+  await userEvent.type(field, 'Fern{Enter}');
+
+  const said = await ctx.page.findByText(/^You invited Fern/u);
+
+  await ctx.readAgain();
+  await ctx.page.findByRole('button', { name: 'Make Fern the leader' });
+
+  expect(said).not.toBeInTheDocument();
 });
 
 test('it lets the leader hand over the lead', async () => {

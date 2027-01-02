@@ -2,6 +2,7 @@ import { expect, onTestFinished, test } from 'bun:test';
 import { buildGoldContent } from '@vers/rules/fixtures';
 import { waitFor } from '@zgeoff/testing';
 import invariant from 'tiny-invariant';
+import { openScreen } from '../src/play-page/open-screen';
 import { startPlayPage } from '../src/play-page/start-play-page';
 
 async function setupTest() {
@@ -59,7 +60,9 @@ test('it gives a screen the whole width of a phone, above the menu', async () =>
   await ctx.page.getByRole('button', { name: 'Create Avatar' }).click();
   await ctx.page.getByRole('link', { name: 'Clear the waves' }).waitFor();
   await ctx.page.setViewportSize({ width: 390, height: 844 });
-  await ctx.page.getByRole('link', { name: 'Stash' }).click();
+  await ctx.page.getByRole('button', { name: 'More' }).waitFor();
+
+  await openScreen(ctx.page, 'Stash');
 
   const screen = ctx.page.getByRole('dialog', { name: 'Game panel' });
   const menu = ctx.page.getByRole('navigation', { name: 'Game navigation' });
@@ -71,6 +74,113 @@ test('it gives a screen the whole width of a phone, above the menu', async () =>
       { x: 0, y: 764, width: 390, height: 80 },
     ]);
   });
+});
+
+test.each([
+  { width: 1440, height: 900 },
+  { width: 1280, height: 720 },
+  { width: 390, height: 844 },
+])('it keeps each menu button whole in a window of $width by $height', async (size) => {
+  const ctx = await setupTest();
+
+  await ctx.page.getByRole('textbox', { name: 'Name' }).fill('Sage');
+  await ctx.page.getByRole('button', { name: 'Create Avatar' }).click();
+  await ctx.page.getByRole('link', { name: 'Clear the waves' }).waitFor();
+  await ctx.page.setViewportSize(size);
+
+  // the settings stay on screen, and a screen that folds is still one press further
+  await ctx.page.getByRole('link', { name: 'Settings' }).click();
+
+  await openScreen(ctx.page, 'Codex');
+
+  await ctx.page.getByRole('heading', { name: 'Codex' }).waitFor();
+
+  const cut = await ctx.page.evaluate(() =>
+    [...document.querySelectorAll('nav > *')]
+      .filter((element) => {
+        const box = element.getBoundingClientRect();
+
+        return (
+          box.left < 0 ||
+          box.top < 0 ||
+          box.right > window.innerWidth ||
+          box.bottom > window.innerHeight
+        );
+      })
+      .map((element) => element.textContent),
+  );
+
+  expect(cut).toStrictEqual([]);
+});
+
+test('it closes the rest of the menu alone when the player presses Escape', async () => {
+  const ctx = await setupTest();
+
+  await ctx.page.getByRole('textbox', { name: 'Name' }).fill('Sage');
+  await ctx.page.getByRole('button', { name: 'Create Avatar' }).click();
+  await ctx.page.getByRole('link', { name: 'Clear the waves' }).waitFor();
+  await ctx.page.setViewportSize({ width: 390, height: 844 });
+  await ctx.page.getByRole('button', { name: 'More' }).waitFor();
+
+  await openScreen(ctx.page, 'Stash');
+
+  await ctx.page.getByRole('heading', { name: 'Stash' }).waitFor();
+
+  const codex = ctx.page.getByRole('link', { name: 'Codex' });
+
+  await ctx.page.getByRole('button', { name: 'More' }).click();
+  await codex.waitFor();
+  await ctx.page.keyboard.press('Escape');
+  await codex.waitFor({ state: 'hidden' });
+
+  const isStashOpen = await ctx.page.getByRole('heading', { name: 'Stash' }).isVisible();
+
+  expect(isStashOpen).toBe(true);
+});
+
+test('it draws each life bar at the number above it, in every frame', async () => {
+  const ctx = await setupTest();
+
+  await ctx.startFight();
+
+  const read = await ctx.page.evaluate(
+    () =>
+      new Promise<{ readonly shown: number; readonly wrong: ReadonlyArray<string> }>((resolve) => {
+        const shown = new Set<string>();
+
+        const wrong: Array<string> = [];
+
+        const readFrame = () => {
+          for (const label of document.querySelectorAll('span')) {
+            const life = /^(?<left>\d+) \/ (?<most>\d+)$/u.exec(label.textContent)?.groups;
+            const track = label.parentElement?.nextElementSibling;
+            const fill = track?.firstElementChild;
+
+            if (life && track && fill) {
+              const width = (fill.getBoundingClientRect().width / track.clientWidth) * 100;
+              const due = (Number(life['left']) / Number(life['most'])) * 100;
+
+              shown.add(label.textContent);
+
+              // the number is rounded up, and the bar is not
+              if (Math.abs(width - due) > 3) {
+                wrong.push(`${label.textContent} at ${Math.round(width)}%`);
+              }
+            }
+          }
+
+          if (shown.size > 4) {
+            resolve({ shown: shown.size, wrong });
+          } else {
+            requestAnimationFrame(readFrame);
+          }
+        };
+
+        readFrame();
+      }),
+  );
+
+  expect(read).toStrictEqual({ shown: expect.any(Number), wrong: [] });
 });
 
 test('it tells the site of a fight as it starts and once it is won, and never twice', async () => {
@@ -123,7 +233,8 @@ test('it says that play stopped because the device could not save, and what to d
   await ctx.fillDisk(ctx.page);
   await ctx.page.getByRole('heading', { name: 'This device could not save' }).waitFor();
   await ctx.page.getByRole('button', { name: 'Close' }).last().click();
-  await ctx.page.getByRole('link', { name: 'Codex' }).click();
+
+  await openScreen(ctx.page, 'Codex');
 
   const news = await ctx.page.getByTestId('play-news').textContent();
 

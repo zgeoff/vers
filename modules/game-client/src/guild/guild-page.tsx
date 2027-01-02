@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Spinner, Text } from '@vers/design-system';
+import { Text } from '@vers/design-system';
 import { contract } from '@vers/guild-contract';
 import { css } from '@vers/styled-system/css';
 import { match } from 'ts-pattern';
@@ -8,7 +8,13 @@ import { useFeature, useScreen } from '../feature-host/use-feature';
 import { GUILD_KEY } from './constants';
 import { formatAnswer } from './format-answer';
 import { GuildLists } from './guild-lists';
-import type { GuildAnswerKind, GuildAsk } from './types';
+import type { GuildAnswerKind, GuildAsk, GuildView } from './types';
+import { useGuildView } from './use-guild-view';
+
+interface Answered {
+  readonly asked: GuildAsk;
+  readonly kind: GuildAnswerKind;
+}
 
 const status = css({
   backgroundColor: 'bg.panel',
@@ -22,14 +28,14 @@ export function GuildPage() {
   const queryClient = useQueryClient();
   const isConnected = useScreen().connected;
   const guild = useFeature('guild', contract);
-  const accountID = useSavedAvatar().data?.identity.accountID;
+  const view = useGuildView(guild, useSavedAvatar().data?.identity.accountID);
 
   // it outlives the lists, which go with the connection
   const press = useMutation({
     networkMode: 'always',
     throwOnError: true,
     onSettled: () => queryClient.invalidateQueries({ queryKey: GUILD_KEY }),
-    mutationFn: async (asked: GuildAsk): Promise<string> => {
+    mutationFn: async (asked: GuildAsk): Promise<Answered> => {
       const answer = await match(asked)
         .returnType<Promise<{ readonly kind: GuildAnswerKind }>>()
         .with({ kind: 'create' }, (ask) => guild.create({ name: ask.name }))
@@ -43,25 +49,22 @@ export function GuildPage() {
         .with({ kind: 'disband' }, (ask) => guild.disband({ guildID: ask.guildID }))
         .exhaustive();
 
-      return formatAnswer(asked, answer.kind);
+      return { asked, kind: answer.kind };
     },
   });
 
-  const message = press.isPending ? 'Asking the guild…' : press.data;
+  const answered = press.data && !isOutdated(press.data, view) ? press.data : undefined;
+  const message = answered && formatAnswer(answered.asked, answered.kind);
 
   return (
     <>
-      {message !== undefined && (
+      {(press.isPending || message !== undefined) && (
         <div className={status}>
-          <output>{message}</output>
+          <output>{press.isPending ? 'Asking the guild…' : message}</output>
         </div>
       )}
-      {!isConnected && <Text>Guilds need a connection. They open again once you are online.</Text>}
-      {isConnected && accountID === undefined && <Spinner />}
-      {isConnected && accountID !== undefined && (
+      {isConnected ? (
         <GuildLists
-          accountID={accountID}
-          guild={guild}
           onAsk={(ask) => {
             // the button stays enabled, so it keeps the focus
             if (press.isPending) {
@@ -72,8 +75,22 @@ export function GuildPage() {
 
             return true;
           }}
+          view={view}
         />
+      ) : (
+        <Text>Guilds need a connection. They open again once you are online.</Text>
       )}
     </>
+  );
+}
+
+// an invitation no longer waits once the player joined or declined
+function isOutdated(answered: Answered, view: GuildView | null | undefined): boolean {
+  const name = answered.asked.name.toLowerCase();
+
+  return (
+    answered.asked.kind === 'invite' &&
+    answered.kind === 'done' &&
+    view?.guild?.invited.every((invited) => invited.toLowerCase() !== name) === true
   );
 }

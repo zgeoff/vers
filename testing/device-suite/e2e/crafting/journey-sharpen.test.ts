@@ -1,5 +1,6 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { buildGoldContent } from '@vers/rules/fixtures';
+import { openScreen } from '../../src/play-page/open-screen';
 import { startPlayPage } from '../../src/play-page/start-play-page';
 
 async function setupTest() {
@@ -62,7 +63,8 @@ test('it sharpens a sword once the player agrees, and the avatar wears it', asyn
   const ctx = await setupTest();
 
   await ctx.winSword();
-  await ctx.page.getByRole('link', { name: 'Crafting' }).click();
+
+  await openScreen(ctx.page, 'Crafting');
 
   const sharpen = ctx.page.getByRole('button', { name: /^Sharpen .*sword/iu }).first();
   const dialog = ctx.page.getByRole('dialog', { name: 'Crafting: do you agree?' });

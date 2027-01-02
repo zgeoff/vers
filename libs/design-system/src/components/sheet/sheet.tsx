@@ -61,6 +61,8 @@ const sheet = css({
 const sheetContent = css({
   display: 'flex',
   flexDirection: 'column',
+  // a narrow window has no room for a title beside the close button
+  paddingTop: { base: '8', md: '0' },
   // crossfades on its own while the frame behind it holds opaque
   viewTransitionName: 'sheet-content',
 });
@@ -99,7 +101,8 @@ export function Sheet(props: Readonly<Props>) {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (open && event.key === 'Escape') {
+      // the browser closes an open popover on the same press, which leaves the sheet as it is
+      if (open && event.key === 'Escape' && !document.querySelector(':popover-open')) {
         onOpenChange?.(false);
       }
     };

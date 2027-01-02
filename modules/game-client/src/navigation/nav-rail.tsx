@@ -1,11 +1,13 @@
 import { Icon } from '@vers/design-system';
 import { css } from '@vers/styled-system/css';
 import type { ComponentType } from 'react';
+import { Fragment, useId, useRef, useSyncExternalStore } from 'react';
 import type { GamePath } from '../address';
 import { GameLink } from '../address/game-link';
 import { isWithinPath } from '../address/is-within-path';
 import { useAddress } from '../address/use-address';
 import { AvatarChip } from './avatar-chip';
+import { countRailSlots } from './count-rail-slots';
 
 interface RailItem {
   readonly Glyph: ComponentType<{ readonly className?: string }>;
@@ -13,41 +15,33 @@ interface RailItem {
   readonly to: GamePath;
 }
 
-const PLAY_GROUP: ReadonlyArray<RailItem> = [
+const SCREEN_ITEMS: ReadonlyArray<RailItem> = [
   { Glyph: Icon.Encounter, label: 'Engage', to: '/activity' },
-];
-
-const PLACE_GROUP: ReadonlyArray<RailItem> = [
   { Glyph: Icon.Respite, label: 'Respite', to: '/respite' },
   { Glyph: Icon.Explore, label: 'Explore', to: '/explore' },
-];
-
-const OWN_ITEMS: ReadonlyArray<RailItem> = [
   { Glyph: Icon.Avatar, label: 'Avatar', to: '/avatar' },
   { Glyph: Icon.Stash, label: 'Stash', to: '/stash' },
 ];
 
-const HELP_ITEMS: ReadonlyArray<RailItem> = [
-  { Glyph: Icon.Wiki, label: 'Codex', to: '/codex' },
-  { Glyph: Icon.Account, label: 'Settings', to: '/settings' },
-];
+const CODEX_ITEM: RailItem = { Glyph: Icon.Wiki, label: 'Codex', to: '/codex' };
+const SETTINGS_ITEM: RailItem = { Glyph: Icon.Account, label: 'Settings', to: '/settings' };
+
+// a divider stands before each of these
+const GROUP_STARTS: ReadonlySet<GamePath> = new Set<GamePath>(['/activity', '/respite', '/avatar']);
 
 const rail = css({
-  // a small window scrolls the buttons, in place of squeezing them
   '& > *': { flexShrink: '0' },
   alignItems: 'stretch',
   bottom: { base: '0', md: 'auto' },
   display: 'flex',
   flexDirection: { base: 'row', md: 'column' },
-  gap: '2',
+  gap: { base: '0.5', md: '1' },
+  justifyContent: 'center',
   left: { base: '0', md: 'auto' },
-  maxHeight: '[100dvh]',
-  overflow: 'auto',
-  paddingX: { base: '2', md: '0' },
+  paddingX: { base: '1', md: '0' },
   paddingY: '2',
   position: 'fixed',
   right: { base: '0', md: '4' },
-  scrollbarWidth: '[none]',
   top: { base: 'auto', md: '[50%]' },
   transform: { md: 'translateY(-50%)' },
   // its own transition group so it stays live and on top through a route transition instead of
@@ -58,10 +52,10 @@ const rail = css({
 
 const divider = css({
   backgroundColor: 'border',
-  height: { base: 'auto', md: '[1px]' },
-  marginX: { base: '1', md: '2' },
-  marginY: { base: '2', md: '1' },
-  width: { base: '[1px]', md: 'auto' },
+  display: { base: 'none', md: 'block' },
+  height: '[1px]',
+  marginX: '2',
+  marginY: '1',
 });
 
 interface NavRailProps {
@@ -73,28 +67,44 @@ interface NavRailProps {
 }
 
 export function NavRail(props: Readonly<NavRailProps>) {
-  const groups = [PLAY_GROUP, PLACE_GROUP, [...OWN_ITEMS, ...props.features, ...HELP_ITEMS]];
+  const slots = useSyncExternalStore(subscribeToResize, readRailSlots);
+  const items = [...SCREEN_ITEMS, ...props.features, CODEX_ITEM];
+
+  // the avatar and the settings always take a slot, and the button that opens the rest may take one
+  const fits = items.length <= slots - 2;
+  const shown = fits ? items : items.slice(0, slots - 3);
 
   return (
     <nav aria-label="Game navigation" className={rail}>
       <AvatarChip avatarName={props.avatarName} />
-      <span aria-hidden className={divider} />
-      {groups.map((group, index) => (
-        <RailGroup
-          key={group[0]?.to ?? index}
-          hasActivity={props.hasActivity}
-          items={group}
-          showDivider={index > 0}
-        />
+      {shown.map((item) => (
+        <Fragment key={item.to}>
+          {GROUP_STARTS.has(item.to) && <span aria-hidden className={divider} />}
+          <RailButton hasActivity={props.hasActivity} item={item} />
+        </Fragment>
       ))}
+      {!fits && <MoreItems hasActivity={props.hasActivity} items={items.slice(shown.length)} />}
+      <RailButton hasActivity={props.hasActivity} item={SETTINGS_ITEM} />
     </nav>
   );
 }
 
-interface RailGroupProps {
+function subscribeToResize(onChange: () => void): () => void {
+  window.addEventListener('resize', onChange);
+
+  return () => {
+    window.removeEventListener('resize', onChange);
+  };
+}
+
+function readRailSlots(): number {
+  return countRailSlots({ height: window.innerHeight, width: window.innerWidth });
+}
+
+interface RailButtonProps {
   readonly hasActivity: boolean;
-  readonly items: ReadonlyArray<RailItem>;
-  readonly showDivider: boolean;
+  readonly item: RailItem;
+  readonly onOpen?: () => void;
 }
 
 // css() merges these, so one colour of each remains. Two classes that set the same property apply in
@@ -110,13 +120,11 @@ const railButton = css.raw({
   display: 'flex',
   flexDirection: 'column',
   gap: '1',
-  height: 'rail',
+  height: { base: 'rail', md: '[3.5rem]' },
   justifyContent: 'center',
-  paddingX: '2',
-  paddingY: '2',
   transitionDuration: 'fast',
   transitionProperty: '[color, background-color, border-color]',
-  width: 'rail',
+  width: { base: '[3.25rem]', md: 'rail' },
   _hover: { borderColor: 'border.strong', color: 'text.primary' },
 });
 
@@ -137,37 +145,94 @@ const railGlyph = css({ fontSize: '2xl', lineHeight: '[1]' });
 
 const railLabel = css({
   fontFamily: 'display',
-  fontSize: '2xs',
+  fontSize: { base: '[0.5625rem]', md: '2xs' },
   fontWeight: 'bold',
-  letterSpacing: 'wider',
+  letterSpacing: { base: 'normal', md: 'wider' },
   textTransform: 'uppercase',
 });
 
-function RailGroup(props: Readonly<RailGroupProps>) {
+function RailButton(props: Readonly<RailButtonProps>) {
   const address = useAddress();
+  const item = props.item;
+
+  // the engagement view has nothing to show without a running activity — a click would only
+  // bounce off its guard, so the rail entry stays inert until one is live
+  if (item.to === '/activity' && !props.hasActivity) {
+    return (
+      <span aria-disabled="true" className={css(railButton, railButtonDisabled)}>
+        <item.Glyph className={railGlyph} />
+        <span className={railLabel}>{item.label}</span>
+      </span>
+    );
+  }
+
+  return (
+    <GameLink
+      className={css(railButton, isWithinPath(address.current, item.to) && railButtonActive)}
+      onOpen={props.onOpen}
+      to={item.to}
+    >
+      <item.Glyph className={railGlyph} />
+      <span className={railLabel}>{item.label}</span>
+    </GameLink>
+  );
+}
+
+interface MoreItemsProps {
+  readonly hasActivity: boolean;
+  readonly items: ReadonlyArray<RailItem>;
+}
+
+const panel = css({
+  backgroundColor: 'bg.panelElevated',
+  borderColor: 'border',
+  borderRadius: 'lg',
+  borderWidth: '[1px]',
+  bottom: { base: '[5rem]', md: '2' },
+  left: 'auto',
+  margin: '0',
+  maxHeight: '[calc(100dvh - 6rem)]',
+  overflowY: 'auto',
+  padding: '2',
+  position: 'fixed',
+  right: { base: '2', md: '[5.5rem]' },
+  top: 'auto',
+});
+
+const panelGrid = css({
+  display: 'grid',
+  gap: { base: '0.5', md: '1' },
+  gridTemplateColumns: '[repeat(3, auto)]',
+});
+
+function MoreItems(props: Readonly<MoreItemsProps>) {
+  const address = useAddress();
+  const panelID = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
+  const isCurrent = props.items.some((item) => isWithinPath(address.current, item.to));
 
   return (
     <>
-      {props.showDivider ? <span aria-hidden className={divider} /> : null}
-      {props.items.map((item) =>
-        // the engagement view has nothing to show without a running activity — a click would only
-        // bounce off its guard, so the rail entry stays inert until one is live
-        item.to === '/activity' && !props.hasActivity ? (
-          <span key={item.to} aria-disabled="true" className={css(railButton, railButtonDisabled)}>
-            <item.Glyph className={railGlyph} />
-            <span className={railLabel}>{item.label}</span>
-          </span>
-        ) : (
-          <GameLink
-            key={item.to}
-            className={css(railButton, isWithinPath(address.current, item.to) && railButtonActive)}
-            to={item.to}
-          >
-            <item.Glyph className={railGlyph} />
-            <span className={railLabel}>{item.label}</span>
-          </GameLink>
-        ),
-      )}
+      <button
+        className={css(railButton, isCurrent && railButtonActive)}
+        popoverTarget={panelID}
+        type="button"
+      >
+        <Icon.Menu className={railGlyph} />
+        <span className={railLabel}>More</span>
+      </button>
+      <div className={panel} id={panelID} popover="auto" ref={panelRef}>
+        <div className={panelGrid}>
+          {props.items.map((item) => (
+            <RailButton
+              key={item.to}
+              hasActivity={props.hasActivity}
+              item={item}
+              onOpen={() => panelRef.current?.hidePopover()}
+            />
+          ))}
+        </div>
+      </div>
     </>
   );
 }

@@ -1,6 +1,7 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { buildGoldContent } from '@vers/rules/fixtures';
 import invariant from 'tiny-invariant';
+import { openScreen } from '../../src/play-page/open-screen';
 import { startPlayPage } from '../../src/play-page/start-play-page';
 
 async function setupTest() {
@@ -61,7 +62,8 @@ test('it sells a sword once the player agrees, and the gold is there after a rel
   const ctx = await setupTest();
 
   await ctx.winSword();
-  await ctx.page.getByRole('link', { name: 'Shop' }).click();
+
+  await openScreen(ctx.page, 'Shop');
 
   const offer = ctx.page.getByRole('listitem').filter({ hasText: /sword/iu }).first();
 
@@ -110,7 +112,8 @@ test('it refuses a sword that the avatar wears, and asks nothing', async () => {
   await ctx.page.getByRole('button', { name: 'Choose weapon' }).click();
   await ctx.page.getByRole('button', { name: 'Wear' }).first().click();
   await ctx.page.getByRole('button', { name: 'Take off' }).waitFor();
-  await ctx.page.getByRole('link', { name: 'Shop' }).click();
+
+  await openScreen(ctx.page, 'Shop');
 
   const worn = ctx.page.getByRole('listitem').filter({ hasText: 'Worn' });
 
@@ -128,7 +131,8 @@ test('it keeps the message above the buttons when the list scrolls', async () =>
   const ctx = await setupTest();
 
   await ctx.winSword();
-  await ctx.page.getByRole('link', { name: 'Shop' }).click();
+
+  await openScreen(ctx.page, 'Shop');
 
   const button = ctx.page.getByRole('button', { name: /^Sell .*sword/iu }).first();
 

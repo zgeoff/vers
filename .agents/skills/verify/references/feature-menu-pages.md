@@ -36,7 +36,8 @@ asks the player the same question.
 
 ## How a user reaches it
 
-- The feature's button in the game's navigation, such as `Shop` or `Crafting`.
+- The feature's button in the game's navigation, such as `Shop` or `Crafting`. When the window has
+  no room for every button, press `More` first, which opens the last ones. `Settings` always shows.
 
 ## How to drive it
 
@@ -62,7 +63,7 @@ bun verify browser goto /play/quests
 bun verify browser click --role button --name "Take: Kill 5 wolves"
 bun verify browser snapshot --until-text "0 of 5"
 # after the fight
-bun verify browser click --role link --name "Quests"
+bun verify browser goto /play/quests
 bun verify browser snapshot --until-text "5 of 5"
 bun verify browser click --role button --name "Claim: Kill 5 wolves"
 ```

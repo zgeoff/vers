@@ -1,56 +1,38 @@
-import { useQuery } from '@tanstack/react-query';
 import { Button, Dialog, Heading, Spinner, Text } from '@vers/design-system';
 import { guildNameSchema } from '@vers/guild-contract';
 import { css } from '@vers/styled-system/css';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import { useGameParts } from '../device/use-game-parts';
 import { useScreen } from '../feature-host/use-feature';
 import { ItemEntry, ItemList } from '../items';
-import { GUILD_KEY } from './constants';
 import { NameForm } from './name-form';
-import { readGuildView } from './read-guild-view';
-import type { GuildAsk, GuildClient, ShownGuild, ShownInvitation } from './types';
+import type { GuildAsk, GuildView, ShownGuild, ShownInvitation } from './types';
 
 // false when an earlier ask still waits, and this one isn't sent
 type OnAsk = (ask: GuildAsk) => boolean;
 
 interface GuildListsProps {
-  readonly accountID: string;
-  readonly guild: GuildClient;
   readonly onAsk: OnAsk;
+  readonly view: GuildView | null | undefined;
 }
 
-// other players join, leave and invite while the page is open
-const REFRESH_MS = 10_000;
-
 export function GuildLists(props: Readonly<GuildListsProps>) {
-  const server = useGameParts().device.server;
   const avatarID = useScreen().avatarID;
 
-  const view = useQuery({
-    queryKey: [...GUILD_KEY, avatarID],
-    networkMode: 'always',
-    retry: false,
-    throwOnError: true,
-    refetchInterval: REFRESH_MS,
-    queryFn: () => readGuildView({ accountID: props.accountID, guild: props.guild, server }),
-  });
-
-  if (view.data === null) {
+  if (props.view === null) {
     return <output>The guilds could not be reached. They load again by themselves.</output>;
   }
 
-  if (!view.data) {
+  if (!props.view) {
     return <Spinner />;
   }
 
-  const own = view.data.guild;
+  const own = props.view.guild;
 
   return (
     <>
       <Invitations
-        invitations={view.data.invitations}
+        invitations={props.view.invitations}
         isInGuild={own !== null}
         onAsk={props.onAsk}
       />
